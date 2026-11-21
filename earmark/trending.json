@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-20T12:25:34.261Z",
+  "generatedAt": "2026-11-21T12:23:33.273Z",
   "sourceCount": 4,
   "items": [
     {
@@ -18,7 +18,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 68,
+      "score": 67,
       "imageUrl": null
     },
     {
@@ -35,7 +35,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 57,
+      "score": 56,
       "imageUrl": null
     },
     {
@@ -52,7 +52,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 57,
+      "score": 56,
       "imageUrl": null
     },
     {
@@ -69,25 +69,8 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and engineering signals from a curated high-signal source.",
-      "score": 52,
+      "score": 51,
       "imageUrl": "https://i.ytimg.com/vi/bdIoODXsu8k/maxresdefault.jpg"
-    },
-    {
-      "id": "ddacda425f42e1db",
-      "title": "Attention to Mamba: A Recipe for Cross-Architecture Distillation",
-      "url": "https://machinelearning.apple.com/research/attention-mamba-distillation",
-      "source": "Apple Machine Learning Research",
-      "author": "",
-      "publishedAt": "2026-11-03T00:00:00.000Z",
-      "excerpt": "State Space Models (SSMs) such as Mamba have become a popular alternative to Transformer models, due to their reduced memory consumption and higher throughput at generation compared to their Attention-based counterparts. On the other hand, the community has built up a considerable body of knowledge on how to train Tran",
-      "topics": [
-        "Inference",
-        "Models"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with inference and architecture signals from a curated high-signal source.",
-      "score": 44,
-      "imageUrl": null
     },
     {
       "id": "da8785cc5779f5c9",
