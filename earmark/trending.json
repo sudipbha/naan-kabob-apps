@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T12:34:38.717Z",
+  "generatedAt": "2026-12-03T15:02:53.511Z",
   "sourceCount": 4,
   "items": [
     {
@@ -17,7 +17,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 66,
+      "score": 62,
       "imageUrl": "https://beehiiv-images-production.s3.amazonaws.com/uploads/asset/file/1d37cc93-b320-4777-830d-3180560ed9a4/canva-feature3.png?t=1795800442"
     },
     {
@@ -34,7 +34,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 60,
+      "score": 57,
       "imageUrl": null
     },
     {
@@ -52,7 +52,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 52,
+      "score": 48,
       "imageUrl": null
     },
     {
@@ -69,7 +69,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with reasoning and multimodal signals from a curated high-signal source.",
-      "score": 42,
+      "score": 39,
       "imageUrl": null
     },
     {
@@ -86,7 +86,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 41,
+      "score": 38,
       "imageUrl": null
     },
     {
@@ -103,7 +103,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 41,
+      "score": 38,
       "imageUrl": null
     }
   ]
