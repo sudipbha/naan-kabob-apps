@@ -6,6 +6,24 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-03 — 9-inch plates now come from Champion
+
+The owner looked for the 9-inch plates in the Champion app and couldn't
+find them. Only the Sysco app had them: Sysco Earth Plus paper plate
+#7183992, from the July 10 invoice. Champion's catalogue has three 9-inch
+plates. The owner chose to **buy them from Champion** from now on.
+
+- **Champion app:** new "Plates 9 in (compostable)" card. It's Champion's
+  9-inch white round bagasse plate (sugarcane fibre, compostable), 500 per
+  case, counted in cases with a Max of 2. It's the closest match to the
+  Sysco plate among Champion's three. The uncoated paper one isn't
+  grease-proof, and the foam one isn't compostable.
+- **Champion's number, BPR09, comes from its website**, which couldn't be
+  opened here to double-check. So the card says "verify" and shows a TBC
+  badge until the first invoice confirms it.
+- **Sysco app:** the Earth Plus plate card is now a **backup**. It never
+  goes on an order unless switched on.
+
 ## 2026-12-03 — Plastic teaspoons are ordered from Champion
 
 A case of white plastic teaspoons on the shelf turned out to be from
