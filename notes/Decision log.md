@@ -6,6 +6,24 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-03 — Plastic teaspoons are ordered from Champion
+
+A case of white plastic teaspoons on the shelf turned out to be from
+**Champion**: RiteWare C2103, 1,000 per case. Champion lists it as
+RWC2103, and its barcode (8 06494 05040 4) matches the box. Neither app
+was tracking it. The Champion app had only the wrapped wooden cutlery
+kits, and the Sysco app had a "Plastic spoons" card for Sysco's own brand
+whose item number was never confirmed.
+
+The owner chose Champion as the supplier:
+- **Champion app:** new "Plastic teaspoons (white)" card. It's counted in
+  cases with a Max of 2, and the order line reads "RWC2103 · RiteWare
+  medium-weight teaspoon · 1000/cs · C2103".
+- **Sysco app:** the "Plastic spoons" card is now a **backup**. It stays
+  listed but never goes on an order unless switched on, in case Champion
+  can't supply. Its Sysco number is still unknown, so get it from the rep
+  before using it.
+
 ## 2026-11-14 — Earmark's Trending feed now goes live every day
 
 Every morning a robot collects the newest AI articles for Earmark's
