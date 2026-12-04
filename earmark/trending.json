@@ -1,8 +1,45 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T15:02:53.511Z",
+  "generatedAt": "2026-12-04T12:26:05.828Z",
   "sourceCount": 4,
   "items": [
+    {
+      "id": "af79c4d00da4ec45",
+      "title": "FastFrames: Video Generation at Interactive Latency",
+      "url": "https://machinelearning.apple.com/research/fastframes-video-generation",
+      "source": "Apple Machine Learning Research",
+      "author": "",
+      "publishedAt": "2026-12-03T00:00:00.000Z",
+      "excerpt": "Autoregressive video diffusion models generate frames based on new observations and inputs, making them a promising medium for interactive visual experiences. However, existing models can be orders of magnitude too slow for fluid interaction. This paper introduces FastFrames, a family of fast autoregressive video diffu",
+      "topics": [
+        "Research",
+        "Inference",
+        "Models",
+        "Multimodal"
+      ],
+      "technicalLevel": "advanced",
+      "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
+      "score": 76,
+      "imageUrl": null
+    },
+    {
+      "id": "945434b71ed25cba",
+      "title": "How we measure alignment",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "source": "OpenAI",
+      "author": "",
+      "publishedAt": "2026-12-03T12:00:00.000Z",
+      "excerpt": "We measure alignment through static evals, monitoring during training and deployment, and adversarial auditing. We explain what each approach can reveal and where it falls short.",
+      "topics": [
+        "Evaluations",
+        "Training",
+        "Safety"
+      ],
+      "technicalLevel": "intermediate",
+      "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
+      "score": 70,
+      "imageUrl": null
+    },
     {
       "id": "177292e92b24d1c8",
       "title": "How Canva Competes in the AI Era: Models, Evals & MCP",
@@ -17,7 +54,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 62,
+      "score": 61,
       "imageUrl": "https://beehiiv-images-production.s3.amazonaws.com/uploads/asset/file/1d37cc93-b320-4777-830d-3180560ed9a4/canva-feature3.png?t=1795800442"
     },
     {
@@ -34,7 +71,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 57,
+      "score": 55,
       "imageUrl": null
     },
     {
@@ -52,7 +89,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 48,
+      "score": 47,
       "imageUrl": null
     },
     {
@@ -69,7 +106,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with reasoning and multimodal signals from a curated high-signal source.",
-      "score": 39,
+      "score": 38,
       "imageUrl": null
     },
     {
@@ -86,24 +123,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 38,
-      "imageUrl": null
-    },
-    {
-      "id": "b25a782d8681abe9",
-      "title": "Evaluating the Evaluators: Investigating LLM Judges for Personalized Writing Style Assessment",
-      "url": "https://machinelearning.apple.com/research/evaluating-evaluators-llm-judges",
-      "source": "Apple Machine Learning Research",
-      "author": "",
-      "publishedAt": "2026-11-10T00:00:00.000Z",
-      "excerpt": "This paper was accepted at the Can We Trust AI Evaluation? Workshop at NeurIPS 2026. We evaluate how good large language model (LLM) judges are for personalized writing tasks. This is important when a user’s preferred writing style is known (e.g., “upbeat”) and an LLM judge is used to evaluate whether generated text ad",
-      "topics": [
-        "Research",
-        "Evaluations"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 38,
+      "score": 36,
       "imageUrl": null
     }
   ]
