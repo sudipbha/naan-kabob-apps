@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T12:26:41.552Z",
+  "generatedAt": "2026-12-08T12:26:02.789Z",
   "sourceCount": 5,
   "items": [
     {
@@ -19,7 +19,26 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 71,
+      "score": 70,
+      "imageUrl": null
+    },
+    {
+      "id": "08b4ef745fc96504",
+      "title": "Best practices for reducing image summarization costs with prompt engineering strategies",
+      "url": "https://aws.amazon.com/blogs/machine-learning/best-practices-for-reducing-image-summarization-costs-with-prompt-engineering-strategies/",
+      "source": "AWS Machine Learning Blog",
+      "author": "Anirban Dutta",
+      "publishedAt": "2026-12-07T16:20:50.000Z",
+      "excerpt": "These prompt engineering strategies reduced image summarization inference costs while improving quality: task decomposition, anti-fabrication guardrails, and tier-specific prompt tuning. The post also shares a multi-judge evaluation framework for validating quality improvements in vision-language pipelines.",
+      "topics": [
+        "Evaluations",
+        "Inference",
+        "Engineering",
+        "Multimodal"
+      ],
+      "technicalLevel": "advanced",
+      "whySelected": "Recent technical AI coverage with evaluation and inference signals from a curated high-signal source.",
+      "score": 69,
       "imageUrl": null
     },
     {
@@ -37,7 +56,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 66,
+      "score": 64,
       "imageUrl": null
     },
     {
@@ -55,7 +74,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 66,
+      "score": 64,
       "imageUrl": null
     },
     {
@@ -72,7 +91,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 57,
+      "score": 55,
       "imageUrl": "https://beehiiv-images-production.s3.amazonaws.com/uploads/asset/file/1d37cc93-b320-4777-830d-3180560ed9a4/canva-feature3.png?t=1795800442"
     },
     {
@@ -89,42 +108,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 51,
-      "imageUrl": null
-    },
-    {
-      "id": "7c0429e1122f880b",
-      "title": "Amazon SageMaker AI now detects latency drift, idle GPUs, and missed optimizations on your inference endpoints",
-      "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-ai-now-detects-latency-drift-idle-gpus-and-missed-optimizations-on-your-inference-endpoints/",
-      "source": "AWS Machine Learning Blog",
-      "author": "Hazim Qudah",
-      "publishedAt": "2026-11-19T21:28:18.000Z",
-      "excerpt": "Amazon SageMaker AI now monitors your generative AI inference endpoints by default and tells you when a change could improve performance or lower cost. It tracks latency, GPU utilization, and serving configuration, then sends a finding through AWS Health with a one-click path to benchmark alternatives in SageMaker Stud",
-      "topics": [
-        "Research",
-        "Evaluations",
-        "Inference"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 43,
-      "imageUrl": null
-    },
-    {
-      "id": "991b933cfb0cee8c",
-      "title": "Do Multimodal Models Imagine Electric Sheep?",
-      "url": "https://machinelearning.apple.com/research/multimodal-models-imagine-sheep",
-      "source": "Apple Machine Learning Research",
-      "author": "",
-      "publishedAt": "2026-11-11T00:00:00.000Z",
-      "excerpt": "Yes. We find that large multimodal models develop mental imagery when solving spatial puzzles, and they do imagine sheep when solving sheep puzzles. We fine-tune a Qwen3.5 VLM to solve twelve diverse visual reasoning tasks – including tangram, jigsaw, sokoban, 3D mental rotation, and rush hour – that require understand",
-      "topics": [
-        "Reasoning",
-        "Multimodal"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with reasoning and multimodal signals from a curated high-signal source.",
-      "score": 37,
+      "score": 49,
       "imageUrl": null
     },
     {
