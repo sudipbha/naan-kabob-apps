@@ -6,6 +6,23 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-09 — The Champion plate card now matches the box that came
+
+The first Champion case of 9-inch plates arrived. It's **RiteEarth P090**:
+9-inch bagasse round plates, 500 per case, natural colour (barcode
+10806494042024). Champion lists it as model **REBP090**. The card added on
+Dec 3 had carried **BPR09**, a number taken from Champion's website for a
+*different* 9-inch bagasse plate (a white one). That's the day-label lesson
+again: a real number, but for the wrong thing.
+
+The Champion card now reads "REBP090 · RiteEarth 9 in bagasse round plate ·
+500/cs · P090". The "verify" and the TBC badge are gone, because the number
+is confirmed by the box in hand and Champion's listing.
+
+A Sysco case of the old Earth Plus plate (#7183992) arrived the same week.
+Its sticker confirms 2 packs × 225 and an 8.7-inch plate, so the Sysco
+backup card no longer asks to check its pack size.
+
 ## 2026-12-03 — 9-inch plates now come from Champion
 
 The owner looked for the 9-inch plates in the Champion app and couldn't
