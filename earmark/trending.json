@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T12:31:04.071Z",
+  "generatedAt": "2026-12-10T12:31:42.142Z",
   "sourceCount": 5,
   "items": [
     {
@@ -19,7 +19,7 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 68,
+      "score": 67,
       "imageUrl": null
     },
     {
@@ -38,7 +38,7 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with evaluation and inference signals from a curated high-signal source.",
-      "score": 67,
+      "score": 66,
       "imageUrl": null
     },
     {
@@ -56,7 +56,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 63,
+      "score": 61,
       "imageUrl": null
     },
     {
@@ -74,7 +74,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 63,
+      "score": 61,
       "imageUrl": null
     },
     {
@@ -91,7 +91,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 54,
+      "score": 52,
       "imageUrl": "https://beehiiv-images-production.s3.amazonaws.com/uploads/asset/file/1d37cc93-b320-4777-830d-3180560ed9a4/canva-feature3.png?t=1795800442"
     },
     {
@@ -108,24 +108,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 48,
-      "imageUrl": null
-    },
-    {
-      "id": "c42330bc780a5261",
-      "title": "Theoretical Limits of Language Model Alignment",
-      "url": "https://machinelearning.apple.com/research/theoretical-limits-alignment",
-      "source": "Apple Machine Learning Research",
-      "author": "",
-      "publishedAt": "2026-11-12T00:00:00.000Z",
-      "excerpt": "Language model (LM) alignment improves model outputs to reflect human preferences while preserving the capabilities of the base model. The most common alignment approaches are (i) reinforcement learning, which maximizes the expected reward under a KL-divergence constraint, and (ii) best-of-NNN alignment, which selects ",
-      "topics": [
-        "Training",
-        "Safety"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 34,
+      "score": 46,
       "imageUrl": null
     }
   ]
