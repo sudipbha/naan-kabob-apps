@@ -1,8 +1,25 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T12:31:42.142Z",
-  "sourceCount": 5,
+  "generatedAt": "2026-12-11T12:29:58.164Z",
+  "sourceCount": 3,
   "items": [
+    {
+      "id": "c3785667e3b088e9",
+      "title": "Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks",
+      "url": "https://machinelearning.apple.com/research/knack-sample-efficient-learning",
+      "source": "Apple Machine Learning Research",
+      "author": "",
+      "publishedAt": "2026-12-10T00:00:00.000Z",
+      "excerpt": "Small language models rarely run production decisions because they trail large models without fine-tuning. Yet parameter count mainly limits knowledge and single-pass depth limits multi-step reasoning. For classification, tagging and reranking, a 0.8B model’s pretrained features already suffice and need only supervisio",
+      "topics": [
+        "Models",
+        "Reasoning"
+      ],
+      "technicalLevel": "intermediate",
+      "whySelected": "Recent technical AI coverage with architecture and reasoning signals from a curated high-signal source.",
+      "score": 68,
+      "imageUrl": null
+    },
     {
       "id": "af79c4d00da4ec45",
       "title": "FastFrames: Video Generation at Interactive Latency",
@@ -19,26 +36,7 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 67,
-      "imageUrl": null
-    },
-    {
-      "id": "08b4ef745fc96504",
-      "title": "Best practices for reducing image summarization costs with prompt engineering strategies",
-      "url": "https://aws.amazon.com/blogs/machine-learning/best-practices-for-reducing-image-summarization-costs-with-prompt-engineering-strategies/",
-      "source": "AWS Machine Learning Blog",
-      "author": "Anirban Dutta",
-      "publishedAt": "2026-12-07T16:20:50.000Z",
-      "excerpt": "These prompt engineering strategies reduced image summarization inference costs while improving quality: task decomposition, anti-fabrication guardrails, and tier-specific prompt tuning. The post also shares a multi-judge evaluation framework for validating quality improvements in vision-language pipelines.",
-      "topics": [
-        "Evaluations",
-        "Inference",
-        "Engineering",
-        "Multimodal"
-      ],
-      "technicalLevel": "advanced",
-      "whySelected": "Recent technical AI coverage with evaluation and inference signals from a curated high-signal source.",
-      "score": 66,
+      "score": 65,
       "imageUrl": null
     },
     {
@@ -56,7 +54,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 61,
+      "score": 60,
       "imageUrl": null
     },
     {
@@ -74,25 +72,8 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 61,
+      "score": 60,
       "imageUrl": null
-    },
-    {
-      "id": "177292e92b24d1c8",
-      "title": "How Canva Competes in the AI Era: Models, Evals & MCP",
-      "url": "https://latent.space/p/canva/",
-      "source": "Latent Space",
-      "author": "Richard MacManus",
-      "publishedAt": "2026-11-30T15:00:00.000Z",
-      "excerpt": "We talk to Canva’s head of AI Research about its new AI models: Craft, which plans and generates images; and Brush, which edits designs.",
-      "topics": [
-        "Research",
-        "Evaluations"
-      ],
-      "technicalLevel": "intermediate",
-      "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 52,
-      "imageUrl": "https://beehiiv-images-production.s3.amazonaws.com/uploads/asset/file/1d37cc93-b320-4777-830d-3180560ed9a4/canva-feature3.png?t=1795800442"
     },
     {
       "id": "a3c9028eefd69cfd",
@@ -108,7 +89,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 46,
+      "score": 45,
       "imageUrl": null
     }
   ]
