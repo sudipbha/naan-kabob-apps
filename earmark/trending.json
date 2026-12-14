@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T12:28:28.617Z",
+  "generatedAt": "2026-12-14T12:31:43.378Z",
   "sourceCount": 3,
   "items": [
     {
@@ -17,7 +17,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with architecture and reasoning signals from a curated high-signal source.",
-      "score": 65,
+      "score": 63,
       "imageUrl": null
     },
     {
@@ -36,7 +36,7 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 62,
+      "score": 61,
       "imageUrl": null
     },
     {
@@ -54,7 +54,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 57,
+      "score": 55,
       "imageUrl": null
     },
     {
@@ -72,7 +72,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 57,
+      "score": 55,
       "imageUrl": null
     },
     {
@@ -89,7 +89,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and reasoning signals from a curated high-signal source.",
-      "score": 42,
+      "score": 40,
       "imageUrl": null
     }
   ]
