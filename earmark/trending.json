@@ -1,8 +1,42 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:23:13.851Z",
+  "generatedAt": "2026-12-17T12:22:24.519Z",
   "sourceCount": 5,
   "items": [
+    {
+      "id": "3c34f725209de7f2",
+      "title": "PhotoPeel: Decomposing Photos into Multiple Layers",
+      "url": "https://machinelearning.apple.com/research/photopeel-layer-decomposition",
+      "source": "Apple Machine Learning Research",
+      "author": "",
+      "publishedAt": "2026-12-16T00:00:00.000Z",
+      "excerpt": "Image layer decomposition converts an image into editable RGBA foreground layers and a background image. However, pretrained diffusion models typically use VAEs that encode only RGB images. Most decomposition methods therefore train a specialized RGBA-VAE or an additional alpha decoder, which adds a separate training s",
+      "topics": [
+        "Training",
+        "Models"
+      ],
+      "technicalLevel": "intermediate",
+      "whySelected": "Recent technical AI coverage with training and architecture signals from a curated high-signal source.",
+      "score": 68,
+      "imageUrl": null
+    },
+    {
+      "id": "33fc79bcfaded0d3",
+      "title": "[AINews] Gemini Titanium: frontier blue/red team cybersecurity",
+      "url": "https://latent.space/p/ainews-gemini-titanium-frontier-blue-red-team-cybersecurity/",
+      "source": "Latent Space",
+      "author": "swyx .ai",
+      "publishedAt": "2026-12-17T08:45:17.000Z",
+      "excerpt": "December 16, 2026 — Google reports 140 previously unknown vulnerabilities in Chromium. Access is limited to approved partners.",
+      "topics": [
+        "Safety",
+        "Security"
+      ],
+      "technicalLevel": "intermediate",
+      "whySelected": "Recent technical AI coverage with safety and security signals from a curated high-signal source.",
+      "score": 67,
+      "imageUrl": null
+    },
     {
       "id": "183c8ed2f26b6260",
       "title": "How Harbor Became the Standard for AI Agent Evals — Alex Shaw, Manifest",
@@ -17,7 +51,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and agents signals from a curated high-signal source.",
-      "score": 66,
+      "score": 65,
       "imageUrl": "https://i.ytimg.com/vi/RCHv_id4yJU/maxresdefault.jpg"
     },
     {
@@ -34,7 +68,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 66,
+      "score": 65,
       "imageUrl": null
     },
     {
@@ -51,7 +85,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with architecture and reasoning signals from a curated high-signal source.",
-      "score": 60,
+      "score": 59,
       "imageUrl": null
     },
     {
@@ -70,7 +104,7 @@
       ],
       "technicalLevel": "advanced",
       "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 58,
+      "score": 56,
       "imageUrl": null
     },
     {
@@ -88,7 +122,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 52,
+      "score": 51,
       "imageUrl": null
     },
     {
@@ -106,7 +140,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 52,
+      "score": 51,
       "imageUrl": null
     }
   ]
