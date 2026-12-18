@@ -1,8 +1,26 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T12:22:24.519Z",
-  "sourceCount": 5,
+  "generatedAt": "2026-12-18T12:23:17.650Z",
+  "sourceCount": 6,
   "items": [
+    {
+      "id": "77bfa96f58260a9b",
+      "title": "From baseline to best model: Customizing and hosting models with SageMaker AI optimizer",
+      "url": "https://aws.amazon.com/blogs/machine-learning/from-baseline-to-best-model-customizing-and-hosting-models-with-sagemaker-ai-optimizer/",
+      "source": "AWS Machine Learning Blog",
+      "author": "Durga Sury",
+      "publishedAt": "2026-12-17T16:02:12.000Z",
+      "excerpt": "Amazon SageMaker AI optimizer is a new agentic experience in Amazon SageMaker AI. You describe your task and quality bar, and an AI agent proposes a plan, tests off-the-shelf models, and runs experiments from prompt optimization to fine-tuning. This post walks through its fine-tuning, leaderboard, and model hosting fea",
+      "topics": [
+        "Evaluations",
+        "Training",
+        "Agents"
+      ],
+      "technicalLevel": "intermediate",
+      "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
+      "score": 68,
+      "imageUrl": null
+    },
     {
       "id": "3c34f725209de7f2",
       "title": "PhotoPeel: Decomposing Photos into Multiple Layers",
@@ -17,7 +35,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and architecture signals from a curated high-signal source.",
-      "score": 68,
+      "score": 66,
       "imageUrl": null
     },
     {
@@ -34,7 +52,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with safety and security signals from a curated high-signal source.",
-      "score": 67,
+      "score": 65,
       "imageUrl": null
     },
     {
@@ -51,7 +69,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and agents signals from a curated high-signal source.",
-      "score": 65,
+      "score": 63,
       "imageUrl": "https://i.ytimg.com/vi/RCHv_id4yJU/maxresdefault.jpg"
     },
     {
@@ -68,7 +86,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 65,
+      "score": 63,
       "imageUrl": null
     },
     {
@@ -85,26 +103,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with architecture and reasoning signals from a curated high-signal source.",
-      "score": 59,
-      "imageUrl": null
-    },
-    {
-      "id": "af79c4d00da4ec45",
-      "title": "FastFrames: Video Generation at Interactive Latency",
-      "url": "https://machinelearning.apple.com/research/fastframes-video-generation",
-      "source": "Apple Machine Learning Research",
-      "author": "",
-      "publishedAt": "2026-12-03T00:00:00.000Z",
-      "excerpt": "Autoregressive video diffusion models generate frames based on new observations and inputs, making them a promising medium for interactive visual experiences. However, existing models can be orders of magnitude too slow for fluid interaction. This paper introduces FastFrames, a family of fast autoregressive video diffu",
-      "topics": [
-        "Research",
-        "Inference",
-        "Models",
-        "Multimodal"
-      ],
-      "technicalLevel": "advanced",
-      "whySelected": "Recent technical AI coverage with research and inference signals from a curated high-signal source.",
-      "score": 56,
+      "score": 57,
       "imageUrl": null
     },
     {
@@ -122,7 +121,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and training signals from a curated high-signal source.",
-      "score": 51,
+      "score": 49,
       "imageUrl": null
     },
     {
@@ -140,7 +139,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with research and evaluation signals from a curated high-signal source.",
-      "score": 51,
+      "score": 49,
       "imageUrl": null
     }
   ]
