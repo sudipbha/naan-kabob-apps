@@ -998,4 +998,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('A miss on a previously learned topic triggers an unhinted retry, preserves earned work and survives merging either way.')
  }
 
+
+ {
+  for(let w of [2,3])for(let n=0;n<91;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,answer,h,trace]=fn(w,n),{a,b,reverse}=trace,art=readReplay(trace);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   assert.equal(reverse,fn===transferCheck);
+   if(w===2){
+    assert.equal(answer,reverse?b-1:b);assert.ok(art.includes('0 … '+(b-1)));
+    assert.ok(art.includes(String(4096-a)+' … 4095'))
+   }else{
+    assert.equal(answer,reverse?a:b*256+a);assert.ok(art.includes(String(b*256+a)));
+    assert.equal(art.split('<rect ').length-1,18)
+   }
+  }
+  for(let w of [2,3]){
+   state.quests={};trail=pathJob(w,4);openProof();assert.ok(!main.innerHTML.includes('role="img"'));
+   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'));
+   assert.ok(!main.innerHTML.includes('Answer in bytes'))
+  }
+  console.log('364 page and byte-order replays checked for offset zero, bit counts, both directions, units and post-submit visibility.')
+ }
+
 `);

@@ -2332,7 +2332,40 @@ function wayNext(){
  return `<div class="wayNext"><button class="primary" onclick="followPath()">Next →</button><small>${a?esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
 }
 
+
+function memoryReplay(trace){
+ let {kind,a,b,reverse}=trace;
+ if(kind==='pages'){
+  let last=b-1,unit=Math.min(17,300/(a+b)),mid=180+(a-b)*unit/2;
+  let s=labelFX(180,21,(a+b)+' bytes · one cell per byte',paleFX,14);
+  s+=lineFX(mid,30,mid,77,goldFX);
+  for(let i=-a;i<b;i++){
+   let k=i<0?iceFX:reverse&&i===last?goldFX:mintFX;
+   s+=moverFX(boxFX(mid+i*unit+1,40,unit-2,24,k,k+'50',2),i<0?0:-20,-7,i<0?0:120)
+  }
+  let l=`Page 0 · ${a} bytes`,r=`Page 1 · ${b} bytes`,footer=reverse?`${b} bytes → last offset ${last}`:`${a+b} − ${a} = ${b} bytes on page 1`;
+  s+=labelFX(90,94,l,iceFX,14)+labelFX(267,94,r,mintFX,14);
+  s+=labelFX(90,117,`${4096-a} … 4095`,iceFX,16)+labelFX(267,117,`0 … ${last}`,mintFX,16);
+  s+=labelFX(180,149,footer,goldFX,15);
+  return panelFX(s,`First page offsets ${4096-a} to 4095. Second page offsets 0 to ${last}. ${footer}`,164)
+ }
+ let total=b*256+a,s='';
+ for(let [x,val,word,color] of [[93,b,'High byte',iceFX],[267,a,'Low byte',mintFX]]){
+  s+=labelFX(x,21,word+' · '+val,color,14);
+  let bits=val.toString(2).padStart(8,'0');
+  for(let i=0;i<8;i++){
+   let left=x-76+19*i;
+   s+=boxFX(left,32,17,26,color,bits[i]==='1'?color+'55':'#101c34',3)+labelFX(left+8.5,50,bits[i],color,14)
+  }
+  s+=moverFX(labelFX(x,89,x===93?`${val} × 256 = ${256*val}`:`${val} × 1 = ${val}`,color,15),0,-21,x===93?0:100)
+ }
+ let eq=reverse?`${total} − ${256*b} = ${a}`:`${256*b} + ${a} = ${total}`;
+ s+=moverFX(labelFX(180,125,eq,goldFX,19),0,-15,210);
+ return panelFX(s,`High byte ${b} contributes ${256*b}. Low byte ${a} contributes ${a}. ${eq}`,143)
+}
+
 function readReplay(trace){
+ if(trace?.kind)return memoryReplay(trace);
  if(!trace)return '';
  let [stream,first,tail,second,eof]=trace,total=first+tail,unit=308/Math.max(total,second||0);
  function cells(x,y,n,color){
@@ -2364,8 +2397,8 @@ function challengeFor(w,n){
  switch(w){
  case 0:return [`One UDP message contains ${c} bytes. A single receive has ${a} slots. How many bytes of this message are discarded?`,b,'Subtract the space available from the message length. A second receive cannot recover the tail.',[0,a,b]];
  case 1:return [`A closed sender left ${c} stream bytes queued. A read returns ${b}. How many bytes are still readable before EOF?`,a,'Subtract only bytes actually returned. Zero indicates EOF once the stream is drained.',[1,b,a]];
- case 2:return [`A ${c}-byte read begins ${a} bytes before the end of a mapped page. How many bytes need the next page?`,b,'The first page covers only the bytes before its end.'];
- case 3:return [`Two network-order bytes have decimal values ${b} then ${a}. What unsigned 16-bit value do they encode?`,256*b+a,'Multiply the first byte by 256 and add the second.'];
+ case 2:return [`A ${c}-byte read begins ${a} bytes before the end of a 4096-byte page. How many bytes need the next page?`,b,'The first page covers only the bytes before its end.',{kind:'pages',a,b,reverse:false}];
+ case 3:return [`Two network-order bytes have decimal values ${b} then ${a}. What unsigned 16-bit value do they encode?`,256*b+a,'Multiply the first byte by 256 and add the second.',{kind:'order',a,b,reverse:false}];
  case 4:return [`A simulated program runs once per frame. ${a} batches each contain ${b} frames. How many runs?`,a*b,'Count all frames, including the ones the program drops.'];
  case 5:return [`A packet has ${c} bytes. What is the last safe zero-based starting offset for a ${b}-byte read?`,a,'The start plus width must be at most the packet length.'];
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.'];
@@ -2474,8 +2507,8 @@ function transferCheck(w,n){
  case 0:{let second=2+(b+1)%7;return [`Two UDP datagrams arrive in order, ${c} bytes then ${second} bytes. The first receive has only ${a} slots. The next has 64. How many bytes does the second receive return?`,second,'A short UDP receive discards the rest of that datagram. The next receive reads the second message.',[0,a,b,second]];}
  case 1:if(n%2===0)return [`A sender queues ${c} bytes and closes its sending side. You read ${b}. The next receive asks for 32 bytes and takes all available data. How many bytes does it return?`,a,'The remaining bytes come before EOF. A closed peer does not erase queued data.',[1,b,a,a]];
  return [`A sender queues ${c} bytes and closes its sending side. You read ${a} bytes, then ${b}. You request another 8. How many bytes does this last stream read return?`,0,'The first two reads drain the queue. With the sender closed, a positive-size receive now returns zero for EOF.',[1,a,b,b,true]];
- case 2:return [`Pages hold 4096 bytes. A read begins at offset ${4096-a} and covers ${c} bytes. What is the zero-based offset of the last byte on the next page?`,b-1,'Count bytes across the boundary. The first byte on the next page is at offset zero.'];
- case 3:return [`A network-order field decodes to ${256*b+a}. The first byte is ${b} in decimal. What is the second byte in decimal?`,a,'Remove the high byte’s contribution of 256 times its value.'];
+ case 2:return [`Pages hold 4096 bytes. A read begins at offset ${4096-a} and covers ${c} bytes. What is the zero-based offset of the last byte on the next page?`,b-1,'Count bytes across the boundary. The first byte on the next page is at offset zero.',{kind:'pages',a,b,reverse:true}];
+ case 3:return [`A network-order field decodes to ${256*b+a}. The first byte is ${b} in decimal. What is the second byte in decimal?`,a,'Remove the high byte’s contribution of 256 times its value.',{kind:'order',a,b,reverse:true}];
  case 4:return [`The hook fires once per frame. ${c} frames arrive before attachment and ${a} afterwards. The new program counts each invocation. What count does it report?`,a,'Attaching a program does not replay earlier frames.'];
  case 5:return [`A parser needs ${b} bytes starting at offset ${a}. The packet has ${c-Math.min(a,b)} bytes. How many extra bytes are needed for an exact fit?`,Math.min(a,b),'Compare the exclusive end of the read with the number of bytes available.'];
  case 6:return [`Two CPUs both read a shared counter at ${a}. One prepares to add ${b}, the other ${c}. Both use the old value. The second CPU writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.'];
@@ -2529,7 +2562,7 @@ function judgeProof(value,now=Date.now()){
  let title=!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory';
  let message=`${answer} · ${hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
  if(ok&&help&&repair)message+='Try a fresh example without a hint to clear this miss.';
- wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+'Answer in bytes · '+message:message,readReplay(trace));playCue(ok?learned&&!p.learned?'finish':'win':'fail')
+ wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+(trace.kind?'Answer · ':'Answer in bytes · ')+message:message,readReplay(trace));playCue(ok?learned&&!p.learned?'finish':'win':'fail')
 }
 
 function fixtureArt(rows){
