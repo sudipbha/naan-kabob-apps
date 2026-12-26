@@ -2879,11 +2879,36 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.cursor=0
 }
 
+
+function socketGuide(t,raw,out){
+ if(!t.python){t.step=0;t.retrySend=null;return}
+ if(!t.steps.length)return;
+ if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&/TimeoutError:|Waiting for a datagram/.test(out)){
+  let target=t.python.names.get('s')?.port;
+  if(target&&t.retrySend){
+   t.step--;
+   t.note='No message is queued on port '+target+'. Edit the destination in sendto and resend before reading again.';
+   return
+  }
+ }
+ if(/Error:|Practice |would block|Waiting for/.test(out))return;
+ for(let line of raw.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").split(/[\n;]/)){
+  if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
+  if(t.i===0&&t.steps[t.step].startsWith("t.sendto(")){
+   t.retrySend=line.trim();
+   let s=t.python.names.get('s');
+   if(s?.port&&raw.trim()===line.trim())t.note=s.queue.length?'A message is waiting on port '+s.port+'. Read it to inspect the bytes.':'The send returned a byte count. Did anything reach port '+s.port+'? Try the receive.'
+  }
+  t.step++
+ }
+}
+
+function shellExample(t){return t.steps[t.step]?.startsWith("t.sendto(")&&t.retrySend||t.steps[t.step]}
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return t.shellMenu;
- let line=t.steps[t.step];
- return (line?`<button onclick="shellWrite(activeTerm.steps[activeTerm.step])">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ let line=shellExample(t);
+ return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
@@ -2924,8 +2949,7 @@ function shellSubmit(command){
  }
  t.draft='';t.cursor=t.history.length;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
- if(!t.python)t.step=0;
- else if(t.steps[t.step]&&followsExample(raw,t.steps[t.step])&&!/Error:|Practice |would block|Waiting for/.test(output))t.step++;
+ socketGuide(t,raw,output);
  let choices=$('#shellChoices'),menu=shellGuide(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;

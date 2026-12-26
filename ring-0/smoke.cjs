@@ -687,4 +687,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('364 byte replays checked for accurate counts, distinct datagrams, queued stream data and EOF.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  openTerminal(0,'lab',0,8000,4);let t=activeTerm;
+  shellSubmit('python3');
+  shellSubmit(t.steps.slice(0,5).join(String.fromCharCode(10)));assert.equal(t.step,5);
+  shellSubmit(t.steps[5].replace('PING','PONG'));assert.equal(t.step,6);
+  shellSubmit(t.steps[6]);assert.equal(t.step,5);
+  assert.ok(t.note.includes('9000')&&shellGuide(t).includes('PONG'));
+  shellSubmit('t.sendtoo()');assert.equal(t.step,5);
+  shellSubmit(t.retrySend.replace('8000','9000'));assert.equal(t.step,6);
+  shellSubmit(t.steps[6]);assert.equal(t.step,7);assert.ok($('#shellLog').textContent.includes("b'PONG'"));
+  shellSubmit('exit()');assert.equal(t.retrySend,null);
+  modal.close();closeTerminal();
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('An edited UDP payload survived timeout, typo, destination correction and successful receive without progress changes.')
+ }
+
 `);
