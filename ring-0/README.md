@@ -74,3 +74,7 @@ Local saves compare the last observed snapshot before writing and merge a change
 ## Recall queue
 
 [Open the sector map](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=review) for due questions and a related hands-on lab. Due misses are reviewed first, oldest due time first, taking one per sector before repeats within a priority group. A three-card sprint can include extra practice when fewer cards are due. The intervals and XP rules stay unchanged. A missed campaign question offers a three-step explanation. Opening it does not count as another attempt.
+
+## Visual Packet Blitz
+
+[Open the wave chooser](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=blitz). In five-frame practice the first three prompts cover each XDP action, followed by a chance to try misses again. A diagram traces the chosen route. The separate 12-second mode pauses for dialogs, Focus and hidden tabs. Returning to a timed wave from another app brings up a resume control. A reload ends a live wave. The best timed score remains part of the existing save.

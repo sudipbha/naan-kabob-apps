@@ -186,6 +186,24 @@ console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint
  state.id=idxSaved;state.passed=passSaved;state.due=dueSaved;
  console.log('Due ordering, sprint diversity, 180 explanation steps, no extra save writes and retries passed.');
 }
+{
+ let oldBest=state.blitz;
+ blitz(true);let firstSet=[];
+ for(let j=0;j<3;j++){firstSet.push(task);hit(j===0?(task+1)%3:task,node())}
+ assert.equal(new Set(firstSet).size,3);assert.equal(task,firstSet[0]);
+ hit(task,node());hit(task,node());assert.equal(score,4);assert.ok(!blitzLive);
+ assert.ok(main.innerHTML.includes('4 of 5 correct'));assert.equal(state.blitz,oldBest);
+ blitz();const startClock=Date.now();until=startClock+12000;
+ document.hidden=true;waveClock(startClock+2500);assert.equal(waveRemainder,9500);assert.equal(timer,null);
+ modal.showModal();document.hidden=false;waveClock(startClock+33000);assert.equal(waveRemainder,9500);
+ focusMode();waveClock(startClock+36000);hit(task,node());assert.equal(total,0);
+ closeRide();assert.equal(waveRemainder,9500);modal.close();waveClock(startClock+60000);
+ assert.equal(until,startClock+69500);assert.equal(waveRemainder,null);
+ hit(task,node());assert.equal(total,1);waveClock(startClock+69600);assert.ok(!blitzLive);
+ assert.ok(main.innerHTML.includes('Final frame correct.'));assert.equal(state.blitz,Math.max(1,oldBest));
+ assert.ok(waveDiagram(2).includes('Back via NIC'));assert.ok(!/NaN|undefined/.test(waveDiagram(1)));
+ go('map');console.log('Three XDP paths, practice recovery, overlapping pauses, backgrounding and timed final-frame summary passed.');
+}
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 
 `);

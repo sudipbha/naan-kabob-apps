@@ -349,6 +349,14 @@ nav .focusNav{color:#cbb6ff}
 .reasonFX{display:grid;padding:8px;gap:3px;border-top:1px solid #364861}
 .tutorFX{margin-top:9px;background:#0e1a31}.tutorFX svg{max-height:55px}.tutorFX p{color:#bacce1;margin-bottom:5px}.tutorFX .bright{color:#fff;font-weight:650}.tutorFX button,.reviewPanel button,#traceTutor button{min-height:44px}.traceOpen{margin-top:8px;width:100%}.reviewTag{display:block;color:#91e6ff;font-size:14px;line-height:1.5}
 @media(max-width:680px){.sectorsFX{grid-template-columns:repeat(6,minmax(0,1fr))}.reviewPanel,.tutorFX{padding:12px}.reviewPanel .wrap button{flex:1 1 135px}.tutorFX .between{gap:4px}.tutorFX button{font-size:14px;padding:9px}}
+
+.waveGrid{display:grid;align-items:center;grid-template-columns:minmax(0,1fr);gap:12px}.waveGrid .stack{gap:12px}.waveGrid .choice{display:flex;justify-content:center;align-items:center;gap:8px;text-align:center;min-height:58px;padding:10px 6px;font:700 15px var(--mono);touch-action:manipulation}.waveKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.waveControls button{min-height:44px}
+.waveControls h2{font-size:clamp(21px,4vw,28px);min-height:2.5em;line-height:1.22;margin:0}.waveControls #verdict{min-height:3.8em;line-height:1.4;color:#c5daee;background:#0c1629;border-radius:10px;padding:10px}.waveControls .label{font-size:13px;letter-spacing:.45px}
+.waveGrid .scopeFX{max-height:240px}.moving .routeOrb{animation:waveOrb .33s ease-out both}
+@keyframes waveOrb{0%{transform:translate(-178px,var(--dy))}60%{transform:translate(-52px,var(--dy))}to{transform:none}}
+@media(min-width:920px){.waveShell.labShell{max-width:1050px}.waveGrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}.waveKeys .choice{flex-direction:column}}
+@media(max-width:600px){.waveGrid .choice{font-size:clamp(12px,3.55vw,15px)}.waveGrid .choice kbd{display:none}.waveGrid .stack{gap:9px}.waveGrid .waveKeys{gap:5px}.waveShell .waveGrid{padding:12px}.waveControls .secondary{padding:8px 13px}}
+@media(max-height:520px) and (orientation:landscape){.waveGrid{grid-template-columns:1fr 1.2fr}.waveGrid .choice{min-height:44px;font-size:12px}.waveGrid kbd{display:none}.waveGrid .stack{gap:6px}.waveControls h2{font-size:18px;min-height:0}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -808,7 +816,7 @@ function head(){
  $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
 }
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
-function leave(){shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
+function leave(){shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
 function go(n){checkAfter=false;leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -885,10 +893,10 @@ function review(mode){
 }
 function dialog(title,body){
  modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><div class="dialogTools"><button class="focusDlg" onclick="focusMode()">Focus</button><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div></div>${body}</div>`;
- if(!modal.open)modal.showModal();modal.scrollTop=0
+ if(!modal.open)modal.showModal();modal.scrollTop=0;waveClock()
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
-modal.onclose=()=>{if(!modal.open&&!inPause()){paused=false;redraw?.()}};
+modal.onclose=()=>{waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.()}};
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Campaign map</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
@@ -1502,6 +1510,7 @@ const incidentFX=[
  ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Matching only the IP address']
 ];
 function bridgeTask(){
+ if(blitzLive)return ['Which XDP action sends a frame out through its incoming interface?','XDP_TX','XDP_PASS','TX uses the receiving interface. PASS continues into the Linux stack.'];
  if(screen==='shift'&&shift)return ['A message reaches the right UDP socket. A short read discards two bytes. What restores them?','Resend with enough room','Read the same message again','A UDP read consumes one message. Increase the buffer and send a fresh copy.'];
  let sector=screen==='play'&&Number.isInteger(lev)?lev:Math.floor((state.id||0)/5);
  if($('#yearFX')&&Number.isInteger(viewedWeek)){
@@ -1979,19 +1988,18 @@ function exportJournal(){let a=document.createElement('a');a.href=URL.createObje
 
 
 // Independent transient overlay. No entry in history, metrics, save data or game score.
-let checkAfter=false,focusTimer,breakSince=0,wasPaused=false,intervalStart=0,gateFlip=0;
+let checkAfter=false,focusTimer,wasPaused=false,intervalStart=0,gateFlip=0;
 function inPause(){return !!$('#breather')?.open}
 function focusMode(){
  const dlg=$('#breather');if(!dlg||dlg.open)return;
- wasPaused=paused;breakSince=Date.now();hold();stopFX();dlg.showModal();beginRide(45)
+ wasPaused=paused;hold();stopFX();dlg.showModal();waveClock();beginRide(45)
 }
 function breatheView(inner){
  let d=$('#breather');d.innerHTML=`<div class="pauseUI"><div class="between"><span class="label">Signal break</span><button aria-label="Return to game" onclick="closeRide()">✕</button></div>${inner}</div>`;d.scrollTop=0
 }
 function clearRide(){
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
- if(blitzLive&&until&&breakSince)until+=Date.now()-breakSince;
- breakSince=0;gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
+ waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
 function closeRide(){let d=$('#breather');if(!d?.open)return;d.close();clearRide();if(room&&dirty)scheduleSync()}
 function beginRide(seconds){
@@ -2055,7 +2063,9 @@ function setupPause(){
  const d=$('#breather');if(!d?.addEventListener)return;
  d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
  window.addEventListener('pagehide',()=>{closeRide();stopFX()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);if(inPause())parkFX();stopFX()}else if(!paused&&!inPause())redraw?.()});
+ document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&blitzLive&&until&&waveRemainder!==null&&!modal.open&&!inPause())pauseWave();
+ waveClock();if(document.hidden){cancelAnimationFrame(raf);if(inPause())parkFX();stopFX()}else if(!paused&&!inPause())redraw?.()});
  document.addEventListener('click',()=>{if(!inPause()&&state.audio)wakeAudio()},true);
  const button=$('#rideButton'),menu=$('nav');
  const float=()=>{let off=menu.getBoundingClientRect().bottom>10;if(button.hidden!==off)button.hidden=off};
@@ -2434,21 +2444,92 @@ function settings(){
 
 const modes=['PASS','DROP','TX'],actions=['Continue through Linux','Discard the frame','Send out the same port'];
 let until,score,total,task,errors;
-function blitzIntro(){hold();dialog('Packet blitz',`<p>You have 12 seconds. Match each instruction to its XDP action. Use keys 1–3 or tap. Your best score is ${state.blitz}.</p><div class="info stack">${actions.map((a,i)=>'<div><strong class="mint mono">'+modes[i]+'</strong> · '+a+'</div>').join('')}</div><button class="primary" onclick="blitz()">Start 12 seconds</button><button class="secondary" onclick="blitz(true)">Practice 5 without a timer</button>`)}
+
+let waveRemainder=null,waveQueue=[],waveTotals=[],waveLast=-1,waveWanted=-1;
+function blitzIntro(){
+ hold();dialog('Packet blitz',`<p>The receiving network card needs a decision for every frame. XDP is the early point where a program makes that choice. Tap or use keys 1 through 3.</p>
+ <div class="info stack">${modes.map((m,i)=>`<div><strong class="mint mono">XDP_${m}</strong> · ${actions[i]}</div>`).join('')}</div>
+ <button class="primary" onclick="blitz(true)">Practice 5 without a timer</button>
+ <button class="secondary" onclick="blitz()">Start 12 seconds</button><small>Best timed score · ${state.blitz}. You can pause either wave.</small>`)
+}
+function waveDiagram(selected=-1){
+ const colors=[mintFX,badFX,goldFX],labels=['Linux stack','Discard','Back via NIC'];
+ let lines='',ends='';
+ for(let j=0;j<3;j++){
+  let y=33+j*52,col=selected===j?colors[j]:'#6c82a2';
+  lines+=`<path d="M112 85H150Q164 85 164 ${y}H217" fill="none" stroke="${col}" stroke-width="${selected===j?4:2}" stroke-dasharray="${j===selected?'0':'5 6'}"/>`;
+  ends+=boxFX(218,y-21,130,42,col,j===selected?'#1e3340':'#101b31',9)+labelFX(283,y-3,modes[j],colors[j],15)+labelFX(283,y+13,labels[j],paleFX,12);
+  if(j===selected)ends+=`<g transform="translate(204 ${y})"><g class="routeOrb" style="--dy:${85-y}px"><circle r="8" fill="${col}" stroke="#081625" stroke-width="2"/></g></g>`
+ }
+ const start=labelFX(17,20,'INBOUND',iceFX,12,'start')+boxFX(12,61,44,48,iceFX)+labelFX(34,90,'NIC',iceFX)+lineFX(57,85,71,85,iceFX)+boxFX(72,61,50,48,iceFX)+labelFX(97,90,'XDP',iceFX)+labelFX(17,157,selected<0?'Choose a path':'Last · '+modes[selected],selected<0?paleFX:colors[selected],13,'start');
+ return panelFX(lines+ends+start,selected<0?'Three possible paths from the XDP hook':'Previous choice '+modes[selected]+'. '+actions[selected],172)
+}
 function blitz(practice=false){
- leave();screen='play';head();blitzLive=true;score=total=0;errors=[];until=practice?0:Date.now()+12000;
- main.innerHTML=`<div class="between hud"><h1>Packet blitz</h1><span class="stat" id="left">${practice?'Practice':'12.0 s'}</span></div><div class="panel"><div class="scene"><canvas aria-label="Practice packet"></canvas></div><div class="body stack"><div class="label" id="points">0 correct</div><h2 id="target"></h2><div class="grid">${modes.map((t,i)=>'<button class="choice" onclick="hit('+i+',this)">XDP_'+t+'<kbd>'+(i+1)+'</kbd></button>').join('')}</div><div id="verdict" aria-live="polite"></div><button class="secondary" onclick="go(\'play\')">Exit blitz</button></div></div>`;
- landscape($('canvas'),5);roll();if(until)timer=setInterval(()=>{if(inPause())return;let n=until-Date.now();if(n<=0)endBlitz();else $('#left').textContent=(n/1000).toFixed(1)+' s'},60)
+ leave();screen='play';head();blitzLive=true;score=total=0;errors=[];waveLast=waveWanted=-1;waveQueue=mix([0,1,2]);waveTotals=modes.map(()=>[0,0]);
+ main.innerHTML=`<section class="labShell waveShell"><div class="between hud"><h1>Packet blitz</h1><span class="stat" id="left">${practice?'Practice':'12.0 s'}</span></div>
+ <div class="deck waveGrid"><div id="sceneBoard">${waveDiagram()}</div><div class="stack waveControls">
+ <div class="between"><span class="label" id="points"></span><button class="secondary" onclick="pauseWave()">Pause</button></div>
+ <h2 id="target" aria-live="polite"></h2>
+ <div class="waveKeys">${modes.map((t,i)=>`<button class="choice" onclick="hit(${i},this)">XDP_${t}<kbd>${i+1}</kbd></button>`).join('')}</div>
+ <div id="verdict" role="status">The diagram will trace your choice.</div><button class="secondary" onclick="exitWave()">Exit blitz</button></div></div></section>`;
+ until=practice?0:Date.now()+12000;waveRemainder=null;roll();waveClock()
 }
-function roll(){task=Math.floor(Math.random()*3);$('#target').textContent=actions[task];$('#points').textContent='Frame '+(total+1)+' · '+score+' correct'}
-function hit(i,el){if(!blitzLive)return;if(until&&Date.now()>=until)return endBlitz();total++;
- if(i===task){score++;sound('tap');particles(el);$('#verdict').textContent='✓ '+modes[i]+' matched'}
- else{sound('fail');errors.push(task);$('#verdict').textContent='Previous frame needed '+modes[task]}
- if(!until&&total>=5)return endBlitz();roll()}
+function exitWave(){
+ leave();restorePlace()
+}
+function pauseWave(){
+ if(!blitzLive)return;
+ dialog('Wave paused','<p>Your frame is waiting. Take as long as you need.</p><button class="primary" onclick="modal.close()">Resume wave</button><button class="secondary" onclick="exitWave()">Finish for now</button>')
+}
+function waveClock(now=Date.now()){
+ if(!blitzLive||!until)return;
+ if(document.hidden||modal.open||inPause()){
+  if(waveRemainder===null)waveRemainder=Math.max(0,until-now);
+  clearInterval(timer);timer=null;return
+ }
+ if(waveRemainder!==null){until=now+waveRemainder;waveRemainder=null}
+ const left=until-now;
+ if(left<=0)return endBlitz();
+ let el=$('#left'),label=(Math.ceil(left/100)/10).toFixed(1)+' s';
+ if(el.textContent!==label)el.textContent=label;
+ if(timer==null)timer=setInterval(()=>waveClock(),100)
+}
+function roll(){
+ if(!waveQueue.length){
+  const missed=[...new Set(errors)].filter(i=>waveTotals[i][0]<waveTotals[i][1]);
+  waveQueue=until?mix([0,1,2]):[...mix(missed),...mix([0,1,2])];
+  if(waveQueue[0]===task&&waveQueue.length>1&&(!missed.length||until))waveQueue.push(waveQueue.shift())
+ }
+ task=waveQueue.shift();$('#target').textContent=actions[task];
+ $('#points').textContent='Frame '+(total+1)+(until?'':' / 5')+' · '+score+' correct'
+}
+function hit(i,el){
+ if(!blitzLive||inPause()||modal.open||document.hidden||waveRemainder!==null||!Number.isInteger(i)||i<0||i>2)return;
+ if(until&&Date.now()>=until)return endBlitz();
+ total++;waveLast=i;waveWanted=task;waveTotals[task][1]++;
+ const right=i===task;
+ if(right){score++;waveTotals[task][0]++}else errors.push(task);
+ $('#sceneBoard').innerHTML=waveDiagram(i);
+ $('#verdict').textContent=right?'✓ '+modes[i]+' · '+actions[i]:'You chose '+modes[i]+'. Needed '+modes[task]+' · '+actions[task]+'.';
+ playCue(right?['scan','tap','win'][i]:'fail');
+ if(!until&&total>=5)return endBlitz();
+ roll()
+}
 function endBlitz(){
- clearInterval(timer);blitzLive=false;recordPlay('runs');if(until)state.blitz=Math.max(state.blitz,score);save();sound('finish');
- $('.body').innerHTML=`<div class="stack"><span class="label">Wave complete</span><h2>${score} of ${total} correct</h2><p>${until?'Best in 12 seconds · '+state.blitz:'Untimed practice'}</p>${[...new Set(errors)].map(i=>'<p>'+actions[i]+' · XDP_'+modes[i]+'</p>').join('')}<div class="wrap"><button class="primary" onclick="go('play')">Resume campaign</button><button class="secondary" onclick="blitzIntro()">New wave</button></div></div>`;
+ if(!blitzLive)return;
+ clearInterval(timer);timer=null;waveRemainder=null;blitzLive=false;recordPlay('runs');if(until)state.blitz=Math.max(state.blitz,score);save();sound('finish');
+ const summary=waveTotals.map(([n,count],i)=>`<div class="between"><span>${modes[i]} · ${actions[i]}</span><strong class="${n===count?'mint':'gold'}">${count?n+' / '+count:'—'}</strong></div>`).join('');
+ main.innerHTML=`<section class="labShell stack"><div class="deck stack">
+ <div class="label">Wave complete · ${until?'Best timed score '+state.blitz:'Untimed practice'}</div><h1>${score} of ${total} correct</h1>
+ ${waveLast>=0?`<div id="sceneBoard">${waveDiagram(waveLast)}</div><p>${waveLast===waveWanted?'Final frame correct.':'Final frame needed '+modes[waveWanted]+'.'} ${actions[waveWanted]}.</p>`:''}
+ <div class="freightLog">${summary}</div>
+ <button class="primary" onclick="exitWave()">Back to learning</button>
+ <button class="secondary" onclick="takeBreak()">Stop here</button>
+ <details class="lessonFX"><summary>Study the decisions</summary><p>PASS keeps the frame in the Linux networking stack. DROP discards it at the hook. TX sends it back out through the same network interface. TX does not rewrite addresses for you.</p><button class="secondary" onclick="routeLab(0)">Test the routing rules</button></details>
+ <button class="secondary" onclick="blitzIntro()">Choose another wave</button></div></section>`;
+ if(score===total&&total>0)particles($('#sceneBoard'));window.scrollTo(0,0)
 }
+
 const title=(label,h,p)=>`<div class="top"><div class="label">${label}</div><h1>${h}</h1><p>${p}</p></div>`;
 function mapView(){
  let due=Object.values(state.due).filter(r=>r.at<=Date.now()).length;
@@ -2604,7 +2685,7 @@ function codex(){
 function findTerms(s){$('#terms').innerHTML=terms.filter(r=>r.join(' ').toLowerCase().includes(s.trim().toLowerCase())).map(t=>'<details '+(s?'open':'')+'><summary>'+esc(t[0])+'</summary><p>'+esc(t[1])+'</p></details>').join('')||'<p>No matches. Try a shorter term.</p>'}
 function sources(){dialog('Technical references',levels.map((l,i)=>'<div><strong>'+l[0]+'</strong><p>'+links(i)+'</p></div>').join(''))}
 document.addEventListener('keydown',e=>{
- if(inPause()||modal.open||screen!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(inPause()||modal.open||document.hidden||screen!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
  if(/^[1-5]$/.test(e.key)){let b=main.querySelectorAll('.choice')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
  if(e.key==='Enter'&&$('#next')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();advance()}
 });
