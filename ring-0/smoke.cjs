@@ -1176,4 +1176,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 grace period and slot replays distinguish exit from active-through ticks and round individual CPU values before multiplying.')
  }
 
+
+ {
+  for(let w of [22,23])for(let n=0;n<119;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,val,h,t]=fn(w,n),art=readReplay(t);
+   assert.ok(art.includes('role="img"')&&!art.includes('undefined')&&!art.includes('NaN'));
+   if(w===22)assert.equal(val,t.commit?t.release-t.commit:t.total-t.ready-1);
+   else {
+    let x=t.total,y=0,first=t.reverse?y:x;x-=t.moved;y+=t.moved;
+    let sum=first+(t.reverse?x:y);
+    assert.equal(val,t.reverse?sum:sum-t.total);assert.equal(x+y,t.total)
+   }
+  }
+  assert.ok(readReplay(initialTrace(22)).includes('0 readable'));
+  assert.ok(readReplay(initialTrace(23)).includes('40 + 40 = 80'));
+  console.log('476 reservation ordering and split snapshot replays verified for blocked records, waits and both directions of counting error.')
+ }
+
 `);

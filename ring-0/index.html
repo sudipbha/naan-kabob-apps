@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 22:return {kind:'busy',total:2,ready:0};
+  case 23:return {kind:'snapshot',total:40,moved:40};
   case 20:return {kind:'grace',ends:[5],inclusive:true};
   case 21:return {kind:'stride',size:9,slots:6};
   case 12:return {kind:'packed',count:8,width:4,prefix:0};
@@ -2709,7 +2711,43 @@ function timeReplay(t){
  return panelFX(s,`Reader ${inclusive?'active through':'exit'} ticks ${ends.join(', ')}. ${eq}.`,y+71)
 }
 
+
+function orderReplay(t){
+ if(t.kind==='busy'){
+  if(t.commit){
+   let u=278/t.release,eq=`${t.release} − ${t.commit} = ${t.release-t.commit} ticks`;
+   let s=labelFX(180,22,'A reserved first',paleFX,15);
+   s+=labelFX(26,55,'A',iceFX,15)+boxFX(49,38,278,24,iceFX,iceFX+'55')+labelFX(185,55,'Busy until '+t.release,paleFX,14);
+   s+=labelFX(26,94,'B',mintFX,15)+moverFX(boxFX(49+t.commit*u,76,278-t.commit*u,24,goldFX,goldFX+'44'),-12,0,90);
+   s+=labelFX(107,122,'B ready '+t.commit,goldFX,13)+labelFX(265,122,'Read '+t.release,mintFX,13)+labelFX(180,151,eq,mintFX,17);
+   return panelFX(s,`A blocks B from tick ${t.commit} until tick ${t.release}. ${eq}`,170)
+  }
+  let {total,ready}=t,blocked=total-ready-1,u=304/total,s=labelFX(180,22,'Reservation order →',paleFX,15);
+  for(let i=0;i<total;i++){
+   let color=i<ready?mintFX:i===ready?badFX:goldFX;
+   s+=moverFX(boxFX(29+i*u,39,u-3,29,color,color+'55'),-8,0,i*12)
+  }
+  s+=labelFX(63,94,`${ready} readable`,mintFX,14)+labelFX(178,94,'1 busy',badFX,14)+labelFX(289,94,`${blocked} held`,goldFX,14);
+  let eq=ready?`${total} − ${ready} − 1 = ${blocked} held`:'A busy → B waits · 0 readable';
+  return panelFX(s+labelFX(180,129,eq,paleFX,16),`${ready} readable. One busy record blocks ${blocked} later ${blocked===1?'record':'records'}. ${eq}`,148)
+ }
+ let {total,moved,reverse}=t,first=reverse?0:total,last=reverse?total-moved:moved;
+ let s=labelFX(180,21,`Transfer ${moved} from A to B`,paleFX,15);
+ for(let [i,row] of [[0,[total,0]],[1,[total-moved,moved]]]){
+  let y=34+i*42;
+  s+=labelFX(50,y+21,i?'After':'Before',paleFX,14);
+  row.forEach((val,j)=>{
+   let seen=!!(j===i)!==!!reverse,x=97+j*125,k=seen?mintFX:paleFX;
+   s+=moverFX(boxFX(x,y,112,30,k,seen?k+'33':'#101c34')+labelFX(x+56,y+20,`${j?'B':'A'} ${val}${seen?' ✓':''}`,k,15),0,-7,i*150)
+  })
+ }
+ let eq=`Read ${first} + ${last} = ${first+last}`;
+ s+=labelFX(180,134,eq,mintFX,16)+labelFX(180,159,`True total ${total} · ${moved} ${reverse?'missed':'extra'}`,goldFX,15);
+ return panelFX(s,`Transfer ${moved} from A to B. Read ${reverse?'B then A':'A then B'}. ${eq}. True total ${total}.`,177)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='busy'||trace?.kind==='snapshot')return orderReplay(trace);
  if(trace?.kind==='grace'||trace?.kind==='stride')return timeReplay(trace);
  if(trace?.kind==='shared'||trace?.kind==='wire')return capacityReplay(trace);
  if(trace?.kind==='rss'||trace?.kind==='poll')return rxReplay(trace);
@@ -2770,8 +2808,8 @@ function challengeFor(w,n){
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.',{kind:'wire',width:64+a,count:b}];
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.',{kind:'grace',start:b,ends:[c],inclusive:false}];
  case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
- case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.'];
- case 23:case 42:return [`Read A as ${c}. Then ${b} move from A to an empty B. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.'];
+ case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
+ case 23:case 42:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:return [`Use nearest rank for p95 on ${a*20} sorted observations. What one-based rank is selected?`,a*19,'Round 0.95 times the sample count upward.'];
  case 27:return [`A pattern repeats every ${c} events. A sampler takes the same phase every ${c} events. How many phases are never sampled?`,c-1,'Only the starting phase is observed.'];
  case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.'];
@@ -2855,8 +2893,8 @@ function transferCheck(w,n){
  }
  case 20:return [`Publish at tick ${b}. One old reader stays active through tick ${c}, another through tick ${c+2}. New readers see only the replacement. What is the first safe integer tick to reclaim in this model?`,c+3,`The last old reader still holds the object at tick ${c+2}. Wait until the next tick.`,{kind:"grace",start:b,ends:[c,c+2],inclusive:true}];
  case 21:return [`A map has ${c} possible CPUs and ${a} online. Each ${8*b+1}-byte value rounds up to an eight-byte multiple. How many bytes short is a buffer sized only for online CPUs?`,b*(8*b+8),`The stride is ${8*b+8} bytes. The lookup needs space for ${b} more possible CPUs.`,{kind:'stride',size:8*b+1,slots:c,online:a}];
- case 22:return [`A reserves before B. B commits at tick ${b}, A at tick ${c}. A consumer reads in reservation order without extra delay. How many ticks must B wait after committing?`,a,'Subtract the commit time of B from the time A releases the head. A completed record can still be blocked.'];
- case 23:return [`A starts at ${c}, B at 0. Read B, transfer ${a} units atomically from A to B, then read A. What sum do the two reads report?`,b,`The first read returned zero. The second sees ${b} left in A. This order misses the transfer even though the true total is ${c}.`]
+ case 22:return [`A reserves before B. B commits at tick ${b}, A at tick ${c}. A consumer reads in reservation order without extra delay. How many ticks must B wait after committing?`,a,'Subtract the commit time of B from the time A releases the head. A completed record can still be blocked.',{kind:'busy',commit:b,release:c}];
+ case 23:return [`A starts at ${c}, B at 0. Read B, transfer ${a} units atomically from A to B, then read A. What sum do the two reads report?`,b,`The first read returned zero. The second sees ${b} left in A. This order misses the transfer even though the true total is ${c}.`,{kind:"snapshot",total:c,moved:a,reverse:true}]
  
  case 0:{let second=2+(b+1)%7;return [`Two UDP datagrams arrive in order, ${c} bytes then ${second} bytes. The first receive has only ${a} slots. The next has 64. How many bytes does the second receive return?`,second,'A short UDP receive discards the rest of that datagram. The next receive reads the second message.',[0,a,b,second]];}
  case 1:if(n%2===0)return [`A sender queues ${c} bytes and closes its sending side. You read ${b}. The next receive asks for 32 bytes and takes all available data. How many bytes does it return?`,a,'The remaining bytes come before EOF. A closed peer does not erase queued data.',[1,b,a,a]];
