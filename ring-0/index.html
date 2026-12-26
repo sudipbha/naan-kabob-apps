@@ -4130,10 +4130,67 @@ function frameReplay(t,cmd){
  return ['A = free'+(t.part?'   B = free':''),...rows,states].join('\n')
 }
 
+
+function interfaceReport(t,cmd){
+ let words=cmd.split(/\s+/);
+ if(words.shift()!=='ip')return;
+ let brief=false,family=0,stats=false;
+ while(words[0]?.startsWith('-')){
+  let flag=words.shift();
+  if(['-br','-brief'].includes(flag))brief=true;
+  else if(['-4','-6'].includes(flag))family=+flag[1];
+  else if(['-s','-stats','-statistics'].includes(flag))stats=true;
+  else return
+ }
+ let kind=words.shift(),link=kind==='link'||kind==='l';
+ if(!link&&!['a','addr','address'].includes(kind))return;
+ if(['list','show','sh','ls'].includes(words[0]))words.shift();
+ if(words[0]==='dev'){
+  words.shift();
+  if(!words.length)return 'Device name required. Try ip addr show dev lo.'
+ }
+ let only=words.shift(),active=only==='up';
+ if(active)only=null;
+ if(words.length||['set','add','del','delete','flush','help'].includes(only))return;
+ if(only&&!/^[\w.-]+$/.test(only))return;
+ let devices=t.ns?['lo']:['lo','eth0'];
+ if(only&&!devices.includes(only)){
+  t.note='Use ip -br link to see the interfaces in this network namespace.';
+  return `Device "${only}" does not exist.`
+ }
+ if(!t.ns&&t.i===0&&t.kind==='lab')t.note=stats&&only!=='eth0'?'Compare the lo counters before and after a local send. Both RX and TX move on loopback.':only==='eth0'?'eth0 belongs to the simulated network. Try ip addr show lo for local delivery.':link?'The UP flag on lo means it is enabled. UNKNOWN is its operational state, not a failed delivery.':family===6?'::1 is the IPv6 loopback address. The Python lab uses IPv4.':'127.0.0.1 is on lo. Traffic to that address stays on this computer.';
+ let out=[];
+ for(let name of devices){
+  let local=name==='lo',down=local&&t.ns&&!t.up;
+  if((only&&only!==name)||(active&&down))continue;
+  let status=down?'DOWN':local?'UNKNOWN':'UP';
+  let flags=(local?'LOOPBACK':'BROADCAST,MULTICAST')+(down?'':',UP,LOWER_UP');
+  let mac=local?'00:00:00:00:00:00':'02:00:00:00:00:10';
+  let v4=local?'127.0.0.1/8':'192.0.2.10/24',v6=local?'::1/128':'';
+  let addresses=down?[]:[family===6?'':v4,family===4?'':v6].filter(Boolean);
+  if(!link&&family&&!addresses.length)continue;
+  if(brief){
+   out.push((name.padEnd(10)+status.padEnd(10)+(link?mac+' <'+flags+'>':addresses.join(' '))).trimEnd());
+   continue
+  }
+  out.push(`${local?1:2}: ${name}: <${flags}> mtu ${local?65536:1500} qdisc ${local?'noqueue':'fq_codel'} state ${status} group default qlen 1000`);
+  if(!family||link)out.push('    link/'+(local?'loopback':'ether')+' '+mac+' brd '+(local?mac:'ff:ff:ff:ff:ff:ff'));
+  if(!link)for(let addr of addresses){
+   out.push('    '+(addr===v6?'inet6 ':'inet ')+addr+(local?' scope host'+(addr===v4?' lo':''):' brd 192.0.2.255 scope global eth0'),'       valid_lft forever preferred_lft forever')
+  }
+  if(stats){
+   let bytes=local?(t.ns?0:5120+(t.wire||0)):0,packets=local&&!t.ns?64+t.packets:0;
+   for(let side of ['RX','TX'])out.push('    '+side+': bytes  packets errors dropped','        '+bytes+'   '+packets+'      0      0')
+  }
+ }
+ return out.join('\n')
+}
+
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip -br link   ip route   pwd   ls   uname -r','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(cmd==='pwd')return '/home/student/ring0';
  if(cmd==='whoami')return 'student';
@@ -4142,11 +4199,11 @@ function terminalLine(t,line){
  if(cmd==='getconf PAGESIZE'||cmd==='getconf PAGE_SIZE')return '4096';
  if(cmd==='ip route'||cmd==='ip r')return t.ns?'':'default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10';
  if(cmd==='ip link set lo up'){t.up=true;return ''}
- if(/^ip -(?:br|brief) (?:addr(?:ess)?|a|link)(?: show)?(?: (?:dev )?lo)?$/.test(cmd)){
-  let link=cmd.includes('link'),lo=t.ns&&!t.up?'DOWN':'UNKNOWN',one=`lo        ${lo.padEnd(9)}${link?'00:00:00:00:00:00 <LOOPBACK'+(lo==='DOWN'?'':',UP,LOWER_UP')+'>':lo==='DOWN'?'':'127.0.0.1/8 ::1/128'}`;
-  return one+(t.ns||cmd.endsWith(' lo')?'':'\neth0      UP       '+(link?'02:00:00:00:00:10 <BROADCAST,MULTICAST,UP,LOWER_UP>':'192.0.2.10/24'))
+ if(cmd.startsWith('ip ')){
+  let result=interfaceReport(t,cmd);
+  if(result!==undefined)return result;
+  return 'Practice ip: try ip -br addr, ip addr show dev lo, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
  }
- if(cmd==='ip -s link show lo')return `1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN\n    RX: bytes  packets errors dropped\n        ${5120+(t.wire||0)}   ${64+t.packets}      0      0\n    TX: bytes  packets errors dropped\n        ${5120+(t.wire||0)}   ${64+t.packets}      0      0`;
  if(cmd==='ss -lun')return 'State   Recv-Q Send-Q Local Address:Port Peer Address:Port';
  if(cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}
  if(m=cmd.match(/^python3 -c (['"])(.*)\1$/))return pythonFixture(t,m[2],false);

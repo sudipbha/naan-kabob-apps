@@ -1683,4 +1683,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Every lab guide defines its own terms. Glossary search finds socket calls and EOF without changing progress.')
  }
 
+
+ {
+  for(let i=0;i<12;i++){
+   let t=labConsole(i),cmd=s=>terminalRun(t,s);
+   assert.equal(cmd('ip a'),cmd('ip   address show'));assert.ok(cmd('ip addr show dev lo').includes('scope host lo'));
+   assert.ok(!cmd('ip -br a show lo').includes('eth0'));
+   assert.ok(!cmd('ip -4 -br addr').includes('::1'));assert.ok(!cmd('ip -br -6 addr').includes('127.0.0.1'));
+   assert.ok(cmd('ip -6 addr').includes('::1/128'));assert.ok(cmd('ip link show dev eth0').includes('link/ether'));
+   assert.ok(cmd('ip addr show dev eth7').includes('does not exist'));
+   let guest={...t,ns:true,up:false};assert.ok(!terminalLine(guest,'ip addr').includes('127.0.0.1'));assert.equal(terminalLine(guest,'ip addr show up'),'');
+   terminalLine(guest,'ip link set lo up');assert.ok(terminalLine(guest,'ip a').includes('127.0.0.1')&&!terminalLine(guest,'ip a').includes('eth0'));
+  }
+  let t=labConsole(0);terminalRun(t,t.sample);let stats=terminalRun(t,'ip -s link show dev lo');
+  assert.ok(stats.includes('5153   65')&&stats.includes('RX:')&&stats.includes('TX:'));
+  console.log('Brief and detailed ip output stays consistent across 12 labs, family filters, interface names, counters and isolated namespaces.')
+ }
+
 `);
