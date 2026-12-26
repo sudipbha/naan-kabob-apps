@@ -1834,8 +1834,15 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
    msg='All six letters arrived. The queue is empty. One more read checks for EOF.';
    objective='The sender has closed its side. Read again. Zero bytes confirms end of file (EOF) and earns the second star.';
    controls='<button class="primary" onclick="labAct(3)">Read once more · check EOF</button>'
-  }else if(r.problem){msg='That split missed the target. Undo or restart to get KE first.'}
+  }
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
+ }
+ if(i===1&&r.problem){
+  let retry=streamRetry(t,r);
+  if(retry){
+   msg=retry.message;
+   controls='<button class="primary" onclick="retryStream()">'+esc(retry.label)+'</button>'+controls
+  }
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
  main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model,labTaps))})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
@@ -1894,7 +1901,7 @@ function streamBoard(t,r,event){
  art+=labelFX(14,126,`App · ${n}/6 bytes`,mint,13,'start')+labelFX(346,126,status,color,13,'end');
  let slots=t?3:2,width=336/slots,first=Math.max(0,read.length-slots);
  for(let k=0;k<slots;k++){
-  const idx=first+k,x=12+k*width,got=read[idx],active=idx===read.length,wrong=r.problem&&idx===read.length-1;
+  const idx=first+k,x=12+k*width,got=read[idx],active=idx===read.length,wrong=r.problem&&idx>=(streamRetry(t,r)?.keep??read.length-1);
   const paint=wrong?red:got!=null?mint:active&&waiting?gold:active?sky:'#879bb7';
   let caption=got==null?(active?'Next read':'Waiting'):`${requests[idx]} → ${got.length} B`;
   let result=got==null?(t&&idx===2?'EOF ?':'—'):got||'EOF';
@@ -2205,7 +2212,7 @@ function pathStats(data=state){
   let p=proof(w,4,data);
   if(needsRepair(p))weak.push(w);
   else if(p.learned)learned.push(w);
-  else if(p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
+  else if(w===1&&unfinishedSplit(data)||p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
   else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
  }
  return {solved,learned,weak,pending,due}
@@ -2263,7 +2270,7 @@ function labResumeLine(i,t,taps){
   return m.dest===9000?'Port 9000 is selected. Tap Send to queue PING.':'Port 8000 has no listener. Select port 9000 before sending.';
  case 1:
   if(eofReady(r))return 'You read KE and RNEL. One more read confirms the end of the stream.';
-  if(r.problem)return 'That read split the stream in the wrong place. Undo the last read and check the remaining letters.';
+  if(r.problem)return streamRetry(t,r)?.message||'Undo the extra read.';
   return `You read ${m.read.join(' then ')}. ${m.source} is still queued. Choose a read large enough to take it.`;
  case 2:return `Your four-byte read starts at ${m.off}. ${r.problem?'Adjust the '+(t?'mapping':'offset')+' and test again.':'Tap Read 4 bytes to test the page boundary.'}`;
  case 3:return r.problem?'Check the field position and byte order before decoding again.':`${t?'Offset '+m.off:m.n+' bytes'} · ${m.little?'little':'big'}-endian. Tap Decode to inspect the field.`;
@@ -3486,6 +3493,27 @@ function labAct(a){
  if(labTaps.length>=80){dialog('Replay buffer full','<p>Reset this challenge to try a shorter route. Your stars are safe.</p><button class="primary" onclick="modal.close();labReset()">Reset challenge</button>');return}
  recordPlay('steps');labTaps.push(a);renderField(false,true)
 }
+
+function streamRetry(t,r){
+ let want=t?['KE','RNEL','']:['KER','NEL'],reads=r.model.read;
+ let keep=reads.findIndex((v,i)=>v!==want[i]);
+ if(keep<0||!r.problem||keep>=want.length)return null;
+ let target=want[keep],got=reads[keep]||'EOF',prefix=reads.slice(0,keep).join('');
+ return {keep,label:prefix?'Keep '+prefix+' · retry '+(target||'EOF'):'Retry first read',message:'Read '+(keep+1)+' returned '+got+'. Aim for '+(target||'EOF')+'. '+(prefix?'Keep '+prefix+' and retry the rest.':'Retry from the first byte.')}
+}
+function retryStream(){
+ if(currentLab!==1||resumeChangedLab())return;
+ let retry=streamRetry(currentTrial,fieldResult);
+ if(!retry)return;
+ labTaps=labTaps.slice(0,retry.keep);renderField()
+}
+function unfinishedSplit(data){
+ return [0,1].some(t=>{
+  let k=2+t,taps=data.labSteps?.[k]?.taps;
+  return !data.labStars?.[k]&&taps?.length&&labEngine(1,t,taps).problem
+ })
+}
+
 function labUndo(){if(resumeChangedLab())return;labTaps.pop();renderField()}
 function labReset(){if(resumeChangedLab())return;labTaps=[];renderField();window.scrollTo(0,0)}
 function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="primary" onclick="modal.close()">Try it</button>')}

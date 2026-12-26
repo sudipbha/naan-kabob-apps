@@ -1534,4 +1534,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Device settings survive unrelated saves in older tabs. Live preference events neither write progress nor enter sync.')
  }
 
+
+ {
+  for(let t of [0,1]){
+   let right=t?[1,3,3]:[2,2];
+   for(let prefix of [[],right.slice(0,1)])for(let wrong of [0,1,2,3]){
+    let inputs=prefix.concat(wrong),r=labEngine(1,t,inputs);
+    if(!r.problem)continue;
+    let fix=streamRetry(t,r);assert.equal(fix.keep,prefix.length);
+    assert.ok(labResumeLine(1,t,inputs).includes(fix.message));
+    let data={labSteps:{[2+t]:{taps:inputs}}};
+    assert.ok(pathStats(data).weak.includes(1));data.labStars={[2+t]:1};assert.ok(!pathStats(data).weak.includes(1))
+   }
+   delete storage[key];lastLocal=null;state.labSteps={};state.labStars={};state.quests={};save();trail=pathJob(1,t+1);openLab(1,t,[]);
+   labAct(right[0]);labAct(0);assert.ok(main.innerHTML.includes(t?'Keep KE · retry RNEL':'Keep KER · retry NEL'));
+   retryStream();assert.equal(labTaps.length,1);assert.equal(state.labSteps[2+t].taps.length,1);assert.ok(!state.labStars[2+t]);
+   labAct(right[1]);if(t){assert.ok(eofReady(fieldResult)&&!state.labStars[3]);labAct(3)}
+   assert.ok(state.labStars[2+t]&&main.innerHTML.includes('Next'))
+  }
+  assert.ok(!pathStats({labSteps:{0:{taps:[2]},1:{taps:[2,3]}}}).weak.length);
+  console.log('Lab 02 retries keep the correct prefix and still require EOF. Scripted UDP losses do not mark the learner weak.')
+ }
+
 `);
