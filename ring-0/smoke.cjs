@@ -204,6 +204,30 @@ console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint
  assert.ok(waveDiagram(2).includes('Back via NIC'));assert.ok(!/NaN|undefined/.test(waveDiagram(1)));
  go('map');console.log('Three XDP paths, practice recovery, overlapping pauses, backgrounding and timed final-frame summary passed.');
 }
+{
+ const originalMotion=state.motion,originalSetting=motionQuery.matches,priorAudio=state.audio;
+ let seen,resize,disconnected=0,reads=0,builds=0,draws=0,width=200;
+ const fake=node(), renderer=new Proxy({},{get:(t,k)=>()=>{if(k==='drawImage')draws++;return {addColorStop(){}}}});
+ fake.getContext=()=>renderer;fake.clientHeight=200;
+ Object.defineProperty(fake,'clientWidth',{get(){reads++;return width}});
+ Object.defineProperty(fake,'width',{set(v){builds++}});
+ window.IntersectionObserver=class{constructor(f){seen=f}observe(){}disconnect(){disconnected++}};
+ window.ResizeObserver=class{constructor(f){resize=f}observe(){}disconnect(){disconnected++}};
+ state.motion=true;motionQuery.matches=false;modal.close();paused=false;
+ landscape(fake,0);assert.equal(draws,1);assert.equal(builds,1);
+ for(let j=0;j<12;j++)redraw();assert.equal(builds,1);
+ seen([{isIntersecting:false}]);let startReads=reads,priorDraws=draws;
+ resize();redraw();assert.equal(startReads,reads);assert.equal(priorDraws,draws);
+ width=820;seen([{isIntersecting:true}]);assert.equal(builds,2);assert.equal(draws,priorDraws+1);
+ motionQuery.matches=true;reflectMotion();assert.ok(!motionOK());assert.ok(!panelFX('','test').includes('scopeFX moving'));
+ leave();assert.equal(disconnected,2);priorDraws=draws;resize();seen([{isIntersecting:true}]);assert.equal(draws,priorDraws);
+ delete window.IntersectionObserver;delete window.ResizeObserver;motionQuery.matches=originalSetting;state.motion=originalMotion;
+ state.audio=false;settings();assert.ok(modal.innerHTML.includes('Effects volume'));
+ const before=JSON.stringify(capture());adjustEffects(-2,true);assert.equal(fxVolume(),0);adjustEffects(110,true);assert.equal(fxVolume(),100);
+ for(let [event,label] of cueLabels){previewCue(event);assert.ok($('#cueStatus').textContent.includes(label))}
+ assert.equal(JSON.stringify(capture()),before);state.audio=priorAudio;state.effectLevel=68;modal.close();
+ console.log('No background rebuild on repeated narrow renders. Offscreen pause, resize, observer disposal, motion and six device-local effects passed.');
+}
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 
 `);

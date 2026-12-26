@@ -78,3 +78,7 @@ Local saves compare the last observed snapshot before writing and merge a change
 ## Visual Packet Blitz
 
 [Open the wave chooser](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=blitz). In five-frame practice the first three prompts cover each XDP action, followed by a chance to try misses again. A diagram traces the chosen route. The separate 12-second mode pauses for dialogs, Focus and hidden tabs. Returning to a timed wave from another app brings up a resume control. A reload ends a live wave. The best timed score remains part of the existing save.
+
+## Device controls and rendering
+
+Settings includes device-local effects volume and six event previews. Speech uses the browser voice and its own switch. The motion toggle respects the system reduced motion setting. The campaign canvas caches its background at the current pixel dimensions, stops its animation outside the viewport where IntersectionObserver is available, and releases observers on navigation. Effects volume does not enter a paired save.
