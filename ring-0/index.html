@@ -64,6 +64,9 @@ input,textarea{padding:13px 15px;background:#0c1020;border:1px solid #39415b;bor
 textarea{resize:vertical}input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}
 dialog{width:min(550px,93%);padding:26px;color:var(--ink);box-shadow:0 16px 90px #000a;max-height:90dvh}
 dialog::backdrop{background:#03040dcb;backdrop-filter:blur(5px)}
+.labWords dt{font-weight:700;color:var(--mint);overflow-wrap:anywhere}
+.labWords dd{margin:4px 0 14px;line-height:1.5;color:#dbe4fa}
+.labWords dl{margin-bottom:0}
 details{border-radius:10px;padding:14px 18px;background:#1b1f32}summary{cursor:pointer;font-weight:600}details>p,details>div{margin-top:12px}
 .compact .scene{aspect-ratio:5.7}.compact .body{padding-top:23px}
 .particle{position:fixed;z-index:9;pointer-events:none;width:7px;height:7px;animation:pop .78s ease-out forwards}
@@ -4453,7 +4456,7 @@ function shellSubmit(command){
 
 function labDetail(){
  let i=currentLab;
- dialog(modules[i][0],`<p>${fieldResult.why}</p><p>${labLimits[i]}</p><div class="info">${links(i)}</div><button class="primary" onclick="modal.close()">Resume lab</button><button class="secondary" onclick="linuxNotes(${i})">Optional Linux commands</button>`)
+ dialog(modules[i][0],`<p>${fieldResult.why}</p>${labDictionary(i)}<p>${labLimits[i]}</p><div class="info">${links(i)}</div><button class="primary" onclick="modal.close()">Resume lab</button><button class="secondary" onclick="linuxNotes(${i})">Optional Linux commands</button>`)
 }
 const labLimits=['One loopback sender, one receiver, and one pending UDP message. Ports are illustrative.','A queued byte stream with an orderly shutdown. The second argument in the shorthand is the maximum receive length. Real reads can return less.','Two 4 KiB pages with invented physical frame numbers.','The fixtures contain only header bytes. The tagged case uses one 802.1Q tag.','A tiny teaching interpreter supports a move to R0 and exit. It does not compile C or invoke the kernel verifier.','Only the shown branch and byte access are checked. No kernel program runs.','You control the interleaving of two reads and two writes. Actual CPU scheduling is much more complex.','Every event costs one slot in this model. Real records have varying sizes and alignment.','The toy loader uses little-endian fields and name lookup. Real CO-RE relocations use BTF type information.','Toy interfaces have static addresses. No host networking is changed.','The app and kernel handoffs are grouped. Ring synchronization and hardware details are omitted.','The input times are invented for practice. For an independent result, run a reproducible experiment on real systems, report uncertainty and request peer review.'];
 function journal(){
@@ -5166,24 +5169,30 @@ function checkExpr(){
 
 const terms=`AF_XDP|A Linux socket family for exchanging packet buffers with user space through rings and a registered memory region.
 Atomic operation|An indivisible update with respect to other participating accesses. Useful for a shared counter.
-BPF|Berkeley Packet Filter. Modern extended BPF supports many hooks beyond packet filtering.
+bind()|Gives a socket a local address. In Lab 01, binding to 127.0.0.1 and port 9000 makes that the local destination for the scanner.
+Bounds check|A test that the required bytes lie within an allowed range. If the end marker is just after the last valid byte, a read ending exactly at that marker fits.
 BPF_PROG_TEST_RUN|An operation for invoking supported BPF programs on test input and reporting results.
 bpffs|A filesystem used to pin BPF objects so they remain reachable through paths.
 bpftool|A command-line tool for inspecting and managing BPF programs, maps and metadata.
+BPF|Berkeley Packet Filter. Modern extended BPF supports many hooks beyond packet filtering.
 BTF|BPF Type Format. Metadata describing types and associated program information.
-Byte|Eight bits. Network fields often span several bytes.
+Buffer|A region of memory used to hold data. A three-byte receive buffer fits HEL from HELLO. The remaining two bytes of this UDP message are discarded on a normal read.
 Bytecode|Instructions for a virtual instruction set. The kernel can translate BPF instructions into native code.
-C|A compiled language often used for kernel and BPF development. BPF programs must satisfy extra restrictions.
+Byte|Eight bits. Network fields often span several bytes.
 cilium/ebpf|A Go library for loading and managing eBPF programs and maps from user space.
 Clang|A compiler front end that can use LLVM to produce BPF object code.
 CO-RE|Compile Once, Run Everywhere. A technique for relocating supported BPF accesses against target kernel type data.
 CPU|Central processing unit. Executes instructions and handles work scheduled by Linux.
+C|A compiled language often used for kernel and BPF development. BPF programs must satisfy extra restrictions.
 data_end|Exclusive end of the directly accessible linear packet region.
+Datagram|One message with its own boundary. A normal UDP receive takes at most one datagram, even when several are waiting.
 Descriptor|An identifier or record that describes a resource, such as a receive buffer or open socket.
 DMA|Direct memory access. Devices can transfer data to or from memory without the CPU copying each byte.
 Driver|Software that lets an operating system interact with a device.
+EAGAIN|A Linux error meaning this operation cannot proceed right now. With a nonblocking receive, an empty queue on an open stream can cause Python to raise BlockingIOError. Try again when data arrives.
 eBPF|Extended Berkeley Packet Filter. A Linux facility for loading checked programs and running them at supported hooks.
 ELF|Executable and Linkable Format. A container for compiled code, data and metadata.
+EOF|End of file. On a stream, a positive-size read returning zero bytes indicates that the sending side has closed and queued data has drained. An empty UDP datagram can also return zero bytes, without ending the socket.
 Ethernet frame|A link-layer unit containing addresses, protocol information and data.
 EtherType|A field identifying the protocol carried by an Ethernet II frame or an encapsulating tag.
 File descriptor|A process-local integer used to refer to an open file, socket or other kernel-managed resource.
@@ -5201,29 +5210,44 @@ Loader|User-space code that prepares an object and asks the kernel to create map
 Loopback|A software networking path back into the same host or network namespace. Usually called lo.
 LSM|Linux Security Modules. Framework for security checks at defined kernel hooks.
 Map|A kernel object that holds state used by BPF programs and often by user-space code.
+Median|The middle value of sorted measurements, or the average of the two middle values for an even count. It describes a typical run and can hide rare delays.
 MMU|Memory management unit. Hardware involved in address translation and memory permissions.
+MSG_PEEK|A receive flag that lets you inspect available data without consuming it. Peek at KE, then read all six bytes of KERNEL.
 NAPI|Linux networking mechanism that lets drivers poll for packets with a work budget.
 Network byte order|Big-endian order, with the most significant byte first.
 Network namespace|An isolated set of Linux networking resources, including interfaces, routes and ports.
 NIC|Network interface card. Connects a machine to a network.
+Offset|How far a position is from a starting point. Byte offset 0 means the first byte. An offset of 12 skips twelve bytes.
+Ownership|Who may use a buffer right now. After handing off a transmit frame, wait for completion before reusing it.
 Packet|A unit of network data. At different layers you may see a link frame, an IP packet or a TCP segment.
-Page|A unit of virtual memory mapping. Its size depends on architecture and configuration.
 Page table|A structure used in address translation and protection.
+Page|A unit of virtual memory mapping. Its size depends on architecture and configuration.
+Paired difference|A comparison within one matched pair of runs. If B takes 103 ns and A takes 100 ns, B minus A is +3 ns.
 Per-CPU map|A map that keeps separate values per CPU for a key. Users often aggregate those values.
 Pointer|A value referring to a memory location. The verifier tracks pointer origin and permitted access.
+Port|A numbered part of a network address used by protocols such as UDP and TCP. A UDP message for port 8000 does not reach a socket bound only to port 9000.
 Process|An executing program with resources such as an address space and file descriptors.
+Queue|Data waiting to be handled. After a two-byte read of KERNEL, the stream still has RNEL queued.
+Race condition|A result that depends on timing between operations. Two CPUs reading the same old counter value can overwrite one another’s updates.
 RCU|Read-copy update. A synchronization technique that allows readers to use old data while reclamation waits for a grace period.
+recv()|Asks a socket for up to a given number of bytes. A request for six can return four when only RNEL is ready.
+recvfrom()|Receives data and reports the sender’s address. In Python the result is a pair containing the bytes and the address.
 Register|A named storage location used by instructions. BPF R0 carries a return value.
+Relocation|An adjustment made when loading a program. A CO-RE relocation can adapt a field offset to the target kernel’s type layout.
+Reservation|Space set aside for a record before it is published. A full event ring can prevent a producer from reserving the next record.
 Ring buffer|A bounded queue using wraparound storage. A full ring can prevent new reservations.
 RSS|Receive Side Scaling. A NIC mechanism for distributing incoming traffic over receive queues.
 RX / TX|Receive and transmit.
 Scheduler|Kernel machinery that decides which runnable threads get CPU time.
+sendto()|Sends a message toward a destination address. The returned byte count tells you what the local socket accepted. It does not confirm delivery.
 sk_buff|Linux packet metadata structure, often shortened to skb. It references packet data.
+socketpair()|Creates two connected sockets. Lab 02 uses a local stream pair to study reads without setting up a TCP connection.
 Socket|An endpoint that a process can use to send and receive data.
 Stack|Local working storage for function calls. The network stack separately means layers of protocol processing.
+Stream|An ordered sequence of bytes with no message boundaries. Two writes can be read together, or one write can be split across several reads.
 System call|A defined request by a user-space program for a kernel service.
-TC|Traffic control. Linux subsystem with BPF attachment points including ingress and egress.
 TCP|A transport protocol providing a reliable ordered byte stream. Read boundaries can differ from send boundaries.
+TC|Traffic control. Linux subsystem with BPF attachment points including ingress and egress.
 Thread|A schedulable execution path within a process.
 Throughput|Work completed per unit time, such as packets per second.
 TLB|Translation lookaside buffer. Caches address translations.
@@ -5236,13 +5260,33 @@ Verifier|Kernel analysis that tracks possible program states and checks safety c
 veth|A paired virtual Ethernet device used to connect network environments.
 Virtual address|An address interpreted in an address space, translated through mappings.
 VM|Virtual machine. A full system VM can boot a separate guest kernel for lab work.
-XDP|eXpress Data Path. An early receive hook. Native mode runs in a supported driver, generic mode uses an skb, and offload requires compatible hardware.
 XDP_ABORTED|An exceptional action, usually indicating a program error. The frame is discarded.
 XDP_DROP|Discard this incoming frame at XDP.
 XDP_PASS|Continue into the normal network stack. Eventual application delivery depends on subsequent processing.
 XDP_REDIRECT|Use a redirect helper’s decision to send the frame to a selected supported destination.
 XDP_TX|Transmit back out the same port. This action alone does not rewrite addresses or make a valid reply.
+XDP|eXpress Data Path. An early receive hook. Native mode runs in a supported driver, generic mode uses an skb, and offload requires compatible hardware.
 Zero-copy|A data path that avoids a particular buffer copy. Check actual mode and hardware support.`.split('\n').map(x=>x.split('|'));
+
+const labWords=[
+ ['Loopback','Port','Socket','Buffer','UDP','Datagram','bind()','sendto()','recvfrom()','MSG_PEEK'],
+ ['Stream','Queue','recv()','EOF','socketpair()','File descriptor','System call','EAGAIN','MSG_PEEK'],
+ ['Virtual address','Page','Offset','Page table','MMU'],
+ ['Ethernet frame','EtherType','Offset','Network byte order'],
+ ['eBPF','XDP','Bytecode','Register','Loader','Verifier','XDP_PASS'],
+ ['Pointer','data_end','Bounds check','Verifier'],
+ ['Map','CPU','Race condition','Atomic operation','Per-CPU map'],
+ ['Ring buffer','Queue','Reservation','Throughput'],
+ ['BTF','CO-RE','Offset','Relocation','Loader'],
+ ['Network namespace','Loopback','veth','Ingress / egress'],
+ ['AF_XDP','UMEM','Ownership','RX / TX','Zero-copy'],
+ ['Throughput','Latency','Median','Paired difference']
+];
+function labDictionary(i){
+ let words=labWords[i];
+ return '<details class="labWords"><summary>Lab terms · '+words.length+'</summary><dl>'+words.map(name=>'<dt>'+esc(name)+'</dt><dd>'+esc(terms.find(row=>row[0]===name)[1])+'</dd>').join('')+'</dl></details>'
+}
+
 function codex(){
  main.innerHTML='<button class="secondary" onclick="pathExplore()">Back to Explore</button><h1>Glossary</h1>'+`<div class="stack">
  <input type="search" aria-label="Search terms" placeholder="Search for XDP, maps, sockets…" oninput="findTerms(this.value)"><div id="terms" class="stack"></div></div>`;findTerms('')

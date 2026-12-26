@@ -1669,4 +1669,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Sticky Focus navigation reserves space above labs, experiments and keyboard targets without a button over the answers.')
  }
 
+
+ {
+  assert.equal(new Set(terms.map(r=>r[0])).size,terms.length);
+  let before=JSON.stringify(capture());
+  for(let i=0;i<12;i++){
+   let html=labDictionary(i);assert.ok(html.includes('Lab terms')&&!html.includes('undefined'));
+   for(let name of labWords[i])assert.ok(html.includes('<dt>'+esc(name)+'</dt>'));
+   if(i<2)assert.ok(!html.includes('AF_XDP'))
+  }
+  for(let word of ['port','buffer','EOF','MSG_PEEK','recvfrom()']){findTerms(word);assert.ok($('#terms').innerHTML.toLowerCase().includes('<summary>'+word.toLowerCase()+'</summary>'))}
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('Every lab guide defines its own terms. Glossary search finds socket calls and EOF without changing progress.')
+ }
+
 `);
