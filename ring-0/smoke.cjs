@@ -327,4 +327,56 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 60 guided cards rotated on misses, resumed, explained and granted solve-only credit.')
 }
 
+
+{
+ let before=JSON.stringify(capture()),disk=JSON.stringify(storage);
+ let expected=["b'hello'","b'ker'",'4095)','14 0x800','r0 = 2','34 bytes: action 1','calls: 3','16 20 12 10','data_end','DOWN','{0}','block 1 baseline'];
+ for(let i=0;i<12;i++){
+  let t=labConsole(i),s=terminalRun(t,labs[i][3]);
+  if(i===11)s=terminalRun(t,'head experiment.txt');
+  assert.ok(s.includes(expected[i]),'Transcript mismatch '+i+' '+s);
+  assert.ok(!s.includes('unsupported')&&!s.includes('undefined')&&!s.includes('Practice build')&&!t.pending);
+  for(let cmd of t.prompts){
+   let fresh=labConsole(i),reply=terminalRun(fresh,cmd);
+   assert.ok(!reply.includes('unsupported')&&!reply.includes('undefined')&&!reply.includes('Practice Python')&&!reply.includes('Practice build')&&!fresh.pending,'Sample failed '+i+' '+reply)
+  }
+  openTerminal(i);assert.ok(modal.innerHTML.includes('Terminal command'));assert.ok(modal.innerHTML.includes('Focus'));
+  shellInsert(0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
+  shellSubmit('clear');assert.equal($('#shellLog').textContent,'');modal.close();closeTerminal();assert.equal(activeTerm,null)
+ }
+ let paired=labConsole(11);
+ for(let line of paired.sample.split(String.fromCharCode(10)))assert.equal(terminalRun(paired,line),'');
+ assert.ok(terminalRun(paired,'tail experiment.txt').includes('block 12 counter'));
+ let udp=labConsole(0),sample=udp.prompts[1];
+ assert.ok(terminalRun(udp,sample.replace('32','3')).includes("b'hel'"));assert.ok(udp.note.includes('discarded 2'));
+ assert.ok(terminalRun(udp,sample.replace('hello','HELLO').replace('0))','9000))')).includes('9000'));
+ assert.ok(terminalRun(udp,sample.replace('s.getsockname()', '("127.0.0.1", 8000)')).includes('timed out'));
+ let stream=labConsole(1),trace=terminalRun(stream,stream.sample.replace('kernel','KERNEL').replace('recv(3)','recv(2)').replaceAll('recv(3)','recv(6)'));
+ for(let s of ["b'KE'","b'RNEL'","b''",'= 0'])assert.ok(trace.includes(s));
+ assert.ok(terminalRun(stream,'python3').includes('Python'));
+ for(let line of ['import socket','left, right = socket.socketpair()','left.sendall(b"DATA")'])assert.equal(terminalRun(stream,line),'');
+ assert.equal(terminalRun(stream,'right.recv(2)'),"b'DA'");assert.equal(terminalRun(stream,'right.recv(7)'),"b'TA'");
+ assert.ok(terminalRun(stream,'right.recv(2)').includes('block'));terminalRun(stream,'left.close()');assert.equal(terminalRun(stream,'right.recv(1)'),"b''");
+ terminalRun(stream,'exit()');assert.ok(terminalRun(stream,'ip -br addr').includes('127.0.0.1/8'));
+ let chunk=labConsole(0),reply='';
+ for(let line of chunk.sample.split(String.fromCharCode(10)))reply+=terminalRun(chunk,line);
+ assert.ok(reply.includes("b'hello'")&&!chunk.pending);
+ assert.ok(terminalRun(labConsole(3),labs[3][3].replace('0800','86dd')).includes('0x86dd'));
+ assert.ok(terminalRun(labConsole(5),labs[5][3].replace('34 >','34 >=')).includes('34 bytes: action 2'));
+ assert.ok(terminalRun(labConsole(5),labs[5][3].replace('frame[33] = 7','frame[33] = 8')).includes('35 bytes: action 2'));
+ assert.ok(terminalRun(labConsole(6),labs[6][3].replace('.repeat = 1','.repeat = 10')).includes('calls: 30'));
+ assert.ok(terminalRun(labConsole(7),labs[7][3].replace('min(used, 4)','min(used, 8)')).includes('64 30 12 0'));
+ assert.ok(terminalRun(labConsole(10),'./frames 1 tx').includes('AssertionError'));
+ for(let i=0;i<24;i++)for(let b of [0,1]){
+  let t=labConsole(i,'rig',b);
+  assert.ok(terminalRun(t,'./experiment --help').includes('usage'));
+  let result=terminalRun(t,'./experiment '+strategies[i].split(' ')[b].split('').join(' '));
+  assert.ok(result.includes('[ok]')&&!result.includes('[miss]')&&!result.includes('undefined'),result)
+ }
+ assert.ok(terminalRun(labConsole(11,'study'),'./compare 2').includes('95% CI'));
+ for(let cmd of ['not-a-command','<img src=x>','alert(1)','echo $HOME','sudo reboot'])assert.ok(terminalRun(labConsole(0),cmd).includes('unsupported'));
+ assert.equal(JSON.stringify(capture()),before);assert.equal(JSON.stringify(storage),disk);
+ console.log('Terminal passed all 12 lab transcripts, editable inputs, stream/UDP edge cases, 48 experiment runs, study, history and unchanged storage.')
+}
+
 `);

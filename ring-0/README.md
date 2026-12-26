@@ -86,3 +86,7 @@ Settings includes device-local effects volume and six event previews. Speech use
 ## Guided path
 
 Keep one chronological route. Integrate all future teaching and reviews into it. Derive progress from solved activities. Old manual calendar ticks are retained for compatibility but never count. New proofs live inside the synced quests field. A topic needs an unassisted solution and a different unassisted recall at least 72 hours later. Use `?practice=1&profile=trial` with a fresh tag for isolated browser QA.
+
+### Lab terminal
+
+Open Terminal inside a simulation. Insert and edit a sample, then Run. On a desktop keyboard use Enter to run, Shift + Enter for a newline and the arrow keys for history. Type `help`, `clear` or `reset`. The interpreter models the supplied exercises, a socket subset of Python and lab-specific commands only. All addresses, timings and devices are simulated. It has no access to a real shell. Closing the dialog discards history. It cannot award stars or change synced progress.

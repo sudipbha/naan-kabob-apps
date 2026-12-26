@@ -393,6 +393,21 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayRow{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:50px;border-bottom:1px solid #32425f;padding:10px 0}
 .wayRow:disabled{opacity:.6}
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
+#modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
+.shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.shellUI small{color:#afbed5;font-size:13px;line-height:1.35}
+.shellUI p{font-size:15px;line-height:1.4;margin:0;color:#ecf3ff}
+.consolePane{padding:12px;background:#070d17;border-radius:12px;border:1px solid #314954;gap:6px}
+#shellLog{font:14px/1.45 var(--mono);background:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30dvh;min-height:10dvh;padding:0;border:0;margin:0;color:#d7e2f3;overflow:auto;overscroll-behavior:contain}
+#shellPS{font:600 14px var(--mono);color:var(--mint)}
+#shellBox{font:16px/1.4 var(--mono);border:1px solid #304256;resize:vertical;color:#fff;padding:8px;background:#101928;width:100%;min-height:58px;max-height:28dvh;caret-color:var(--mint);border-radius:6px}
+.shellKeys,.shellPicks{display:flex;gap:7px;flex-wrap:wrap}
+.shellKeys button,.shellPicks button{padding:7px 11px;min-width:44px;min-height:44px;border-radius:10px;background:#242f46;color:#d8e8ff;overflow-wrap:anywhere}
+.shellKeys button.primary{flex:1;background:var(--mint);color:#052020}
+.shellPicks button{font:13px var(--mono)}
+button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padding-inline:4px}
+#rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
+
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -1082,7 +1097,7 @@ function dialog(title,body){
  if(!modal.open)modal.showModal();cancelAnimationFrame(raf);modal.scrollTop=0;waveClock()
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
-modal.onclose=()=>{waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.()}};
+modal.onclose=()=>{closeTerminal();waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.()}};
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Home</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
@@ -1746,7 +1761,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
@@ -2327,6 +2342,320 @@ function labAct(a){
 function labUndo(){labTaps.pop();renderField()}
 function labReset(){labTaps=[];renderField();window.scrollTo(0,0)}
 function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="primary" onclick="modal.close()">Try it</button>')}
+
+// A small, local command interpreter. It never evaluates input as JavaScript or sends it to a shell.
+function freshSockets(){return {names:new Map(),ports:new Map(),fd:3,port:41000}}
+function socketPython(ctx,source,trace=false,interactive=false){
+ let py=interactive?ctx.python:freshSockets(),out=[];
+ const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
+ const addr=s=>`('127.0.0.1', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
+ const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
+ const assign=(s,p)=>{
+  if(s.port)fail('OSError: [Errno 22] Invalid argument');
+  if(!p){while(py.ports.has(py.port))py.port++;p=py.port++}
+  if(p>65535)fail('OverflowError: port must be 0-65535');
+  if(py.ports.has(p))fail('OSError: [Errno 98] Address already in use');
+  s.port=p;py.ports.set(p,s)
+ };
+ const create=(name,udp=false)=>{let s={fd:py.fd++,queue:[],buf:'',udp};py.names.set(name,s);return s};
+ try{
+  for(let raw of source.split(/[\n;]/)){
+   let l=raw.trim(),m;
+   if(!l||l.startsWith('#')||/^(?:import socket|from socket import \*)$/.test(l))continue;
+   if(m=l.match(/^(\w+)\s*,\s*(\w+)\s*=\s*(?:socket\.)?socketpair\(\s*\)$/)){
+    let a=create(m[1]),b=create(m[2]);a.peer=b;b.peer=a;
+    log(`socketpair(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0, [${a.fd}, ${b.fd}]) = 0`);continue
+   }
+   if(m=l.match(/^(\w+)\s*=\s*(?:socket\.)?socket\(\s*(?:socket\.)?AF_INET\s*,\s*(?:socket\.)?SOCK_DGRAM\s*\)$/)){create(m[1],true);continue}
+   let print=l.startsWith('print(')&&l.endsWith(')'),prefix='';
+   if(print)l=l.slice(6,-1).trim();
+   if(m=l.match(/^(\w+)\.getsockname\(\)\s*,\s*(.+)$/)){prefix=addr(lookup(m[1]))+' ';l=m[2]}
+   let call=l.match(/^(\w+)\.(\w+)\((.*)\)$/);
+   if(!call)fail('Practice Python supports the socket example. Insert the sample to see syntax.');
+   let [,name,op,args]=call,s=lookup(name),value=null;args=args.trim();
+   if(op==='close'){s.closed=true;if(s.port)py.ports.delete(s.port)}
+   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args))s.shut=true;
+   else if(op==='settimeout'&&/^\d+(\.\d+)?$/.test(args))s.timeout=Number(args);
+   else if(op==='getsockname'&&s.udp)value=s.port?addr(s):"('0.0.0.0', 0)";
+   else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/)))assign(s,+m[1]);
+   else if(['sendto','sendall','send'].includes(op)&&(m=args.match(/^b(["'])([\x20-\x7e]*?)\1\s*(?:,\s*(.+))?$/))){
+    let payload=m[2],to=m[3];
+    if(payload.includes('\\'))fail('Practice input uses plain ASCII bytes without escapes.');
+    if(s.udp){
+     let p,target;
+     if(target=to?.match(/^(\w+)\.getsockname\(\)$/))p=lookup(target[1]).port;
+     else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
+     if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
+     if(!s.port)assign(s,0);
+     py.ports.get(p)?.queue.push([payload,addr(s)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
+    }else{
+     if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
+     s.peer.buf+=payload;log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
+    }
+    if(op!=='sendall')value=String(payload.length)
+   }else if(['recv','recvfrom'].includes(op)&&/^\d+$/.test(args)){
+    let n=+args,chunk,from;
+    if(n>65536)fail('Practice read limit is 65536 bytes.');
+    if(s.udp){
+     if(!s.queue.length)fail(s.timeout?'TimeoutError: timed out':'[simulation] Waiting for a datagram. Check the destination port.');
+     let [packet,peer]=s.queue.shift();chunk=packet.slice(0,n);from=peer;
+     if(n<packet.length)ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
+    }else{
+     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)fail(s.timeout?'TimeoutError: timed out':'[simulation] Read would block. The sending side is still open.');
+     chunk=s.buf.slice(0,n);s.buf=s.buf.slice(n);
+     log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, 0, NULL, NULL) = ${chunk.length}`);
+     if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
+     else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
+     else ctx.note=`${chunk.length} bytes read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
+    }
+    value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
+   }else fail('Practice Python supports bind, sendto, sendall, recv, recvfrom, close and the lab examples.');
+   if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
+  }
+  if(trace)out.push('+++ exited with 0 +++')
+ }catch(e){out.push(e.message);if(trace)out.push('+++ exited with 1 +++')}
+ return out.join('\n')
+}
+function pythonFixture(ctx,src,trace){
+ let i=ctx.i,clean=s=>s.trim().replace(/\s+/g,' '),model=l=>labs[l][3].split("<<'PY'\n")[1]?.split('\nPY')[0]||'';
+ if(/(?:import socket|socketpair\(|socket\.socket\()/.test(src))return socketPython(ctx,src,trace);
+ if(clean(src)===clean(model(2))){
+  let p=0x7f1020400000;
+  return [0,4095,4096,4103].map(d=>`4096 0x${(p+d).toString(16)} (${Math.floor((p+d)/4096)}, ${d%4096})`).join('\n')
+ }
+ let hex=src.match(/bytes\.fromhex\(["']([0-9a-f]{28})["']\)/i)?.[1];
+ if(hex&&clean(src.replace(hex,'00112233445566778899aabb0800'))===clean(model(3)))return `12 short\n13 short\n14 0x${parseInt(hex.slice(-4),16).toString(16)}`;
+ let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
+ if(cap&&take&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)'))===clean(model(7))){
+  return cap[1].split(',').filter(v=>v.trim()).map(Number).map(k=>{
+   let q=0,lost=0,read=0;
+   for(let n of [8,8,2,4,20]){lost+=Math.max(0,q+n-k);q=Math.min(q+n,k);let count=Math.min(q,+take[1]);q-=count;read+=count}
+   return [k,read,q,lost].join(' ')
+  }).join('\n')
+ }
+ if(clean(src)===clean(model(10))){
+  let bin=[new Set([0,1,2,3]),...Array.from({length:5},()=>new Set())],out=[];
+  for(let j=0;j<6;j++){bin[j].delete(0);bin[(j+1)%6].add(0);out.push('['+bin.map(a=>a.size?'{'+[...a].join(', ')+'}':'set()').join(', ')+']')}
+  return out.join('\n')
+ }
+ return 'Practice Python: use the supplied lab script or a socket example. Other Python is not executed.'
+}
+
+function labConsole(i,kind='lab',part=0,x=0,y=0){
+ let advanced=kind==='rig',report=kind==='study',file=advanced?'./experiment':report?'./compare':'',guide=advanced?rig(i,part===1?1:0,x,y):null;
+ let sample=advanced?`./experiment ${x} ${y}`:report?'./compare':labs[i][3];
+ let py=sample.match(/(?:strace .*? )?python3 - <<'PY'[\s\S]*?\nPY/);
+ let prompts=advanced?[sample,'./experiment --help','./experiment 0 0']:report?['./compare','./compare 2']:[
+  ['ip -br addr',py?.[0],'python3','ip -s link show lo'],
+  [py?.[0],'python3','ss -lun'],
+  ['getconf PAGESIZE',py?.[0]],
+  [py?.[0],'ip -s link show lo'],
+  ['cat gate.c','sudo ./run','llvm-objdump -d gate.o',sample],
+  ['cat gate.c','sudo ./run',sample],
+  ['sudo ./run','cat run.c',sample],
+  [sample,sample.replace('min(used, 4)','min(used, 8)')],
+  ['uname -r',...sample.split('\n')],
+  ['ip -br link',sample,'ip route'],
+  [sample,'./frames 1 fill rx','./frames 1 tx'],
+  ['cat experiment.sh','bash experiment.sh','head experiment.txt','tail experiment.txt']
+ ][i];
+ let note=advanced?guide.goal:report?'Compare paired differences in nanoseconds on the two teaching datasets.':[
+  'Which two ports carry the five bytes? Change recvfrom(32) to recvfrom(3).',
+  'Read two bytes, then ask for six twice. Which result proves EOF?',
+  'Compare addresses just before and after the 4096-byte boundary.',
+  'Change 0800 to 86dd. Why are the first two frames too short?',
+  'Inspect gate.c, run the fixture and find the return register. Action 2 means PASS.',
+  'Why do 33 and 34 bytes differ? Try >= in the full build and run it again.',
+  'Change .repeat = 1 to 10 in the build. Predict how many calls the map counts.',
+  'Columns are capacity, read, pending, lost. Compare reader budgets 4 and 8.',
+  'Find data and data_end. Which metadata describes their layout?',
+  'Compare the interfaces and routes before and inside a new network namespace.',
+  'Track one frame through the six sets. Can a free frame go straight to TX?',
+  'Run the paired experiment, then inspect the first and last blocks. Does run order alternate?'
+ ][i];
+ let files=new Map();
+ if(!file&&[4,5,6,8,11].includes(i)){
+  let src=labs[[4,5,6].includes(i)?i:5][3];
+  for(let m of src.matchAll(/cat > (\w+\.c) <<'EOF'\n([\s\S]*?)\nEOF/g))files.set(m[1],m[2]);
+  files.set('gate.o','ELF');files.set('run','ELF')
+ }
+ if(i===11&&!file){files.set('experiment.sh',sample);files.set('baseline.o','ELF');files.set('counter.o','ELF')}
+ if(file)files.set(file.slice(2),'ELF');
+ return {kind,i,part,x,y,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact:true,python:null,pending:null}
+}
+function terminalLine(t,line){
+ let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
+ if(!cmd||cmd.startsWith('#'))return '';
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip -br link   ip route   pwd   ls   uname -r','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='pwd')return '/home/student/ring0';
+ if(cmd==='whoami')return 'student';
+ if(cmd==='ls'||cmd==='ls -1')return [...t.files.keys()].sort().join(cmd==='ls'?'  ':'\n');
+ if(cmd==='uname -r')return '6.8.0-ring0';
+ if(cmd==='getconf PAGESIZE'||cmd==='getconf PAGE_SIZE')return '4096';
+ if(cmd==='ip route'||cmd==='ip r')return t.ns?'':'default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10';
+ if(cmd==='ip link set lo up'){t.up=true;return ''}
+ if(/^ip -(?:br|brief) (?:addr(?:ess)?|a|link)(?: show)?(?: (?:dev )?lo)?$/.test(cmd)){
+  let link=cmd.includes('link'),lo=t.ns&&!t.up?'DOWN':'UNKNOWN',one=`lo        ${lo.padEnd(9)}${link?'00:00:00:00:00:00 <LOOPBACK'+(lo==='DOWN'?'':',UP,LOWER_UP')+'>':lo==='DOWN'?'':'127.0.0.1/8 ::1/128'}`;
+  return one+(t.ns||cmd.endsWith(' lo')?'':'\neth0      UP       '+(link?'02:00:00:00:00:10 <BROADCAST,MULTICAST,UP,LOWER_UP>':'192.0.2.10/24'))
+ }
+ if(cmd==='ip -s link show lo')return `1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 state UNKNOWN\n    RX: bytes  packets errors dropped\n        ${5120+(t.wire||0)}   ${64+t.packets}      0      0\n    TX: bytes  packets errors dropped\n        ${5120+(t.wire||0)}   ${64+t.packets}      0      0`;
+ if(cmd==='ss -lun')return 'State   Recv-Q Send-Q Local Address:Port Peer Address:Port';
+ if(cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}
+ if(m=cmd.match(/^python3 -c (['"])(.*)\1$/))return pythonFixture(t,m[2],false);
+ if(cmd==='python3 -V'||cmd==='python3 --version')return 'Python 3.12.3';
+ if(m=cmd.match(/^(cat|head|tail) ([\w.]+)$/)){
+  let v=t.files.get(m[2]);if(v==null)return `${m[1]}: ${m[2]}: No such file or directory`;
+  if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
+  return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
+ }
+ if(t.kind==='rig'&&(m=cmd.match(/^\.\/experiment(?: (\d+) (\d+)| --help)?$/))){
+  let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
+  if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}`;
+  let r=rig(t.i,Number(t.part===1),a,b);
+  return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
+ }
+ if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]))?$/))){
+  let z=studyResult(m[1]==='2'?1:0,{batch:4,margin:2,real:0});
+  return ['pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(2)}, ${z.stats.hi.toFixed(2)}]`].join('\n')
+ }
+ if(t.kind==='lab'&&t.i===10&&(m=cmd.match(/^\.\/frames ([0-3])((?: (?:fill|rx|app|tx|done|free))+)$/))){
+  let list=m[2].trim().split(' '),seq=['fill','rx','app','tx','done','free'],out=['frame '+m[1]+'  free'];
+  for(let j=0;j<list.length;j++){if(list[j]!==seq[j%6]){out.push('AssertionError: expected '+seq[j%6]+' before '+list[j]);break}out.push('frame '+m[1]+'  '+list[j])}
+  return out.join('\n')
+ }
+ if(t.files.has('experiment.sh')&&['bash experiment.sh','./experiment.sh'].includes(cmd)){
+  if(t.files.has('experiment.txt'))return 'experiment.sh: cannot overwrite existing file';
+  let log=[];
+  for(let j=1;j<=12;j++)for(let v of j%2?['baseline','counter']:['counter','baseline']){
+   log.push(`block ${j} ${v}`);
+   for(let n=33;n<=35;n++)log.push(`${n} bytes: action ${n===33?2:1}, duration ${90+(n+j*3)%11+(v==='counter'?9:0)} ns`)
+  }
+  t.files.set('experiment.txt',log.join('\n'));t.note='12 paired blocks written to experiment.txt. Run head experiment.txt to inspect the first two.';return ''
+ }
+ if(cmd==='set -C'||cmd==='set -e')return '';
+ if(t.files.has('experiment.sh')&&/^cp gate\.o (baseline|counter)\.o$/.test(cmd)){t.note='Both object fixtures are prebuilt here. Run bash experiment.sh to compare them.';return ''}
+ if(t.files.has('gate.c')){
+  if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
+   let src=t.files.get('gate.c');t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
+  }
+  if(cmd==='cc -O2 -Wall run.c -lbpf -lelf -lz -o run'){
+   let src=t.files.get('run.c');t.marker=Number(src.match(/frame\[33\] = (\d+)/)?.[1]??7);t.repeat=Number(src.match(/\.repeat = (\d+)/)?.[1]??1);return ''
+  }
+  if(cmd==='./run'){
+   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&t.marker===7&&n>=(t.exact?34:35)?1:2}, duration ${82+n+(t.counter?10:0)} ns`);
+   if(t.counter)out.push('calls: '+3*t.repeat);
+   t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';return out.join('\n')
+  }
+  if(cmd==='llvm-objdump -d gate.o')return 'gate.o: file format elf64-bpf\nDisassembly of section xdp:\n0000000000000000 <gate>:\n'+(t.guard?'  ... (excerpt, PASS path) ...\n':'')+'  b7 00 00 00 02 00 00 00   r0 = 2\n  95 00 00 00 00 00 00 00   exit';
+  if(cmd==='llvm-readelf -S gate.o | grep BTF')return '[12] .BTF       PROGBITS  0000000000000000 00031c\n[14] .BTF.ext   PROGBITS  0000000000000000 000608';
+  if(cmd===labs[8][3].split('\n')[2].slice(5))return "[1] PTR '(anon)' type_id=2\n[2] STRUCT 'xdp_md' size=24 vlen=6\n    'data' type_id=3 bits_offset=0\n    'data_end' type_id=3 bits_offset=32\n    ... (excerpt)";
+  if(cmd===labs[8][3].split('\n')[0].slice(5))return 'struct xdp_md {\n    __u32 data;\n    __u32 data_end;\n    __u32 data_meta;\n    __u32 ingress_ifindex;\n    __u32 rx_queue_index;\n    __u32 egress_ifindex;\n};'
+ }
+ return `Practice shell: unsupported command. Type help for this lab.`
+}
+
+function terminalRun(t,input){
+ if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
+ let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
+ if(raw==='reset'){Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y));t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
+ if(!raw||raw==='clear')return '';
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
+ if(!t.pending&&/^(import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
+ if(t.python){
+  if(raw==='exit()'||raw==='quit()'){t.python=null;return ''}
+  if(t.python.fd>128){t.python=null;return 'Socket limit reached. Start python3 again.'}
+  return socketPython(t,raw,false,true)
+ }
+ if(t.files.has('experiment.sh')&&raw===t.sample.trim())return terminalLine(t,'bash experiment.sh');
+ if(!t.pending&&/^(import socket|from socket import \*)/.test(raw)){
+  t.python=freshSockets();return socketPython(t,raw,false,true)
+ }
+ let out=[];
+ for(let line of raw.split('\n')){
+  if(t.pending){
+   let p=t.pending;
+   if(line.trim()!==p.end){
+    if((p.body+=line+'\n').length>12000){t.pending=null;return 'Input too long. Try a smaller script.'}
+    continue
+   }
+   t.pending=null;
+   if(p.type==='experiment'){
+    if(p.body.trim().replace(/\s+/g,' ')===t.sample.split('(\nset -e\n')[1].split('\n) >')[0].trim().replace(/\s+/g,' ').replace(/^/,'set -e '))out.push(terminalLine(t,'bash experiment.sh'));
+    else out.push('Practice shell: use bash experiment.sh for the paired run.');
+   }
+   if(p.type==='py')out.push(pythonFixture(t,p.body,p.trace));
+   if(p.type==='ns'){
+    let copy={...t,ns:true,up:false};
+    for(let c of p.body.trim().split('\n'))out.push(terminalLine(copy,c));
+    t.note='Inside the fresh namespace only lo exists. Bringing it up adds local addresses but no default route.'
+   }
+   if(p.type==='file'){
+    let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
+    if(!base||src.replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
+    t.files.set(f,src)
+   }
+   continue
+  }
+  let s=line.trim(),m;
+  if(m=s.match(/^(strace -e trace=socketpair,sendto,recvfrom )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',body:'',trace:!!m[1],end:m[2]};
+  else if(m=s.match(/^cat > (gate\.c|run\.c) <<'EOF'$/))t.pending={type:'file',file:m[1],body:'',end:'EOF'};
+  else if(s==="sudo unshare --net sh -c '")t.pending={type:'ns',body:'',end:"'"};
+  else if(t.files.has('experiment.sh')&&s==='(')t.pending={type:'experiment',body:'',end:') > experiment.txt'};
+  else if(t.python)out.push(socketPython(t,s,false,true));
+  else out.push(terminalLine(t,s))
+ }
+ return out.filter(Boolean).join('\n')
+}
+let activeTerm=null;
+function closeTerminal(){
+ if(activeTerm&&!modal.open){activeTerm=null;modal.innerHTML=''}
+}
+function openTerminal(i,kind='lab',part=0,x=0,y=0){
+ let t=activeTerm=labConsole(i,kind,part,x,y);
+ let names=p=>p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ dialog('Lab terminal',`<div class="shellUI">
+ <small>Simulated Linux · local practice · closes without saving</small>
+ <p id="shellNote">${esc(t.note)}</p>
+ <div class="consolePane"><pre id="shellLog" tabindex="0" aria-label="Terminal output" role="log" aria-live="polite">Linux 6.8.0-ring0 · type help for commands</pre>
+ <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
+ <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" onkeydown="shellKey(event)"></textarea></div>
+ <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
+ <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks">${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button></div>
+ <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
+ t.cursor=0
+}
+function shellInsert(i){
+ let box=$('#shellBox');box.value=activeTerm.prompts[i];box.rows=Math.min(8,box.value.split('\n').length+1);box.focus();box.setSelectionRange?.(0,0);box.scrollTop=0
+}
+function shellHistory(delta){
+ let t=activeTerm,box=$('#shellBox');
+ if(t.cursor===t.history.length)t.draft=box.value;
+ t.cursor=Math.min(t.history.length,Math.max(0,t.cursor+delta));
+ box.value=t.history[t.cursor]??t.draft??'';box.rows=Math.min(8,box.value.split('\n').length+1);box.focus()
+}
+function shellKey(e){
+ if(e.isComposing||e.shiftKey)return;
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||!matchMedia('(pointer: coarse)').matches)){e.preventDefault();shellSubmit()}
+ else if(['ArrowUp','ArrowDown'].includes(e.key)&&!e.target.value.includes('\n')){e.preventDefault();shellHistory(e.key==='ArrowUp'?-1:1)}
+}
+function shellSubmit(command){
+ let t=activeTerm;if(!t||inPause())return;
+ let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
+ if(!raw.trim())return;
+ if(!command){
+  t.history.push(raw);if(t.history.length>20)t.history.shift();
+  box.value='';box.rows=2
+ }
+ t.draft='';t.cursor=t.history.length;
+ let output=terminalRun(t,raw);
+ if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
+ else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
+ ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
+ $('#shellNote').textContent=t.pending?'Continue the block. Finish with '+t.pending.end+' on a line by itself.':t.note;
+ log.scrollTop=log.scrollHeight;
+ if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus()
+}
+
 function labDetail(){
  let i=currentLab;
  dialog(modules[i][0],`<p>${fieldResult.why}</p><p>${labLimits[i]}</p><div class="info">${links(i)}</div><button class="primary" onclick="modal.close()">Resume lab</button><button class="secondary" onclick="linuxNotes(${i})">Optional Linux commands</button>`)
@@ -3259,7 +3588,7 @@ function drawRig(focus){
   }
   body+=`<h3>Lab notebook</h3>`+[0,1].map(j=>{let [a,b]=ds['v'+j]||[0,0],z=rig(i,j,a,b);return `<div class="rInstrument"><strong>${j?'Replication':'First run'} · ${z.one} ${z.opts[a]} · ${z.two} ${z.alts[b]}</strong>${measure(z)}<div class="rTrace">${esc(z.trace)}</div></div>`}).join('')+rigRef(r.ref)
  }
- main.innerHTML=`<div id="rigLive" class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="pathExplore()">‹ Explore</button><span class="gold mono">${xp()} XP</span><button onclick="rigGuide()">Lab guide</button></div><section class="deck rBench ${active?'activeRig':''}"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><strong>${['Run','Replicate','Defend','Report'][rb]}</strong>
+ main.innerHTML=`<div id="rigLive" class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="pathExplore()">‹ Explore</button><span class="gold mono">${xp()} XP</span><button class="termDoor" onclick="openTerminal(ri,'rig',rb,rx,ry)">›_ Terminal</button><button onclick="rigGuide()">Guide</button></div><section class="deck rBench ${active?'activeRig':''}"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><strong>${['Run','Replicate','Defend','Report'][rb]}</strong>
 ${feedback?`<strong id="rResult" class="gold" role="status">${feedback}</strong>`:''}${body}</section><div class="between wrap"><small>Simulated · no VM</small><button onclick="syncPanel()">Device sync</button></div></div>`;
  if(focus)$('#rc'+focus)?.focus({preventScroll:true})
 }
@@ -3349,7 +3678,7 @@ function project(initial=false){
   let report=studyReport(d);
   content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p><p>${esc(d.setup)}</p>${studyTable(0,d)}${studyTable(1,d)}<strong>${report.initial.pass&&report.replication.pass?'Both sets meet the rule':'Evidence falls short of the joint rule'}</strong>${p===3?entry('claim')+entry('threat')+entry('related'):`<p>${esc(d.claim)}</p><p>${esc(d.threat)}</p><p>${esc(d.related)}</p><p class="info">Report prepared. Novelty, interpretation and reproducibility still need independent review. Share the exported data and ask someone to recompute the intervals.</p><button class="primary" onclick="showReport()">Read or copy report</button><button class="secondary" onclick="downloadStudy()">Export JSON report</button><button class="secondary" onclick="state.study.phase=3;project()">Revise discussion</button>`}`
  }
- main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="pathExplore()">‹ Explore</button><strong>Thesis studio</strong></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div></div></section>`
+ main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="pathExplore()">‹ Explore</button><strong>Thesis studio</strong><button class="termDoor" onclick="openTerminal(11,'study')">›_ Terminal</button></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div></div></section>`
 }
 
 reflectMotion();setupPause();initResume();
