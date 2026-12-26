@@ -2048,7 +2048,7 @@ const forecastFX=[
  ['46 packets await polling. Each poll handles at most 16. How many are left after two full polls?',14,'46 − 2 × 16 = 14.'],
  ['Bucket loads are 7, 2, 3 and 4. Route the first two to queue 0 and the rest to queue 1. What is the peak load?',9,'Compare 7 + 2 against 3 + 4.'],
  ['The shared pool has 32 frames. Each of two rings owns 8. The app holds 4 more. How many remain free?',12,'32 − 8 − 8 − 4 = 12.'],
- ['A frame occupies 64 bytes. Add 8 byte-times of preamble and 12 of gap. How many bit-times in all?',672,'84 byte-times × 8 = 672 bit-times.'],
+ ['A frame occupies 64 bytes. Add 8 byte-times for the preamble and start delimiter and 12 for the gap. How many bit-times in all?',672,'84 byte-times × 8 = 672 bit-times.'],
  ['The last old reader is active through tick 5. What is the earliest safe integer tick for reclaim in this model?',6,'Tick 5 still belongs to the reader. Real RCU requires a completed grace period.'],
  ['Six CPU slots each require 9 bytes, rounded up to a multiple of 8. How many bytes in total?',96,'Each slot takes 16 bytes. Six slots occupy 96 bytes.'],
  ['A reserves first but is busy. B commits. How many records can a reservation-order consumer take now?',0,'A blocks the head until it is resolved.'],
@@ -2535,6 +2535,8 @@ function pairReplay(t){
 function initialTrace(w){
  switch(w){
   case 12:return {kind:'packed',count:8,width:4,prefix:0};
+  case 18:return {kind:'shared',total:32,app:4,batch:8};
+  case 19:return {kind:'wire',width:64};
   case 16:return {kind:'poll',packets:46,budget:16,rounds:2};
   case 17:return {kind:'rss',list:[9,7]};
   case 14:return {kind:'lookup',list:[null,3,4,null],cap:3};
@@ -2646,7 +2648,41 @@ function rxReplay(t){
  return panelFX(s+labelFX(180,140,eq,mintFX,16),`Queue 0: ${list[0]}. Queue 1: ${list[1]}. ${eq}.`,158)
 }
 
+
+function sharedCheck(a,b,n){
+ let spare=3+n%4,extra=n%2,available=2*b+extra,total=a+spare+available;
+ return [`A pool holds ${total} frames. The app owns ${a}. Keep at least ${spare} spare and offer equal whole batches to FILL and TX. What is the largest batch per ring?`,Math.floor(available/2),`Subtract the app’s frames and the reserve. Split ${available} between two rings and round down.`,{kind:'shared',total,app:a,batch:b,minimum:spare}]
+}
+function capacityReplay(t){
+ if(t.kind==='shared'){
+  let {total,app,batch,minimum}=t,spare=total-app-2*batch,u=312/total;
+  let s=labelFX(180,22,`Pool · ${total} frames`,paleFX,15),x=24;
+  let parts=[['App',app,iceFX],[minimum?'FILL':'Ring 1',batch,mintFX],[minimum?'TX':'Ring 2',batch,goldFX],['Free',spare,paleFX]];
+  parts.forEach(([word,num,k],j)=>{
+   let cells='';
+   for(let i=0;i<num;i++)cells+=boxFX(x+i*u,39,u-2,29,k,k+'55',2);
+   s+=moverFX(cells,0,-11,j*80)+labelFX(49+j*87,96,word,k,14)+labelFX(49+j*87,117,num,k,16);
+   x+=num*u
+  });
+  let eq=minimum?`(${total} − ${app} − ${minimum}) ÷ 2 → ${batch} each`:`${total} − ${app} − 2 × ${batch} = ${spare} free`;
+  return panelFX(s+labelFX(180,151,eq,mintFX,16),parts.map(([w,v])=>w+' '+v).join(', ')+'. '+eq,170)
+ }
+ let {width,count,speed,rate}=t,wire=width+20,bits=wire*8;
+ let s=labelFX(180,21,'One frame · byte-times',paleFX,15);
+ for(let [x,w,word,v,k] of [[14,88,'Start',8,iceFX],[110,140,'Frame',width,mintFX],[258,88,'Gap',12,goldFX]]){
+  s+=moverFX(boxFX(x,34,w,49,k,k+'22')+labelFX(x+w/2,54,word,k,14)+labelFX(x+w/2,74,v,k,16),0,-10,x/2)
+ }
+ let lines=count?[`${wire} × ${count} frames`,`${wire*count} byte-times`]:[`${wire} × 8 = ${bits} bit-times`];
+ if(speed){
+  let demand=speed*1000,capacity=bits*rate;
+  lines.push(`Per worker · ${capacity} Mb/s`,`⌈${demand} ÷ ${capacity}⌉ = ${Math.ceil(demand/capacity)} workers`)
+ }
+ lines.forEach((v,i)=>s+=labelFX(180,113+i*25,v,i===lines.length-1?mintFX:paleFX,15));
+ return panelFX(s,`Start including delimiter 8, frame ${width}, gap 12 byte-times. `+lines.join('. '),110+lines.length*25)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='shared'||trace?.kind==='wire')return capacityReplay(trace);
  if(trace?.kind==='rss'||trace?.kind==='poll')return rxReplay(trace);
  if(trace?.kind==='lookup'||trace?.kind==='reserve')return ledgerReplay(trace);
  if(trace?.kind==='packed'||trace?.kind==='bits')return verifierReplay(trace);
@@ -2702,7 +2738,7 @@ function challengeFor(w,n){
  case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.',{kind:'reserve',issued:2*c,submitted:c,discarded:b}];
  case 16:return pollQuestion(a,b,n);
  case 17:case 45:return queueBudget(a,b,n);
- case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.'];
+ case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.',{kind:'wire',width:64+a,count:b}];
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.'];
  case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.'];
  case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.'];
@@ -2783,10 +2819,10 @@ function transferCheck(w,n){
  case 15:return reserveCheck(a,b,n);
  case 16:return [`An RX queue has ${c*b+a} packets. Each poll takes at most ${b}. After ${c} full polls without new arrivals, how many remain?`,a,`The polls serviced ${c*b} packets. Subtract those from the initial backlog.`,{kind:'poll',packets:c*b+a,budget:b,rounds:c}];
  case 17:return bucketQuestion(a,b,n);
- case 18:return [`A pool holds ${a+2*b+5} frames. The app owns ${a}. Keep four or more spare and offer equal whole batches to FILL and TX. What is the largest batch per ring?`,b,`Split ${2*b+1} available frames between the rings. Round down and leave the odd frame free.`];
+ case 18:return sharedCheck(a,b,n);
  case 19:{
   let speed=[10,25,40,100][n%4],width=[64,128,256,512][Math.floor(n/2)%4];
-  return [`At ${speed} Gb/s each ${width}-byte frame includes FCS. Add 8 bytes of preamble and 12 byte-times of gap. Each worker handles ${b} million frames/s. With ideal scaling, how many whole workers sustain line rate?`,Math.ceil(speed*1000/(8*(width+20)*b)),`Divide ${speed*1000} million bits/s by ${8*(width+20)} wire bits per frame. Divide by ${b} Mpps and round up at the end.`]
+  return [`At ${speed} Gb/s each ${width}-byte frame includes FCS. Add 8 byte-times for the preamble and start delimiter, then 12 for the gap. Each worker handles ${b} million frames/s. With ideal scaling, how many whole workers sustain line rate?`,Math.ceil(speed*1000/(8*(width+20)*b)),`Divide ${speed*1000} million bits/s by ${8*(width+20)} wire bits per frame. Divide by ${b} Mpps and round up at the end.`,{kind:"wire",speed,width,rate:b}]
  }
  case 20:return [`Publish at tick ${b}. One old reader stays active through tick ${c}, another through tick ${c+2}. New readers see only the replacement. What is the first safe integer tick to reclaim in this model?`,c+3,`The last old reader still holds the object at tick ${c+2}. Wait until the next tick.`];
  case 21:return [`A map has ${c} possible CPUs and ${a} online. Each ${8*b+1}-byte value rounds up to an eight-byte multiple. How many bytes short is a buffer sized only for online CPUs?`,b*(8*b+8),`The stride is ${8*b+8} bytes. The lookup needs space for ${b} more possible CPUs.`];

@@ -1141,4 +1141,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 NAPI and RSS replays cover exact and partial batches, stranded queue capacity and both possible peak queues.')
  }
 
+
+ {
+  let parity=new Set();
+  for(let w of [18,19])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,val,h,t]=fn(w,n),art=readReplay(t);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   if(t.kind==='shared'){
+    let free=t.total-t.app-t.minimum;
+    parity.add(free%2);assert.ok(2*val<=free&&2*(val+1)>free)
+   }
+   if(t.speed){
+    let capacity=(t.width+20)*8*t.rate;
+    assert.ok(capacity*val>=1000*t.speed&&capacity*(val-1)<1000*t.speed)
+   }else if(t.count)assert.equal(val,t.count*(8+t.width+12))
+  }
+  assert.equal(parity.size,2);
+  for(let w=12;w<20;w++)for(let [step,n] of [[0,0],[0,1],[4,0]]){
+   let [q,a,h,t]=proofTask(w,step,n);assert.ok(readReplay(t).includes('aria-label='))
+  }
+  console.log('476 pool and line-rate replays cover minimum worker counts and even and odd splits. Prediction, retry and memory graphics verified through Week 20.')
+ }
+
 `);
