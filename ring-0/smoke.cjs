@@ -546,4 +546,36 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' partial lab checkpoints across 24 challenges produced contextual resume text without save writes.')
 }
 
+
+{
+ let savedSnapshot=JSON.stringify(capture());
+ let setups=0;
+ for(let w=12;w<52;w++)for(let j=1;j<=3;j++){
+  let job=pathJob(w,j);
+  if(job.kind!=='rig'||job.part>1)continue;
+  let i=job.index,b=job.part,fixture=rig(i,b),x=fixture.opts.length-1,y=fixture.alts.length-1;
+  let draft={research:{[i]:{['draft'+b]:w<36?[x,y]:[0,0]}},quests:{['draft'+receipt(w,j)]:{values:w>=36?[x,y]:[0,0]}}};
+  let msg=resumeReason(job,draft);
+  assert.ok(msg.includes(fixture.one+' '+fixture.opts[x])&&msg.includes(fixture.two+' '+fixture.alts[y]));
+  assert.ok(!msg.includes('undefined'));setups++;
+ }
+ for(let phase=0;phase<4;phase++){
+  let job=pathJob(48+phase,3);
+  let line=resumeReason(job,{study:{phase,hyp:'private text',claim:'private text'}});
+  assert.ok(line&&!line.includes('private text')&&!line.includes('undefined'))
+ }
+ assert.equal(JSON.stringify(capture()),savedSnapshot);assert.equal(setups,80);
+ let job=trail=pathJob(36,2),i=job.index,k='draft'+receipt(36,2);
+ let first=strategies[i].split(' ')[0].split('').map(Number),second=strategies[i].split(' ')[1].split('').map(Number);
+ state.research[i]={level:3,v0:first,v1:second,draft0:[0,0],time:80};
+ state.quests[k]={time:100,values:[1,0]};save();
+ let original=JSON.stringify(state.research[i]);
+ openRig(i,0);assert.equal(rx,1);assert.equal(ry,0);assert.equal(state.quests[k].time,100);
+ let other={quests:{[k]:{time:101,values:[0,1]}}};Object.assign(state,reconcile(capture(),other));
+ rigChoice(0,1);assert.equal(rx,0);assert.equal(ry,1);assert.equal(state.quests[k].time,101);
+ rigChoice(0,1);assert.equal(rx,1);assert.equal(ry,1);
+ assert.equal(JSON.stringify(state.research[i]),original);validSave(capture());
+ console.log('80 experiment resumes, four study phases, independent project settings, and stale control recovery passed.')
+}
+
 `);

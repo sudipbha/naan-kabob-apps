@@ -2188,7 +2188,44 @@ function labResumeLine(i,t,taps){
   return m.orders.length>=4?'Four pairs are ready. Compare them to check the order effect.':`${m.orders.length} of 4 pairs ready. Switch which version runs first.`
  }
 }
+
+function experimentDraft(job,data=state){
+ let {w,j,index,part}=job;
+ if(part>1)return null;
+ if(w>=36)return data.quests?.['draft'+receipt(w,j)]?.values;
+ let run=data.research?.[index];
+ return run?.['draft'+part]||run?.['v'+part]
+}
+function experimentResume(job,data){
+ if(job.part===2)return 'Compare the two recorded runs. Choose the claim both traces support.';
+ let values=experimentDraft(job,data);
+ if(!values)return job.why;
+ let [x,y]=values,r=rig(job.index,job.part,x,y);
+ return `Saved · ${r.one} ${r.opts[x]} · ${r.two} ${r.alts[y]}. ${job.part?'Test these settings on the second workload.':'Use Test settings to check your prediction.'}`
+}
+function studyResume(job,data){
+ let d=data.study||{},p=d.phase||0;
+ if(p===0){
+  if(!d.hyp?.trim())return job.why;
+  if(!d.setup?.trim())return 'Your prediction is saved. Describe what stays fixed before locking the study.';
+  return 'Your prediction and controls are ready. Check your margin and lock the plan.'
+ }
+ if(p===1||p===2){
+  if(d.real&&!studyResult(p-1,d))return 'Complete the eight pairs of measured times in nanoseconds.';
+  return d.verdict==null?'Compare the upper endpoint with your release threshold and choose a verdict.':'Your verdict is selected. Check it against the interval to continue.'
+ }
+ if(p===3){
+  if(!d.claim?.trim())return 'Both comparisons are saved. State what the results support.';
+  if(!d.threat?.trim())return 'Your claim is saved. Explain what could make it misleading.';
+  if(!d.related?.trim())return 'Connect your finding to related work before preparing the report.';
+  return 'Your review is complete. Prepare the report to inspect the evidence.'
+ }
+ return job.why
+}
+
 function resumeReason(job,data=state){
+ if(job.kind==='rig')return experimentResume(job,data);
+ if(job.kind==='study')return studyResume(job,data);
  if(job.kind==='lab')return labResumeLine(job.index,job.part,data.labSteps?.[2*job.index+job.part]?.taps)||job.why;
  if(job.kind==='case'){
   let draft=data.defenseDraft?.[job.index];
@@ -3727,23 +3764,37 @@ function openRig(i,view){
  leave();screen='labs';head();ri=i;
  let d=state.research[i]||{},st=stageOf(i);
  rb=view??(restoring&&state.resume?.kind==='rig'?state.resume.view:Math.min(st,3));
- let freshRun=trail?.kind==='rig'&&trail.w>=36&&!yearDone(trail.w,trail.j);
- [rx,ry]=freshRun?(state.quests?.['draft'+receipt(trail.w,trail.j)]?.values||[0,0]):d['draft'+rb]||d['v'+rb]||[0,0];rFeedback='';rWrong=-1;rOrder=mix([0,1,2]);
- if(!restoring)stashRig();drawRig()
+ let draft=trail?.kind==='rig'?experimentDraft(trail):d['draft'+rb]||d['v'+rb];
+ [rx,ry]=draft||[0,0];rFeedback='';rWrong=-1;rOrder=mix([0,1,2]);
+ if(!restoring){markPlace({kind:'rig',i:ri,view:rb});save()}
+ if(trail?.kind==='rig') [rx,ry]=experimentDraft(trail)||[0,0];
+ drawRig()
+}
+function newerRig(){
+ if(trail?.kind!=='rig'||rb>=2)return false;
+ try{if(localStorage.getItem(key)!==lastLocal)storeState()}catch{}
+ let [a,b]=experimentDraft(trail)||[0,0];
+ if(a===rx&&b===ry)return false;
+ rx=a;ry=b;rFeedback='Newer settings restored. Check both controls before you continue.';rWrong=-1;drawRig();return true
 }
 function stashRig(win=false){
- let d=state.research[ri]??={level:0};
  if(rb<2&&trail?.kind==='rig'&&trail.w>=36){
-  (state.quests??={})['draft'+receipt(trail.w,trail.j)]={time:Date.now(),values:[rx,ry]}
- }else if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
+  let key='draft'+receipt(trail.w,trail.j),drafts=state.quests??={};
+  drafts[key]={time:Math.max(Date.now(),(drafts[key]?.time||0)+1),values:[rx,ry]};
+  markPlace({kind:'rig',i:ri,view:rb});save();return
+ }
+ let d=state.research[ri]??={level:0};
+ if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
  if(win)d.level=Math.max(d.level,rb+1);
- d.time=Date.now();markPlace({kind:'rig',i:ri,view:rb});save()
+ d.time=Math.max(Date.now(),(d.time||0)+1);markPlace({kind:'rig',i:ri,view:rb});save()
 }
 function rigChoice(g,v){
+ if(newerRig())return;
  if(g)ry=v;else rx=v;
  rFeedback='';stashRig();drawRig(g+'-'+v);playCue('scan')
 }
 function assessRig(choice){
+ if(newerRig())return;
  let r=rig(ri,rb===1?1:0,rx,ry),right=rb<2?r.ok:choice===0;
  if(rb>2)return;
  recordPlay('checks');
