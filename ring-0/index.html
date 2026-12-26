@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RING-0"><meta name="mobile-web-app-capable" content="yes"><meta name="description" content="Play a five-mission Linux networking run. Learn packet paths, eBPF, XDP and kernel internals, then try a lab."><title>RING-0 · Kernel Arcade</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RING-0"><meta name="mobile-web-app-capable" content="yes"><meta name="description" content="Play a five-mission Linux networking run. Learn packet paths, eBPF, XDP and kernel internals, then try a lab."><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./packet-180.png"><link rel="icon" type="image/png" href="./packet-192.png"><title>RING-0 · Kernel Arcade</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#090b13;--panel:#131623;--ink:#f6f6ff;--muted:#abb1c9;--line:#2b3045;--mint:#5affc5;--yellow:#ffd66c;--lilac:#b49bff;--mono:Consolas,'Courier New',monospace}
@@ -107,6 +107,36 @@ pre{font-size:14px;padding:12px}.info{padding:13px}dialog{padding:18px}.hud .ran
 @media(max-width:365px){.bar nav button{font-size:13px}.bar nav svg{display:none}.hud .tag{font-size:11px}.hud h1{font-size:16px}.stat{font-size:13px}.stat svg{width:16px}.hud{gap:6px}.body,.compact .body{padding:13px}.actions .row{gap:6px}.hint{font-size:13px;gap:4px}.hint svg{width:15px}#below button{font-size:13px}}
 @media(max-height:530px) and (orientation:landscape){header .bar{height:auto;padding:4px 3%;flex-wrap:nowrap;gap:5px}nav{width:auto;order:0}nav button{padding:5px;font-size:14px;white-space:nowrap}nav svg{display:none}main{padding-top:8px;width:95%}.hud{margin-bottom:6px}.hud h1{font-size:17px}.scene,.compact .scene{height:70px;aspect-ratio:auto}.body,.compact .body{padding:10px 14px}.eyebrow{display:none}.body h2{font-size:21px}.desc{font-size:15px;margin:3px 0 8px}.body .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice{min-height:52px;padding:8px 10px;font-size:15px}.actions{margin-top:8px;padding-top:4px;min-height:44px}.stage{top:6px;left:6px;padding:5px 7px}.meter{display:none}#below{margin:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.routing .choice.good kbd{display:inline-grid;min-width:62px;padding:3px 6px;color:var(--mint);border-color:#336c58}
+.routing .choice:not(.good) kbd{visibility:hidden}
+.routing .choice{min-width:0}
+.routing .choice span{min-width:0}
+.routing{grid-template-columns:repeat(2,minmax(0,1fr))}
+.labboard{overflow:hidden;background:linear-gradient(140deg,#1e2140 0%,#16172e 50%,#132338);border:1px solid #373954;padding:20px;border-radius:18px}
+.labboard .stat{font-size:15px}
+.labboard button{border:1px solid #424766;background:#20243d;color:#e5e7fe}
+.labboard button[aria-pressed=true]{background:#193b35;color:var(--mint);border-color:#51d7b3}
+.labboard .route{display:flex;align-items:center;justify-content:space-around;position:relative;isolation:isolate;padding:10px 0 15px}
+.route:before{position:absolute;content:'';left:12%;right:12%;height:3px;top:37%;background:repeating-linear-gradient(90deg,#8179b6 0 5px,transparent 5px 10px);z-index:-1}
+.node{display:grid;place-items:center;gap:7px;font:700 14px var(--mono);color:#b7bad9}
+.node svg{width:50px;height:50px;background:#151831;padding:10px;border:2px solid #424765;border-radius:12px}
+.node.lit{color:var(--mint)}.node.lit svg{border-color:var(--mint);background:#10372f;box-shadow:0 0 20px #5affc52a}
+.fixture{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fixture button{min-height:52px;padding:8px 6px;font:700 16px/1.2 var(--mono)}
+.labboard .stepper{display:flex;gap:8px;align-items:center;justify-content:space-between}.stepper button{width:52px;font-size:21px}
+.labboard pre{margin:0}.labboard .label{letter-spacing:1px}
+.traceRow{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:7px 0;border-bottom:1px solid var(--line);font:15px var(--mono)}.traceRow b{font-size:14px}.traceRow.bad,.pink{color:#ff98ae}
+.labboard .wrap button{flex:1}.rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.rack button{font-size:15px;padding:6px}
+.labboard .rack .matched{border-color:#33896d;color:#7cfad8}
+@media(max-width:740px){.labboard{padding:14px;gap:13px}.labboard .label,.node{font-size:12px}.node svg{height:40px;width:40px;padding:8px}.labboard .route{padding:3px 0 6px}.labboard pre{font-size:14px}.routing .choice.good kbd{display:inline-grid!important}.routing .choice:not(.good) kbd{display:none}.routing .choice{gap:5px;justify-content:space-between;min-height:62px;font-size:15px;flex-wrap:wrap;padding:10px}.routing .choice.good kbd{font-size:12px;height:21px;margin:0}.body .routing{grid-template-columns:1fr 1fr}.labboard .wrap button{flex:1 0 100%}.labboard+.stack{gap:12px}.fixture button{font-size:14px}}
+@media(max-width:370px){.labboard .stat{font-size:13px}.rack button{font-size:13px}.traceRow{font-size:13px}}
+@media(max-width:1024px){#below button{min-height:44px}.stage{left:8px}.hud .row{min-width:0}.hud h1{overflow-wrap:normal}.hud>.row:last-child{flex-shrink:0}}
+@media(max-height:530px) and (orientation:landscape){.body .routing{grid-template-columns:1fr 1fr}}
+
+#below{display:flex;gap:4px;flex-wrap:wrap}
+#below .dash{color:var(--mint)}
+@media(max-width:740px){#below button{gap:5px;font-size:14px;flex:1;padding:7px 3px}#below .hideSmall{display:none}#below button svg{width:16px}}
+@media(max-width:365px){#below button svg{display:none}#below button{font-size:13px}}
+@media(max-width:460px){.actions .row{gap:6px}.actions .hint{padding-inline:2px}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><dialog id="modal"></dialog>
@@ -456,7 +486,7 @@ const $=s=>document.querySelector(s), main=$('main'), modal=$('#modal');
 const icons={play:'M6 5h12l2 3 2 10-2 2-5-4H9l-5 4-2-2L4 8z M6 10h5m-2.5-2.5v5M15 11h.1M18 9h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',labs:'M9 3h6M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',codex:'M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15',sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',settings:'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3M11 4h4v4h-4zM6 10h4v4H6zM13 16h4v4h-4z',bolt:'M14 2 4 14h7l-1 8 10-13h-7z',pause:'M8 5v14m8-14v14',resume:'M6 4l13 8-13 8z',target:'M20 12a8 8 0 1 1-8-8m5 8a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4',hint:'M8 16c0-3-3-3-3-8a7 7 0 0 1 14 0c0 5-3 5-3 8zM9 19h6m-5 3h4',nic:'M2 4h20v16H2z M5 8h14v7h-4v2H9v-2H5zM8 8v3m3-3v3m3-3v3m3-3v3',cpu:'M5 5h14v14H5z M9 9h6v6H9z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3',app:'M2 4h20v16H2z M2 9h20M5 6.5h.1m3 0h.1M6 13h7M6 16h10',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',close:'M5 5l14 14M19 5 5 19',check:'M4 12l5 5L20 6',back:'M9 5 3 11l6 6M3 11h12q6 0 6 7',diamond:'M12 2 2 12l10 10 10-10zM12 8l-4 4 4 4 4-4z',focus:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',shuffle:'M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q3 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',bookmark:'M5 3h14v18l-7-5-7 5z',flame:'M13 2Q15 8 8 11Q6 9 6 7Q-2 19 12 22Q27 19 13 2zM12 21q-4-2 0-7 4 5 0 7',gear:'M10 2h4l1 3 3 1 2-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'};
 const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(n==='bolt'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(n==='pause'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[n]+'"/></svg>';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const num=n=>('0'+n).slice(-2),mix=a=>{let b=[...a];for(let i=b.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const num=n=>('0'+n).slice(-2),mix=a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const skins=[['Mint','#5affc5'],['Solar','#ffcf62'],['Orchid','#da9cff'],['Ice','#68dcff'],['Ember','#ff8268'],['Rose','#ff95b3'],['Cloud','#e9f3ff'],['Lime','#cdf95c']];
 const testing=typeof location!=='undefined' && new URLSearchParams(location.search).get('practice')==='1';
 const key=testing?'ring0.sandbox.2':'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
@@ -496,18 +526,18 @@ function question(n){
  let order=id===0?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
  let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
- `<div class="grid" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
- main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?'Review':'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
+ `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
+ main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?(list.quick?'Sprint':'Review'):'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
  <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
  <div class="scene"><canvas aria-label="Your packet is approaching the ${levels[lev][0]} gate in a neon city."></canvas>
- <div class="row stage">${list?'REVIEW':'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
+ <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
  <h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
- <div class="between" id="below"><button onclick="focusMode()">${icon('focus')}60s focus reset</button><span class="tiny hideSmall">${saved?'':'Progress is temporary on this browser'}</span><button onclick="blitzIntro()">${icon('bolt')}Packet blitz</button></div>`;
+ <div id="below"><button onclick="focusMode()">${icon('focus')}60s reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
 function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
@@ -515,12 +545,12 @@ function pin(){if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id
 function answer(a,el){
  if(verdict||el.disabled)return;
  let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
- if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent=chosen.length;if(chosen.length<answers.length){sound();return}}
+ if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){sound();return}}
  verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];
  if(ok){
- if(!list && id%5!==4)state.id=id+1;
+ if((!list || list.quick&&state.id===id) && id%5!==4)state.id=id+1;
  if(fresh){state.passed[id]=true;reward=' +25 XP';$('#xp').textContent=xp()+' XP'}
  if(state.due[id] && state.due[id].at<=Date.now()){let st=state.due[id].step+1;if(st>=3)delete state.due[id];else state.due[id]={step:st,at:Date.now()+[1,3,7][st]*86400000}}
  else if(fresh&&!state.due[id])state.due[id]={step:0,at:Date.now()+86400000};
@@ -543,10 +573,10 @@ function finish(){
  state.id=levels.findIndex((_,i)=>i>lev&&done(i)<5)*5;if(state.id<0)state.id=Math.max(0,levels.findIndex((_,i)=>done(i)<5)*5)
  }
  save();sound(bonus?'bonus':'finish');
- main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?'Review finished':full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
- <p>${list?'You revisited '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
+ main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?(list.quick?'Sprint complete!':'Review finished'):full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
+ <p>${list?'You finished '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
  ${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
- <div class="wrap"><button class="primary" onclick="openLab(${lev})">Open lab · ${labs[lev][1]}</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
+ <div class="wrap"><button class="primary" onclick="routeLab()">Play packet lab</button><button class="secondary" onclick="openLab(${lev})">Open lab · ${labs[lev][1]}</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
  landscape($('canvas'),lev,'finish')
 }
 function equip(i){state.skin=i;save();sound('bonus');redraw?.()}
@@ -563,10 +593,83 @@ modal.onclose=()=>{if(!modal.open){clearInterval(focusTimer);paused=false;redraw
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Campaign map</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
+
+// Routing challenges run on synthetic byte arrays, independently of any host network.
+const routes=[
+ ['Deliver a message','Let every incoming frame continue through Linux. Pick the XDP action that hands it to the stack.','PASS','PASS',0,'A pass continues processing. A route and a listening socket are still needed for delivery.'],
+ ['Stop at the gate','Keep every test frame out of the normal stack by discarding it.','DROP','DROP',0,'An XDP drop ends this path before the normal stack. Count drops here if you need visibility.'],
+ ['Return to port','Send every test frame back out the same network interface.','TX','TX',0,'TX returns the frame on the receiving interface. A real reply would also need appropriate headers.'],
+ ['Read one byte','Read a test marker at offset 13. Pass short buffers. Discard a marked frame and pass a clear one.','DROP','PASS',13,'Offsets begin at zero, so byte 13 requires 14 bytes. Guard the exclusive end.'],
+ ['Reflect a test frame','Inspect offset 23. Return marked frames to the same port. Pass both short and unmarked frames.','TX','PASS',23,'The marker at offset 23 needs 24 accessible bytes. Equality with the exclusive end is a valid fit.'],
+ ['Boundary incident','Read offset 33. Discard marked frames. Return unmarked frames to the same port. Pass short buffers.','DROP','TX',33,'Three paths need testing. A short buffer must never reach the read, and an exact fit must reach it.']
+];
+let routeIndex=0,matchAction,otherAction,bound;
+const routeLabels={PASS:'Stack',DROP:'Discard',TX:'Same port'};
+function routeLab(n=0){
+ leave();screen='labs';head();routeIndex=n;matchAction='';otherAction='';bound=routes[n][4];
+ let [name,brief,yes,no,offset]=routes[n],solved=state.routes||[];
+ let pickAction=(group,label)=>'<div><div class="label" style="margin-bottom:9px">'+label+'</div><div class="fixture">'+modes.map(m=>'<button aria-pressed="false" onclick="wire('+group+',this)" data-mode="'+m+'">'+m+'</button>').join('')+'</div></div>';
+ main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">SIM ${num(n+1)}/06</span><h1>Packet lab</h1></div><button class="ico" aria-label="Exit lab" onclick="go('labs')">${icon('close')}</button></div>
+ <div class="stack" style="max-width:740px;margin:auto">
+ <div class="labboard stack">
+ <div class="rack">${routes.map((r,i)=>'<button aria-label="Challenge '+(i+1)+'" class="'+(solved.includes(i)?'matched':'')+'" aria-pressed="'+(i===n)+'" onclick="routeLab('+i+')">'+(solved.includes(i)?'✓ ':'' )+(i+1)+'</button>').join('')}</div>
+ <h2>${name}</h2><p style="color:#d7d9ef">${brief}</p>
+ ${!offset?`<div class="route">${['NIC','XDP','Stack','Socket'].map((name,i)=>'<div class="node '+(i<2?'lit':'')+'">'+icon(['nic','bolt','cpu','app'][i])+'<span>'+name+'</span></div>').join('')}</div>`:
+ '<div class="stepper"><button aria-label="Decrease bound" onclick="adjust(-1)">−</button><strong class="mono" id="guardText"></strong><button aria-label="Increase bound" onclick="adjust(1)">+</button></div>'}
+ ${pickAction(0,offset?'If the marker is set':'Return one action')}
+ ${offset?pickAction(1,'If the marker is clear'):''}
+ <pre id="program"></pre>
+ </div>
+ <div class="wrap"><button style="flex:1" class="primary" onclick="routeCheck(this)">${icon('play')}Run tests</button><button class="secondary" onclick="routeHint()">${icon('hint')}Hint</button></div>
+ <div aria-live="polite" id="report"></div>
+ <p class="sub">Browser simulation · <span id="routeprogress">${solved.length}</span> of 6 cleared. The code shows the decision only. This exercise uses synthetic frames and never attaches to a network.</p>
+ <button class="secondary" onclick="go('play')">Resume campaign</button></div>`;previewRoute();
+}
+function wire(g,b){if(g===0)matchAction=b.dataset.mode;else otherAction=b.dataset.mode;
+ for(let el of b.parentElement.children)el.setAttribute('aria-pressed',String(el===b));previewRoute();sound()}
+function adjust(delta){bound=Math.max(0,Math.min(64,bound+delta));sound();previewRoute()}
+function previewRoute(){
+ let offset=routes[routeIndex][4];
+ $('#report').innerHTML='';
+ if(offset)$('#guardText').textContent='Guard · '+bound+' bytes';
+ let code=offset?'if (p + '+bound+' > end) return XDP_PASS;\nreturn p['+offset+'] == 7 ? XDP_'+(matchAction||'___')+'\n                  : XDP_'+(otherAction||'___')+';':'return XDP_'+(matchAction||'___')+';';
+ $('#program').textContent=code;
+ if(!offset){let path=main.querySelectorAll('.node');if(path.length){
+ path[2].classList.toggle('lit',!!matchAction);path[3].classList.toggle('lit',matchAction==='PASS');
+ path[2].querySelector('span').textContent=routeLabels[matchAction]||'Stack';path[3].style.visibility=!matchAction||matchAction==='PASS'?'visible':'hidden'}}
+}
+function routeHint(){let o=routes[routeIndex][4];$('#report').innerHTML='<div class="info">'+(o?'Guard for offset plus one byte. Return early if fewer bytes are available. ':'')+'PASS continues into Linux. DROP discards. TX transmits through the incoming port.</div>';$('#report').scrollIntoView({block:'nearest'})}
+function fixtures(n,guard,yes,no){
+ let [,,marked,clear,offset]=routes[n];
+ let tests=offset?[[offset-1,7],[offset,7],[offset+1,7],[offset+1,0],[64,7],[64,0]]:[[60,0],[128,0],[1500,7]];
+ return tests.map(([len,val])=>{
+ let bytes=new Uint8Array(len);if(offset<len)bytes[offset]=val;
+ let expected=!offset?marked:len<=offset?'PASS':val===7?marked:clear;
+ let got=!offset?yes:len<guard?'PASS':len<=offset?'OOB':bytes[offset]===7?yes:no;
+ return {name:len+' B'+(offset&&len>offset?' · '+(val===7?'set':'clear'):''),expected,got,ok:got===expected}
+ })
+}
+function routeCheck(button){
+ const o=routes[routeIndex][4],report=$('#report');
+ if(!matchAction||o&&!otherAction){report.innerHTML='<p class="info">Choose an action for each branch before testing.</p>';report.scrollIntoView({block:'nearest'});return}
+ let rows=fixtures(routeIndex,bound,matchAction,otherAction),ok=rows.every(r=>r.ok);
+ let seen=state.routes||[];if(ok&&!seen.includes(routeIndex)){state.routes=[...seen,routeIndex];save();$('#routeprogress').textContent=state.routes.length;$('.rack').children[routeIndex].textContent='✓ '+(routeIndex+1)}
+ let tip=ok?routes[routeIndex][5]:rows.some(r=>r.got==='OOB')?'OOB means an out-of-bounds read. Your guard lets a short frame reach the marker. Increase the guard.':o&&bound>o+1?'Your guard rejects an exact fit. Lower it so the marker can be read.':'Check the action in the mismatched rows. Compare set and clear markers where shown.';
+ sound(ok?'win':'fail');if(ok)particles(button);
+ report.innerHTML='<div class="info stack '+(ok?'good':'bad')+'"><h3>'+rows.filter(r=>r.ok).length+' / '+rows.length+' tests passed</h3><div><div class="traceRow"><b>Input</b><b>Expected</b><b>Actual</b></div>'+rows.map(r=>'<div class="traceRow '+(r.ok?'':'bad')+'"><span>'+r.name+'</span><span>'+r.expected+'</span><span>'+(r.ok?'✓ ':'× ')+r.got+'</span></div>').join('')+'</div><p>'+tip+'</p>'+(ok?(routeIndex<5?'<button class="primary" onclick="routeLab('+(routeIndex+1)+')">Next challenge</button>':'<button class="primary" onclick="go(\'labs\')">Return to labs</button>'):'<button class="secondary" onclick="document.querySelector(\'.labboard\').scrollIntoView()">Edit decision</button>')+'</div>';
+ report.scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
+}
+function shortRun(){
+ const overdue=Object.keys(state.due).filter(k=>state.due[k].at<=Date.now()).map(Number);
+ const known=Object.keys(state.passed).map(Number);let picks=[...new Set([...mix(overdue),state.id,...mix(known),...Array.from({length:60},(_,i)=>i)])].slice(0,3);
+ picks.quick=true;start(picks[0],picks)
+}
+
 function settings(){
  hold();dialog('Settings',`<p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
  ${[['audio','Sound effects'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();head();sound()"></label>`).join('')}
  <h3>Packet skins · ${state.skins.length}/8</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
+ <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
  <p class="sub">First clears earn 25 XP per mission. Skins change appearance only. A missed day costs nothing. Read-aloud depends on browser speech support.</p>
  <button class="primary" onclick="modal.close()">Done</button>`)
 }
@@ -602,7 +705,7 @@ const title=(label,h,p)=>`<div class="top"><div class="label">${label}</div><h1>
 function mapView(){
  let due=Object.values(state.due).filter(r=>r.at<=Date.now()).length;
  main.innerHTML=title('Campaign · '+xp()+' XP','Sector map','Pick a sector or return to your last mission. Each run has five challenges. The lab notebook tracks hands-on work separately.')+
- `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="plan()">Project plan</button></div>
+ `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="shortRun()">3-card sprint</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="plan()">Project plan</button></div>
  <div class="grid">${levels.map((l,i)=>`<button class="tile" onclick="selectSector(${i})"><div class="between"><span class="label">Sector ${num(i+1)}</span><span class="mono soft">${done(i)}/5</span></div><h3>${l[0]}</h3><p>${l[1]}</p><div class="progress"><i style="width:${done(i)*20}%"></i></div></button>`).join('')}</div>
  <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs shuffle up to five cards. You never lose XP for a mistake.</p></details></div>`
 }
@@ -618,8 +721,8 @@ function plan(){dialog('Path to research',`<p>Current build · 12 short sectors,
 <p><strong>Milestone D · Research studio.</strong> Reproduce a published result, critique its methods, choose an open question, preregister a test, share a replication package and defend your conclusions with an expert. XP alone cannot assess original research.</p>`)}
 const links=i=>levels[i][2].map(j=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[j]+'">'+refnames[j]+'</a>').join(' · ');
 function labView(){
- main.innerHTML=title('Hands-on · '+Object.values(state.labs).filter(Boolean).length+'/12 recorded','Lab notebook','Use a disposable Debian Linux VM for commands. The browser shows instructions and stores your notes. It cannot execute or grade kernel code.')+
- `<div class="stack"><div class="wrap"><button class="primary" onclick="showSetup()">VM setup</button><button class="secondary" onclick="exportNotes()">Export notes</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button></div>
+ main.innerHTML=title('Hands-on · '+Object.values(state.labs).filter(Boolean).length+'/12 recorded','Lab notebook','Use a disposable Debian Linux VM for commands. Try the six browser challenges first, then use the notebook for real Linux experiments.')+
+ `<div class="stack"><div class="tile"><span class="label">Play on this device · ${(state.routes||[]).length}/6</span><h3>Packet lab</h3><p>Set a packet’s route, test it on synthetic frames and repair a boundary check. No VM required.</p><button class="primary" onclick="routeLab()">Play packet lab</button></div><div class="wrap"><button class="secondary" onclick="showSetup()">VM setup</button><button class="secondary" onclick="exportNotes()">Export notes</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button></div>
  <div class="grid">${labs.map((l,i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="mono soft">${state.labs[i]?'✓ Logged':l[1]}</span></div><h3>${l[0]}</h3><p>${levels[i][0]}</p></button>`).join('')}</div></div>`
 }
 const block=s=>`<div class="stack"><pre style="margin:0">${esc(s)}</pre><button class="secondary" onclick="copyCode(this)">Copy commands</button></div>`;
@@ -761,4 +864,13 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&$('#next')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();advance()}
 });
 go('play');
+if(typeof location!=='undefined'){
+ let query=new URLSearchParams(location.search);
+ if(query.get('mode')==='lab')routeLab();
+ if(query.get('mode')==='quick')shortRun();
+ if(query.get('mode')==='blitz')blitzIntro();
+ if(location.protocol==='https:' && 'serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{document.documentElement.dataset.offline='ready'}).catch(()=>{})
+ }
+}
 </script></body></html>
