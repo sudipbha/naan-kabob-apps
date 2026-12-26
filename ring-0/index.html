@@ -4936,6 +4936,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
  <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
+ <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
  <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
  t.cursor=0;t.edits=new Map();watchShell(t)
@@ -5019,7 +5020,7 @@ function queuePanel(t){
  let queue=socketQueue(t),offer=peekPrompt(t);
  if(!offer)return queue;
  let label=offer[0]==='Peek without removing'?'Peek':offer[0].includes('hex')?'Peek hex':'Peek size';
- return `<span class="queuePanel">${queue}<button type="button" aria-label="${label} · ${esc(offer[0])}" onclick="shellWrite(peekPrompt(activeTerm)[1])">${label}</button></span>`
+ return `<span class="queuePanel">${queue}<button type="button" aria-label="${label} · ${esc(offer[0])}" onclick="insertPeek()">${label}</button></span>`
 }
 
 function shellGuide(t){
@@ -5067,11 +5068,34 @@ function shellRestore(box,entry){
  box.scrollTop=entry.top??box.scrollHeight;
  box.scrollLeft=entry.left||0
 }
+
+function shellEntry(box){
+ return {text:box.value,start:box.selectionStart,end:box.selectionEnd,direction:box.selectionDirection,top:box.scrollTop,left:box.scrollLeft}
+}
+function insertPeek(){
+ let t=activeTerm,box=$('#shellBox');
+ if(!t||inPause())return;
+ let offer=peekPrompt(t);
+ if(!offer)return;
+ if(!t.peekDraft&&box.value.trim()&&box.value!==offer[1]){
+  t.peekDraft={entry:shellEntry(box),cursor:t.cursor};
+  $('#peekRestore').hidden=false
+ }
+ shellWrite(offer[1])
+}
+function restorePeek(){
+ let t=activeTerm;if(!t?.peekDraft||inPause())return;
+ let box=$('#shellBox');
+ t.cursor=t.peekDraft.cursor;
+ shellRestore(box,t.peekDraft.entry);t.peekDraft=null;
+ $('#peekRestore').hidden=true;box.focus();showShellWork()
+}
+
 function shellHistory(delta){
  let t=activeTerm;if(!t||inPause())return;
  let box=$('#shellBox'),next=Math.min(t.history.length,Math.max(0,t.cursor+delta));
  if(next!==t.cursor){
-  t.edits.set(t.cursor,{text:box.value,start:box.selectionStart,end:box.selectionEnd,direction:box.selectionDirection,top:box.scrollTop,left:box.scrollLeft});
+  t.edits.set(t.cursor,shellEntry(box));
   t.cursor=next;
   shellRestore(box,t.edits.get(next)??{text:t.history[next]??''})
  }
@@ -5089,7 +5113,8 @@ function shellSubmit(command){
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
  if(!raw.trim())return;
  if(!command){
-  let draft=t.cursor<t.history.length&&raw.trim()!=='reset'?t.edits.get(t.history.length):null;
+  let draft=raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
+  if(t.peekDraft){t.peekDraft=null;$('#peekRestore').hidden=true}
   t.history.push(raw);if(t.history.length>20)t.history.shift();
   t.edits.clear();t.cursor=t.history.length;
   shellRestore(box,draft||{text:''})
@@ -5097,7 +5122,7 @@ function shellSubmit(command){
  if(t.python){t.python.guideLines=[];t.python.emptyRead=false}
  let prompt=t.python&&inspectSockets(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
- if(raw.trim()==='reset'){t.edits.clear();t.cursor=0}
+ if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
  socketGuide(t,raw,output);loadReplay(t);
  let choices=$('#shellChoices'),menu=shellGuide(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}

@@ -2307,4 +2307,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  closeTerminal();assert.equal(before,JSON.stringify(capture()));console.log('The queue owns a single contextual Peek control that disappears when drained.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0,'lab',0);
+ let t=activeTerm,box=$('#shellBox');shellSubmit(t.steps.slice(0,6).join(';'));
+ let saved=box.setSelectionRange;box.setSelectionRange=(a,b)=>{box.selectionStart=a;box.selectionEnd=b};
+ box.value='s.recvfrom(4)';box.selectionStart=11;box.selectionEnd=12;
+ box.scrollTop=21;insertPeek();assert.ok(!$('#peekRestore').hidden);
+ insertPeek();restorePeek();assert.equal(box.value,'s.recvfrom(4)');assert.equal(box.selectionStart,11);assert.equal(box.scrollTop,21);
+ for(let n=0;n<3;n++){
+  insertPeek();assert.ok(box.value.includes('MSG_PEEK'));
+  shellSubmit();assert.equal(box.value,'s.recvfrom(4)');assert.equal(box.selectionEnd,12);assert.equal(t.python.watch.queue.length,1);
+  assert.ok($('#peekRestore').hidden);assert.ok(!t.peekDraft)
+ }
+ insertPeek();shellSubmit('clear');restorePeek();assert.equal(box.value,'s.recvfrom(4)');
+ shellHistory(-1);box.value='b';insertPeek();shellSubmit();assert.equal(box.value,'s.recvfrom(4)');
+ insertPeek();box.value='reset';shellSubmit();assert.equal(box.value,'');assert.ok(!t.peekDraft);
+ box.setSelectionRange=saved;closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Peek preserves typed drafts, selection and scroll across inspection and cancellation, and discards them on reset.')
+ }
+
 `);
