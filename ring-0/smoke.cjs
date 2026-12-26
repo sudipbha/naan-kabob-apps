@@ -741,4 +741,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Eight Lab 04 captures matched Python, including clipped frames, VLAN offsets, endian swaps and out-of-bounds slices.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let part of [0,1])for(let taps of [[],[0],[1]]){
+   let code=labEngine(4,part,taps).model.imm;
+   openTerminal(4,'lab',part,code||0);
+   let t=activeTerm,reply=terminalRun(t,t.prompts[0]);
+   assert.ok(code?reply.includes('35 bytes: action '+code):reply.includes('R0 !read_ok')&&!reply.includes('bytes:'));
+   assert.ok(terminalRun(t,'./check-r0 2').includes('Load accepted'));
+   assert.ok(terminalRun(t,'llvm-objdump -d gate.o').includes('r0 = '+(code||2)));
+   assert.ok(terminalRun(t,'sudo ./run').includes('34 bytes: action '+(code||2)));
+   let drop=labs[4][3].replace('return XDP_PASS','return XDP_DROP');
+   assert.ok(terminalRun(t,drop.split('cat > run.c')[0])==='');
+   assert.ok(terminalRun(t,'cat gate.c').includes('XDP_DROP'));
+   assert.ok(terminalRun(t,'sudo ./run').includes('34 bytes: action '+(code||2)));
+   assert.ok(terminalRun(t,drop).includes('r0 = 1'));
+   assert.ok(terminalRun(t,'sudo ./run').includes('35 bytes: action 1'));
+   assert.ok(terminalRun(t,labs[4][3]).includes('r0 = 2'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 05 distinguishes missing R0, valid DROP and PASS, source edits, compiled objects and isolated checks.')
+ }
+
 `);

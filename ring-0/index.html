@@ -1769,7 +1769,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},${i===0?(r.model.queuedAt??r.model.dest):i===2?r.model.off:i===3?(t?r.model.off:r.model.n):0},${i===0?r.model.cap:i===2?r.model.frame:i===3?+r.model.little:0})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},${i===0?(r.model.queuedAt??r.model.dest):i===2?r.model.off:i===3?(t?r.model.off:r.model.n):i===4?(r.model.imm||0):0},${i===0?r.model.cap:i===2?r.model.frame:i===3?+r.model.little:0})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
@@ -2773,8 +2773,30 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
  }
  if(i===11&&!file){files.set('experiment.sh',sample);files.set('baseline.o','ELF');files.set('counter.o','ELF')}
  if(file)files.set(file.slice(2),'ELF');
- return {kind,i,part,x,y,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact:true,python:null,pending:null}
+ let action=2;
+ if(kind==='lab'&&i===4){
+  let code=x||(part?1:0);
+  if(code===1){
+   action=1;files.set('gate.c',files.get('gate.c').replace('return XDP_PASS','return XDP_DROP'));
+   prompts[prompts.length-1]=sample.replace('return XDP_PASS','return XDP_DROP')
+  }
+  files.set('check-r0','ELF');prompts.unshift('./check-r0 '+(code||'unset'));
+  note='Trace this challenge uses a simulated helper to test R0 alone. '+(code?'Compare it with gate.o. Edit XDP_DROP or XDP_PASS in Build + run to recompile.':'Your draft has no return value. The separate gate.o example already returns PASS.')
+ }
+ return {kind,i,part,x,y,action,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact:true,python:null,pending:null}
 }
+
+function checkReturn(t,arg){
+ if(!['unset','1','2'].includes(arg))return 'usage: ./check-r0 unset|1|2';
+ if(arg==='unset'){
+  t.note='The exit instruction needs a result in R0. Try ./check-r0 1 or ./check-r0 2. This helper tests a separate instruction pair.';
+  return '0: (95) exit\nR0 !read_ok\nLoad rejected · no frames tested'
+ }
+ let code=Number(arg),model=labEngine(4,0,[code-1,2,3]).model;
+ t.note='The load succeeded. '+(code===1?'Action 1 drops every frame. Try 2 for PASS.':'Action 2 passes each frame.')+' This helper leaves gate.o unchanged.';
+ return ['0: (b7) r0 = '+code,'1: (95) exit','Load accepted',...model.runs.map(r=>r.n+' bytes: action '+r.action)].join('\n')
+}
+
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
@@ -2826,19 +2848,20 @@ function terminalLine(t,line){
  }
  if(cmd==='set -C'||cmd==='set -e')return '';
  if(t.files.has('experiment.sh')&&/^cp gate\.o (baseline|counter)\.o$/.test(cmd)){t.note='Both object fixtures are prebuilt here. Run bash experiment.sh to compare them.';return ''}
+ if(t.kind==='lab'&&t.i===4&&/^\.\/check-r0(?: |$)/.test(cmd))return checkReturn(t,cmd.split(' ').slice(1).join(' '));
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
-   let src=t.files.get('gate.c');t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
+   let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
   }
   if(cmd==='cc -O2 -Wall run.c -lbpf -lelf -lz -o run'){
    let src=t.files.get('run.c');t.marker=Number(src.match(/frame\[33\] = (\d+)/)?.[1]??7);t.repeat=Number(src.match(/\.repeat = (\d+)/)?.[1]??1);return ''
   }
   if(cmd==='./run'){
-   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&t.marker===7&&n>=(t.exact?34:35)?1:2}, duration ${82+n+(t.counter?10:0)} ns`);
+   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&t.marker===7&&n>=(t.exact?34:35)?1:t.action}, duration ${82+n+(t.counter?10:0)} ns`);
    if(t.counter)out.push('calls: '+3*t.repeat);
    t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';return out.join('\n')
   }
-  if(cmd==='llvm-objdump -d gate.o')return 'gate.o: file format elf64-bpf\nDisassembly of section xdp:\n0000000000000000 <gate>:\n'+(t.guard?'  ... (excerpt, PASS path) ...\n':'')+'  b7 00 00 00 02 00 00 00   r0 = 2\n  95 00 00 00 00 00 00 00   exit';
+  if(cmd==='llvm-objdump -d gate.o')return 'gate.o: file format elf64-bpf\nDisassembly of section xdp:\n0000000000000000 <gate>:\n'+(t.guard?'  ... (excerpt, PASS path) ...\n':'')+'  b7 00 00 00 0'+t.action+' 00 00 00   r0 = '+t.action+'\n  95 00 00 00 00 00 00 00   exit';
   if(cmd==='llvm-readelf -S gate.o | grep BTF')return '[12] .BTF       PROGBITS  0000000000000000 00031c\n[14] .BTF.ext   PROGBITS  0000000000000000 000608';
   if(cmd===labs[8][3].split('\n')[2].slice(5))return "[1] PTR '(anon)' type_id=2\n[2] STRUCT 'xdp_md' size=24 vlen=6\n    'data' type_id=3 bits_offset=0\n    'data_end' type_id=3 bits_offset=32\n    ... (excerpt)";
   if(cmd===labs[8][3].split('\n')[0].slice(5))return 'struct xdp_md {\n    __u32 data;\n    __u32 data_end;\n    __u32 data_meta;\n    __u32 ingress_ifindex;\n    __u32 rx_queue_index;\n    __u32 egress_ifindex;\n};'
@@ -2883,7 +2906,7 @@ function terminalRun(t,input){
    }
    if(p.type==='file'){
     let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
-    if(!base||src.replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
+    if(!base||(t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
     t.files.set(f,src)
    }
    continue
@@ -2927,7 +2950,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+frameExample(hex,n,off,little?'<':'!')+"\nPY");
   t.note='Decode two bytes at offset '+off+' in your '+n+'-byte capture. Try !H for network order or <H for little-endian.'
  }
- let names=p=>kind==='lab'&&i<4&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&i<5&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
