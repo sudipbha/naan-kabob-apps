@@ -578,4 +578,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('80 experiment resumes, four study phases, independent project settings, and stale control recovery passed.')
 }
 
+
+{
+ let oldMotion=state.motion,oldDevice=motionQuery.matches;
+ for(let movement of [true,false]){
+  state.motion=true;motionQuery.matches=!movement;
+  for(let [t,steps,status,label] of [[0,[],'Reader ready','6 bytes queued'],[0,[2,2],'Label complete','NEL'],[1,[1],'Reader ready','4 bytes queued'],[1,[1,3],'Check EOF next','6 → 4 B'],[1,[1,3,3],'EOF confirmed','6 → 0 B'],[1,[1,3,0],'EOF confirmed','1 → 0 B'],[1,[0],'Undo last read','1 → 1 B']]){
+   let r=labEngine(1,t,steps),art=plotLab(1,t,r,'scan');
+   assert.ok(art.includes(label)&&art.includes(status)&&!art.includes('undefined'));
+   assert.equal(art.includes('scopeFX moving'),movement);
+   assert.ok(!plotLab(1,t,r,'idle').includes('transitFX'));
+   assert.equal(r.model.requests.length,steps.length)
+  }
+ }
+ state.motion=oldMotion;motionQuery.matches=oldDevice;
+ console.log('Stream board distinguishes a drained queue from EOF, with accurate request widths, recovery and reduced motion.')
+}
+
 `);

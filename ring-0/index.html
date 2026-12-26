@@ -1358,7 +1358,7 @@ function labEngine(i,stage,taps){
     let mismatch=read.some((x,j)=>x!==want[j]);say('recv(fd, '+length+') = '+part.length+' · '+(part||'EOF')+(mismatch?' · Undo to restore the requested split.':''),mismatch)}
   ok=read.length===want.length&&read.every((x,j)=>x===want[j]);
   view=chips('KERNEL'.split(''),Array.from({length:6-source.length},(_,k)=>k))+lineBox('Queued   '+(source||'empty'),'Reads    '+(read.map(x=>x||'EOF').join(' / ')||'none'),'Peer     sending side closed');
-  model={source,read};choose(['recv(1)','recv(2)','recv(3)','recv(6)']);break
+  model={source,read,requests:taps.map(a=>[1,2,3,6][a])};choose(['recv(1)','recv(2)','recv(3)','recv(6)']);break
  }
  case 2:{
   title=b?'Translate the second page':'Straddle the boundary';
@@ -1752,9 +1752,14 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
+ if(i===1){
+  if(!labTaps.length)msg='The sender has closed. All six queued bytes are still readable.';
+  else if(r.ok)msg=t?'The last read returned 0 bytes. End of stream confirmed.':'KER and NEL joined into KERNEL.';
+  else if(!r.problem&&!t)msg='KER arrived. Read the remaining three letters.';
+ }
  if(i===1&&t===1&&!r.ok){
   if(eofReady(r)){
-   msg='KE + RNEL · 6/6 bytes · 2/3 reads. One more read left.';
+   msg='All six letters arrived. The queue is empty. One more read checks for EOF.';
    objective='The sender has closed its side. Read again. Zero bytes confirms end of file (EOF) and earns the second star.';
    controls='<button class="primary" onclick="labAct(3)">Read once more · check EOF</button>'
   }else if(r.problem){msg='That split missed the target. Undo or restart to get KE first.'}
@@ -1777,7 +1782,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
 
 
 incidentFX.push(
- ['Torn labels','The label printer splits KERNEL across two reads. Reassemble the job in order.','The printer stops too early. Drain all remaining letters before treating the connection as finished.','A stream is a line of bytes. recv asks for up to the number shown.','EOF means end of file. Here, a zero-byte result on a positive-size read signals an orderly end.','Why did NEL stay available after the first read?','What tells you the last letter has arrived?','A stream keeps unread bytes for later reads. It does not preserve the sender’s message boundaries.','After orderly shutdown, receive returns zero once queued bytes are drained. A short read by itself does not prove EOF.','What happens to unread stream bytes?','They wait for another read','The first short read discards them'],
+ ['Torn labels','The label printer splits KERNEL across two reads. Reassemble the job in order.','The printer stops too early. Drain all remaining letters before treating the connection as finished.','A stream is a line of bytes. recv asks for up to the number shown. Each box below the app shows requested → received bytes.','Read boxes show requested → received bytes. EOF means end of file. Here, a positive-size read returning zero confirms the stream ended.','Why did NEL stay available after the first read?','What tells you the last letter has arrived?','A stream keeps unread bytes for later reads. It does not preserve the sender’s message boundaries.','After orderly shutdown, receive returns zero once queued bytes are drained. A short read by itself does not prove EOF.','What happens to unread stream bytes?','They wait for another read','The first short read discards them'],
  ['Split memory','A scan spans two memory pages. Trace which bytes land on each side before the packing service copies them.','A label looks continuous to the app but lives in two places in RAM. Locate the third byte.','A page is a fixed-size block of virtual memory. An offset counts bytes from its start.','A frame is the physical block backing a page. The page table maps one to the other.','Which starting offset gives a 2 + 2 split? Why?','Why does the third byte land at 12288?','Starting at 4094 leaves two bytes through 4095. The next two start on page 1.','The third byte has offset zero on page 1. Frame 3 starts at 3 × 4096 = 12288.','Where does byte 4096 sit on 4 KiB pages?','Start of page 1','End of page 0'],
  ['Misrouted labels','The sorter confuses package labels because the network header was clipped. Recover the protocol number.','A warehouse switch added a tag. Follow the extra four bytes so the sorter sees IPv6.','EtherType is a two-byte protocol identifier. Network order puts the high byte first.','A VLAN tag identifies a virtual network. Its four bytes shift the inner type.','Why did the first capture fail to reveal IPv4?','Which field moved and how far?','Both bytes at 12 and 13 must exist. Reading 08 00 in wire order gives 0x0800.','The outer 81 00 marks a VLAN tag. The inner type starts at 16 instead of 12.','How many bytes hold the EtherType?','Two','One'],
  ['Gate offline','The sorter’s packet program has no exit decision. Give it one before trying to load it.','A valid program is still discarding scanner traffic. Change its decision and test it.','R0 is the register holding the program result. Loading checks the instructions.','XDP is an early packet hook. PASS continues processing and DROP discards the packet.','What did loading check in this model?','Why did a program that loaded still break dispatch?','R0 must have a defined value on exit. Loading is separate from running packets.','DROP is a legal action but incorrect for this workload. Testing revealed the policy error.','Does successful loading prove the right policy?','No, run tests too','Yes, for every frame'],
@@ -1798,20 +1803,43 @@ function pathFX(nodes,y=77){
  let dist=300/nodes.length,s='';
  nodes.forEach(([txt,c],j)=>{let x=30+dist*(j+.5);if(j)s+=lineFX(x-dist,y,x,y,c,'stroke-dasharray="4 5"');s+=boxFX(x-dist*.45,y-17,dist*.9,34,c)+labelFX(x,y+5,txt,c,13)});return s
 }
+
+function streamBoard(t,r,event){
+ const {source,read,requests}=r.model,n=6-source.length,prior=n-(read.at(-1)||'').length;
+ const confirmed=read.includes(''),waiting=t&&eofReady(r),animate=event!=='idle';
+ const gold=goldFX,sky=iceFX,mint=mintFX,red=badFX,light=paleFX;
+ const status=r.problem?'Undo last read':confirmed?'EOF confirmed':waiting?'Check EOF next':r.ok?'Label complete':'Reader ready';
+ const color=r.problem?red:confirmed||r.ok?mint:waiting?gold:sky;
+ let art=labelFX(14,20,'Sender closed',light,13,'start')+labelFX(346,20,source.length+' bytes queued',gold,13,'end');
+ art+=lineFX(13,30,13,54,red)+lineFX(17,30,17,54,red);
+ for(let j=0;j<6;j++){
+  const x=26+54*j;
+  art+=boxFX(x,30,44,26,'#445575','#0c1729')+lineFX(x+22,60,x+22,75,'#486584','stroke-dasharray="3 3"');
+  art+=boxFX(x,80,44,26,'#354865','#0c1729');
+  const byte=tileFX(x,j<n?80:30,44,'KERNEL'[j],j<n?mint:gold);
+  art+=animate&&j>=prior&&j<n?moverFX(byte,0,-50,45*(j-prior)):byte
+ }
+ art+=labelFX(14,126,`App · ${n}/6 bytes`,mint,13,'start')+labelFX(346,126,status,color,13,'end');
+ let slots=t?3:2,width=336/slots,first=Math.max(0,read.length-slots);
+ for(let k=0;k<slots;k++){
+  const idx=first+k,x=12+k*width,got=read[idx],active=idx===read.length,wrong=r.problem&&idx===read.length-1;
+  const paint=wrong?red:got!=null?mint:active&&waiting?gold:active?sky:'#879bb7';
+  let caption=got==null?(active?'Next read':'Waiting'):`${requests[idx]} → ${got.length} B`;
+  let result=got==null?(t&&idx===2?'EOF ?':'—'):got||'EOF';
+  let cell=boxFX(x,137,width-6,48,paint,wrong?'#401e35':got!=null?'#0f3236':'#121e32')+
+   labelFX(x+(width-6)/2,154,caption,paint,12)+labelFX(x+(width-6)/2,176,result,paint,15);
+  art+=animate&&idx===read.length-1?moverFX(cell,0,8,70):cell
+ }
+ let history=read.map((chunk,j)=>`Read ${j+1} requested ${requests[j]} and returned ${chunk.length} bytes, ${chunk||'EOF'}`).join('. ');
+ return panelFX(art,`Sender closed. ${source.length} bytes queued. App has ${n} of 6 bytes. ${history}. ${status}.`,194)
+}
+
 function plotLab(i,t,r,event){
  let m=r.model,p=mintFX,c=iceFX,e=badFX,g=goldFX,h=paleFX,F=labelFX,B=boxFX,L=lineFX,T=tileFX,M=moverFX,a=r.ok?p:r.problem?e:c;
  let body='',armed=event!=='idle',note='';
  const at=(x,y,v,col=h)=>{body+=F(x,y,v,col)},row=(arr,y,hot=-1,w=48)=>arr.forEach((v,k)=>{body+=T((360-arr.length*w)/2+k*w,y,w-4,v,hot===k?g:c)});
  switch(i){
- case 1:{
-  let n=6-m.source.length,prev=n-(m.read.at(-1)||'').length;
-  at(180,21,'STREAM  ·  '+m.source.length+' still queued',c);
-  for(let j=0;j<6;j++){
-   let x=26+j*52;body+=B(x,34,46,29,'#3e5273')+L(x+23,69,x+23,89,'#476b84','stroke-dasharray="3 4"');
-   body+=M(T(x,j<n?94:35,46,'KERNEL'[j],j<n?p:g),0,armed&&j>=prev&&j<n?-59:0)
-  }
-  at(180,144,m.read.length?'App  ·  '+m.read.slice(-5).map(q=>q||'EOF').join(' / '):'App waiting',a);break
- }
+ case 1:return streamBoard(t,r,event);
  case 2:{
   at(180,21,'Virtual address  ·  two pages',c);
   for(let j=0;j<4;j++){
