@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 34:return {kind:'signs',pairs:4};
+  case 35:return {kind:'decision',limit:3,upper:2};
   case 32:return {kind:'hosts',hosts:4,reps:100};
   case 33:return {kind:'stderr',root:3,sd:6};
   case 30:return {kind:'mix',small:20,large:100,raw:true};
@@ -2918,7 +2920,38 @@ function unitReplay(t){
  return panelFX(s+moverFX(labelFX(180,127,eq,mintFX,18),0,-8),`Lower ${lo}. Estimate ${center}. Upper ${eq}`,145)
 }
 
+
+function decisionReplay(t){
+ if(t.kind==='signs'){
+  let {pairs,zeros=0}=t,len=pairs+zeros,u=302/len;
+  let s=labelFX(180,21,zeros?'Largest absolute sum':'Two orders per pair',paleFX,15);
+  let draw=(i,j,label,color)=>moverFX(boxFX(30+i*u,37+39*j,u-4,31,color,color+'22')+labelFX(28+(i+.5)*u,58+39*j,label,color,14),0,-6,i*35);
+  for(let i=0;i<len;i++)for(let j=0;j<2;j++){
+   let label=zeros?i>=pairs?'±0':j?'−':'+':j?'BA':'AB';
+   s+=draw(i,j,label,i>=pairs?goldFX:j?mintFX:iceFX)
+  }
+  let eq=zeros?`2 directions × ${2**zeros} = ${2**(zeros+1)}`:`2^${pairs} = ${2**pairs} assignments`;
+  let rule=zeros?'Each zero can take either sign':'Pick one order in each column';
+  s+=labelFX(180,132,rule,paleFX,14)+labelFX(180,157,eq,mintFX,16);
+  return panelFX(s,`${pairs} pairs, ${zeros} additional zeros. ${rule}. ${eq}`,177)
+ }
+ let {limit,upper,strict}=t,low=Math.min(limit-2,upper-1),high=Math.max(limit+1,upper+1),unit=284/(high-low),x=n=>38+(n-low)*unit;
+ let s=labelFX(180,20,`Upper bound ${upper} ns · limit ${limit} ns`,paleFX,14);
+ s+=lineFX(38,65,x(limit),65,mintFX)+lineFX(x(limit),65,322,65,badFX);
+ for(let k=low;k<=high;k++){
+  let color=k===upper?goldFX:k>=limit?badFX:mintFX;
+  s+=lineFX(x(k),58,x(k),72,color);
+  if(k===limit||k===upper||strict&&k===limit-1)s+=labelFX(x(k),91,k,color,13)
+ }
+ s+=moverFX(labelFX(x(upper),49,'▼',goldFX,17),0,-10);
+ let eq=strict?`${upper} − ${limit-1} = ${upper-limit+1} ns to pass`:`${limit} − ${upper} = ${limit-upper} ns headroom`;
+ let rule=strict?`Highest passing integer · ${limit-1}`:`Distance to the limit`;
+ s+=labelFX(180,120,rule,paleFX,14)+labelFX(180,147,eq,mintFX,16);
+ return panelFX(s,`Current upper bound ${upper}. Limit ${limit}. ${rule}. ${eq}`,164)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='signs'||trace?.kind==='decision')return decisionReplay(trace);
  if(['hosts','stderr','interval'].includes(trace?.kind))return unitReplay(trace);
  if(trace?.kind==='mix'||trace?.kind==='tail')return mixReplay(trace);
  if(trace?.kind==='runOrder'||trace?.kind==='harness')return benchReplay(trace);
@@ -2996,8 +3029,8 @@ function challengeFor(w,n){
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
  case 32:case 48:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
  case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
- case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.'];
- case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.']
+ case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.',{kind:'signs',pairs:d+2}];
+ case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.',{kind:'decision',limit:c,upper:b}]
  }
 }
 function proofTask(w,j,n){
@@ -3045,9 +3078,9 @@ function transferCheck(w,n){
  case 33:return [`A paired experiment estimates B minus A at ${c} ns. Standard error is ${b} ns. Use a supplied critical multiplier of 2 for this exercise. What is the upper interval endpoint in ns?`,c+2*b,'The upper endpoint equals the estimate plus the multiplier times the standard error. This multiplier is given for practice.',{kind:'interval',center:c,se:b,mult:2}];
  case 34:{
   let pairs=3+n%5,zeros=1+n%3;
-  return [`There are ${pairs} positive paired differences and ${zeros} zero differences. Independently flip each sign. Counting assignments separately, how many achieve the largest possible absolute sum?`,2**(zeros+1),'All nonzero differences must point the same way. Count both directions, then double for every zero whose sign changes nothing.']
+  return [`There are ${pairs} positive paired differences and ${zeros} zero-valued ${zeros===1?"difference":"differences"}. Independently flip each sign. Counting assignments separately, how many achieve the largest possible absolute sum?`,2**(zeros+1),'All nonzero differences must point the same way. Count both directions, then double for every zero whose sign changes nothing.',{kind:'signs',pairs,zeros}]
  }
- case 35:return [`A release requires the upper bound to be strictly below ${a} ns. It currently equals ${c} ns. By how many whole ns must it fall at minimum to pass?`,b+1,`Equality still fails. The greatest passing integer is ${a-1} ns. Subtract it from the current bound.`]
+ case 35:return [`A release requires the upper bound to be strictly below ${a} ns. It currently equals ${c} ns. By how many whole ns must it fall at minimum to pass?`,b+1,`Equality still fails. The greatest passing integer is ${a-1} ns. Subtract it from the current bound.`,{kind:'decision',limit:a,upper:c,strict:true}]
  
  case 12:{
   let width=[2,4,8][n%3];

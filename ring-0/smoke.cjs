@@ -1287,4 +1287,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 replication and uncertainty cases verified for independent units, repeated measurements, standard errors and upper endpoints.')
  }
 
+
+ {
+  for(let w of [34,35])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,v,h,t]=fn(w,n),svg=readReplay(t);
+   assert.ok(svg.includes('role="img"')&&!svg.includes('NaN')&&!svg.includes('undefined'));
+   if(w===34){
+    let rows=1;for(let i=0;i<(t.zeros||t.pairs);i++)rows*=2;
+    assert.equal(v,t.zeros?2*rows:rows)
+   }else if(t.strict){
+    assert.ok(t.upper-v<t.limit&&t.upper-(v-1)>=t.limit)
+   }else assert.equal(t.upper+v,t.limit)
+  }
+  for(let w=0;w<36;w++){
+   let tasks=[challengeFor(w,1),transferCheck(w,2)];
+   if(w>=12)tasks.push(proofTask(w,0,0),proofTask(w,0,1));
+   for(let [q,v,h,t] of tasks){
+    let svg=readReplay(t);assert.ok(svg.includes('aria-label=')&&!svg.includes('NaN')&&!svg.includes('undefined'),'Replay missing '+w)
+   }
+  }
+  console.log('476 sign-flip and release checks plus replay coverage for every prediction, retry and recall type through Week 36.')
+ }
+
 `);
