@@ -3663,7 +3663,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
- const addr=(s,source=false)=>`('${s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
+ const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
   if(interactive)py.emptyRead=true;
@@ -3716,7 +3716,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    }
    else if(op==='getblocking'&&!args)value=s.timeout===0?'False':'True';
    else if(op==='gettimeout'&&!args)value=s.timeout==null?'None':Number.isInteger(s.timeout)?s.timeout.toFixed(1):String(s.timeout);
-   else if(op==='getsockname'&&s.udp)value=s.port?addr(s):"('0.0.0.0', 0)";
+   else if(op==='getsockname'&&s.udp)value=addr(s);
    else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))){
     assign(s,+m[1]);py.watch=s;
     if(interactive)ctx.note='Listening on loopback port '+s.port+'. Which port will you send to?'
@@ -3733,7 +3733,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      py.lastPort=p;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
-     py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
+     py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
      py.watch=s.peer;s.peer.buf+=payload;
@@ -3745,11 +3745,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
      if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
-     let [packet,peer,sender,fd]=peek?s.queue[0]:s.queue.shift();
+     let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
-     else if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
+     else if(n>=packet.length){
+      const delivery=fd===s.fd?'One socket sent to itself on port '+s.port+'.':'Source port '+sourcePort+' → destination port '+s.port+'.';
+      ctx.note=(packet.length?'The entire '+packet.length+'-byte datagram fit. ':'An empty UDP datagram arrived. This is not stream EOF. ')+delivery
+     }
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`+(interactive&&resendExample(ctx)?' Resend to try a new datagram.':'')
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');

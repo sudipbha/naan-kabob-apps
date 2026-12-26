@@ -1827,4 +1827,16 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('UDP retry sends a fresh datagram with the right buffer. A second receive alone cannot recover discarded bytes or displace another queued message.')
  }
 
+
+ {
+  let t=labConsole(0),run=line=>terminalRun(t,line);
+  run('import socket;r=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);r.bind(("localhost",7777));r.sendto(b"SCAN-42",r.getsockname());r.recvfrom(4)');
+  run(resendExample(t));assert.ok(t.note.includes('itself on port 7777'));
+  run('t=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');assert.equal(run('t.getsockname()'),"('0.0.0.0', 0)");
+  run('t.sendto(b"AB",r.getsockname());t.close();r.recv(2)');assert.ok(t.note.includes('41000')&&t.note.includes('7777'));
+  run('r.sendto(b"",r.getsockname());r.recvfrom(3)');assert.ok(t.note.includes('empty UDP')&&t.note.includes('EOF'));
+  run('exit()');run(t.sample);assert.ok(t.note.includes('41001')&&t.note.includes('41000'));
+  console.log('UDP feedback identifies self-delivery, distinct sender and receiver ports, and empty datagrams even after the sender closes.')
+ }
+
 `);
