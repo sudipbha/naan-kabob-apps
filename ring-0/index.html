@@ -2364,7 +2364,50 @@ function memoryReplay(trace){
  return panelFX(s,`High byte ${b} contributes ${256*b}. Low byte ${a} contributes ${a}. ${eq}`,143)
 }
 
+
+function receiveCheck(w,n,a,b,delayed){
+ if(w===4){
+  let dropped=1+n%(b-1),passed=b-dropped,groups=delayed?1:a,early=delayed?a+b:0;
+  let frames=v=>v===1?'1 frame':v+' frames';
+  let trace={kind:'runs',dropped,passed,groups,early};
+  return [delayed?`Before attachment ${early} frames arrive. After attachment the program returns PASS on ${frames(passed)} and DROP on ${dropped}. How many times did this program run?`:`Each of ${a} batches has ${frames(passed)} marked PASS and ${frames(dropped)} marked DROP. The program runs once per frame. How many runs in total?`,groups*b,delayed?'Earlier frames are not replayed. Each later verdict takes one invocation.':'Both verdicts cost one invocation. Add PASS and DROP per batch, then multiply by batches.',trace]
+ }
+ let end=a+b,missing=delayed?1+n%(b-1):0,available=end-missing;
+ return [delayed?`A parser needs ${b} bytes starting at offset ${a}. The packet has ${available} bytes. How many extra bytes are needed for an exact fit?`:`A packet has ${end} bytes. What is the last safe zero-based starting offset for a ${b}-byte read?`,delayed?missing:a,delayed?'Compare the exclusive end of the read with the number of available bytes.':'The read can end exactly at the packet boundary. Its final byte is one before that boundary.',{kind:'range',a,b,available}]
+}
+function receiveReplay(t){
+ if(t.kind==='runs'){
+  let {dropped:d,passed:p,groups:g,early:e}=t,total=(p+d)*g;
+  let s=labelFX(180,21,e?`${e} earlier frames · 0 runs`:`${g} batches · one row per batch`,paleFX,14);
+  let h=Math.min(14,111/g),y=66,w=268/(p+d);
+  s+=labelFX(92,48,`${p} PASS`,mintFX,15)+labelFX(264,48,`${d} DROP`,goldFX,15);
+  for(let i=0;i<g;i++){
+   let row='';
+   for(let j=0;j<p+d;j++){
+    let k=j<p?mintFX:goldFX;
+    row+=boxFX(46+j*w,y+i*h,w-4,h-2,k,k+'66',1)
+   }
+   s+=moverFX(row,-14,0,i*16)
+  }
+  let text=e?`${p} + ${d} = ${total} runs`:`${g} × (${p} + ${d}) = ${total} runs`;
+  s+=labelFX(180,y+g*h+26,text,mintFX,17);
+  return panelFX(s,`${e} earlier frames excluded. Each group has ${p} passes and ${d} drops. ${text}`,y+g*h+42)
+ }
+ let {a,b,available}=t,end=a+b,gap=end-available,unit=310/end;
+ let s=labelFX(180,21,`Packet · offsets 0 to ${available-1}`,paleFX,14);
+ for(let i=0;i<end;i++){
+  let k=i>=available?badFX:i>=a?mintFX:iceFX;
+  s+=boxFX(25+i*unit,34,unit-3,25,k,i>=available?'#171727':k+'55',2);
+  if(i>=a)s+=moverFX(boxFX(25+i*unit,76,unit-3,17,k,k+'88',2),0,-42,70)
+ }
+ s+=lineFX(24+unit*available,29,24+unit*available,98,goldFX);
+ let title=`Read · offsets ${a} to ${end-1}`,eq=gap?`${end} − ${available} = ${gap} missing`:`${end} − ${b} = start at ${a}`;
+ s+=labelFX(180,119,title,mintFX,15)+labelFX(180,149,eq,goldFX,17);
+ return panelFX(s,`Packet ends at offset ${available-1} inclusive. ${title}. ${eq}`,165)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='runs'||trace?.kind==='range')return receiveReplay(trace);
  if(trace?.kind)return memoryReplay(trace);
  if(!trace)return '';
  let [stream,first,tail,second,eof]=trace,total=first+tail,unit=308/Math.max(total,second||0);
@@ -2399,8 +2442,8 @@ function challengeFor(w,n){
  case 1:return [`A closed sender left ${c} stream bytes queued. A read returns ${b}. How many bytes are still readable before EOF?`,a,'Subtract only bytes actually returned. Zero indicates EOF once the stream is drained.',[1,b,a]];
  case 2:return [`A ${c}-byte read begins ${a} bytes before the end of a 4096-byte page. How many bytes need the next page?`,b,'The first page covers only the bytes before its end.',{kind:'pages',a,b,reverse:false}];
  case 3:return [`Two network-order bytes have decimal values ${b} then ${a}. What unsigned 16-bit value do they encode?`,256*b+a,'Multiply the first byte by 256 and add the second.',{kind:'order',a,b,reverse:false}];
- case 4:return [`A simulated program runs once per frame. ${a} batches each contain ${b} frames. How many runs?`,a*b,'Count all frames, including the ones the program drops.'];
- case 5:return [`A packet has ${c} bytes. What is the last safe zero-based starting offset for a ${b}-byte read?`,a,'The start plus width must be at most the packet length.'];
+ case 4:return receiveCheck(w,n,a,b,false);
+ case 5:return receiveCheck(w,n,a,b,false);
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.'];
  case 7:case 25:case 36:return [`A queue holds ${a} of ${c} records. ${c+b} arrive before service resumes. How many overflow?`,c,'Subtract free slots from arrivals.'];
  case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.'];
@@ -2509,8 +2552,8 @@ function transferCheck(w,n){
  return [`A sender queues ${c} bytes and closes its sending side. You read ${a} bytes, then ${b}. You request another 8. How many bytes does this last stream read return?`,0,'The first two reads drain the queue. With the sender closed, a positive-size receive now returns zero for EOF.',[1,a,b,b,true]];
  case 2:return [`Pages hold 4096 bytes. A read begins at offset ${4096-a} and covers ${c} bytes. What is the zero-based offset of the last byte on the next page?`,b-1,'Count bytes across the boundary. The first byte on the next page is at offset zero.',{kind:'pages',a,b,reverse:true}];
  case 3:return [`A network-order field decodes to ${256*b+a}. The first byte is ${b} in decimal. What is the second byte in decimal?`,a,'Remove the high byte’s contribution of 256 times its value.',{kind:'order',a,b,reverse:true}];
- case 4:return [`The hook fires once per frame. ${c} frames arrive before attachment and ${a} afterwards. The new program counts each invocation. What count does it report?`,a,'Attaching a program does not replay earlier frames.'];
- case 5:return [`A parser needs ${b} bytes starting at offset ${a}. The packet has ${c-Math.min(a,b)} bytes. How many extra bytes are needed for an exact fit?`,Math.min(a,b),'Compare the exclusive end of the read with the number of bytes available.'];
+ case 4:return receiveCheck(w,n,a,b,true);
+ case 5:return receiveCheck(w,n,a,b,true);
  case 6:return [`Two CPUs both read a shared counter at ${a}. One prepares to add ${b}, the other ${c}. Both use the old value. The second CPU writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.'];
  case 7:return [`A ring holds ${a} events with room for ${c}. The consumer drains ${a-2} before ${c+b} more arrive. How many events are lost?`,b+2,'Drain first, then count the free slots available for the burst.'];
  case 8:return [`A collector reads a field at offset ${a}. A new packed layout inserts ${b} bytes before it. What is the relocated offset?`,c,'Shift the original offset by the width of the insertion. Real layouts may also contain padding.'];

@@ -1020,4 +1020,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('364 page and byte-order replays checked for offset zero, bit counts, both directions, units and post-submit visibility.')
  }
 
+
+ {
+  for(let w of [4,5])for(let n=0;n<119;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,answer,why,t]=fn(w,n),art=readReplay(t),[x,y,z]=q.match(/[0-9]+/g).map(Number);
+   assert.ok(q!==fn(w,n+1)[0]&&art.includes('role="img"')&&!art.includes('NaN'));
+   if(w===4){
+    assert.equal(answer,fn===challengeFor?x*(y+z):y+z);assert.ok(answer>y&&answer>z);
+    if(fn===transferCheck)assert.ok(answer!==x)
+   }else if(fn===challengeFor)assert.equal(answer,x-y);
+   else{assert.equal(answer,x+y-z);assert.ok(answer>0&&answer<x)}
+  }
+  console.log('476 checks distinguish program invocation from delivery and test partially available packet reads with accessible replays.')
+ }
+
 `);
