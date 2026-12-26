@@ -1088,4 +1088,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 ownership and timing checks cover retained frames and all five median positions. All 12 foundation topics have accessible replays.')
  }
 
+
+ {
+  for(let w of [12,13])for(let n=0;n<96;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,val,h,t]=fn(w,n),svg=readReplay(t);
+   assert.ok(svg.includes('role="img"')&&!svg.includes('undefined')&&!svg.includes('NaN'));
+   if(w===12)assert.equal(val,t.tail?t.count-1:t.prefix+t.width*t.count);
+   else{
+    let possible=new Set(Array.from({length:32},(_,i)=>(i&t.mask)|t.force));
+    assert.equal(val,t.mode==='count'?possible.size:Math.max(...possible))
+   }
+  }
+  for(let w of [12,13]){
+   state.quests={};trail=pathJob(w,0);openProof();assert.ok(!main.innerHTML.includes('role="img"'));
+   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'))
+  }
+  console.log('384 verifier examples and two first predictions checked for complete records, tail exclusion and independently enumerated bit outputs.')
+ }
+
 `);

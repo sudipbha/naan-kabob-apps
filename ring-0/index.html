@@ -2531,7 +2531,49 @@ function pairReplay(t){
  return panelFX(s+labelFX(180,161,eq,mintFX,16),`${rows.map(([l,v,r,u])=>l+' '+v+', '+r+' '+u).join('. ')}. ${eq}`,178)
 }
 
+
+function initialTrace(w){
+ switch(w){
+  case 12:return {kind:'packed',count:8,width:4,prefix:0};
+  case 13:return {kind:'bits',mask:3,force:8,mode:'count'}
+ }
+}
+function verifierReplay(t){
+ if(t.kind==='packed'){
+  let {count,width,prefix=0,tail=0}=t,end=prefix+count*width,total=end+tail,u=312/total;
+  let s=labelFX(180,22,`${count} whole records × ${width} bytes`,paleFX,15);
+  if(prefix)s+=boxFX(24,45,prefix*u-2,32,goldFX,goldFX+'55');
+  for(let i=0;i<count;i++){
+   let x=24+(prefix+i*width)*u,k=i===count-1?mintFX:iceFX;
+   let cell=boxFX(x,45,width*u-2,32,k,k+'44',2);
+   if(i===count-1)cell+=labelFX(x+width*u/2-1,66,'✓',mintFX,13);
+   s+=moverFX(cell,0,-10,i*15)
+  }
+  if(tail)s+=boxFX(24+end*u,45,tail*u-2,32,badFX,badFX+'44',2);
+  let range=`Last record · bytes ${end-width} to ${end-1}`;
+  let eq=tail?`${tail} trailing · last index ${count-1}`:prefix?`${prefix} prefix + ${count*width} = ${end} bytes`:`Exclusive end = ${end}`;
+  s+=labelFX(180,104,range,mintFX,15)+labelFX(180,135,eq,tail?goldFX:paleFX,15);
+  return panelFX(s,`${total} bytes. ${range}. ${eq}.`,152)
+ }
+ let {mask,force,mode}=t,bits=Math.max(4,mask.toString(2).length),u=200/bits,s='';
+ let outputs=new Set();
+ for(let i=0;i<2**bits;i++)outputs.add((i&mask)|force);
+ for(let [j,name] of ['AND','OR','Result'].entries()){
+  let y=12+j*35;
+  s+=labelFX(31,y+19,name,paleFX,15,'start');
+  for(let i=0;i<bits;i++){
+   let bit=1<<(bits-1-i),x=123+i*u,free=(mask&bit)&&!(force&bit);
+   let v=j===2?(free?'?':Number(!!(force&bit))):Number(!!((j?force:mask)&bit)),k=v==='?'?mintFX:v?goldFX:paleFX;
+   s+=moverFX(boxFX(x,y,u-5,26,k,k+'25')+labelFX(x+(u-5)/2,y+18,v,k,16),0,-7,j*100)
+  }
+ }
+ let explanation=mode==='max'?`Set each ? to 1 → max ${mask|force}`:`? can vary → ${outputs.size} outputs`;
+ s+=labelFX(180,139,explanation,mintFX,16);
+ return panelFX(s,`Question marks can be either bit. ${explanation}.`,156)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='packed'||trace?.kind==='bits')return verifierReplay(trace);
  if(['pool','timing','median'].includes(trace?.kind))return pairReplay(trace);
  if(trace?.kind==='local'||trace?.kind==='layout')return mapReplay(trace);
  if(trace?.kind==='queue'||trace?.kind==='cpu')return flowReplay(trace);
@@ -2578,8 +2620,8 @@ function challengeFor(w,n){
  case 9:return namespaceCheck(a,b,n,false);
  case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
- case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.'];
- case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.'];
+ case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
+ case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.',{kind:'bits',mask:2**d-1,force:0,mode:'count'}];
  case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.'];
  case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.'];
  case 16:return [`A poll processes up to ${b} packets. A backlog of ${a*b+1} receives no new packets. How many polls move all the packets?`,a+1,'Divide the backlog by the budget and round up.'];
@@ -2602,7 +2644,7 @@ function challengeFor(w,n){
  }
 }
 function proofTask(w,j,n){
- return j===0&&!n?forecastFX[w]:challengeFor(w,n+(j===0?5:0))
+ return j===0&&!n?[...forecastFX[w],initialTrace(w)]:challengeFor(w,n+(j===0?5:0))
 }
 function writeProof(w,j,value){
  let old=proof(w,j);
@@ -2652,11 +2694,11 @@ function transferCheck(w,n){
  
  case 12:{
   let width=[2,4,8][n%3];
-  return [`A ${a*width+width-1}-byte buffer contains packed ${width}-byte records. What is the largest safe zero-based index for a complete record?`,a-1,`${a} complete records fit. The partial tail cannot hold another. Subtract one for the last index.`]
+  return [`A ${a*width+width-1}-byte buffer contains packed ${width}-byte records. What is the largest safe zero-based index for a complete record?`,a-1,`${a} complete records fit. The partial tail cannot hold another. Subtract one for the last index.`,{kind:'packed',count:a,width,tail:width-1}]
  }
  case 13:{
   let mask=[3,5,6,9,10,12,7,11][n%8],force=[8,4,2,1][Math.floor(n/2)%4],bits=x=>x.toString(2).padStart(4,'0');
-  return [`A four-bit input x becomes (x AND ${bits(mask)}) OR ${bits(force)}. What is the maximum output in decimal?`,mask|force,`Set every retained bit to one and include the forced bits. Binary ${bits(mask|force)} is ${mask|force} in decimal.`]
+  return [`A four-bit input x becomes (x AND ${bits(mask)}) OR ${bits(force)}. What is the maximum output in decimal?`,mask|force,`Set every retained bit to one and include the forced bits. Binary ${bits(mask|force)} is ${mask|force} in decimal.`,{kind:'bits',mask,force,mode:'max'}]
  }
  case 14:{
   let list=[null,b,b+1,0,a,null,c,n%4];
