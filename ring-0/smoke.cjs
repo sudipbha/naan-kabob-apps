@@ -460,7 +460,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(q!==transferCheck(w,n+1)[0]&&q!==challengeFor(w,n)[0]&&!q.includes('undefined')&&why.length>20);
   let stride=[2,4,8][n%3],rate=[10,25,40,100][n%4],bytes=[64,128,256,512][Math.floor(n/2)%4];
   let and=[3,5,6,9,10,12,7,11][n%8],or=[8,4,2,1][Math.floor(n/2)%4];
-  let expected=[Math.floor(((a+1)*stride-1)/stride)-1,Math.max(...Array.from({length:16},(_,x)=>(x&and)|or)),8-[b,b+1,0,a,c,n%4].filter(v=>v<=b).length,c+b-b-a,c*b+a-c*b,Math.max(c,a+b+1),Math.floor((a+2*b+5-a-4)/2),Math.ceil(rate*1e9/(bytes+20)/8/(b*1e6)),Math.max(c,c+2)+1,(c-a)*8*Math.ceil((8*b+1)/8),c-b,c-a];
+  let expected=[Math.floor(((a+1)*stride-1)/stride)-1,Math.max(...Array.from({length:16},(_,x)=>(x&and)|or)),8-[b,b+1,0,a,c,n%4].filter(v=>v<=b).length,c-a,c*b+a-c*b,Math.max(c,a+b+1),Math.floor((a+2*b+5-a-4)/2),Math.ceil(rate*1e9/(bytes+20)/8/(b*1e6)),Math.max(c,c+2)+1,(c-a)*8*Math.ceil((8*b+1)/8),c-b,c-a];
   assert.equal(value,expected[w-12],'Recall '+[w,n]);
  }
  for(let x=0;x<4;x++)for(let y=0;y<4;y++){
@@ -1104,6 +1104,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'))
   }
   console.log('384 verifier examples and two first predictions checked for complete records, tail exclusion and independently enumerated bit outputs.')
+ }
+
+
+ {
+  for(let w of [14,15])for(let n=0;n<85;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,v,h,t]=fn(w,n),svg=readReplay(t),[total,sub,drop]=q.match(/[0-9]+/g).map(Number);
+   assert.ok(svg.includes('role="img"')&&!svg.includes('undefined'));
+   if(w===15){assert.equal(v,total-sub-drop);if(fn===transferCheck)assert.ok(v!==sub)}
+   else if(t.list){assert.ok(t.list.includes(0));assert.equal(v,t.list.filter(x=>x==null||x>t.cap).length)}
+   else assert.equal(v,total-sub)
+  }
+  assert.ok(readReplay(initialTrace(14)).includes('1 read · 3 skipped'));
+  assert.ok(readReplay(initialTrace(15)).includes('1 open'));
+  console.log('340 pointer and reservation checks distinguish slot zero from NULL and failed attempts from outstanding records.')
  }
 
 `);

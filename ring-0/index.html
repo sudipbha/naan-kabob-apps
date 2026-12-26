@@ -2535,6 +2535,8 @@ function pairReplay(t){
 function initialTrace(w){
  switch(w){
   case 12:return {kind:'packed',count:8,width:4,prefix:0};
+  case 14:return {kind:'lookup',list:[null,3,4,null],cap:3};
+  case 15:return {kind:'reserve',issued:4,submitted:2,discarded:1};
   case 13:return {kind:'bits',mask:3,force:8,mode:'count'}
  }
 }
@@ -2572,7 +2574,38 @@ function verifierReplay(t){
  return panelFX(s,`Question marks can be either bit. ${explanation}.`,156)
 }
 
+
+function reserveCheck(a,b,n){
+ let failed=b===2?3:1+n%(b-1),issued=a+b;
+ return [`A producer attempts ${issued+failed} reservations and ${failed} fail. It submits ${a} valid records. How many successful reservations must be discarded to leave none open?`,issued-a,`Only ${issued} attempts acquired records. Each needs exactly one submit or discard.`,{kind:'reserve',issued,failed,submitted:a,discarded:0}]
+}
+function ledgerReplay(t){
+ if(t.kind==='lookup'&&t.list){
+  let {list,cap}=t,s=labelFX(180,22,`Read slots 0 through ${cap}`,paleFX,15),ok=0;
+  list.forEach((v,i)=>{
+   let x=51+i%4*86,y=36+Math.floor(i/4)*50,pass=v!==null&&v<=cap,k=pass?mintFX:goldFX;
+   if(pass)ok++;
+   s+=moverFX(boxFX(x-38,y,76,41,k,k+'22')+labelFX(x,y+17,v??'NULL',k,15)+labelFX(x,y+34,pass?'read':v===null?'skip':'too high',paleFX,12),0,-9,45*i)
+  });
+  let result=`${ok} read · ${list.length-ok} skipped`,base=list.length>4?150:100;
+  return panelFX(s+labelFX(180,base,result,mintFX,16),`Slots 0 through ${cap} allowed. ${list.map(x=>x??'NULL').join(', ')}. ${result}`,base+17)
+ }
+ let {issued,failed=0,submitted=0,discarded=0}=t,open=issued-submitted-discarded;
+ let lookup=t.kind==='lookup',total=issued+failed,u=306/total;
+ let s=labelFX(180,23,lookup?`${total} lookups`:`${total} attempts · ${issued} reserved`,paleFX,15);
+ for(let i=0;i<total;i++){
+  let k=i>=issued?badFX:i<submitted?iceFX:i<submitted+discarded?goldFX:mintFX;
+  s+=moverFX(boxFX(27+i*u,39,u-2,28,k,k+'55',2),0,-9,i*9)
+ }
+ let eq=lookup?`${total} − ${failed} = ${issued} reads`:`${issued} − ${submitted} − ${discarded} = ${open} open`;
+ let legend=lookup?[[`NULL ${failed}`,badFX],[`Read ${issued}`,mintFX]]:[[`Failed ${failed}`,badFX],[`Submit ${submitted}`,iceFX],[`Discard ${discarded}`,goldFX],[`Open ${open}`,mintFX]];
+ legend.forEach(([k,c],i)=>s+=labelFX(i%2?264:96,94+23*Math.floor(i/2),k,c,14));
+ let y=lookup?124:150;
+ return panelFX(s+labelFX(180,y,eq,paleFX,16),legend.map(v=>v[0]).join('. ')+'. '+eq,y+17)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='lookup'||trace?.kind==='reserve')return ledgerReplay(trace);
  if(trace?.kind==='packed'||trace?.kind==='bits')return verifierReplay(trace);
  if(['pool','timing','median'].includes(trace?.kind))return pairReplay(trace);
  if(trace?.kind==='local'||trace?.kind==='layout')return mapReplay(trace);
@@ -2622,8 +2655,8 @@ function challengeFor(w,n){
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
  case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
  case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.',{kind:'bits',mask:2**d-1,force:0,mode:'count'}];
- case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.'];
- case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.'];
+ case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.',{kind:'lookup',issued:a,failed:b}];
+ case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.',{kind:'reserve',issued:2*c,submitted:c,discarded:b}];
  case 16:return [`A poll processes up to ${b} packets. A backlog of ${a*b+1} receives no new packets. How many polls move all the packets?`,a+1,'Divide the backlog by the budget and round up.'];
  case 17:case 45:return [`Two receive queues get ${a} and ${2*c} frames. Each can handle ${c} this round. How many frames remain queued in total?`,c,'Spare capacity on one queue cannot drain the other here.'];
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.'];
@@ -2702,9 +2735,9 @@ function transferCheck(w,n){
  }
  case 14:{
   let list=[null,b,b+1,0,a,null,c,n%4];
-  return [`A map returns ${list.map(x=>x??'NULL').join(', ')}. Only non-null pointers to slots 0 through ${b} inclusive may be read. How many reads must be skipped?`,list.filter(x=>x===null||x>b).length,'Skip each NULL and each slot above the cap. Slot zero is valid.']
+  return [`A map returns ${list.map(x=>x??'NULL').join(', ')}. Only non-null pointers to slots 0 through ${b} inclusive may be read. How many reads must be skipped?`,list.filter(x=>x===null||x>b).length,'Skip each NULL and each slot above the cap. Slot zero is valid.',{kind:'lookup',list,cap:b}]
  }
- case 15:return [`A producer attempts ${c+b} reservations and ${b} fail. It submits ${a} valid records. How many successful reservations must be discarded to leave none open?`,b,`Only ${c} attempts acquired records. Each needs exactly one submit or discard.`];
+ case 15:return reserveCheck(a,b,n);
  case 16:return [`An RX queue has ${c*b+a} packets. Each poll takes at most ${b}. After ${c} full polls without new arrivals, how many remain?`,a,`The polls serviced ${c*b} packets. Subtract those from the initial backlog.`];
  case 17:return [`Queue 0 holds RSS buckets of ${c} and ${a} frames. Queue 1 holds ${b+1}. Move the ${a}-frame bucket to queue 1. What is the larger queue load after the move?`,c+1,`Queue 0 retains ${c}. Queue 1 gets ${b+1} + ${a}. RSS moves the entire bucket.`];
  case 18:return [`A pool holds ${a+2*b+5} frames. The app owns ${a}. Keep four or more spare and offer equal whole batches to FILL and TX. What is the largest batch per ring?`,b,`Split ${2*b+1} available frames between the rings. Round down and leave the odd frame free.`];
