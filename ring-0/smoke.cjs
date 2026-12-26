@@ -1718,4 +1718,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Loopback echo and UDP delivery remain distinct across 30 count and size combinations. Counters reset and no external host is contacted.')
  }
 
+
+ {
+  openTerminal(0,'lab',0,8000,4);let t=activeTerm,script=t.prompts[0];
+  assert.ok(terminalRun(t,script).includes('TimeoutError'));
+  assert.ok(t.note.includes('8000')&&t.note.includes('9000')&&t.note.includes('script ended')&&!t.note.includes('still open'));
+  assert.ok(terminalRun(t,script.replace('8000','9000')).includes("b'PING'"));assert.ok(!t.note.includes('8000'));
+  terminalRun(t,'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("localhost",1234));s.settimeout(1);s.sendto(b"x",("localhost",4567));s.recv(1)');
+  assert.ok(t.note.includes('1234')&&t.note.includes('4567')&&t.note.includes('still open'));
+  assert.equal(terminalRun(t,'s.sendto(b"Y",s.getsockname());s.recv(1)').split(String.fromCharCode(10)).pop(),"b'Y'");
+  assert.ok(!socketPython(t,'import socket;a,b=socket.socketpair();b.recv(1)',true).includes('exited'));
+  closeTerminal();console.log('Timeout advice distinguishes a finished script from a live interpreter and shows actual UDP ports.')
+ }
+
 `);

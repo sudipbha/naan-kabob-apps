@@ -3666,10 +3666,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
   if(s.timeout===0){
-   ctx.note='EAGAIN means no data is ready yet. Send a message and retry the read.';
+   ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
    fail('BlockingIOError: [Errno 11] Resource temporarily unavailable')
   }
-  if(s.timeout){ctx.note='The read timed out. The socket is still open. Check the sender and try again.';fail('TimeoutError: timed out')}
+  if(s.timeout){
+   let ports=s.udp&&s.port&&py.lastPort&&py.lastPort!==s.port?'Last UDP send targeted '+py.lastPort+'. This socket listens on '+s.port+'. ':'';
+   ctx.note='The read timed out. '+ports+(interactive?'The socket is still open. Check the sender and retry.':'The script ended. Tap ↑ to edit the last command and run it again.');
+   fail('TimeoutError: timed out')
+  }
   ctx.note=s.udp?'No datagram reached the listener. Compare the destination port with the bound port.':'No bytes yet. The sender is still open. Send bytes or close the sending end.';
   fail('[simulation] '+msg)
  };
@@ -3723,6 +3727,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
      if(!s.port)assign(s,0);
+     py.lastPort=p;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
      py.ports.get(p)?.queue.push([payload,addr(s)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
@@ -3757,7 +3762,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){out.push(e.message);if(trace)out.push('+++ exited with 1 +++')}
+ }catch(e){out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
  return out.join('\n')
 }
 
