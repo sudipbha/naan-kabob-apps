@@ -310,6 +310,24 @@ nav .focusNav{color:#cbb6ff}
 :focus-visible{outline:3px solid #ffdb8e;outline-offset:2px}
 @media(min-width:900px){#rigLive .activeRig{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 25px;align-content:start}#rigLive .activeRig>*{grid-column:2}#rigLive .activeRig :is(h1,.sceneBrief,.rGoal,#sceneBoard,.rInstrument){grid-column:1}#rigLive .activeRig>.between{grid-column:1/-1}#rigLive .activeRig h1{grid-row:2}#rigLive .activeRig .rSteps{grid-row:2}#rigLive .activeRig .sceneBrief{grid-row:3}#rigLive .activeRig .rGoal{grid-row:4}#rigLive .activeRig #sceneBoard{grid-row:5}#rigLive .activeRig .rInstrument{grid-row:6}#rigLive .activeRig>.rControl:first-of-type{grid-row:3}#rigLive .activeRig .rControl{align-self:center}#rigLive .activeRig .wordFX{line-height:1.5}#rigLive .activeRig{grid-auto-flow:row dense}}
 @media(max-width:600px){#yearFX .deck{padding:14px}.teachFX textarea{font-size:16px}#rigLive .rTrace{overflow-wrap:anywhere}#rigLive .rControl button{padding-inline:3px;overflow-wrap:anywhere}#rigLive .rInstrument{min-width:0}#rigLive .rBench>*{min-width:0}}
+
+.forecast{display:grid;gap:10px;min-width:0;line-height:1.45;background:#0c192b;padding:14px;border:1px solid #3d6485;border-radius:14px}
+.forecast form:not([hidden]){display:grid;grid-template-columns:minmax(72px,1fr) minmax(135px,1.6fr);gap:8px}.forecast input{color:white;min-width:0;width:100%;background:#101323;font-size:17px;border:1px solid #8998bf;border-radius:12px;padding:10px}.forecast button{font-size:15px;min-height:46px;padding:9px}.forecast [role=status]:empty{display:none}
+@media(min-width:900px){#rigLive .activeRig .rButtons{align-self:center;min-height:55px}#rigLive .activeRig .sceneBrief,#rigLive .activeRig .rGoal{align-self:center}#rigLive .rBench:not(.activeRig){max-width:760px;margin:auto}}
+@media(max-width:899px) and (min-height:640px){
+ #rigLive .activeRig #sceneBoard{position:sticky;top:5px;z-index:4;box-shadow:0 5px 14px #070a17a8}
+ #rigLive .activeRig :is(.rControl,.rButtons,.rError,button){scroll-margin-top:180px}
+}
+@media(max-width:600px){
+ #rigLive .activeRig .rInstrument{padding:8px}#rigLive .activeRig .rNumbers strong{font-size:18px}
+ #rigLive .activeRig .rTrace{font-size:12px;line-height:1.38;padding-top:5px}
+ #rigLive .activeRig .rControl{gap:4px}#rigLive .activeRig .rControl button{min-height:45px}
+ #rigLive .activeRig .rBars{margin-block:6px}
+ #rigLive .activeRig .wordFX{order:3}#rigLive .activeRig .rButtons{order:2}
+ #rigLive .activeRig .rError{order:1}
+ #yearFX .forecast{padding:10px}
+}
+@media(max-width:360px){.forecast form:not([hidden]){grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -686,7 +704,7 @@ function stopFX(){
  fxNodes=[];if(fxBus)fxBus.gain.value=state.audio?.68:0
 }
 function pingTone(from,to,at,len,power,shape='sine',bus=fxBus){
- if(!ctx||!bus)return;
+ if(!ctx||!bus||fxNodes.length>=45)return;
  let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
  o.type=shape;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(power,t+Math.min(.018,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);
@@ -731,6 +749,7 @@ function touchCue(event){
 }
 function playCue(event,win=false){
  if(document.hidden)return;
+ clearTimeout(feedbackTimer);
  let lag=0;
  if(event==='queued'||event==='dropped'){sound('send');sound('travel',.12);touchCue('send');lag=state.motion?.78:0}
  if(event==='delivered'||event==='truncated'){sound('travel');lag=state.motion?.5:0}
@@ -1208,7 +1227,12 @@ const incidentFX=[
  ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Matching only the IP address']
 ];
 function bridgeTask(){
- let card=incidentFX[$('#labActive')?currentLab:0]||incidentFX[0];
+ let sector=screen==='play'&&Number.isInteger(lev)?lev:Math.floor((state.id||0)/5);
+ if($('#yearFX')&&Number.isInteger(viewedWeek)){
+  if(viewedWeek<12)sector=viewedWeek;
+  else{let z=rig(viewedWeek<36?viewedWeek-12:projectsFX[viewedWeek-36][2]);return [z.question,z.choices[0],z.choices[1],z.why]}
+ }
+ let card=incidentFX[$('#labActive')?currentLab:sector]||incidentFX[0];
  if(typeof extraRecall==='function'){let info=extraRecall();if(info)return info}
  return [...card.slice(9,12),card[7]]
 }
@@ -1216,7 +1240,7 @@ function teachBlock(q,answer,go,label){
  return `<section class="teachFX"><span class="label">Your turn · explain it</span><strong>${esc(q)}</strong>
  <textarea aria-label="Your explanation" autocomplete="off" spellcheck="false" autocorrect="off" rows="2" maxlength="600" placeholder="Type here or explain aloud. Text disappears when you leave."></textarea>
  <button class="secondary" onclick="revealLesson(this)">Compare my explanation</button>
- <div hidden><div class="stack"><p>${esc(answer)}</p><small>Did you explain the cause and the fix? Revise your words if needed.</small><button class="primary" onclick="${go}">${esc(label)}</button><button class="secondary" onclick="goToBreakFX()">Stop here</button></div></div></section>`
+ <div hidden><div class="stack"><p>${esc(answer)}</p><small>Did you explain the cause and the fix? Revise your words if needed.</small><button class="primary" onclick="${go}">${esc(label)}</button><button class="secondary" onclick="goToBreakFX()">Stop here</button>${Number.isInteger(viewedWeek)&&!$('#yearFX')?`<button class="secondary" onclick="openYear()">Back to week ${num(viewedWeek+1)}</button>`:''}</div></div></section>`
 }
 function revealLesson(el){
  el.hidden=true;el.style.display='none';el.nextElementSibling.hidden=false;el.nextElementSibling.scrollIntoView({block:'nearest'});sound('win')
@@ -1229,11 +1253,11 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let card=incidentFX[i],a=labTaps.at(-1),event=labEvent(i,r,wonNow?a:-1);
  if(initial||!wonNow)event='idle';
  let plot=i===0?showUDP(r.model,event):plotLab(i,t,r,event);
- let objective=i===0?(t?'Set the read size. Send HELLO, then receive all five letters.':'Try Send on 8000. Then aim for the listener on 9000 and receive PING.'):r.goal;
+ let objective=i===0?(t?'Try 3 bytes first. Then select 5 bytes, send HELLO again and receive it.':'Try Send on 8000. Then aim for the listener on 9000 and receive PING.'):r.goal;
  let brief=card[t+1],msg=r.trace.at(-1)||'Choose a control to start.';
  if(i===0){
  const m=r.model;
- if(!labTaps.length)msg=t?'Three slots are ready. Watch what happens when you read five letters.':'Port 8000 is closed. Send a test signal.';
+ if(!labTaps.length)msg=t?'Three slots are ready. Send and receive once to see where LO goes.':'Port 8000 is closed. Send a test signal.';
  else if(event==='dropped')msg='Closed door · no listener on 8000. Try port 9000.';
  else if(event==='truncated')msg='HEL arrived. LO was discarded. Set 5 bytes and send again.';
  else if(event==='queued')msg=m.pending+' is waiting at the socket. Tap Receive.';
@@ -1470,6 +1494,74 @@ function plotRig(i,r,x,y,b=rb===1){
 }
 
 
+
+const forecastFX=[
+ ['A scanner sends LABEL to a listening app. It reads one UDP message into three slots. How many letters are discarded?',2,'Five one-byte letters arrive together. The read copies LAB and discards EL.'],
+ ['The stream holds LABEL. The first read gets LA. How many letters can the next read get at most?',3,'A byte stream keeps BEL. A read can return fewer than three if fewer are available.'],
+ ['Read four bytes starting at offset 4095 on a 4096-byte page. How many land on the next page?',3,'Only byte 4095 fits on the first page. The remaining offsets are 0, 1 and 2.'],
+ ['The two network bytes are 08 and 00 in hexadecimal. What is their decimal value, high byte first?',2048,'The first byte is worth 8 × 256. The low byte adds zero.'],
+ ['A loaded program returns PASS on every frame. You edit its source to DROP but never reload. Of three test frames, how many pass?',3,'The loaded instructions still decide every outcome.'],
+ ['An array starts at index zero. What minimum length makes byte 33 readable?',34,'A length of 34 includes indices 0 through 33.'],
+ ['Two CPUs read 10. Both add one and store their local answer. What is the final shared count?',11,'The two stores write the same value. One increment disappears.'],
+ ['A queue holds 5 of 8 records. Six more arrive before the next drain. How many are lost?',3,'Three slots are free, so only three arrivals fit.'],
+ ['Three 4-byte fields start at zero. The count moved from second to third. What is its new byte offset?',8,'Skip two fields of four bytes each.'],
+ ['A guest has only its local route up. The host has a local route too. How many of two guest messages sent to its own 127.0.0.1 can reach the host listener?',0,'Each network namespace has its own loopback route.'],
+ ['Six frames exist. Two are in RX, one in TX and one with the app. All others are free. How many can you refill?',2,'Six minus four distinct busy frames leaves two.'],
+ ['The sorted differences are 3, 4, 4, 5 and 40 ns. What is the median in ns?',4,'The third observation is the middle one, even with the outlier.'],
+ ['A four-byte read starts at index 7 times stride 4. What is its exclusive end?',32,'7 × 4 + 4 = 32. The last byte touched is 31.'],
+ ['AND a four-bit input with 0011, then OR with 1000. How many distinct outputs are possible?',4,'Two low bits remain free. Values 8, 9, 10 and 11 are reachable.'],
+ ['Lookups return NULL, slot 3, slot 4 and NULL. Skip misses and any index above 3. How many reads execute?',1,'Only slot 3 passes both checks.'],
+ ['Reserve four records, submit two, discard one. How many must still be settled?',1,'Each successful reservation needs one matching release.'],
+ ['46 packets await polling. Each poll handles at most 16. How many are left after two full polls?',14,'46 − 2 × 16 = 14.'],
+ ['Bucket loads are 7, 2, 3 and 4. Route the first two to queue 0 and the rest to queue 1. What is the peak load?',9,'Compare 7 + 2 against 3 + 4.'],
+ ['The shared pool has 32 frames. Each of two rings owns 8. The app holds 4 more. How many remain free?',12,'32 − 8 − 8 − 4 = 12.'],
+ ['A frame occupies 64 bytes. Add 8 byte-times of preamble and 12 of gap. How many bit-times in all?',672,'84 byte-times × 8 = 672 bit-times.'],
+ ['The last old reader is active through tick 5. What is the earliest safe integer tick for reclaim in this model?',6,'Tick 5 still belongs to the reader. Real RCU requires a completed grace period.'],
+ ['Six CPU slots each require 9 bytes, rounded up to a multiple of 8. How many bytes in total?',96,'Each slot takes 16 bytes. Six slots occupy 96 bytes.'],
+ ['A reserves first but is busy. B commits. How many records can a reservation-order consumer take now?',0,'A blocks the head until it is resolved.'],
+ ['A holds 40 and B holds zero. Read A, move all 40 to B, then read B. What sum is reported?',80,'Two individually valid observations count the transfer twice.'],
+ ['Layout is id 4 B, flags 4 B, count 8 B. How many bytes from the object start through the entire count?',16,'The field starts at 8 and ends just before byte 16.'],
+ ['A 32-unit queue takes two units per record. Twenty records arrive together. How many are lost before the drain?',4,'Sixteen fit. Four overflow.'],
+ ['There are 10 sorted requests. Which one-based rank gives nearest-rank p80?',8,'Round 0.8 × 10 up to the nearest integer.'],
+ ['A cycle has four phases. Start at zero and sample every two packets. How many distinct phases appear?',2,'The sampler repeats 0, 2, 0, 2.'],
+ ['B is 3 ns faster. The second run costs 6 extra ns. In order A then B, how many ns slower does B appear?',3,'The observed B minus A is −3 + 6 = 3 ns.'],
+ ['A batch of eight takes 200 ns including 120 ns of overhead. What is the net ns per item?',10,'Subtract the overhead once, then divide 80 by eight.'],
+ ['A takes 20 ns on small frames and 100 ns on large ones. One quarter are small. What is the weighted mean in ns?',80,'0.25 × 20 + 0.75 × 100 = 80.'],
+ ['94 probes take 1 ms and 6 take 20 ms. What is nearest-rank p95 in ms across all 100?',20,'The 95th probe is the first delayed observation.'],
+ ['400 packet times come from four independent hosts. Treatment is assigned per host. How many independent units?',4,'Packets on one host share the treatment assignment.'],
+ ['The sample SD is 6 ns for nine independent paired differences. What is the standard error in ns?',2,'Divide 6 by the square root of 9.'],
+ ['Four pairs allow independent sign flips. How many assignments are possible?',16,'Two choices per pair give 2 to the fourth power.'],
+ ['A slowdown limit is 3 ns and the upper interval endpoint is 2 ns. How much headroom remains in ns?',1,'Subtract the upper endpoint from the allowed limit.'],
+ ['A queue of 12 gets 10, drains 3, then gets 9. How many are lost in total?',4,'Seven remain after the drain. Only five of the next nine fit.'],
+ ['Three events are reserved in order. The first is discarded, the second submitted, the third still busy. How many can the reader deliver?',1,'Skip the discard and deliver the second. The busy third blocks further progress.'],
+ ['Read three 4-byte records starting at page offset 4090. How many bytes cross a 4096-byte boundary?',6,'Twelve bytes are requested. Six fit before the boundary.'],
+ ['An updated header moves a two-byte tag from offset 12 to 16. How many bytes must now be accessible?',18,'The updated range ends at 16 + 2.'],
+ ['For (x AND 0011) OR 0010, how many of the four input bits can still affect the answer?',1,'The high two bits are cleared and bit one is forced. Only the lowest bit can change.'],
+ ['Five lookups produce two misses and three hits. Of the hits, only two have the required size. How many dereferences are justified by both checks?',2,'Require both a non-null result and a valid range.'],
+ ['A read sees 12 on A before a transfer of 7, then 10 on B after it. What was the actual total if nothing else changed?',15,'B originally held 3. Adding 12 and 10 would count seven twice.'],
+ ['An eight-slot ring holds one busy head and six ready records. No draining occurs. Three reservation requests arrive. How many fail?',2,'One slot remains. Later ready records are blocked by the head.'],
+ ['A new layout grows a per-CPU value from 8 to 9 bytes. With eight-byte alignment and four slots, how many extra bytes are needed?',32,'The stride grows by eight for each of four slots.'],
+ ['An isolated guest sends 12 local messages. A separate NIC receives 10 packets on Q0 and 6 on Q1. How many packets reach the NIC queues in total?',16,'Loopback traffic stays in the guest. The two queues receive 10 + 6.'],
+ ['Of 48 frames, two rings own 12 each and the app holds 8. It releases 5 back to the free pool. How many frames are free now?',21,'There were 16 free before the release.'],
+ ['B beats A by 10 ns on each size class. With identical weights for both programs, how many ns faster is B on average?',10,'The weights sum to one, so a constant difference is preserved.'],
+ ['Eight hosts each run two versions on 100 packets. With host-level pairing, how many independent host differences enter the comparison?',8,'One difference per host protects against treating repeated packets as independent.'],
+ ['A paired estimate is 5 ns. Standard error is 2 ns. Using a critical value of 2, what is the upper endpoint in ns?',9,'Add two standard errors to the estimate.'],
+ ['Five pairs allow independent swaps. Only the all-positive and all-negative signs are extreme. What is the denominator before reducing the fraction?',32,'Five independent binary choices give 32 assignments. Two are extreme.'],
+ ['A release must stay strictly below 3 ns at the upper bound. The bounds are 2, 3 and 4 ns across three runs. How many meet that rule?',1,'Only 2 is strictly below 3. An interval touching the limit leaves the claim unresolved.']
+];
+function forecastPanel(w){
+ return `<section class="forecast"><span class="label">Prediction · ${num(w+1)}</span><strong>${esc(forecastFX[w][0])}</strong>
+ <form onsubmit="scoreForecast(${w},this);return false"><input aria-label="Your prediction" type="text" inputmode="numeric" maxlength="6" placeholder="Number" autocomplete="off" required><button class="primary">Test prediction</button></form>
+ <div role="status"></div><details class="lessonFX"><summary>Show the reasoning</summary><p>${esc(forecastFX[w][2])}</p></details></section>`
+}
+function scoreForecast(w,form){
+ const el=form.nextElementSibling,v=form.querySelector('input').value.trim(),[,n,note]=forecastFX[w];
+ if(!/^\d+$/.test(v)){el.textContent='Enter a whole number.';return}
+ let hit=Number(v)===n;
+ el.innerHTML=hit?`<b class="mint">✓ ${n} · Prediction verified</b> ${esc(note)}`:'Check the units and try again, or open the reasoning below.';
+ sound(hit?'win':'fail');if(hit){form.hidden=true;particles(el)}
+}
+
 const projectsFX=[
  ['Trace loss',0,13,'Predict the first lost scan under a burst. Distinguish a full queue from a closed port.','Keep capacity fixed and double the service budget. Which evidence would distinguish delay from loss?'],
  ['Define a record',1,3,'Compare a stream split with a reserved event. Draw the boundary a reader can trust.','Invent a producer that skips publication. Which consumer observation would prove you wrong?'],
@@ -1517,10 +1609,10 @@ function weekData(w){
  return {name:early?modules[w][0]:regular?r.name:pr[0],why:early?card[1]:regular?rigBrief[k][0]:pr[3],prompt:early?card[6]:regular?r.question:pr[4],answer:early?card[8]:regular?r.choices[0]+' '+r.why:'Check your answer against this model. '+r.why+' State one limit before generalizing.',jobs}
 }
 let viewedWeek;
-function openYear(w=viewedWeek??currentWeek(),savePlace=false){
+function openYear(w=viewedWeek??currentWeek()){
  if(!Number.isInteger(w)||w<0||w>51)return;
  leave();screen='map';head();let data=weekData(w),count=weekCount(w),total=0;
- viewedWeek=w;if(savePlace&&!restoring)save()
+ viewedWeek=w;
  let options=Array.from({length:52},(_,n)=>{let d=weekCount(n);total+=d;return `<option value="${n}" ${w===n?'selected':''}>${d===5?'✓ ':''}${num(n+1)} · ${esc(n<12?modules[n][0]:n<36?rig(n-12).name:projectsFX[n-36][0])}</option>`}).join('');
  main.innerHTML=`<section class="labShell stack" id="yearFX"><div class="between"><button onclick="go('map')">‹ Map</button><span class="label">Year path · ${total} / 260</span><button onclick="syncPanel()">Sync</button></div>
  <div class="deck stack"><div class="between"><span class="label">Week ${num(w+1)} · ${w<12?'Foundations':w<36?'Research League':w<48?'Cross-checks':'Capstone'}</span><span class="gold">${'◆'.repeat(count)}${'◇'.repeat(5-count)}</span></div>
@@ -1528,14 +1620,25 @@ function openYear(w=viewedWeek??currentWeek(),savePlace=false){
  <select aria-label="Choose week" onchange="openYear(Number(this.value))">${options}</select>
  <small>One session at a time. Return via Map → Year path and tick what you practised. Repeat any week. No deadlines.</small>
  ${data.jobs.map(([label,action],j)=>`<div class="weekRow"><button class="secondary" onclick="${action}">${j+1} · ${esc(label)} ↗</button><button class="tickWeek" aria-label="Mark session ${j+1} practised" ${yearDone(w,j)?'disabled':''} onclick="finishDay(${w},${j})">${yearDone(w,j)?'✓':'Done'}</button></div>`).join('')}
- <strong>${count===5?'Week complete · take a break':'End-of-week defence'}</strong>
+ ${forecastPanel(w)}<strong id="weekEnd">${count===5?'Week complete · take a break':'End-of-week defence'}</strong>
  ${teachBlock(data.prompt,data.answer,w===51?'project()':`openYear(${w+1})`,w===51?'Replication report':'Next week')}
  <details class="lessonFX"><summary>How to use this path</summary><p>Predict, test, explain, then return after a gap. Ticks are your practice log. Earn XP by solving challenges. All experiments use simplified models. An independent research claim also needs primary literature, real measurements, reproducibility and review by other researchers.</p></details></div></section>`
 }
 function finishDay(w,j){
  if(yearDone(w,j))return;
  state.quests??={};state.quests[yearKey(w,j)]=true;
- openYear(w,true);playCue(weekCount(w)===5?'finish':'win');
+ save();
+ let buttons=main.querySelectorAll('.tickWeek');
+ if(buttons.length===5){
+  buttons[j].disabled=true;buttons[j].textContent='✓';
+  $('#yearFX .gold').textContent='◆'.repeat(weekCount(w))+'◇'.repeat(5-weekCount(w));
+  $('#yearFX .label').textContent='Year path · '+Array.from({length:52},(_,n)=>weekCount(n)).reduce((a,b)=>a+b,0)+' / 260';
+  if(weekCount(w)===5){
+   let opt=$('#yearFX select').selectedOptions[0];opt.textContent='✓ '+opt.textContent;
+   $('#weekEnd').textContent='Week complete · take a break'
+  }
+ }else openYear(w);
+ playCue(weekCount(w)===5?'finish':'win');
  let el=$('#yearFX .gold');if(el&&weekCount(w)===5)particles(el)
 }
 function yearDoor(){
@@ -1629,7 +1732,7 @@ function beginRide(seconds){
  let step=0;
  focusTimer=setInterval(()=>{
   let t=Math.max(0,seconds-Math.floor((Date.now()-intervalStart)/1000));if(!inPause()||!$('#rideClock'))return clearInterval(focusTimer);
-  $('#rideClock').textContent=t;
+  let clock=$('#rideClock');if(clock.textContent!==String(t))clock.textContent=t;
   if(!t)return calmWin();
   let now=Math.floor((1-t/seconds)*3);if(now!==step){step=now;sound('rest');$('#rideText').textContent=now===1?'Notice whether the feeling moves, stays steady or changes. You don’t have to make it go away.':'Relax your grip. Think of the next action you want to choose. A break is a good choice too.'}
  },250)
@@ -1680,7 +1783,10 @@ function setupPause(){
  document.addEventListener('click',()=>{if(!inPause()&&state.audio)wakeAudio()},true);
  const button=$('#rideButton'),menu=$('nav');
  const float=()=>{let off=menu.getBoundingClientRect().bottom>10;if(button.hidden!==off)button.hidden=off};
- window.addEventListener('scroll',float,{passive:true});float()
+ if('IntersectionObserver' in window){
+  const watch=new IntersectionObserver(items=>{button.hidden=items[0].isIntersecting},{rootMargin:'-8px 0px 0px 0px'});watch.observe(menu)
+ }else window.addEventListener('scroll',float,{passive:true});
+ float()
 }
 
 function ringScore(i){return done(i)+labCount(i)+Number(!!state.defended[i])}
@@ -1906,15 +2012,15 @@ async function testConnection(){
  const target=$('#testReport');target.textContent='Testing with two independent sample saves…';
  try{
  let token=newCode(),c=await credentials(token),d=await credentials(token);
- let a={passed:{1:true},labSteps:{0:{time:11,taps:[1,2]}},research:{0:{time:11,level:1,v0:[2,1],draft1:[1,0]}},study:{hyp:'Test fixture',time:10,phase:1},cursorTime:11,resume:{kind:'rig',i:0,view:1}},b={passed:{4:true},research:{1:{time:10,level:0,draft0:[2,0]}},cursorTime:1};
+ let a={passed:{1:true},quests:{w1:true},labSteps:{0:{time:11,taps:[1,2]}},research:{0:{time:11,level:1,v0:[2,1],draft1:[1,0]}},study:{hyp:'Test fixture',time:10,phase:1},cursorTime:11,resume:{kind:'rig',i:0,view:1}},b={passed:{4:true},quests:{w2:true},research:{1:{time:10,level:0,draft0:[2,0]}},cursorTime:1};
  let stamp=await cloudWrite(c,a,null);
  let copy=await cloudRead(d);
  if(copy?.data?.labSteps?.[0]?.taps.join()!=='1,2')throw Error('Initial read failed.');
  let m=reconcile(b,copy.data);m.labSteps[0]={time:12,taps:[1,2,3]};
  await cloudWrite(d,m,copy.stamp);
  let again=await cloudRead(c);
- if(again?.data.research?.[0]?.level!==1||again?.data.research?.[1]?.draft0[0]!==2||again?.data.study?.hyp!=='Test fixture'||again?.data.resume?.view!==1||again?.data.labSteps[0].taps.length!==3||!again.data.passed[1]||!again.data.passed[4])throw Error('Merge test failed.');
- target.textContent='Passed · encrypted league progress, study draft and lab moves merged across two test clients.'
+ if(!again?.data.quests?.w1||!again?.data.quests?.w2||again?.data.research?.[0]?.level!==1||again?.data.research?.[1]?.draft0[0]!==2||again?.data.study?.hyp!=='Test fixture'||again?.data.resume?.view!==1||again?.data.labSteps[0].taps.length!==3||!again.data.passed[1]||!again.data.passed[4])throw Error('Merge test failed.');
+ target.textContent='Passed · encrypted weekly practice, league progress, study draft and lab moves merged across two test clients.'
  }catch(e){target.textContent='Test unavailable · '+e.message}
 }
 function markPlace(resume){if(!restoring){state.resume=resume;state.cursorTime=Math.max(Date.now(),(state.cursorTime||0)+1)}}
@@ -1950,7 +2056,7 @@ function initResume(){
  if(typeof location==='undefined')return;
  let args=new URLSearchParams(location.search),mode=args.get('mode');
  if(mode==='labs')go('labs');
- if(mode==='year')openYear(currentWeek(),false);
+ if(mode==='year')openYear(currentWeek());
  if(mode==='incident')visitLab(0,0);
  if(mode==='research')defenseHub();
  if(mode==='league')league();

@@ -80,6 +80,13 @@ for(let i=0;i<24;i++)for(let b=0;b<2;b++){
  let pic=plotRig(i,rig(i,b,x,y),x,y,b);figureCount++;assert.ok(!/NaN|undefined/.test(pic),'research '+i);
  }}
 console.log(figureCount+' research figures checked.');
+assert.equal(forecastFX.length,52);assert.equal(new Set(forecastFX.map(q=>q[0])).size,52);
+for(let [w,[prompt,n,note]] of forecastFX.entries()){
+ assert.ok(Number.isInteger(n)&&n>=0&&note.length>15&&forecastPanel(w).includes('Test prediction'));
+ let field={value:String(n+1)},panel={nextElementSibling:node(),querySelector:()=>field};
+ scoreForecast(w,panel);assert.ok(!panel.hidden);field.value=String(n);scoreForecast(w,panel);assert.ok(panel.hidden&&panel.nextElementSibling.innerHTML.includes('verified'));
+}
+console.log('All 52 prediction problems accepted right answers and rejected wrong answers.');
 let oldScore=xp(),oldQuest=state.quests,oldPos=JSON.stringify(state.resume);
 for(let w=0;w<52;w++){
  let data=weekData(w);assert.equal(data.jobs.length,5);openYear(w);

@@ -62,3 +62,5 @@ Run node smoke.cjs from this folder. It exercises all mission flows and all 594 
 All 12 incident labs and 24 research experiments now use parameter-driven SVG scenes, a mission briefing, terms and a self-explanation step. The packet fixtures and guard workshop include diagrams for test outcomes. The research models run on synthetic inputs. Any conclusion about Linux itself needs separate empirical validation.
 
 [Year path](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=year) offers five sessions per week. Weeks 1–12 cover foundations, 13–36 cover model replication, 37–48 connect related experiments, and 49–52 lead to the thesis studio. Practice ticks use the existing quests collection. Opening the roadmap leaves the active game checkpoint alone. The selected week stays in memory during a visit. New visits start at the first incomplete week. Session ticks do not award XP.
+
+A separate numerical prediction with a worked explanation is included for each of the 52 weeks. Answers are temporary, with unlimited retries and no XP penalty. The practice sync check also verifies weekly tick merging.
