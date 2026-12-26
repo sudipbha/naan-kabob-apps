@@ -3683,7 +3683,7 @@ function socketQueue(t){
  const status=s.udp?(s.queue.length?s.queue.length+' queued · first '+bytes.length+' B':'No datagrams'):
   s.eof?'EOF observed':bytes.length?bytes.length+' B queued':s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
  const label=s.udp?name+' :'+(s.port||0):name+' · stream';
- const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c)+'</b>').join('')+(bytes.length>10?'…':'');
+ const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c.charCodeAt(0)<32||c.charCodeAt(0)>=127?byteLiteral(c).slice(1,-1):c)+'</b>').join('')+(bytes.length>10?'…':'');
  return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+'</span>'
 }
 
@@ -3706,8 +3706,33 @@ function nearMethod(op,udp){
 }
 
 
+
+function byteLiteral(data,q='"'){
+ let s=q;
+ for(let c of data){
+  let n=c.charCodeAt(0);
+  s+=c===q||c==='\\'?'\\'+c:c==='\n'?'\\n':c==='\r'?'\\r':c==='\t'?'\\t':n<32||n>=127?'\\x'+n.toString(16).padStart(2,'0'):c
+ }
+ return s+q
+}
+function packetBytes(raw,q){
+ let decoded='';
+ for(let i=0;i<raw.length;i++){
+  let c=raw[i];
+  if(c===q)throw Error('Practice input: use one bytes literal.');
+  if(c!=='\\'){decoded+=c;continue}
+  let code=raw[++i];
+  if(code==='x'&&/^[0-9a-f]{2}$/i.test(raw.slice(i+1,i+3))){
+   decoded+=String.fromCharCode(parseInt(raw.slice(i+1,i+3),16));i+=2
+  }else if(code==='0'&&!/\d/.test(raw[i+1]))decoded+='\0';
+  else if("nrt\\'\"".includes(code))decoded+=({n:'\n',r:'\r',t:'\t'})[code]??code;
+  else throw Error('Practice input: use two hex digits per byte, like b"\\x08\\x00".')
+ }
+ return decoded
+}
+
 function socketStatements(source){
- let quote='',comment=false,depth=0,part='',lines=[];
+ let quote='',escaped=false,comment=false,depth=0,part='',lines=[];
  for(let c of source+'\n'){
   if(c==='\n'){
    if(quote)throw Error('SyntaxError: unterminated string literal');
@@ -3718,8 +3743,9 @@ function socketStatements(source){
   }
   if(comment)continue;
   if(quote){
-   if(c==='\\')throw Error('Practice input uses plain ASCII bytes without escapes.');
-   if(c===quote)quote='';
+   if(escaped)escaped=false;
+   else if(c==='\\')escaped=true;
+   else if(c===quote)quote='';
   }else if(c==='#'){comment=true;continue}
   else if(c==="'"||c==='"')quote=c;
   else if(c==='(')depth++;
@@ -3740,7 +3766,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
- const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
+ const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
   if(interactive)py.emptyRead=true;
@@ -3832,8 +3858,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(interactive)ctx.note='Listening on loopback port '+s.port+'. Which port will you send to?'
    }
    else if(['sendto','sendall','send'].includes(op)&&(m=args.match(/^b(["'])([\x20-\x7e]*?)\1\s*(?:,\s*(.+))?$/))){
-    let payload=m[2],to=m[3];
-    if(payload.includes('\\'))fail('Practice input uses plain ASCII bytes without escapes.');
+    let payload=packetBytes(m[2],m[1]),to=m[3];
     if(s.udp){
      let p,target;
      if(target=to?.match(/^(\w+)\.getsockname\(\)$/))p=lookup(target[1]).port;
@@ -3847,7 +3872,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
      py.watch=s.peer;s.peer.buf+=payload;
-     if(interactive)ctx.note='The receiver has '+s.peer.buf.length+' bytes available. Read part of the stream.';log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
+     if(interactive)ctx.note='The receiver has '+s.peer.buf.length+' bytes available. Read part of the stream.';log(`sendto(${s.fd}, ${byteLiteral(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
     }
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&(m=args.match(/^(\d+)(?:\s*,\s*((?:socket\.)?MSG_PEEK|0))?$/))){
@@ -3867,7 +3892,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
-     log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
+     log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
@@ -3882,7 +3907,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
   if(trace)out.push('+++ exited with 0 +++')
  }catch(e){if(interactive){
    py.guideLines.pop();
-   if(e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
+   if(e.message.startsWith('Practice input'))ctx.note='Check the bytes literal. Each hex escape represents one byte.';
+   else if(e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
    else if(e.message.startsWith('NameError')){
     let names=Array.from(py.names).filter(([,s])=>!s.closed).map(([name])=>name);
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
@@ -4723,7 +4749,7 @@ function terminalRun(t,input){
  if(raw==='reset'){t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&inspectSockets(raw))return socketListing(t,raw);
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
@@ -4938,7 +4964,7 @@ function resendExample(t){
  if(!retry||receiver.closed||receiver.queue.length||py.names.get(retry.receiver)!==receiver)return '';
  const sender=py.names.get(retry.sender);
  if(!sender||sender.closed||sender.fd!==retry.fd)return '';
- return `${retry.sender}.sendto(b${JSON.stringify(retry.payload)}, ("127.0.0.1", ${receiver.port}))\nprint(${retry.receiver}.recvfrom(${retry.payload.length}))`
+ return `${retry.sender}.sendto(b${byteLiteral(retry.payload)}, ("127.0.0.1", ${receiver.port}))\nprint(${retry.receiver}.recvfrom(${retry.payload.length}))`
 }
 
 function peekExample(t){

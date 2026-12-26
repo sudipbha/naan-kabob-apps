@@ -2226,4 +2226,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Socket input preserves quoted delimiters, ignores comments, accepts wrapped calls and catches unbalanced syntax before changing queues.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),slash=String.fromCharCode(92);
+ let all=Array.from({length:256},(_,i)=>String.fromCharCode(i)).join('');
+ for(let q of [String.fromCharCode(39),'"'])assert.equal(packetBytes(byteLiteral(all,q).slice(1,-1),q),all);
+ openTerminal(0,'lab',0);let t=activeTerm; shellSubmit(t.steps.slice(0,5).join(';'));
+ let send='t.sendto(b'+byteLiteral(all)+',s.getsockname())';
+ shellSubmit(send);assert.equal(t.python.watch.queue[0][0],all);assert.ok(socketQueue(t).includes(slash+'x00'));
+ assert.equal(terminalRun(t,'s.recv(3)'),"b'"+slash+'x00'+slash+'x01'+slash+"x02'");
+ let retry=resendExample(t);assert.ok(retry.includes(slash+'xff'));assert.ok(terminalRun(t,retry).includes(slash+'xff'));
+ for(let bad of ['x','x7','xZZ','q']){
+  let out=terminalRun(t,'t.sendto(b"'+slash+bad+'",s.getsockname())');assert.ok(out.includes('two hex digits'));assert.equal(t.python.watch.queue.length,0)
+ }
+ closeTerminal();openTerminal(1,'lab',1);t=activeTerm;
+ shellSubmit('import socket;a,b=socket.socketpair();a.sendall(b"A'+slash+'n'+slash+'x00B")');
+ assert.equal(t.python.watch.buf.length,4);assert.equal(terminalRun(t,'b.recv(2)'),"b'A"+slash+"n'");
+ assert.equal(terminalRun(t,'b.recv(2)'),"b'"+slash+"x00B'");
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('All 256 byte values survive quoting, UDP resend and display. Stream reads count decoded bytes and reject bad escapes.')
+ }
+
 `);
