@@ -2258,15 +2258,38 @@ function writeProof(w,j,value){
  (state.quests??={})[proofKey(w,j)]={...value,time:Math.max(Date.now(),(old.time||0)+1)};
  save()
 }
-function openProof(){
+
+// Recall requires a new decision. The first twelve weeks revisit the incident from the receiver's perspective.
+function transferCheck(w,n){
+ const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
+ switch(w){
+ case 0:return [`Two UDP datagrams arrive in order, ${c} bytes then ${b} bytes. The first receive has only ${a} slots. The next has 64. How many bytes does the second receive return?`,b,'A short UDP receive discards the rest of that datagram. The next receive reads the second message.'];
+ case 1:if(n%2===0)return [`A sender queues ${c} bytes and closes its sending side. You read ${b}. The next receive asks for 32 bytes and takes all available data. How many bytes does it return?`,a,'The remaining bytes come before EOF. A closed peer does not erase queued data.'];
+ return [`A sender queues ${c} bytes and closes its sending side. You read ${a} bytes, then ${b}. You request another 8. How many bytes does this last stream read return?`,0,'The first two reads drain the queue. With the sender closed, a positive-size receive now returns zero for EOF.'];
+ case 2:return [`Pages hold 4096 bytes. A read begins at offset ${4096-a} and covers ${c} bytes. What is the zero-based offset of the last byte on the next page?`,b-1,'Count bytes across the boundary. The first byte on the next page is at offset zero.'];
+ case 3:return [`A network-order field decodes to ${256*b+a}. The first byte is ${b} in decimal. What is the second byte in decimal?`,a,'Remove the high byte’s contribution of 256 times its value.'];
+ case 4:return [`The hook fires once per frame. ${c} frames arrive before attachment and ${a} afterwards. The new program counts each invocation. What count does it report?`,a,'Attaching a program does not replay earlier frames.'];
+ case 5:return [`A parser needs ${b} bytes starting at offset ${a}. The packet has ${c-Math.min(a,b)} bytes. How many extra bytes are needed for an exact fit?`,Math.min(a,b),'Compare the exclusive end of the read with the number of bytes available.'];
+ case 6:return [`Two CPUs both read a shared counter at ${a}. One prepares to add ${b}, the other ${c}. Both use the old value. The second CPU writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.'];
+ case 7:return [`A ring holds ${a} events with room for ${c}. The consumer drains ${a-2} before ${c+b} more arrive. How many events are lost?`,b+2,'Drain first, then count the free slots available for the burst.'];
+ case 8:return [`A collector reads a field at offset ${a}. A new packed layout inserts ${b} bytes before it. What is the relocated offset?`,c,'Shift the original offset by the width of the insertion. Real layouts may also contain padding.'];
+ case 9:if(n%2===0)return [`Two namespaces have only loopback. Service A sends ${a} packets to its own local listener. Service B sends ${b} to the same loopback address in its namespace. How many local packets arrive at B if all sends succeed and both listeners drain their queues?`,b,'Only the sends originating inside B reach its own loopback listener.'];
+ return [`A and B have separate network namespaces with only loopback. A sends ${a} datagrams to its own listener and B sends ${b} to its own. How many of B’s datagrams can A receive this way?`,0,'Each loopback address belongs to its own network namespace.'];
+ case 10:return [`A sender owns ${a} free frames. ${c} other frames are in TX. The app reclaims ${b} of those from COMPLETION. How many frames can the app now reuse?`,c,'Add the frames returned to the app to those it already owned. The others are still in flight.'];
+ case 11:return [`Paired savings in ns are ${c}, ${a}, ${c+1}, ${a-1} and ${c+9}. What is the median saving in ns?`,c,'Sort the five savings and take the third. A single extreme value cannot pull the median past that middle observation.']
+ }
+}
+
+function openProof(now=Date.now()){
  let {w,j}=trail,p=proof(w,j),n=p.n||0;
  leave();screen='proof';head();
  if(j===4&&p.first&&p.sample!=null&&challengeFor(w,p.sample)[0]===challengeFor(w,n)[0]){
   n++;writeProof(w,j,{...p,n})
  }
- let [prompt,answer,hint]=proofTask(w,j,n);
- liveCheck={w,j,n,prompt,answer,hint};
- main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':trail.review?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
+ let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
+ let [prompt,answer,hint]=delayed&&w<12?transferCheck(w,n):proofTask(w,j,n);
+ liveCheck={w,j,n,prompt,answer,hint,delayed};
+ main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
  <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
  <input aria-label="Your answer" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
  <button class="primary">Check answer</button></form>
@@ -2278,7 +2301,7 @@ function hintProof(button){
  let {w,j,n,hint}=liveCheck,p=proof(w,j);
  if((p.n||0)!==n)return openProof();
  liveCheck.help=true;
- writeProof(w,j,{...p,n:n+1,hinted:true});
+ writeProof(w,j,{...p,n:n+1,hinted:true,first:p.learned?p.first:0});
  button.disabled=true;$('#wayHint').textContent=hint
 }
 function judgeProof(value,now=Date.now()){
@@ -2289,7 +2312,7 @@ function judgeProof(value,now=Date.now()){
  if(j===4&&!learned){
   if(!ok||help)first=0;
   else if(!first)first=now;
-  else if(now-first>=delayPath)learned=true
+  else if(liveCheck.delayed&&now-first>=delayPath)learned=true;
  }
  recordPlay('checks');
  writeProof(w,j,{solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});

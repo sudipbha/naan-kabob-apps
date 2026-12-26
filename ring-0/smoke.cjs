@@ -274,7 +274,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   let beforeRecall=capture(),last=Math.max(...weeks.map(w=>proof(w).first));
   for(let w of weeks){
    let a=nextPath(state,last+delayPath+1);
-   assert.ok(a.review);runPath(a.w,a.j);
+   assert.ok(a.review);runPath(a.w,a.j);openProof(last+delayPath+1);
    assert.ok(challengeFor(a.w,0)[0]!==liveCheck.prompt);
    judgeProof(liveCheck.answer,last+delayPath+1)
   }
@@ -424,6 +424,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  }
  assert.equal(JSON.stringify(capture()),data);assert.equal(JSON.stringify(storage),local);
  console.log('Challenge-specific shell samples mirrored both UDP ports, both buffer widths and both stream splits without changing progress.')
+}
+
+
+{
+ pathHome();state.quests={};let now=Date.now();
+ for(let w=0;w<12;w++){
+  for(let n=1;n<=30;n++){
+   let [question,answer,hint]=transferCheck(w,n);
+   assert.ok(question!==challengeFor(w,n)[0]&&question!==transferCheck(w,n+1)[0]);
+   assert.ok(hint.length>20&&Number.isSafeInteger(answer)&&answer>=0)
+  }
+  trail=pathJob(w,4);openProof(now);judgeProof(liveCheck.answer,now);
+  openProof(now+delayPath-1);assert.ok(!liveCheck.delayed);
+  judgeProof(liveCheck.answer,now+delayPath+1);assert.ok(!proof(w).learned);
+  openProof(now+delayPath+2);assert.ok(liveCheck.delayed);assert.equal(liveCheck.prompt,transferCheck(w,2)[0]);
+  hintProof(node());assert.ok(!proof(w).first);openProof(now+delayPath+3);
+  assert.ok(!liveCheck.delayed);judgeProof(liveCheck.answer,now+delayPath+4);assert.ok(!proof(w).learned);
+  openProof(now+2*delayPath+5);assert.ok(liveCheck.delayed);judgeProof(liveCheck.answer,now+2*delayPath+6);assert.ok(proof(w).learned)
+ }
+ console.log('360 transfer examples, early open, late submit, revealed hint, relaunch and fresh delayed recall passed.')
 }
 
 `);
