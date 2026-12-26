@@ -486,4 +486,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('672 observation and statistics cases passed, including enumerated sign flips and reconstructed latency distributions.')
 }
 
+
+{
+ for(let w=36;w<52;w++)for(let n=0;n<56;n++){
+  let a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
+  let [question,answer,reason]=transferCheck(w,n);
+  assert.ok(question!==transferCheck(w,n+1)[0]&&!question.includes('undefined')&&reason.length>20);
+  let outputs=Array.from({length:256},(_,x)=>x&((1<<(2+n%5))-1));
+  let small=0;while(small*b<(c-small)*a)small++;
+  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-a,c+b-1-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(a*c-a*b)/a,1+c-a,(Math.ceil((8*b+1)/8)*8-8*b)*a,c+a-c,a+b-(a-1),small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
+  assert.equal(answer,expected[w-36],'Project '+[w,n])
+ }
+ console.log('896 project recall cases checked including byte masks, overlapping failures and break-even workloads.')
+}
+
 `);

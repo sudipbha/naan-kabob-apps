@@ -2263,6 +2263,26 @@ function writeProof(w,j,value){
 function transferCheck(w,n){
  const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
  switch(w){
+ case 36:return [`A receiver confirms ${a} deliveries. Its queue holds ${b} more, with no duplicates. Of ${c+b} sends, ${Math.floor(b/2)} are confirmed drops. How many messages still lack an explanation?`,b-Math.floor(b/2),'Subtract all three disjoint groups from the attempted sends. An unexplained message needs more evidence before calling it a drop.'];
+ case 37:return [`A stream carries fixed-width ${b}-byte events. One read returns ${a*b-1} bytes, beginning on a record boundary. How many complete events can be decoded before another read?`,a-1,'Divide the byte count by the record width. Preserve the incomplete suffix for the next read.'];
+ case 38:return [`A complete ${c}-byte object begins ${a} bytes before a page boundary. Its last field occupies the final ${b} bytes. How many bytes of that field are on the second page?`,b,'The prefix fills the end of the first page. The whole final field fits inside the object but needs the next page mapped.'];
+ case 39:return [`A packed header moved a ${b}-byte field from offset ${a} to ${c}. A packet of ${c+b-1} bytes passes the stale length guard. How many bytes of the relocated field are actually available?`,b-1,'Subtract the relocated offset from the available length. An old length check can pass even when the new read is short.'];
+ case 40:{
+  let bits=2+n%5;
+  return [`A program keeps the lowest ${bits} bits of an arbitrary unsigned 8-bit input and clears the rest. How many different inputs produce the return value 2?`,2**(8-bits),'The retained bits must match 2. Every discarded bit doubles the number of inputs that give the same return value.']
+ }
+ case 41:return [`In ${c+b} trials, ${b} have a missing pointer and ${a} have short packets. Exactly ${Math.min(a,b)-1} fail both tests. How many pass both required checks?`,b+Math.min(a,b)-1,'Subtract failures from all trials. Add the overlap back once because those trials were subtracted twice.'];
+ case 42:return [`An atomic reference counts ${a*c} updates. A test counter reports ${a*b} after every writer stops. How many increments are missing per worker on average across ${a} workers?`,a,'Subtract the observed count from the reference and divide by workers. This quantifies the gap but cannot by itself identify the cause.'];
+ case 43:return [`A ring has one busy first record and ${c} committed records behind it. The consumer cannot skip the head. After it commits, the consumer takes ${a} records including the head. How many remain?`,b+1,'Include the formerly busy head in the initial total, then subtract the consumed records.'];
+ case 44:return [`A per-CPU value grows from ${8*b} to ${8*b+1} bytes. Round each slot up to a multiple of 8. Across ${a} possible CPUs, how many more bytes does the reader need?`,8*a,'One byte of growth crosses an alignment boundary and adds eight bytes to each padded slot.'];
+ case 45:return [`Two RX queues can each service ${c} frames. They receive ${c+a} and ${b}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,a,'Move the excess from the hot queue. The other queue has exactly that much spare capacity. Real RSS buckets may limit such moves.'];
+ case 46:return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${a-1} frames to FILL. How many frames are still free?`,b+1,'Add reclaimed completions, then subtract frames newly owned by the kernel.'];
+ case 47:return [`B saves ${b} ns per small packet and costs ${a} extra ns per large packet. For a batch of ${c} packets, how many must be small to break even exactly?`,a,`The savings from ${a} small packets equal the extra cost for ${b} large packets. A changed mix can reverse the result.`];
+ case 48:return [`A replication needs ${c} independent paired hosts. You have ${a} hosts already, each with ${b} repeated A/B runs. How many additional independent hosts are required?`,b,'Count the hosts, even when each contributes multiple runs. Repeats cannot replace a missing host.'];
+ case 49:return [`The upper endpoint of a symmetric interval is ${c} ns. The lower endpoint is ${a-b} ns. How wide is the full interval in ns?`,2*b,'Subtract the lower endpoint from the upper endpoint. Keep the sign of a negative lower endpoint.'];
+ case 50:return [`A second workload has ${a} independent randomized pairs, but ${a-(2+n%2)} pairs have exactly zero differences. How many distinct sign patterns on the nonzero differences are possible?`,2**(2+n%2),'Only nonzero pairs have meaningful signs. The zero pairs duplicate assignments without changing the result.'];
+ case 51:return [`A release requires every workload’s upper latency bound to be below ${c} ns. The bounds are ${a}, ${c+b} and ${c-1} ns. How far above the limit is the worst result in ns?`,b,'Use the largest upper endpoint, not the average. One failed workload prevents an all-workloads claim.']
+ 
  case 24:return [`A packed layout now has a ${b}-byte prefix followed by a ${a}-byte count. A stale collector reads ${a} bytes starting one byte before the field. How many bytes of count does it actually read?`,a-1,'One byte belongs to the prefix. The final byte of the field is outside the stale read, even though the read fits in the object.'];
  case 25:return [`A queue receives an initial burst of ${c} records. Each turn drains ${a} before ${c} new records arrive. With no loss so far, how many records must it hold just after turn ${b}?`,c+b*b,`Each turn adds ${c} and removes ${a}, a net gain of ${b}. Add that growth to the initial burst.`];
  case 26:return [`In ${a*10} sorted requests, ${a*8-1} finish within ${b} ms. Another ${b} finish above ${b} and at most ${b*2} ms. The rest take ${16+a} ms. What is the upper edge in ms of the (${b},${b*2}] or (${b*2},32] bucket containing nearest-rank p80?`,2*b,`Rank ${a*8} is one position after the group ending at ${b} ms. Its bucket ends at ${2*b} ms. The exact latency within that bucket is unknown.`];
@@ -2328,7 +2348,7 @@ function openProof(now=Date.now()){
   n++;writeProof(w,j,{...p,n})
  }
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
- let [prompt,answer,hint]=delayed&&w<36?transferCheck(w,n):proofTask(w,j,n);
+ let [prompt,answer,hint]=delayed?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed};
  main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
  <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
