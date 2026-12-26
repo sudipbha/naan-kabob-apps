@@ -1711,19 +1711,19 @@ function labEvent(i,r,a){
 const incidentFX=[
  ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Matching only the IP address']
 ];
-function bridgeTask(){
- if(blitzLive)return ['Which XDP action sends a frame out through its incoming interface?','XDP_TX','XDP_PASS','TX uses the receiving interface. PASS continues into the Linux stack.'];
- if(screen==='shift'&&shift)return ['A message reaches the right UDP socket. A short read discards two bytes. What restores them?','Resend with enough room','Read the same message again','A UDP read consumes one message. Increase the buffer and send a fresh copy.'];
- let sector=screen==='play'&&Number.isInteger(lev)?lev:Math.floor((state.id||0)/5);
- let viewedWeek=trail?.w??nextPath()?.w;
- if(Number.isInteger(viewedWeek)){
-  if(viewedWeek<12)sector=viewedWeek;
-  else{let z=rig(viewedWeek<36?viewedWeek-12:projectsFX[viewedWeek-36][2]);return [z.question,z.choices[0],z.choices[1],z.why]}
+
+let bridgeCard=null;
+function bridgeTask(job=trail??nextPath(),data=state){
+ // Only revisit earlier foundation work. Never pull answers from an active assessment.
+ let w=job?.w??52,exclude=w>=36&&w<52?projectsFX[w-36][1]:-1;
+ let prior=Array.from({length:Math.min(w,12)},(_,i)=>i).filter(i=>i!==exclude&&yearDone(i,4,data));
+ if(prior.length){
+  let c=incidentFX[prior[(w+(job?.j||0))%prior.length]];
+  return [...c.slice(9,12),c[7]]
  }
- let card=incidentFX[$('#labActive')?currentLab:sector]||incidentFX[0];
- if(typeof extraRecall==='function'){let info=extraRecall();if(info)return info}
- return [...card.slice(9,12),card[7]]
+ return ['One byte holds how many bits?','8 bits','2 bits','A byte is eight bits. Two bytes hold sixteen bits.']
 }
+
 function teachBlock(q,answer,go,label){
  if(trail)return `<section class="teachFX"><span class="label">Explain it back</span><strong>${esc(q)}</strong><textarea aria-label="Your explanation" autocomplete="off" autocorrect="off" spellcheck="false" rows="2" maxlength="600" placeholder="Explain aloud or type here. This text disappears when you leave."></textarea><button class="secondary" onclick="revealLesson(this)">Compare explanation</button><div hidden><p>${esc(answer)}</p></div></section>${wayNext()}`;
  return `<section class="teachFX"><span class="label">Your turn · explain it</span><strong>${esc(q)}</strong>
@@ -1956,10 +1956,7 @@ const rigBrief=[
  ['Could swapping A and B explain the result? Count equally likely sign patterns.','Under the exchangeable null each pair can flip sign. A two-sided test includes both tails.'],
  ['Decide whether the new build meets the slowdown limit before rollout.','The margin is the maximum accepted slowdown. Compare the whole uncertainty interval to it.']
 ];
-function extraRecall(){
- if(!$('#rigLive')||typeof ri!=='number')return;
- let r=rig(ri,rb===1?1:0,rx,ry);return [r.question,r.choices[0],r.choices[1],r.why]
-}
+
 function plotRig(i,r,x,y,b=rb===1){
  const [a,d,f]=r.readings.map(q=>q[1]),u=r.opts[x],v=r.alts[y],p=mintFX,c=iceFX,g=goldFX,e=badFX,h=paleFX;
  let s='',title='',N=fmtR;
@@ -2965,6 +2962,7 @@ function breatheView(inner){
  let d=$('#breather');d.innerHTML=`<div class="pauseUI"><div class="between"><span class="label">Signal break</span><button aria-label="Return to game" onclick="closeRide()">✕</button></div>${inner}</div>`;d.scrollTop=0
 }
 function clearRide(){
+ bridgeCard=null;
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
  waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
@@ -3016,12 +3014,12 @@ function calmWin(){
 }
 function bridgeFX(){
  clearInterval(focusTimer);
- let task=typeof bridgeTask==='function'?bridgeTask():['A local service listens on port 9000. Which door should the message reach?','Port 9000','Port 8000','A port directs the message to a listening endpoint.'];
+ let task=bridgeCard=bridgeTask();
  breatheView(`<div class="label">One small recall</div><h2>${esc(task[0])}</h2>${mix([1,2]).map(k=>`<button class="secondary" onclick="recallFX(${k===1})">${esc(task[k])}</button>`).join('')}<p role="status" id="bridgeMsg"></p><button onclick="closeRide()">Resume</button><button onclick="parkFX()">Finish for now</button>`)
 }
 function recallFX(ok){
  if(!ok){$('#bridgeMsg').textContent='Try the other idea or take a break.';return}
- let task=bridgeTask();sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">Resume where I was</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
+ let task=bridgeCard;if(!task)return;sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">Resume where I was</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
 }
 function parkFX(){
  clearInterval(focusTimer);stopFX();breatheView('<h2>Good place to stop</h2><p>Put the phone down if you’d like. Your game is paused here. No streak is at risk.</p><button class="secondary" onclick="closeRide()">Return when ready</button>')

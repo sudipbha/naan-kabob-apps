@@ -656,4 +656,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Python prompt, editable guided lines, block cancellation and shell return passed in all 12 labs.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]),old=trail;
+  let d={...state,labStars:{},defended:{}};
+  for(let w of weeks)for(let j of slots){
+   let job=pathJob(w,j),card=bridgeTask(job,d);
+   assert.equal(card.length,4);
+   if(w<12)assert.ok(card[0]!==incidentFX[w][9]);
+   if(job.kind==='rig')assert.ok(card[0]!==rig(job.index).question);
+   if(job.kind==='lab')assert.ok(card[0]!==incidentFX[job.index][9])
+  }
+  trail=pathJob(0,0);focusMode();bridgeFX();assert.equal(bridgeCard[1],'8 bits');
+  trail=pathJob(17,3);recallFX(true);assert.ok($('#breather').innerHTML.includes('eight bits'));closeRide();trail=old;
+  assert.equal(bridgeCard,null);assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Optional recall stays separate from active questions in 260 steps and clears on return.')
+ }
+
 `);
