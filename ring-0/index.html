@@ -1468,7 +1468,7 @@ function labEngine(i,stage,taps){
   view=layouts.map((layout,j)=>lineBox('Build '+(j?'B':'A')+' · 32-bit fields')+chips(layout.map((x,k)=>k*4+' '+x),[values[j][0]/4])).join('')+(last===4?lineBox(...values.map(([o,v],j)=>(j?'B':'A')+' · offset '+o+' · value '+v)):'');
   ok=last===4&&values.every(x=>x[1]===42);
   if(last===4)say(ok?'All selected layouts returned 42.':b?'A fixed byte offset follows position. Track the field name.':'You read a different field. Find count in the layout.',!ok);
-  model={layouts,values};choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
+  model={layouts,values,idx};choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
  }
  case 9:{
   title=b?'Link two isolated peers':'Wake up loopback';
@@ -2833,6 +2833,13 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
   prompts.unshift('./counter '+(part?'slots ':'shared ')+seq.map(k=>counterWords(part)[k]).join(' '));
   note=(actual?'Replay your actions':'Start with this example')+' in the simulated counter helper. '+(part?'Each 0 or 1 counts an event on that CPU. End with sum.':'r0 reads on CPU 0 and w0 writes. Swap the order of events to change the result.')
  }
+ if(kind==='lab'&&i===8){
+  let layouts=part?['a','b']:['a'],show=layouts.map(k=>'pahole -C stats build-'+k+'.o');
+  for(let k of layouts)files.set('build-'+k+'.o','ELF');
+  files.set('read-field','ELF');
+  prompts.unshift(!part&&x===3?show[0]:'./read-field '+[0,4,8,'count'][x],...show);
+  note='Use the simulated read-field helper on '+(part?'builds A and B':'build A')+'. Edit the byte offset or use count. The pahole command shows field locations.'
+ }
  return {kind,i,part,x,y,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
@@ -2864,6 +2871,7 @@ function labTermArgs(i,part,m,taps=[]){
   case 5:return [m.bound,+m.eq];
   case 6:return [taps.slice(),0];
   case 7:return [m.r.cap,m.r.budget];
+  case 8:return [m.idx,0];
   default:return [0,0]
  }
 }
@@ -2884,6 +2892,22 @@ function checkReturn(t,arg){
  let code=Number(arg),model=labEngine(4,0,[code-1,2,3]).model;
  t.note='The load succeeded. '+(code===1?'Action 1 drops every frame. Try 2 for PASS.':'Action 2 passes each frame.')+' This helper leaves gate.o unchanged.';
  return ['0: (b7) r0 = '+code,'1: (95) exit','Load accepted',...model.runs.map(r=>r.n+' bytes: action '+r.action)].join('\n')
+}
+
+
+function fieldReplay(t,cmd){
+ let query=cmd.match(/^pahole -C stats build-([ab])\.o$/);
+ if(query){
+  let idx=Number(query[1]==='b'),layout=labEngine(8,t.part,[]).model.layouts[idx];
+  if(!layout)return 'build-b.o: No such file or directory';
+  t.note='Each comment shows byte offset and size. Which offset belongs to count?';
+  return ['struct stats {',...layout.map((f,k)=>`    unsigned int ${f};   /* ${4*k}  4 */`),'}; /* size: 12 */'].join('\n')
+ }
+ let arg=cmd.slice('./read-field '.length),index=['0','4','8','count'].indexOf(arg);
+ if(index<0)return 'usage: ./read-field 0|4|8|count';
+ let {layouts,values}=labEngine(8,t.part,[index]).model;
+ t.note=index===3?'This helper resolves count separately using each layout. CO-RE can relocate supported field accesses using type metadata.':t.part?'A byte offset keeps its position across builds. Try ./read-field count to follow the field instead.':'Use pahole to compare the selected offset with the count field.';
+ return ['build  byte  field  value',...values.map(([offset,v],k)=>`${k?'B':'A'}      ${offset}     ${layouts[k][offset/4].padEnd(6)} ${v}`)].join('\n')
 }
 
 function terminalLine(t,line){
@@ -2940,6 +2964,7 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===4&&/^\.\/check-r0(?: |$)/.test(cmd))return checkReturn(t,cmd.split(' ').slice(1).join(' '));
  if(t.kind==='lab'&&t.i===5&&/^\.\/check-bounds(?: |$)/.test(cmd))return checkBounds(t,cmd);
  if(t.kind==='lab'&&t.i===6&&/^\.\/counter(?: |$)/.test(cmd))return counterReplay(t,cmd);
+ if(t.kind==='lab'&&t.i===8&&/^(?:\.\/read-field(?: |$)|pahole -C stats build-[ab]\.o$)/.test(cmd))return fieldReplay(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
    let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=src.includes('33 > end')?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
@@ -3048,7 +3073,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
- let names=p=>kind==='lab'&&i<8&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&i<9&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">

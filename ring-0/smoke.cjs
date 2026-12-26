@@ -824,4 +824,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 08 Python matched every queue depth in eight runs and verified event conservation with a zero-capacity edit.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let part of [0,1])for(let tap of [0,1,2,3]){
+   let m=labEngine(8,part,[tap]).model;openTerminal(8,'lab',part,...labTermArgs(8,part,m));
+   let t=activeTerm,out=terminalRun(t,t.prompts[0]);
+   if(!part&&tap===3)assert.ok(out.includes('count;   /* 4'));
+   else m.values.forEach(([off,val],k)=>assert.ok(out.split(String.fromCharCode(10))[k+1].endsWith(' '+val)));
+   assert.ok(terminalRun(t,'pahole -C stats build-b.o').includes(part?'count;   /* 8':'No such file'));
+   assert.ok(terminalRun(t,'./read-field 12').includes('usage'));
+   if(part)assert.equal(terminalRun(t,'./read-field count').split('42').length,3);
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 09 matched fixed and by-name field reads across two layouts, including type-only inspection and invalid offsets.')
+ }
+
 `);
