@@ -7,6 +7,7 @@ Small, no-build web apps deployed together on GitHub Pages.
 - `champion/` → https://sudipbha.github.io/naan-kabob-apps/champion/
 - `earmark/` → https://sudipbha.github.io/naan-kabob-apps/earmark/
 - `ledger/` → https://sudipbha.github.io/naan-kabob-apps/ledger/
+- `voie10/` → https://sudipbha.github.io/naan-kabob-apps/voie10/ (French course, separate from the restaurant apps)
 
 **Read [GUIDE.md](GUIDE.md) before reviewing or analyzing the apps** — it
 explains the counting-unit system, statuses, usage rates, ordering logic, and

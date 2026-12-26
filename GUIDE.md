@@ -509,3 +509,18 @@ whenever the app goes to the background).
   item — not a bug. Food-item allergen lines were independently verified
   against manufacturer sources before being baked in; unverified claims
   were deliberately dropped rather than shown.
+
+---
+
+# Voie 10 (French learning app)
+
+`voie10/` is the owner's personal French course. It's separate from the inventory apps and Earmark and shares no code or data with them.
+
+- **What it is:** a ten-minute daily "train ride" with five parts: warm-up reviews, new words by picture and sound, sentence building, a real-life scene, and a 60-second sprint. A 3-minute express ride also keeps the streak.
+- **Tabs:** Ride (today), The line (12 stations now, ten cities planned over thirty months), Radio (12 hands-free audio episodes) and You (hours, strengths, weak spots, postcards, settings, backup).
+- **It adapts:** every answer updates a memory schedule (FSRS) per word and phrase, a score for listening, reading, building and speaking, a score per grammar topic, and a list of mix-ups. Those choose what comes next, how it's tested, and how much is new.
+- **Streak:** one finished ride punches the day. A spare ticket covers a missed day: you start with one, earn one every seven days, and can hold three.
+- **Speaking:** uses the phone's speech recognition when available. If not, it records you and plays both voices back so you can judge. "Can't talk now" switches speaking off for that ride.
+- **Data:** saved only in that browser or installed app, with backup and restore under You. No server, account or tracking. "Copy my report for Claude" copies a progress summary.
+- **Hours goal:** the app measures against about 600 hours for the bilingual goal, and says plainly what the current pace leads to.
+- **Editing:** see `voie10/README.md`. Item ids come from line order in `tools/voie10/course.txt`, so add lines at the end of a list and never reorder.

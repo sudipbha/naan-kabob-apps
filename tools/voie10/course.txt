@@ -1,0 +1,569 @@
+U berri | Berri | First words | Greet someone, order a coffee and say goodbye
+I The last letter is usually silent | French writing keeps letters that nobody says. In "beaucoup" the p is silent. In "vous" the s is silent. So trust your ears first and the spelling second. | beaucoup ; vous ; croissant
+I Why every ride starts with "bonjour" | In French, "bonjour" is the key that opens the door. Skip it and even a perfect sentence sounds rude. Say it first, always, even before asking a price. | Bonjour, ça va ?
+W bonjour | hello | 👋 |
+W merci | thank you | 🙏 |
+W oui | yes | ✅ |
+W non | no | ❌ |
+W le café | coffee | ☕ | m
+W l'eau | water | 💧 | f
+W le pain | bread | 🥖 | m
+W le croissant | croissant | 🥐 | m
+W le thé | tea | 🍵 | m
+W la pomme | apple | 🍎 | f
+W le lait | milk | 🥛 | m
+W le fromage | cheese | 🧀 | m
+W l'homme | man | 👨 | m
+W la femme | woman | 👩 | f
+P Bonjour, ça va ? | Hi, how's it going? | politeness | va>vas,vais
+P Ça va bien, merci. | I'm doing well, thanks. | politeness | bien>bon,bonne
+P Et vous ? | And you? | politeness | vous>vois,voix
+P Je m'appelle Alex. | My name is Alex. | verbs | m'appelle>s'appelle,t'appelles
+P Enchanté, madame. | Nice to meet you, ma'am. | politeness | madame>monsieur,merci
+P Un café, s'il vous plaît. | A coffee, please. | politeness,articles | Un>Une,La
+P Je voudrais un thé. | I would like a tea. | politeness | voudrais>voulez,vais
+P Je voudrais de l'eau. | I would like some water. | politeness,some | l'eau>le pain,la pomme
+P Un croissant et un café. | A croissant and a coffee. | articles | et>est,à
+P Merci beaucoup, monsieur. | Thank you very much, sir. | politeness | beaucoup>bien,bon
+P Au revoir, bonne journée ! | Goodbye, have a good day! | politeness | journée>jour,nuit
+P Bonsoir, madame. | Good evening, ma'am. | politeness | Bonsoir>Bonjour,Au revoir
+P C'est très bon. | It's very good. | être | très>trop,trois
+P Pardon, je suis désolé. | Excuse me, I'm sorry. | politeness,être | suis>es,est
+S Au café | A small café, 8 a.m.
+A Bonjour ! | Hello!
+B Bonjour, ça va ? | Hi, how's it going?
+A Ça va bien, merci. Et vous ? | I'm well, thanks. And you?
+B Très bien. Un café, s'il vous plaît. | Very well. A coffee, please.
+A Un café. Et avec ça ? | One coffee. Anything else?
+B Un croissant, merci. | A croissant, thanks.
+A Voilà. Bonne journée ! | Here you go. Have a good day!
+B Merci, au revoir ! | Thank you, goodbye!
+Q What did you order? | A coffee and a croissant | A tea and some bread | Just a coffee
+Q "Et avec ça ?" is asking… | Anything else? | How much? | For here or to go?
+
+U montroyal | Mont-Royal | Who are you? | Introduce yourself and say where you're from
+I "To be" is your first engine | Je suis, tu es, il est, nous sommes, vous êtes, ils sont. One verb gives you your name, your job, your city and your mood. It carries more of your French than any other word, so it's worth over-learning. | Je suis fatigué. ; Vous êtes canadien ?
+I Two ways to say "you" | "Tu" is for friends, family and kids. "Vous" is for strangers, customers and bosses. For work French, "vous" is your default. Nobody was ever offended by too much "vous". | Et vous ? ; Et toi ?
+W l'ami | friend | 🧑‍🤝‍🧑 | m
+W la fille | girl | 👧 | f
+W le garçon | boy | 👦 | m
+W le bébé | baby | 👶 | m
+W la famille | family | 👨‍👩‍👧 | f
+W la ville | city | 🏙️ | f
+W la maison | house | 🏠 | f
+W le Canada | Canada | 🇨🇦 | m
+W la France | France | 🇫🇷 | f
+W le monde | world | 🌍 | m
+W fatigué | tired | 😴 |
+W content | happy | 😊 |
+W triste | sad | 😢 |
+P Je suis canadien. | I am Canadian. | être | suis>es,sommes
+P Vous êtes français ? | Are you French? | être,questions | êtes>est,es
+P Je suis de Toronto. | I'm from Toronto. | être,places | de>à,le
+P J'habite à Mississauga. | I live in Mississauga. | verbs,places | à>de,en
+P Tu habites où ? | Where do you live? | questions,places | où>qui,quand
+P Il est très content. | He is very happy. | être | est>et,es
+P Elle est fatiguée. | She is tired. | être,gender | fatiguée>fatigué,fatigués
+P Nous sommes amis. | We are friends. | être | sommes>êtes,sont
+P C'est ma famille. | This is my family. | être,mine | ma>mon,mes
+P C'est mon ami Marc. | This is my friend Marc. | être,mine | mon>ma,mes
+P Je parle un peu français. | I speak a little French. | verbs | parle>parles,parlez
+P Vous parlez anglais ? | Do you speak English? | verbs,questions | parlez>parle,parlent
+P Je ne suis pas fatigué. | I'm not tired. | negation,être | pas>ne,non
+P D'où venez-vous ? | Where do you come from? | questions,places | venez>vont,voulez
+P Je ne comprends pas. | I don't understand. | negation | comprends>comprend,comprenez
+P Parlez plus lentement, s'il vous plaît. | Speak more slowly, please. | politeness | lentement>vite,bien
+S La rencontre | A party on the Plateau
+A Bonsoir ! Je m'appelle Julie. Et vous ? | Good evening! My name is Julie. And you?
+B Je m'appelle Alex. Enchanté. | My name is Alex. Nice to meet you.
+A Vous êtes d'où ? | Where are you from?
+B Je suis de Toronto. Et vous ? | I'm from Toronto. And you?
+A Moi, je suis de Montréal. Vous parlez bien français ! | Me, I'm from Montréal. You speak French well!
+B Merci. Je parle un peu français. | Thanks. I speak a little French.
+A C'est votre ami ? | Is that your friend?
+B Oui, c'est mon ami Marc. | Yes, this is my friend Marc.
+Q Where is Julie from? | Montréal | Toronto | Paris
+Q Who is Marc? | Your friend | Julie's brother | The host
+
+U jeantalon | Jean-Talon | At the market | Buy food, count to twenty and ask the price
+I Boy words and girl words | Every French noun is "le" or "la". There's no deep logic to it, so don't look for one. Learn the little word glued to the noun, as if "lapomme" were a single word. In this app, blue is masculine and coral is feminine. | le fromage ; la pomme
+I "Some" is always spoken | English says "I want bread". French always says "some": du pain, de la viande, de l'eau, des œufs. Du is for le, de la is for la, des is for more than one. | Je voudrais du pain. ; Je voudrais des œufs.
+W un | one | 1️⃣ |
+W deux | two | 2️⃣ |
+W trois | three | 3️⃣ |
+W quatre | four | 4️⃣ |
+W cinq | five | 5️⃣ |
+W six | six | 6️⃣ |
+W sept | seven | 7️⃣ |
+W huit | eight | 8️⃣ |
+W neuf | nine | 9️⃣ |
+W dix | ten | 🔟 |
+W la banane | banana | 🍌 | f
+W la tomate | tomato | 🍅 | f
+W la carotte | carrot | 🥕 | f
+W le poisson | fish | 🐟 | m
+W le poulet | chicken | 🍗 | m
+W la viande | meat | 🥩 | f
+W l'œuf | egg | 🥚 | m
+W le sel | salt | 🧂 | m
+P C'est combien ? | How much is it? | questions,numbers | combien>comment,quand
+P Ça fait dix dollars. | That comes to ten dollars. | numbers | dix>deux,douze
+P Je voudrais du pain. | I would like some bread. | some | du>de la,des
+P Je voudrais de la viande. | I would like some meat. | some | de la>du,des
+P Je voudrais des œufs. | I would like some eggs. | some | des>du,de la
+P Vous avez du poisson ? | Do you have any fish? | avoir,some,questions | avez>avoir,êtes
+P Deux tomates, s'il vous plaît. | Two tomatoes, please. | numbers | Deux>Douze,Dix
+P C'est trop cher. | It's too expensive. | être | trop>très,trois
+P Ce n'est pas cher. | It's not expensive. | negation,être | n'est>est,n'es
+P Je prends trois pommes. | I'll take three apples. | numbers,verbs | prends>prend,prenez
+P C'est tout, merci. | That's all, thanks. | politeness | tout>toute,tous
+P J'ai vingt dollars. | I have twenty dollars. | avoir,numbers | J'ai>Je suis,Je
+P Il y a douze œufs. | There are twelve eggs. | numbers,avoir | a>est,ai
+P Le poulet est frais. | The chicken is fresh. | être | frais>fraise,froid
+P Vous payez par carte ? | Are you paying by card? | verbs,questions | par>pour,de
+P Oui, par carte. | Yes, by card. | politeness | carte>quart,cartes
+S Au marché | Jean-Talon market, Saturday
+A Bonjour ! Vous désirez ? | Hello! What would you like?
+B Bonjour. Je voudrais des tomates. | Hello. I'd like some tomatoes.
+A Combien ? | How many?
+B Six, s'il vous plaît. C'est combien ? | Six, please. How much is it?
+A Ça fait quatre dollars. Et avec ça ? | That's four dollars. Anything else?
+B Vous avez du fromage ? | Do you have any cheese?
+A Oui, il est très bon. Huit dollars. | Yes, it's very good. Eight dollars.
+B D'accord. C'est tout, merci. | OK. That's all, thanks.
+Q How much are the tomatoes? | Four dollars | Six dollars | Eight dollars
+Q What else did you buy? | Cheese | Bread | Eggs
+
+U atwater | Atwater | My people | Talk about your family and what you have
+I "To have" does extra jobs | In French you don't "be" hungry, you "have" hunger: j'ai faim. You also have thirst, have cold and have years: j'ai trente ans. Whenever your body feels something, reach for "avoir". | J'ai faim. ; J'ai froid.
+I "My" matches the thing, not you | Mon père, ma mère, mes parents. It doesn't matter if you're a man or a woman. The word matches what you own. | mon père ; ma mère ; mes parents
+W la mère | mother | 👩‍👦 | f
+W le père | father | 👨‍👦 | m
+W la grand-mère | grandmother | 👵 | f
+W le grand-père | grandfather | 👴 | m
+W les enfants | children | 🧒 | m
+W le chat | cat | 🐱 | m
+W le chien | dog | 🐶 | m
+W l'oiseau | bird | 🐦 | m
+W la voiture | car | 🚗 | f
+W le téléphone | phone | 📱 | m
+W la clé | key | 🔑 | f
+W le livre | book | 📖 | m
+W le cadeau | gift | 🎁 | m
+W la photo | photo | 📷 | f
+P J'ai une sœur. | I have a sister. | avoir,articles | une>un,des
+P J'ai deux frères. | I have two brothers. | avoir,numbers | frères>frère,sœur
+P Je n'ai pas d'enfants. | I don't have children. | negation,avoir | n'ai>ai,ne
+P Tu as un chien ? | Do you have a dog? | avoir,questions | as>a,ai
+P Elle a un chat noir. | She has a black cat. | avoir | a>à,as
+P Mon père habite à Montréal. | My father lives in Montréal. | mine,verbs | Mon>Ma,Mes
+P Ma mère s'appelle Anne. | My mother is called Anne. | mine | Ma>Mon,Mes
+P Mes parents sont ici. | My parents are here. | mine,être | sont>est,ont
+P Vous avez quel âge ? | How old are you? | avoir,questions | avez>êtes,a
+P J'ai trente ans. | I am thirty years old. | avoir,numbers | ans>an,années
+P J'ai faim. | I'm hungry. | avoir | faim>femme,fin
+P J'ai soif et j'ai froid. | I'm thirsty and I'm cold. | avoir | soif>sauf,soir
+P Où sont mes clés ? | Where are my keys? | questions,mine | mes>mon,ma
+P C'est la voiture de mon frère. | It's my brother's car. | mine | de>à,du
+P Nous avons une grande maison. | We have a big house. | avoir,gender | grande>grand,grands
+P Ils ont trois enfants. | They have three children. | avoir,numbers | ont>sont,on
+S La photo | Showing a photo on your phone
+A C'est ta famille ? | Is this your family?
+B Oui, c'est ma mère et c'est mon père. | Yes, this is my mother and this is my father.
+A Tu as des frères et sœurs ? | Do you have brothers and sisters?
+B Oui, j'ai une sœur. | Yes, I have a sister.
+A Elle a quel âge ? | How old is she?
+B Elle a vingt-huit ans. | She's twenty-eight.
+A Et le chien, il est à toi ? | And the dog, is it yours?
+B Non, c'est le chien de ma sœur. | No, it's my sister's dog.
+Q How old is the sister? | 28 | 24 | 18
+Q Whose dog is it? | Your sister's | Yours | Your father's
+
+U placedarmes | Place-d'Armes | Finding your way | Ask for directions and get around town
+I "To go" opens the map | Je vais, tu vas, il va, nous allons, vous allez, ils vont. Add a place and you can move: je vais à la banque. Later, this same verb gives you the future for free. | Je vais à la banque. ; On va où ?
+I À + le = au | French squeezes small words together. À le becomes au: je vais au bureau. De le becomes du. À la stays as it is. | au restaurant ; à la gare
+W la rue | street | 🛣️ | f
+W le métro | subway | 🚇 | m
+W le bus | bus | 🚌 | m
+W le train | train | 🚆 | m
+W l'avion | airplane | ✈️ | m
+W le vélo | bicycle | 🚲 | m
+W la gare | train station | 🚉 | f
+W la banque | bank | 🏦 | f
+W l'hôpital | hospital | 🏥 | m
+W l'hôtel | hotel | 🏨 | m
+W le magasin | store | 🏬 | m
+W l'école | school | 🏫 | f
+W les toilettes | washroom | 🚻 | f
+W la carte | map | 🗺️ | f
+P Où est la gare ? | Where is the train station? | questions,places | est>et,es
+P Où sont les toilettes ? | Where is the washroom? | questions,places | sont>est,ont
+P C'est à gauche. | It's on the left. | places | gauche>droite,côté
+P C'est à droite. | It's on the right. | places | droite>droit,gauche
+P Allez tout droit. | Go straight ahead. | places,aller | droit>droite,doigt
+P Je vais au restaurant. | I'm going to the restaurant. | aller,places | au>à la,à l'
+P Je vais à la banque. | I'm going to the bank. | aller,places | à la>au,aux
+P Vous allez à l'hôtel ? | Are you going to the hotel? | aller,questions | allez>vont,avez
+P C'est loin d'ici ? | Is it far from here? | places,questions | loin>lion,moins
+P Non, c'est tout près. | No, it's very close. | places | près>prêt,loin
+P Je suis perdu. | I'm lost. | être | perdu>perdre,pardon
+P Le métro est là-bas. | The subway is over there. | places | là-bas>ici,en bas
+P On va à pied. | We're walking there. | aller | pied>peau,pain
+P Je prends le bus. | I'm taking the bus. | verbs | prends>prendre,prend
+P C'est à côté de la banque. | It's next to the bank. | places | côté>gauche,coin
+P Un billet pour Québec, s'il vous plaît. | A ticket to Québec, please. | politeness,places | pour>par,de
+S Je suis perdu | Old Montréal, looking for the metro
+B Pardon, madame. Où est le métro ? | Excuse me, ma'am. Where is the subway?
+A Le métro ? C'est tout près. | The subway? It's very close.
+B C'est à gauche ou à droite ? | Is it left or right?
+A Allez tout droit, et puis à gauche. | Go straight ahead, and then left.
+B C'est à côté de la banque ? | Is it next to the bank?
+A Oui, exactement. Cinq minutes à pied. | Yes, exactly. Five minutes on foot.
+B Merci beaucoup, madame ! | Thank you very much, ma'am!
+A De rien. Bonne journée ! | You're welcome. Have a good day!
+Q After going straight, you turn… | left | right | back
+Q How far is it? | Five minutes on foot | Five stops | Fifteen minutes by bus
+
+U vieuxport | Vieux-Port | At the restaurant | Order a full meal and get the bill
+I "Not" is a sandwich | French wraps the verb: ne before, pas after. Je ne mange pas de viande. In real speech people often drop the "ne" and say "je mange pas". Listen for "pas", because that's the word that carries the no. | Je ne mange pas de viande.
+I Québec serves lunch as "dîner" | In Québec, déjeuner is breakfast, dîner is lunch and souper is supper. In France, it's petit déjeuner, déjeuner and dîner. Working in Canada, you'll want the first set. | le dîner ; le souper
+W la pizza | pizza | 🍕 | f
+W la salade | salad | 🥗 | f
+W la soupe | soup | 🍲 | f
+W les frites | fries | 🍟 | f
+W le riz | rice | 🍚 | m
+W les pâtes | pasta | 🍝 | f
+W le gâteau | cake | 🍰 | m
+W la glace | ice cream | 🍨 | f
+W la bière | beer | 🍺 | f
+W le vin | wine | 🍷 | m
+W le jus | juice | 🧃 | m
+W le couteau | knife | 🔪 | m
+W la cuillère | spoon | 🥄 | f
+W l'assiette | plate | 🍽️ | f
+W le sucre | sugar | 🍬 | m
+P Une table pour deux, s'il vous plaît. | A table for two, please. | politeness,numbers | pour>par,de
+P Je peux voir le menu ? | Can I see the menu? | politeness,questions | peux>peut,veux
+P Qu'est-ce que vous voulez ? | What do you want? | questions | voulez>voudrais,vouloir
+P Je vais prendre la soupe. | I'm going to have the soup. | aller,verbs | prendre>prends,prend
+P Je ne mange pas de viande. | I don't eat meat. | negation | mange>manges,mangez
+P Je n'aime pas le fromage. | I don't like cheese. | negation,verbs | n'aime>aime,n'aimes
+P J'aime beaucoup le poisson. | I like fish a lot. | verbs | beaucoup>très,trois
+P Et comme boisson ? | And to drink? | questions | comme>comment,combien
+P Un verre de vin rouge. | A glass of red wine. | articles | verre>vert,vers
+P C'est délicieux ! | It's delicious! | être | délicieux>délicieuse,dangereux
+P L'addition, s'il vous plaît. | The bill, please. | politeness | L'addition>L'entrée,La carte
+P C'est pour ici ou à emporter ? | Is it for here or to go? | questions | emporter>porter,apporter
+P Sans sucre, s'il vous plaît. | Without sugar, please. | politeness | Sans>Sang,Avec
+P Avec du lait, merci. | With milk, thanks. | some | Avec>Sans,Et
+P Bon appétit ! | Enjoy your meal! | politeness | Bon>Bonne,Bien
+P J'ai une réservation. | I have a reservation. | avoir,articles | une>un,le
+S Au restaurant | Friday night, table for two
+A Bonsoir. Vous avez une réservation ? | Good evening. Do you have a reservation?
+B Non. Une table pour deux, s'il vous plaît. | No. A table for two, please.
+A Très bien. Voici le menu. | Very good. Here's the menu.
+B Merci. Je vais prendre le poulet. | Thanks. I'll have the chicken.
+A Avec des frites ou une salade ? | With fries or a salad?
+B Une salade, s'il vous plaît. | A salad, please.
+A Et comme boisson ? | And to drink?
+B De l'eau. Et l'addition, s'il vous plaît. | Water. And the bill, please.
+Q What comes with your chicken? | A salad | Fries | Rice
+Q Did you have a reservation? | No | Yes, for two | Yes, for four
+
+U outremont | Outremont | My day | Tell the time and describe your routine
+I One pattern, thousands of verbs | Most French verbs end in -er, and they all behave the same: je parle, tu parles, il parle. These three look different but sound identical. Learn one and you've learned thousands. | je travaille ; tu travailles ; il travaille
+I "On" is how people really say "we" | Textbooks say "nous". People say "on". On va, on mange, on travaille. It uses the same easy form as il and elle. | On mange à midi.
+W le matin | morning | 🌅 | m
+W la nuit | night | 🌙 | f
+W le soleil | sun | ☀️ | m
+W l'horloge | clock | 🕐 | f
+W le lit | bed | 🛏️ | m
+W la douche | shower | 🚿 | f
+W manger | to eat | 🍴 |
+W dormir | to sleep | 💤 |
+W travailler | to work | 👷 |
+W marcher | to walk | 🚶 |
+W lire | to read | 👓 |
+W écouter | to listen | 🎧 |
+W cuisiner | to cook | 🧑‍🍳 |
+W le bureau | office | 🏢 | m
+P Quelle heure est-il ? | What time is it? | time,questions | heure>temps,jour
+P Il est huit heures. | It's eight o'clock. | time,numbers | heures>temps,jours
+P Il est midi et demi. | It's half past twelve. | time | demi>demain,quart
+P Je me lève à six heures. | I get up at six. | time,verbs | me>te,se
+P Je travaille le soir. | I work in the evening. | time,verbs | travaille>travailles,travaillez
+P Je commence à neuf heures. | I start at nine. | time,verbs | commence>commences,commencer
+P On mange à midi. | We eat at noon. | time,verbs | mange>mangeons,manger
+P Je finis à cinq heures. | I finish at five. | time,verbs | finis>finit,fini
+P Elle dort encore. | She's still sleeping. | verbs | dort>dormir,dors
+P Je prends une douche le matin. | I take a shower in the morning. | verbs,time | douche>bouche,touche
+P Tu travailles demain ? | Are you working tomorrow? | time,questions | demain>hier,demi
+P Non, demain je suis en congé. | No, I'm off tomorrow. | time,être | congé>café,canapé
+P Je suis en retard. | I'm late. | être,time | retard>avance,regard
+P Il est tôt. | It's early. | time | tôt>tard,trop
+P À quelle heure ouvrez-vous ? | What time do you open? | time,questions | ouvrez>ouvrir,ouvre
+P Nous fermons à vingt et une heures. | We close at nine p.m. | time,numbers | fermons>fermez,ferme
+S Tu commences quand ? | Two coworkers on break
+A Tu commences à quelle heure ? | What time do you start?
+B Je commence à sept heures. | I start at seven.
+A C'est tôt ! Et tu finis quand ? | That's early! And when do you finish?
+B Je finis à trois heures. | I finish at three.
+A Tu travailles demain ? | Are you working tomorrow?
+B Non, demain je suis en congé. | No, I'm off tomorrow.
+A Super ! On mange ensemble ? | Great! Shall we eat together?
+B D'accord. À midi ? | OK. At noon?
+Q When do you finish work? | At 3 | At 7 | At 9
+Q What's the plan for tomorrow? | Lunch together | An early shift | A coffee at 3
+
+U rosemont | Rosemont | Weather and plans | Talk about the week, the weather and what's next
+I The future in two words | Je vais + a verb = I'm going to… Je vais travailler. Je vais manger. You already know "je vais", so you already own the future. | Je vais travailler demain. ; Il va neiger.
+I Weather "makes" things | English says "it is cold". French says "it makes cold": il fait froid. But for rain and snow, one word does it: il pleut, il neige. | Il fait froid. ; Il neige.
+W la neige | snow | ❄️ | f
+W la pluie | rain | 🌧️ | f
+W le vent | wind | 💨 | m
+W le parapluie | umbrella | ☂️ | m
+W le manteau | coat | 🧥 | m
+W les gants | gloves | 🧤 | m
+W les bottes | boots | 🥾 | f
+W la montagne | mountain | ⛰️ | f
+W la plage | beach | 🏖️ | f
+W la mer | sea | 🌊 | f
+W l'arbre | tree | 🌳 | m
+W la fleur | flower | 🌸 | f
+W le film | movie | 🎬 | m
+W la musique | music | 🎵 | f
+P Il fait froid aujourd'hui. | It's cold today. | weather | fait>est,fais
+P Il fait beau. | The weather is nice. | weather | beau>belle,bien
+P Il neige beaucoup. | It's snowing a lot. | weather | neige>nage,neiges
+P Il pleut encore. | It's raining again. | weather | pleut>peut,plus
+P Quel temps fait-il ? | What's the weather like? | weather,questions | temps>heure,jour
+P Je vais travailler lundi. | I'm going to work on Monday. | future,time | travailler>travaille,travaillez
+P On va regarder un film. | We're going to watch a movie. | future | regarder>regarde,garder
+P Tu vas faire quoi samedi ? | What are you going to do on Saturday? | future,questions | faire>fais,fait
+P Il va neiger ce soir. | It's going to snow tonight. | future,weather | va>vas,vais
+P Je ne vais pas sortir. | I'm not going to go out. | future,negation | vais>vas,va
+P Bonne fin de semaine ! | Have a good weekend! | politeness,time | fin>faim,fils
+P Prends ton manteau ! | Take your coat! | verbs | ton>ta,tes
+P C'est quel jour ? | What day is it? | time,questions | jour>nuit,heure
+P Aujourd'hui, c'est mardi. | Today is Tuesday. | time | mardi>mercredi,midi
+P On se voit vendredi ? | See you Friday? | time,questions | voit>vois,va
+P Pas de problème ! | No problem! | politeness | Pas>Ne,Non
+S La fin de semaine | A call with a friend
+A Allô ! Tu vas faire quoi samedi ? | Hello! What are you doing on Saturday?
+B Je ne sais pas. Il fait froid ! | I don't know. It's cold!
+A Oui, et il va neiger. On regarde un film ? | Yes, and it's going to snow. Shall we watch a movie?
+B Bonne idée ! À quelle heure ? | Good idea! What time?
+A À sept heures, chez moi. | At seven, at my place.
+B D'accord. Je vais apporter une pizza. | OK. I'm going to bring a pizza.
+A Super ! Et prends ton manteau ! | Great! And take your coat!
+B Pas de problème. À samedi ! | No problem. See you Saturday!
+Q What are you bringing? | A pizza | A movie | A coat
+Q Where are you meeting? | At your friend's place | At the cinema | At your place
+
+U verdun | Verdun | Shopping | Describe things, pick sizes and colours, return an item
+I Describing words copy their noun | Un petit sac, une petite robe. Add an e for feminine and an s for plural. Often you'll only hear the last consonant wake up: petit is "puh-tee", petite is "puh-teet". | petit ; petite
+I This one, that one | Ce sac, cette robe, ces chaussures. One small word points at things and saves you when you've forgotten the name. Just point and say "ça". | Ce sac ; Cette robe ; Ces chaussures
+W rouge | red | 🔴 |
+W bleu | blue | 🔵 |
+W vert | green | 🟢 |
+W jaune | yellow | 🟡 |
+W noir | black | ⚫ |
+W blanc | white | ⚪ |
+W la chemise | shirt | 👔 | f
+W le pantalon | pants | 👖 | m
+W la robe | dress | 👗 | f
+W les chaussures | shoes | 👟 | f
+W le sac | bag | 👜 | m
+W le chapeau | hat | 🎩 | m
+W la montre | watch | ⌚ | f
+W l'argent | money | 💵 | m
+W la boîte | box | 📦 | f
+P Je cherche une chemise bleue. | I'm looking for a blue shirt. | gender,verbs | bleue>bleu,bleus
+P Je peux essayer cette robe ? | Can I try on this dress? | questions,gender | cette>ce,ces
+P C'est trop petit. | It's too small. | être | petit>petite,peu
+P Vous avez plus grand ? | Do you have a bigger one? | avoir,questions | plus>pas,très
+P Quelle taille ? | What size? | questions | taille>table,tasse
+P Ces chaussures sont trop chères. | These shoes are too expensive. | gender,être | Ces>Ce,Cette
+P Je prends le noir. | I'll take the black one. | verbs | noir>noire,nord
+P Je voudrais retourner cet article. | I would like to return this item. | politeness | cet>cette,ces
+P Vous avez le reçu ? | Do you have the receipt? | avoir,questions | reçu>revue,rue
+P Je regarde seulement, merci. | I'm just looking, thanks. | verbs,politeness | seulement>lentement,souvent
+P Ça me va bien ? | Does it suit me? | questions | me>te,se
+P C'est en solde. | It's on sale. | être | solde>soldat,salle
+P La boîte est lourde. | The box is heavy. | gender,être | lourde>lourd,loin
+P Les gants sont dans le sac. | The gloves are in the bag. | places,être | dans>sur,sous
+P Le sac est sur la table. | The bag is on the table. | places | sur>sous,dans
+P Je n'ai pas le reçu. | I don't have the receipt. | negation,avoir | pas>plus,rien
+S Un retour | A clothing store counter
+A Bonjour ! Je peux vous aider ? | Hello! Can I help you?
+B Oui, je voudrais retourner cette chemise. | Yes, I'd like to return this shirt.
+A Il y a un problème ? | Is there a problem?
+B Oui, elle est trop petite. | Yes, it's too small.
+A Vous avez le reçu ? | Do you have the receipt?
+B Oui, voilà. Vous avez plus grand ? | Yes, here. Do you have a bigger one?
+A Oui, en bleu ou en noir. | Yes, in blue or in black.
+B Je prends le bleu, merci. | I'll take the blue one, thanks.
+Q What's wrong with the shirt? | It's too small | It's too expensive | It's the wrong colour
+Q Which one did you take? | The blue one | The black one | Neither
+
+U lachine | Lachine | At work | Talk about your job, tasks and problems
+I Asking questions the easy way | You can turn any sentence into a question by lifting your voice at the end: Vous travaillez ici ? No new words needed. "Est-ce que" at the front does the same job, a bit more politely. | Vous travaillez ici ? ; Est-ce que vous travaillez ici ?
+I Can, want, must | Je peux, je veux, je dois + a verb. Three keys that turn every verb you know into something useful: je dois partir, je peux aider. | Je peux aider. ; Je dois partir.
+W l'usine | factory | 🏭 | f
+W le camion | truck | 🚚 | m
+W l'ordinateur | computer | 💻 | m
+W le stylo | pen | 🖊️ | m
+W la feuille | sheet of paper | 📄 | f
+W le calendrier | calendar | 📅 | m
+W le courriel | email | 📧 | m
+W la porte | door | 🚪 | f
+W l'outil | tool | 🔧 | m
+W la lumière | light | 💡 | f
+W la poubelle | garbage can | 🗑️ | f
+W le client | customer | 🧑‍💼 | m
+W la réunion | meeting | 👥 | f
+W la livraison | delivery | 🚛 | f
+P Je travaille dans un entrepôt. | I work in a warehouse. | verbs,places | dans>sur,en
+P Qu'est-ce que vous faites ? | What do you do? | questions | faites>fait,faire
+P Je peux vous aider ? | Can I help you? | politeness,questions | aider>aidez,aide
+P Je dois partir à cinq heures. | I have to leave at five. | time,verbs | dois>doit,deux
+P Le camion arrive demain matin. | The truck arrives tomorrow morning. | time,verbs | arrive>arrives,arriver
+P Il manque deux boîtes. | Two boxes are missing. | numbers,verbs | manque>mange,marque
+P Où est la livraison ? | Where is the delivery? | questions,places | Où>Qui,Quand
+P L'ordinateur ne marche pas. | The computer isn't working. | negation | marche>mange,manque
+P J'ai un problème. | I have a problem. | avoir | problème>programme,produit
+P Vous pouvez répéter ? | Can you repeat that? | politeness,questions | pouvez>peux,peut
+P Un moment, s'il vous plaît. | One moment, please. | politeness | moment>monde,montre
+P Je vous envoie un courriel. | I'm sending you an email. | verbs | envoie>envoyer,voit
+P La réunion est à dix heures. | The meeting is at ten. | time | réunion>région,raison
+P Mon collègue est absent. | My coworker is away. | mine,être | Mon>Ma,Mes
+P C'est fini. | It's finished. | être | fini>finis,finit
+P Bon travail ! | Good work! | politeness | Bon>Bonne,Bien
+S Il manque une boîte | The loading dock, 9 a.m.
+A Bonjour. Le camion est là ? | Hello. Is the truck here?
+B Oui, mais j'ai un problème. | Yes, but I have a problem.
+A Qu'est-ce qu'il y a ? | What is it?
+B Il manque deux boîtes. | Two boxes are missing.
+A Deux boîtes ? Vous pouvez vérifier ? | Two boxes? Can you check?
+B Oui. Un moment, s'il vous plaît. | Yes. One moment, please.
+A Merci. Je vous envoie un courriel. | Thanks. I'll send you an email.
+B D'accord. Je peux vous appeler demain ? | OK. Can I call you tomorrow?
+Q What's missing? | Two boxes | Ten boxes | The truck
+Q What will you do tomorrow? | Call | Email | Check the truck
+
+U dorval | Dorval | What happened? | Talk about yesterday
+I The past is "have" + a finished word | J'ai mangé: "I have eaten", and also simply "I ate". Take avoir, add the -é form. Parler gives parlé, travailler gives travaillé. One recipe covers most of the past. | J'ai mangé. ; J'ai travaillé hier.
+I A few verbs use "to be" | Going, coming, arriving and leaving use être: je suis allé, je suis arrivé. Think of them as verbs that move you through a door. | Je suis allé à Montréal. ; Il est parti.
+W le passeport | passport | 🛂 | m
+W la valise | suitcase | 🧳 | f
+W le billet | ticket | 🎫 | m
+W l'île | island | 🏝️ | f
+W le pont | bridge | 🌉 | m
+W le taxi | taxi | 🚕 | m
+W le bateau | boat | ⛵ | m
+W le lac | lake | 🏞️ | m
+W le feu | fire | 🔥 | m
+W l'étoile | star | ⭐ | f
+W la fête | party | 🎉 | f
+W le mariage | wedding | 💒 | m
+W le médecin | doctor | 🧑‍⚕️ | m
+W le journal | newspaper | 📰 | m
+P J'ai travaillé hier. | I worked yesterday. | past,time | travaillé>travailler,travaille
+P J'ai mangé une pizza. | I ate a pizza. | past | mangé>manger,mange
+P Tu as bien dormi ? | Did you sleep well? | past,questions | dormi>dormir,dort
+P Je suis allé à Montréal. | I went to Montréal. | past,places | suis>ai,es
+P Elle est partie ce matin. | She left this morning. | past,time,gender | partie>parti,partir
+P Nous avons pris le train. | We took the train. | past | pris>prendre,prix
+P Qu'est-ce que tu as fait ? | What did you do? | past,questions | fait>faire,fais
+P J'ai vu un bon film. | I saw a good movie. | past | vu>voir,vue
+P Je n'ai pas compris. | I didn't understand. | past,negation | compris>comprends,comprendre
+P Il a perdu son passeport. | He lost his passport. | past,mine | perdu>perdre,perd
+P Vous avez reçu le colis ? | Did you receive the package? | past,questions | reçu>recevoir,reçois
+P J'ai oublié mon téléphone. | I forgot my phone. | past,mine | oublié>oublier,oublie
+P Le vol est arrivé en retard. | The flight arrived late. | past,time | arrivé>arriver,arrive
+P C'était super ! | It was great! | past | C'était>C'est,Ce sera
+P Il y a deux jours. | Two days ago. | time,numbers | jours>jour,heures
+P La semaine dernière. | Last week. | time,gender | dernière>dernier,prochaine
+S Alors, ton voyage ? | Back at Dorval airport
+A Alors, ton voyage ? C'était bien ? | So, your trip? Was it good?
+B Oui, c'était super ! | Yes, it was great!
+A Qu'est-ce que tu as fait ? | What did you do?
+B Je suis allé à Québec. J'ai vu la ville. | I went to Québec. I saw the city.
+A Tu as pris le train ? | Did you take the train?
+B Oui, mais il est arrivé en retard. | Yes, but it arrived late.
+A Et tu as bien mangé ? | And did you eat well?
+B Très bien ! Mais j'ai oublié mon manteau. | Very well! But I forgot my coat.
+Q How did you travel? | By train | By plane | By car
+Q What did you forget? | Your coat | Your passport | Your phone
+
+U garecentrale | Gare Centrale | On the phone | Answer a simple customer call
+I Your phone survival kit | On the phone you lose faces and gestures, so everyone uses set phrases. Learn six by heart and you control the call: repeat, slower, spell it, hold on, let me check, call you back. | Vous pouvez épeler ? ; Ne quittez pas.
+I Phone numbers come in chunks | In Canada, people read numbers digit by digit or in pairs. Don't translate each one. Say it back to the caller. Repeating is professional, and it buys you time. | Quatre, un, six.
+W le numéro | number | #️⃣ | m
+W la question | question | ❓ | f
+W l'adresse | address | 📍 | f
+W la facture | invoice | 🧾 | f
+W la carte de crédit | credit card | 💳 | f
+W le colis | package | 📦 | m
+W le message | message | 💬 | m
+W appeler | to call | 📞 |
+W écrire | to write | ✍️ |
+W attendre | to wait | ⏳ |
+W chercher | to look for | 🔍 |
+W parler | to speak | 🗣️ |
+W aider | to help | 🤝 |
+W l'erreur | mistake | ⚠️ | f
+P Service à la clientèle, bonjour. | Customer service, hello. | phone,politeness | clientèle>client,cliente
+P Comment puis-je vous aider ? | How can I help you? | phone,questions | puis>peux,peut
+P C'est de la part de qui ? | Who's calling? | phone,questions | part>par,porte
+P Ne quittez pas, s'il vous plaît. | Please hold. | phone,politeness | quittez>quitter,quitte
+P Quel est votre numéro de commande ? | What is your order number? | phone,questions | votre>vos,vous
+P Vous pouvez épeler votre nom ? | Can you spell your name? | phone,questions | épeler>appeler,parler
+P Je vais vérifier. | I'm going to check. | phone,future | vérifier>vérifie,vérifiez
+P Votre colis arrive jeudi. | Your package arrives Thursday. | phone,time | jeudi>jeune,jour
+P Je vous rappelle demain. | I'll call you back tomorrow. | phone,time | rappelle>appeler,rappelez
+P Quelle est votre adresse ? | What is your address? | phone,questions,gender | Quelle>Quel,Quels
+P Je n'ai pas reçu ma commande. | I haven't received my order. | phone,past,negation | reçu>recevoir,reçois
+P Je suis désolé pour le retard. | I'm sorry about the delay. | phone,politeness | retard>regard,départ
+P Il y a une erreur sur la facture. | There's a mistake on the invoice. | phone,places | sur>sous,dans
+P Vous préférez le français ou l'anglais ? | Do you prefer French or English? | phone,questions | préférez>préférer,préfère
+P Autre chose ? | Anything else? | phone,questions | Autre>Aussi,Encore
+P Merci de votre appel. | Thank you for calling. | phone,politeness | appel>appeler,appelle
+S Le premier appel | Your first call in French
+B Service à la clientèle, bonjour. | Customer service, hello.
+A Bonjour. Je n'ai pas reçu ma commande. | Hello. I haven't received my order.
+B Je suis désolé. Quel est votre numéro ? | I'm sorry. What's your number?
+A C'est le sept, deux, neuf. | It's seven, two, nine.
+B Merci. Ne quittez pas, je vais vérifier. | Thank you. Please hold, I'm going to check.
+A D'accord, merci. | OK, thank you.
+B Votre colis arrive jeudi matin. | Your package arrives Thursday morning.
+A Parfait. Merci beaucoup ! | Perfect. Thank you very much!
+B Merci de votre appel. Bonne journée ! | Thank you for calling. Have a good day!
+Q What was the order number? | 7-2-9 | 6-2-9 | 7-12-9
+Q When does the package arrive? | Thursday morning | Tuesday morning | Thursday evening
+
+# Ear gym: minimal pairs. a | b | meaning a | meaning b | sound group
+E tu | tout | you | all | u / ou
+E rue | roue | street | wheel | u / ou
+E dessus | dessous | on top | underneath | u / ou
+E vu | vous | seen | you (polite) | u / ou
+E pur | pour | pure | for | u / ou
+E vent | vin | wind | wine | nasals
+E bon | banc | good | bench | nasals
+E pain | pont | bread | bridge | nasals
+E cent | son | hundred | sound | nasals
+E blond | blanc | blond | white | nasals
+E poisson | poison | fish | poison | s / z
+E dessert | désert | dessert | desert | s / z
+E coussin | cousin | cushion | cousin | s / z
+E le chat | les chats | the cat | the cats | one / many
+E le livre | les livres | the book | the books | one / many
+E ils ont | ils sont | they have | they are | s / z
+E peu | peur | a little | fear | eu sounds
+E deux | douze | two | twelve | eu sounds
+E je parle | j'ai parlé | I speak | I spoke | now / past
+E je mange | j'ai mangé | I eat | I ate | now / past
+E petit | petite | small (masc.) | small (fem.) | masc / fem
+E grand | grande | big (masc.) | big (fem.) | masc / fem
+E beau | bon | beautiful | good | nasals
+E six | seize | six | sixteen | s / z
