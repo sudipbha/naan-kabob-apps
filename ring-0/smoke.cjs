@@ -1771,4 +1771,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Unix stream inspection shows six, four and zero queued bytes without treating an empty queue as proof of EOF.')
  }
 
+
+ {
+  openTerminal(0,'lab',0,8000,4);
+  let t=activeTerm;
+  shellSubmit('import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("localhost",9000));s.settimeout(2);t=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);t.sendto(b"PING",("localhost",8000));s.recvfrom(4);s.close()');
+  assert.equal(t.step,5);assert.ok(t.note.includes('9000'));assert.ok(!t.python.names.get('s').closed);
+  shellSubmit('ss -lun');assert.equal(t.step,5);
+  shellSubmit('t.sendto(b"PING",("localhost",9000))');assert.equal(t.step,6);
+  shellSubmit('s.recvfrom(4,socket.MSG_PEEK)');assert.equal(t.step,6);
+  shellSubmit('s.recvfrom(4)');assert.equal(t.step,7);
+  closeTerminal();openTerminal(1,'lab',1);t=activeTerm;
+  shellSubmit('import socket;a,b=socket.socketpair();a.sendall(b"KERNEL");a.close();b.recv(2);b.recv(6)');
+  assert.equal(t.step,6);shellSubmit('b.recv(0)');assert.equal(t.step,6);shellSubmit('b.recv(6)');assert.equal(t.step,7);
+  closeTerminal();console.log('Guided Python tracks successful pasted lines, localhost aliases and direct reads while ignoring peeks and zero-size stream reads.')
+ }
+
 `);

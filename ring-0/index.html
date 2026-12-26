@@ -3661,10 +3661,12 @@ function socketQueue(t){
 
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
+ if(interactive){py.guideLines=[];py.emptyRead=false}
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=(s,source=false)=>`('${s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
+  if(interactive)py.emptyRead=true;
   if(s.timeout===0){
    ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
    fail('BlockingIOError: [Errno 11] Resource temporarily unavailable')
@@ -3688,6 +3690,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  try{
   for(let raw of source.split(/[\n;]/)){
    let l=raw.trim(),m;
+   if(interactive)py.guideLines.push(l);
    if(!l||l.startsWith('#')||/^(?:import socket|from socket import \*)$/.test(l))continue;
    if(m=l.match(/^(\w+)\s*,\s*(\w+)\s*=\s*(?:socket\.)?socketpair\(\s*\)$/)){
     let a=create(m[1]),b=create(m[2]);a.peer=b;b.peer=a;
@@ -3762,7 +3765,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
+ }catch(e){if(interactive)py.guideLines.pop();out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
  return out.join('\n')
 }
 
@@ -4478,25 +4481,23 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 }
 
 
+
 function socketGuide(t,raw,out){
  if(!t.python){t.step=0;t.retrySend=null;return}
  if(!t.steps.length||inspectSockets(raw))return;
- if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&/TimeoutError:|Waiting for a datagram/.test(out)){
-  let target=t.python.names.get('s')?.port;
+ let py=t.python;
+ for(let line of py.guideLines||[]){
+  if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
+  if(t.i===0&&t.steps[t.step].startsWith("t.sendto("))t.retrySend=line.trim();
+  t.step++
+ }
+ py.guideLines=[];
+ if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&py.emptyRead){
+  let target=py.names.get('s')?.port;
   if(target&&t.retrySend){
    t.step--;
-   t.note='No message is queued on port '+target+'. Edit the destination in sendto and resend before reading again.';
-   return
+   t.note='No message is queued on port '+target+'. Edit the destination in sendto and resend before reading again.'
   }
- }
- if(/Error:|Practice |would block|Waiting for/.test(out))return;
- for(let line of raw.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").split(/[\n;]/)){
-  if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
-  if(t.i===0&&t.steps[t.step].startsWith("t.sendto(")){
-   t.retrySend=line.trim();
-
-  }
-  t.step++
  }
 }
 
@@ -4527,11 +4528,17 @@ function shellWrite(code,start=false){
  let box=$('#shellBox');box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
 }
 
+
 function followsExample(line,example){
- let shape=s=>s.trim().replace(/\s+/g,'').replaceAll("'",'"').replace(/\d+/g,'#').replace(/b"[^"]*"/g,'b""');
+ const shape=text=>{
+  let s=text.trim().replace(/\s+/g,'').replaceAll("'",'"').replaceAll('"localhost"','"127.0.0.1"');
+  if(s.startsWith('print(')&&s.endsWith(')'))s=s.slice(6,-1);
+  s=s.replace(/^s\.getsockname\(\),s\.recvfrom\(/,'s.recvfrom(');
+  if(/\.recv\(0+\)$/.test(s))return s;
+  return s.replace(/\d+/g,'#').replace(/b"[^"]*"/g,'b""')
+ };
  return shape(line)===shape(example)
 }
-
 
 function shellRestore(box,entry){
  box.value=entry.text;
@@ -4568,6 +4575,7 @@ function shellSubmit(command){
   t.edits.clear();t.cursor=t.history.length;
   shellRestore(box,draft||{text:''})
  }
+ if(t.python){t.python.guideLines=[];t.python.emptyRead=false}
  let prompt=t.python&&inspectSockets(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
  if(raw.trim()==='reset'){t.edits.clear();t.cursor=0}
