@@ -1610,7 +1610,7 @@ function labEngine(i,stage,taps){
   }
   ok=completed&&(!b||observed)&&positions[0]===0;
   view=chips(steps.slice(0,6),[positions[frame]])+lineBox('A · '+steps[positions[0]]+(b?'       B · '+steps[positions[1]]:''),b?(observed?'Parallel handoff observed':'Waiting for A at TX and B at RX'):'One frame · one owner');
-  model={positions,frame};choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
+  model={positions,frame,observed};choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
  }
  case 11:{
   title=b?'Report the typical difference':'Balance the run order';
@@ -3994,6 +3994,7 @@ function pythonFixture(ctx,src,trace){
   return compareBursts(ctx,cap[1],take[1])
  }
  if(clean(src)===clean(model(10))){
+  ctx.replay={unit:'Move',handoffs:[0,1,2,3,4,5],part:0,id:0,count:6};
   let bin=[new Set([0,1,2,3]),...Array.from({length:5},()=>new Set())],out=[];
   for(let j=0;j<6;j++){bin[j].delete(0);bin[(j+1)%6].add(0);out.push('['+bin.map(a=>a.size?'{'+[...a].join(', ')+'}':'set()').join(', ')+']')}
   return out.join('\n')
@@ -4116,11 +4117,26 @@ function counterMoment(run,at){
  cells.push(['Shared',m.shared,lost]);
  return {cells,caption}
 }
+
+function handoffMoment(run,at){
+ let {model:{positions,frame,observed},trace,problem}=labEngine(10,run.part,run.handoffs.slice(0,at));
+ let names=['Free','FILL','RX','App','TX','Completion'],next=['fill','rx','app','tx','done','free'];
+ let pos=positions[frame],id=run.id??(frame?'B':'A');
+ let cells=run.part?positions.map((p,i)=>['Frame '+(i?'B':'A'),names[p],problem&&frame===i]):[['Frame',id],['Stage',names[pos],problem]];
+ let wait=run.part&&frame===0&&pos===4&&!observed;
+ cells.push(['Next · '+id,wait?'Use B':next[pos],problem]);
+ let caption=trace.at(-1)||'Start with free frames. Supply one to FILL.';
+ if(run.id!=null)caption=caption.replace(/^A moved/,'Frame '+id+' moved').replace(' A is at',' Frame '+id+' is at');
+ if(!problem&&pos===4)caption+=' Wait for completion before recycling.';
+ if(!problem&&pos===5)caption+=' The kernel returned the address. Recycle it now.';
+ return {cells,caption}
+}
+
 function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar=''}=run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar=''}=run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
  $('#tracePosition').textContent=label;
@@ -4347,6 +4363,7 @@ const frameSteps=['fill','rx','app','tx','done','free','A','B'];
 function frameReplay(t,cmd){
  let words=cmd.split(/\s+/).slice(1),taps=words.map(w=>frameSteps.indexOf(w));
  if(taps.length>80||taps.some(k=>k<0||!t.part&&k>5))return 'usage: ./handoff '+(t.part?'[A|B] ':'')+'fill rx app tx done free (80 steps max)';
+ if(taps.length)t.replay={unit:'Step',handoffs:taps,part:t.part,count:taps.length};
  let r=labEngine(10,t.part,taps),{positions,frame}=r.model;
  let label=i=>i===0?'free':frameSteps[i-1];
  let states='A = '+label(positions[0])+(t.part?'   B = '+label(positions[1]):'');
@@ -4512,7 +4529,10 @@ function terminalLine(t,line){
  }
  if(t.kind==='lab'&&t.i===10&&(m=cmd.match(/^\.\/frames ([0-3])((?: (?:fill|rx|app|tx|done|free))+)$/))){
   let list=m[2].trim().split(' '),seq=['fill','rx','app','tx','done','free'],out=['frame '+m[1]+'  free'];
-  for(let j=0;j<list.length;j++){if(list[j]!==seq[j%6]){out.push('AssertionError: expected '+seq[j%6]+' before '+list[j]);break}out.push('frame '+m[1]+'  '+list[j])}
+  if(list.length>80)return 'Practice limit: 80 moves per run.';
+  let handoffs=[];
+  t.replay={unit:'Move',handoffs,part:0,id:m[1],count:0};
+  for(let j=0;j<list.length;j++){handoffs.push(seq.indexOf(list[j]));t.replay.count++;if(list[j]!==seq[j%6]){out.push('AssertionError: expected '+seq[j%6]+' before '+list[j]);break}out.push('frame '+m[1]+'  '+list[j])}
   return out.join('\n')
  }
  if(t.files.has('experiment.sh')&&['bash experiment.sh','./experiment.sh'].includes(cmd)){

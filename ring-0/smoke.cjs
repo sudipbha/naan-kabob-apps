@@ -2030,4 +2030,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Namespace views separate host and guest loopback and show both veth ends, carrier and ping results across all link states.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(10,'lab',part);let t=activeTerm;
+  shellSubmit('./handoff fill rx app tx free');replayMoment(5);
+  assert.ok($('#traceValues').innerHTML.includes('Invalid handoff'));
+  assert.equal(handoffMoment(t.replay,5).cells[part?0:1][1],'TX');
+  shellSubmit(part?'./handoff fill rx app tx B fill rx A done free':'./handoff fill rx app tx done free');
+  for(let j=0;j<=t.replay.count;j++){
+   replayMoment(j);let stage=handoffMoment(t.replay,j).cells;
+   assert.equal(stage[part?0:1][1],['Free','FILL','RX','App','TX','TX','TX','TX','TX','Completion','Free'][part||j<5?j:j+4]);
+   if(part)assert.equal(stage[1][1],j<6?'Free':j===6?'FILL':'RX')
+  }
+  shellSubmit('./frames 3 fill tx free');assert.equal(t.replay.count,2);
+  assert.ok($('#traceValues').innerHTML.includes('Frame 3 is at FILL'));
+  shellSubmit(t.prompts[1]);assert.equal(t.replay.count,6);replayMoment(5);
+  assert.ok($('#traceValues').innerHTML.includes('Frame 0 moved to Completion'));
+  shellSubmit('reset');assert.ok($('#shellReplay').hidden);closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Frame replay covers both handoff paths, rejected reuse, numbered frames and the Python ownership model.')
+ }
+
 `);
