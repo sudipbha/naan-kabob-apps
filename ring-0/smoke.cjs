@@ -2006,4 +2006,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 09 highlights the bytes selected in each build and separates field metadata from values returned by a read.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  openTerminal(9,'lab',0);let t=activeTerm,run=s=>terminalRun(t,s);
+  let host=run('ip -br addr');shellSubmit('ip netns exec guest ip -br addr');
+  assert.ok($('#shellNote').innerHTML.includes('Guest lo<strong>Down'));
+  run('ip netns exec guest ip link set dev lo up');
+  assert.ok(networkTiles(t).includes('Guest lo<strong>Up'));assert.equal(run('ip -br addr'),host);
+  assert.equal(run('ip -n guest -br a show dev lo'),run('ip netns exec guest ip -br address show lo'));
+  assert.ok(run('ip -n guest -br link dev eth0').includes('does not exist'));closeTerminal();
+  openTerminal(9,'lab',1);t=activeTerm;run('ip netns list');assert.ok(networkTiles(t).includes('Absent'));
+  run(pairCmd);
+  for(let a of ['up','down'])for(let b of ['down','up']){
+   run('ip -n A link set va '+a);run('ip netns exec B ip link set dev vb '+b);
+   let both=a==='up'&&b==='up';
+   assert.equal(networkTiles(t).includes('Carrier<strong>Yes'),both);
+   assert.equal(run('ip -n A -br link show dev va').includes('LOWER_UP'),both);
+   assert.ok(run('ip -n A -br addr show dev vb').includes('does not exist'));
+   assert.equal(run('ip netns exec B ping -c 1 10.0.0.1').includes('1 received'),both)
+  }
+  assert.equal(run('ip -br addr'),host);assert.equal(networkTiles(t),'');closeTerminal();assert.equal(before,JSON.stringify(capture()));
+  console.log('Namespace views separate host and guest loopback and show both veth ends, carrier and ping results across all link states.')
+ }
+
 `);

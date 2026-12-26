@@ -418,7 +418,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal[data-shell-fit=short] #shellReplay{grid-row:3}
 #modal[data-shell-fit=short] #shellReplay:not([hidden])+#shellNote{grid-row:4}
 .guardLabel{display:block;color:#d8c6ff;font:13px/1.5 var(--mono);margin-bottom:4px}
-.guardLabel+.wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
+.netRead.wireDecode,.guardLabel+.wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wireDecode{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:5px;font:13px/1.45 var(--mono);margin-bottom:6px}
 .wireDecode>span{padding:5px;background:#112638;color:#cde6ff;text-align:center;overflow-wrap:anywhere;border-radius:6px}
 .wireDecode strong{display:block;color:var(--mint)}
@@ -4282,7 +4282,34 @@ function netSamples(t){
  if(!t.part)return [(net.guest?'':'ip -br addr\n')+guest+'\n'+local,'ip -n guest link set lo up',local];
  return [[a,b,peer].join('\n'),pairCmd,'ip -n A link set va up','ip -n B link set vb up',peer]
 }
+
+function networkTiles(t){
+ if(!t.showNet||!t.net)return '';
+ let s=t.net,ready=s.pair&&s.left&&s.right;
+ let end=up=>!s.pair?'Absent':up?'Enabled':'Down';
+ let cells=t.part?[['A · va',end(s.left),!s.left],['Carrier',ready?'Yes':'No',!ready],['B · vb',end(s.right),!s.right]]:
+  [['Host lo','Up',false],['Shared?','No',false],['Guest lo',s.left?'Up':'Down',!s.left]];
+ return '<span class="netRead wireDecode">'+cells.map(([k,v,off])=>`<span class="${off?'missing':'present'}">${k}<strong>${v}</strong></span>`).join('')+'</span>'
+}
+function namespaceInterfaces(t,ns,op){
+ let s=t.net,guest=ns==='guest',dev=ns==='A'?'va':'vb',side=ns==='A'?'left':'right';
+ let brief=op.match(/^-(?:br|brief) (addr(?:ess)?|a|link)(?: show)?(?: (?:dev )?([\w.-]+))?$/);
+ if(!brief)return;
+ let filter=brief[2],link=brief[1]==='link',both=s.left&&s.right;
+ if(filter&&filter!=='lo'&&(guest||!s.pair||filter!==dev))return `Device "${filter}" does not exist.`;
+ let rows=[];
+ if(!filter||filter==='lo')rows.push(interfaceReport({...t,net:null,ns:true,up:guest&&s.left},link?'ip -br link':'ip -br addr'));
+ if(!guest&&s.pair&&(!filter||filter===dev)){
+  let flags=both?'<BROADCAST,MULTICAST,UP,LOWER_UP>':s[side]?'<NO-CARRIER,BROADCAST,MULTICAST,UP>':'<BROADCAST,MULTICAST>';
+  rows.push(dev+'        '+(both?'UP       ':'DOWN     ')+(link?flags:'10.0.0.'+(ns==='A'?1:2)+'/24'))
+ }
+ t.note=guest?'This is guest lo. The host has a separate loopback.':!s.pair?'No pair exists yet. Create it to connect A and B.':both?'Both ends are enabled. Test delivery with a ping.':'An assigned address alone cannot give a link carrier. Check both ends.';
+ return rows.join('\n')
+}
+
 function netPractice(t,cmd){
+ cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
+ t.showNet=cmd===pairCmd||/^ip (?:-n |netns )/.test(cmd);
  let s=t.net,m;
  if(cmd==='ip netns list')return t.part?'B\nA':'guest';
  if(t.part&&cmd===pairCmd){
@@ -4297,18 +4324,14 @@ function netPractice(t,cmd){
    if(!s.pair||!op.split(' ').includes(dev))return 'Cannot find device in '+ns;
    s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Try the ping again.':'The peer link needs both ends enabled.';return ''
   }
-  if(['-br addr','-br link'].includes(op)){
-   let link=op.endsWith('link'),both=s.left&&s.right;
-   let lo=terminalLine({...t,net:null,ns:true,up:guest&&s.left},'ip '+op);
-   if(guest||!s.pair)return lo;
-   return lo+'\n'+dev+'        '+(both?'UP       ':'DOWN     ')+(link?(both?'<UP,LOWER_UP>':s[side]?'<NO-CARRIER,UP>':'<BROADCAST,MULTICAST>'):'10.0.0.'+(a?1:2)+'/24')
-  }
+  let rows=namespaceInterfaces(t,ns,op);
+  if(rows!==undefined)return rows;
   return 'Practice namespace: try -br addr, -br link or link set.'
  }
  if(m=cmd.match(/^ip netns exec (guest|A|B) ping -c 1 (127\.0\.0\.1|10\.0\.0\.[12])$/)){
   let [,ns,ip]=m;
   if(!t.part&&ns==='guest'&&ip==='127.0.0.1'){
-   t.note=s.left?'Guest loopback delivered the packet. Host lo did not change.':'The host cannot enable the guest’s loopback. Bring lo up inside guest.';
+   t.note=s.left?'Guest loopback delivered the packet. Host lo did not change.':'Host lo is separate. Bring lo up inside guest.';
    if(!s.left)return 'ping: connect: Network is unreachable'
   }else if(t.part&&((ns==='A'&&ip==='10.0.0.2')||(ns==='B'&&ip==='10.0.0.1'))){
    t.note=!s.pair?'Create a virtual Ethernet pair first.':!s.left||!s.right?'Check both ends. UP without carrier means the peer is still down.':'One packet crossed the virtual link and returned.';
@@ -4534,7 +4557,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.showNet=false;
  t.layoutView=null;
  t.replay=null;
  t.boundary=null;
@@ -4816,7 +4840,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)
