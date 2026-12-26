@@ -505,7 +505,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(question!==transferCheck(w,n+1)[0]&&!question.includes('undefined')&&reason.length>20);
   let outputs=Array.from({length:256},(_,x)=>x&((1<<(2+n%5))-1));
   let small=0;while(small*b<(c*(2+n%3)-small)*a)small++;
-  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-(a+1+n%b),c+1+n%b-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(n%2?a+1+n%5:1+n%(a-1)),1+c-a,(Math.ceil((8*b-n%4+1+n%11)/8)*8-8*b)*a,c+a-c,a+b-1-(n*3)%c,small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
+  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-(a+1+n%b),c+1+n%b-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(n%2?a+1+n%5:1+n%(a-1)),1+c-a,(Math.ceil((8*b-n%4+1+n%11)/8)*8-8*b)*a,c+a-c,a+b-1-(n*3)%c,small,c-a,c-(a-b),2**(1+n%Math.min(6,a-1)),Math.max(a,c+b,c-1)-c];
   assert.equal(answer,expected[w-36],'Project '+[w,n])
  }
  console.log('896 project recall cases checked including byte masks, overlapping failures and break-even workloads.')
@@ -1354,6 +1354,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   assert.ok(shifts.has(0)&&shifts.has(8)&&shifts.has(16));assert.equal(hot.size,2);
   console.log('476 project comparisons verified from the questions for slot growth, queue transfers, free frames and balanced mixes.')
+ }
+
+
+ {
+  let positions=new Set(),patterns=new Set();
+  for(let w=48;w<52;w++)for(let n=0;n<119;n++){
+   let [q,v,h,t]=transferCheck(w,n),nums=q.match(/-?[0-9]+/g).map(Number);
+   if(w===48){assert.equal(v,nums[0]-nums[1]);assert.ok(v!==nums[2])}
+   if(w===49)assert.equal(v,nums[0]-nums[1]);
+   if(w===50){assert.equal(v,2**(nums[0]-nums[1]));patterns.add(v)}
+   if(w===51){let worst=Math.max(...nums.slice(1));assert.equal(v,worst-nums[0]);positions.add(nums.indexOf(worst))}
+  }
+  assert.equal(positions.size,3);assert.equal(patterns.size,6);
+  for(let w=0;w<52;w++){
+   for(let n=0;n<14;n++)for(let fn of [challengeFor,transferCheck]){
+    let [q,v,h,t]=fn(w,n),svg=readReplay(t);
+    assert.ok(svg.includes('role="img"')&&svg.includes('aria-label=')&&!svg.includes('NaN')&&!svg.includes('undefined'),'Missing replay '+[w,n])
+   }
+   for(let j of w<12?[4]:[0,4]){
+    state.quests={};trail=pathJob(w,j);openProof();
+    let old=liveCheck.prompt;assert.ok(!main.innerHTML.includes('role="img"'));
+    judgeProof(-999999);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'));
+    openProof();assert.ok(liveCheck.prompt!==old,'same retry '+[w,j])
+   }
+  }
+  console.log('All 52 weeks checked for accessible graphics, hidden answers, fresh retries and Next. Final projects tested with 476 generated examples.')
  }
 
 `);
