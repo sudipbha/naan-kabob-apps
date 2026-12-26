@@ -1338,14 +1338,14 @@ function labEngine(i,stage,taps){
   goal=b?'Receive all 5 bytes of HELLO in one read. The receive buffer starts at 3 bytes. You can resend.':'A UDP socket is listening on 127.0.0.1 port 9000. Aim at it, send PING and read the message.';
   hint=b?'A short UDP read discards the remaining bytes. Choose 5 bytes, then send and receive a fresh message.':'Choose port 9000, then tap Send and Receive. Loopback stays on this computer.';
   why=b?'One UDP receive consumes a datagram. A short read can discard its tail. A larger buffer cannot recover those bytes afterwards.':'127.0.0.1 goes through the loopback interface (lo). No Ethernet hardware is involved. The destination port identifies the listener in this example.';
-  let dest=b?9000:8000,cap=b?3:4,data=b?'HELLO':'PING',pending='',got='',lost=0;
+  let dest=b?9000:8000,cap=b?3:4,data=b?'HELLO':'PING',pending='',got='',lost=0,refused=false,queuedAt=null,readCap=null;
   for(const a of taps){
-   if(a<2){if(b)cap=[3,5][a];else dest=[8000,9000][a];say(b?'recvfrom buffer set to '+cap+' bytes.':'Target set to 127.0.0.1 port '+dest+'.')}
-   else if(a===2){if(pending)say('A message is waiting. Receive it first.',true);else if(dest!==9000)say('No listener on port '+dest+'. The receive queue is empty.',true);else{pending=data;got='';lost=0;say('sendto queued '+data.length+' bytes on lo. The socket can read now.')}}
+   if(a<2){if(b)cap=[3,5][a];else{dest=[8000,9000][a];refused=false}say(b?'recvfrom buffer set to '+cap+' bytes.':'Target set to 127.0.0.1 port '+dest+'.')}
+   else if(a===2){if(pending)say('A message is waiting. Receive it first.',true);else if(dest!==9000){refused=true;say('No listener on port '+dest+'. The receive queue is empty.',true)}else{refused=false;queuedAt=dest;readCap=null;pending=data;got='';lost=0;say('sendto queued '+data.length+' bytes on lo. The socket can read now.')}}
    else if(!pending)say('Nothing queued. Send a datagram to the listening port.',true);
-   else{got=pending.slice(0,cap);lost=pending.length-got.length;pending='';say('recvfrom read '+got+(lost?' · '+lost+' bytes discarded. Send again.':' · '+got.length+' bytes delivered.'),!!lost)}
+   else{readCap=cap;got=pending.slice(0,cap);lost=pending.length-got.length;pending='';say('recvfrom read '+got+(lost?' · '+lost+' bytes discarded. Send again.':' · '+got.length+' bytes delivered.'),!!lost)}
   }
-  model={dest,cap,data,pending,got,lost};view=rail(['Sender','lo',':9000','App'],got?3:pending?2:0)+lineBox('127.0.0.1:'+dest+'   UDP','Queue  '+(pending||'empty')+'   ·   Buffer '+cap+' B')+chips(data.split('').map((v,j)=>got?got[j]||'×':pending?v:'·'),Array.from(got,(_,j)=>j),lost?[3,4]:[]);
+  model={dest,cap,data,pending,got,lost,refused,queuedAt,readCap};view=rail(['Sender','lo',':9000','App'],got?3:pending?2:0)+lineBox('127.0.0.1:'+dest+'   UDP','Queue  '+(pending||'empty')+'   ·   Buffer '+cap+' B')+chips(data.split('').map((v,j)=>got?got[j]||'×':pending?v:'·'),Array.from(got,(_,j)=>j),lost?[3,4]:[]);
   choose([...(b?['3 bytes','5 bytes']:['Port 8000','Port 9000']),'Send','Receive'],b?+(cap===5):+(dest===9000));ok=got===data;break
  }
  case 1:{
@@ -1673,20 +1673,20 @@ function panelFX(body,desc,h=195){
  return `<svg class="scopeFX ${motionOK()?'moving':''}" viewBox="0 0 360 ${h}" role="img" aria-label="${esc(desc)}"><defs><pattern id="meshFX" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" fill="none" stroke="#263952" stroke-width=".8"/></pattern><linearGradient id="deepFX" x2="0" y2="1"><stop stop-color="#112840"/><stop offset="1" stop-color="#090e21"/></linearGradient></defs><rect width="360" height="${h}" fill="url(#deepFX)"/><rect width="360" height="${h}" fill="url(#meshFX)"/>${body}</svg>`
 }
 function showUDP(m,event){
- let {dest,cap,data,pending,got,lost}=m,closed=dest!==9000,crash=event==='dropped',cut=!!lost,read=!!got;
- let door=crash||closed?badFX:mintFX,writing=event==='delivered'||event==='truncated',travel=crash||event==='queued';
+ let {data,pending,got,lost}=m,dest=m.queuedAt??m.dest,cap=m.readCap??m.cap,closed=dest!==9000,impact=event==='dropped',crash=impact||m.refused,cut=!!lost,read=!!got;
+ let door=crash||closed?badFX:mintFX,writing=event==='delivered'||event==='truncated',travel=impact||event==='queued';
  let out=labelFX(14,20,'LOCAL HOST  /  127.0.0.1',iceFX,12,'start')+labelFX(345,20,crash?'REFUSED':cut?'CUT SHORT':got?'IN APP':pending?'QUEUED':'UDP',crash||cut?badFX:mintFX,12,'end');
  out+=lineFX(30,62,322,62,'#334b6d','style="stroke-width:8"')+lineFX(31,62,213,62,iceFX,'stroke-dasharray="4 6"')+lineFX(234,62,304,62,closed?'#525775':mintFX,'stroke-dasharray="4 6"');
  out+=boxFX(13,44,43,30,iceFX)+`<path d="m21 53 6 6-6 6m10 0h10m-7 10v5m-10 0h20" stroke="${iceFX}" fill="none" stroke-width="2.5"/>
  <g fill="#10273b" stroke="${iceFX}" stroke-width="2.8"><circle cx="120" cy="62" r="22"/><path d="M108 63a12 12 0 1 1 7 10m-8-16 1 9 8-5" fill="none"/></g>`;
- out+=`<g class="${crash?'gateHit':''}">`+boxFX(199,37,38,47,door,'#101528',4)+(closed?`<path d="M202 42h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32" stroke="#853e42" stroke-width="4"/><path d="M207 48l22 23m-22 0 22-23" stroke="${badFX}" stroke-width="4"/>`:`<path d="M202 39l-11 6v39l11-2M234 39l11 6v39l-11-2" stroke="${mintFX}" fill="#166856" stroke-width="2"/>`)+'</g>';
+ out+=`<g class="${impact?'gateHit':''}">`+boxFX(199,37,38,47,door,'#101528',4)+(closed?`<path d="M202 42h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32" stroke="#853e42" stroke-width="4"/><path d="M207 48l22 23m-22 0 22-23" stroke="${badFX}" stroke-width="4"/>`:`<path d="M202 39l-11 6v39l11-2M234 39l11 6v39l-11-2" stroke="${mintFX}" fill="#166856" stroke-width="2"/>`)+'</g>';
  out+=boxFX(291,42,54,39,read?mintFX:paleFX)+lineFX(292,51,343,51)+`<circle cx="299" cy="47" r="2" fill="${goldFX}"/>`+labelFX(318,70,got||'···',read?mintFX:paleFX,14);
  for(let [x,l,c] of [[35,'Sender'],[120,'lo'],[218,':'+dest,door],[318,'App']])out+=labelFX(x,102,l,c,14);
- if(crash)out+=`<g class="sparks"><path d="M185 49l-8-10m4 34-12 7m16-19h-15" stroke="${badFX}" stroke-width="3"/></g>`;
+ if(impact)out+=`<g class="sparks"><path d="M185 49l-8-10m4 34-12 7m16-19h-15" stroke="${badFX}" stroke-width="3"/></g>`;
  let end=crash?184:pending?218:read?318:35;
- out+=`<g transform="translate(${end} 62)"><g class="${crash?'bump':travel?'flyPacket':writing?'arrivePacket':''}" ${read?'style="--end:0"':''} opacity="${read?0:1}">`+boxFX(-18,-10,36,20,crash?badFX:goldFX,'#523520',5)+labelFX(0,4,data,crash?badFX:goldFX,11)+'</g></g>';
+ out+=`<g transform="translate(${end} 62)"><g class="${impact?'bump':travel?'flyPacket':writing?'arrivePacket':''}" ${read?'style="--end:0"':''} opacity="${read?0:1}">`+boxFX(-18,-10,36,20,crash?badFX:goldFX,'#523520',5)+labelFX(0,4,data,crash?badFX:goldFX,11)+'</g></g>';
  let origin=(360-data.length*39)/2;
- out+=labelFX(14,123,`Read buffer · ${cap} B`,iceFX,13,'start')+labelFX(346,123,cut?`${lost} discarded`:pending?'Waiting for read':got?'Complete':crash?'Queue empty':'Ready',cut||crash?badFX:mintFX,12,'end');
+ out+=labelFX(14,123,`${cut?'Last read':'Read buffer'} · ${cap} B`,iceFX,13,'start')+labelFX(346,123,cut?`${lost} discarded`:pending?'Waiting for read':got?'Complete':crash?'Queue empty':'Ready',cut||crash?badFX:mintFX,12,'end');
  out+=boxFX(origin-5,130,cap*39+6,38,iceFX,'#0b162a',7);
  for(let j=0;j<data.length;j++){
  let excess=cut&&j>=got.length;
@@ -1745,10 +1745,12 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let brief=card[t+1],msg=r.trace.at(-1)||'Choose a control to start.';
  if(i===0){
  const m=r.model;
- if(!labTaps.length)msg=t?'Three slots are ready. Send and receive once to see where LO goes.':'Port 8000 is closed. Send a test signal.';
- else if(event==='dropped')msg='Closed door · no listener on 8000. Try port 9000.';
- else if(event==='truncated')msg='HEL arrived. LO was discarded. Set 5 bytes and send again.';
- else if(event==='queued')msg=m.pending+' is waiting at the socket. Tap Receive.';
+ if(!r.trace.length)msg=t?'Three slots are ready. Send and receive once to see where LO goes.':'Port 8000 is closed. Send a test signal.';
+ else if(m.refused)msg='Closed door · no listener on 8000. Try port 9000.';
+ else if(m.pending&&m.dest!==m.queuedAt)msg='PING is queued at 9000. Changing the target affects only the next send. Tap Receive.';
+ else if(m.lost&&m.cap===5)msg='The last read kept HEL. Five slots are ready. Send HELLO again.';
+ else if(m.lost)msg='HEL arrived. LO was discarded. Set 5 bytes and send again.';
+ else if(m.pending)msg=m.pending+' is waiting at the socket. Tap Receive.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
@@ -1766,7 +1768,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},${i===0?r.model.dest:0},${i===0?r.model.cap:0})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},${i===0?(r.model.queuedAt??r.model.dest):0},${i===0?r.model.cap:0})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>

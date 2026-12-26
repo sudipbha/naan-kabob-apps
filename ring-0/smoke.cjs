@@ -595,4 +595,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream board distinguishes a drained queue from EOF, with accurate request widths, recovery and reduced motion.')
 }
 
+
+{
+ let closed=labEngine(0,0,[2]),pic=showUDP(closed.model,'idle');
+ assert.ok(pic.includes('REFUSED')&&!pic.includes('gateHit')&&!pic.includes('class="bump"'));
+ assert.ok(!showUDP(labEngine(0,0,[2,1]).model,'idle').includes('REFUSED'));
+ let queued=labEngine(0,0,[1,2,0]);
+ assert.equal(queued.model.dest,8000);assert.equal(queued.model.queuedAt,9000);
+ assert.ok(showUDP(queued.model,'idle').includes('loopback to port 9000'));
+ let received=labEngine(0,0,[1,2,0,3]);
+ assert.ok(received.ok&&showUDP(received.model,'delivered').includes('loopback to port 9000'));
+ let cut=labEngine(0,1,[2,3,1]);assert.equal(cut.model.cap,5);assert.equal(cut.model.readCap,3);
+ let after=showUDP(cut.model,'idle');
+ assert.ok(after.includes('Last read · 3 B')&&after.includes('2 discarded')&&after.includes('App got HEL'));
+ assert.ok(!after.includes('lostByte'));
+ let resend=labEngine(0,1,[2,3,1,2]);assert.ok(showUDP(resend.model,'idle').includes('Read buffer · 5 B'));
+ assert.ok(!resend.model.lost);assert.equal(resend.model.pending,'HELLO');
+ let s=JSON.stringify(capture());
+ drawSceneLab(0,1,cut,true,false,false);assert.ok(main.innerHTML.includes('Send HELLO again'));
+ drawSceneLab(0,0,queued,true,false,false);assert.ok(main.innerHTML.includes('queued at 9000'));
+ assert.equal(JSON.stringify(capture()),s);
+ console.log('Restored refusal, queued destination, read-time capacity, static replay and successful UDP resend passed.')
+}
+
 `);
