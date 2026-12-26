@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 28:return {kind:'runOrder',base:-3,penalty:6};
+  case 29:return {kind:'harness',fixed:120,items:8,net:80};
   case 26:return {kind:'rank',total:10,percent:80};
   case 27:return {kind:'phase',period:4,step:2};
   case 24:return {kind:'records',start:8,length:8,early:0};
@@ -2817,7 +2819,44 @@ function phaseArt(t){
  return panelFX(s,`Phases ${seen.join(', ')} then back to zero. ${result}`,144)
 }
 
+
+function benchReplay(t){
+ let {kind,base,penalty,balanced,fixed,items,net,limit}=t;
+ let s='',eq='',desc='';
+ if(kind==='runOrder'){
+  let rows=balanced?[['AB',base+penalty],['BA',base-penalty]]:[['Alone',base],['B last',base+penalty]];
+  let unit=96/Math.max(1,...rows.map(r=>Math.abs(r[1])));
+  s+=labelFX(180,19,'B − A · negative means faster',paleFX,14)+lineFX(182,30,182,109,paleFX);
+  rows.forEach(([k,v],i)=>{
+   let y=35+i*42,color=v<0?mintFX:goldFX;
+   s+=labelFX(40,y+17,k,paleFX,14);
+   if(v)s+=moverFX(boxFX(182+Math.min(0,v)*unit,y,Math.abs(v)*unit,23,color,color+'44',3),-Math.sign(v)*10,0,i*100);
+   s+=labelFX(316,y+17,(v>0?'+':'')+v,color,15)
+  });
+  let v=base+penalty;
+  eq=balanced?`(${v} + ${base-penalty}) ÷ 2 = ${base} ns`:`B looks ${Math.abs(v)} ns ${v<0?'faster':'slower'}`;
+  desc=rows.map(([k,v])=>`${k}: ${v} ns`).join('. ')
+ }else if(limit){
+  let n=Math.ceil(fixed/limit),u=292/(limit*n);
+  s=labelFX(180,20,`Fixed ${fixed} ns · cap ${limit} ns each`,paleFX,14);
+  for(let i=0;i<n;i++){
+   let k=i===n-1?mintFX:iceFX;
+   s+=moverFX(boxFX(34+i*limit*u,42,limit*u-2,26,k,k+'55',2),0,-8,i*15)
+  }
+  s+=lineFX(34+fixed*u,34,34+fixed*u,77,goldFX)+labelFX(180,102,`${n-1} items cover only ${(n-1)*limit} ns`,paleFX,14);
+  eq=`⌈${fixed} ÷ ${limit}⌉ = ${n} items`;desc=`At most ${limit} ns per item. Fixed cost ${fixed} ns`
+ }else{
+  let u=300/(fixed+net);
+  s=labelFX(180,21,`Batch · ${fixed+net} ns`,paleFX,15)+boxFX(30,39,fixed*u-2,28,goldFX,goldFX+'55');
+  for(let i=0;i<items;i++)s+=moverFX(boxFX(30+(fixed+i*net/items)*u,39,u*net/items-2,28,mintFX,mintFX+'55'),0,-10,i*30);
+  s+=labelFX(90,96,`${fixed} ns fixed`,goldFX,14)+labelFX(262,96,`${net} ns work`,mintFX,14);
+  eq=`${net} ÷ ${items} = ${net/items} ns per item`;desc=`Subtract ${fixed} once from ${fixed+net}`
+ }
+ return panelFX(s+labelFX(180,139,eq,mintFX,16),desc+'. '+eq,158)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='runOrder'||trace?.kind==='harness')return benchReplay(trace);
  if(trace?.kind==='rank')return rankArt(trace);
  if(trace?.kind==='phase')return phaseArt(trace);
  if(trace?.kind==='records'||trace?.kind==='backlog')return deskReplay(trace);
@@ -2886,8 +2925,8 @@ function challengeFor(w,n){
  case 23:case 42:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:{let total=a*20+n%19;return [`Use nearest rank for p95 on ${total} sorted observations. What one-based rank is selected?`,Math.ceil(total*95/100),'Multiply by 0.95 and round up to a whole rank.',{kind:'rank',total,percent:95}]}
  case 27:{let step=n%2?a:c,period=n%2?a*b:c;return [`A pattern repeats every ${period} events. Sample every ${step} events starting at phase zero. How many phases are never sampled?`,period-period/step,'Count the visited phases before the first repeat and subtract from the period.',{kind:'phase',period,step}]}
- case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.'];
- case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.'];
+ case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.',{kind:'runOrder',base:-c,penalty:b}];
+ case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.',{kind:'harness',fixed:c,items:b,net:a*b}];
  case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.'];
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.'];
  case 32:case 48:return [`${a} independent hosts each produce ${b} paired measurements. If host is the experimental unit, how many independent units are there?`,a,'Repeats on the same host are clustered.'];
@@ -2933,8 +2972,8 @@ function transferCheck(w,n){
  case 25:return [`A queue receives an initial burst of ${c} records. Each turn drains ${a} before ${c} new records arrive. With no loss so far, how many records must it hold just after turn ${b}?`,c+b*b,`Each turn adds ${c} and removes ${a}, a net gain of ${b}. Add that growth to the initial burst.`,{kind:'backlog',burst:c,drain:a,turns:b}];
  case 26:return latencyTask(a,b,n);
  case 27:return [`A workload repeats every ${a*b} packets. Sample every ${a} packets starting at phase zero. How many distinct phases appear before the first repeat?`,b,`Offsets are multiples of ${a}. The first return to zero occurs at the cycle length divided by that step.`,{kind:'phase',period:a*b,step:a}];
- case 28:return [`The second run costs an extra ${b} ns. In AB order the measured B minus A is ${c+b} ns. In BA order it is ${c-b} ns. Under this additive model, what is the balanced B minus A estimate in ns?`,c,'Average the two signed differences with equal weights. The order penalties cancel if they are symmetric.'];
- case 29:return [`Each batch has ${a*b+1} ns of fixed overhead. How many items per batch are needed to bring the overhead per item to at most ${b} ns? Give the smallest whole batch.`,a+1,'Divide the fixed cost by the allowed per-item cost, then round upward. A fractional extra item requires a full slot.'];
+ case 28:return [`The second run costs an extra ${b} ns. In AB order the measured B minus A is ${c+b} ns. In BA order it is ${c-b} ns. Under this additive model, what is the balanced B minus A estimate in ns?`,c,'Average the two signed differences with equal weights. The order penalties cancel if they are symmetric.',{kind:'runOrder',base:c,penalty:b,balanced:true}];
+ case 29:{let fixed=a*b+1+n%b;return [`Each batch has ${fixed} ns of fixed overhead. How many items per batch are needed to bring the overhead per item to at most ${b} ns? Give the smallest whole batch.`,Math.ceil(fixed/b),'Divide the fixed cost by the allowed per-item cost, then round up to a whole item.',{kind:'harness',fixed,limit:b}]}
  case 30:return [`One quarter of requests are small. B saves ${4*c} ns per small request but costs ${4*b} ns extra per large request. For a group of one small and three large, what is the absolute difference between the mean times in ns?`,Math.abs(c-3*b),'Subtract the three penalties from the one saving. Divide by four and report the magnitude. Keep track of the sign separately to know which version won.'];
  case 31:return [`Of ${100*a} scheduled probes, ${5*a+1} finish in ${c} ms. All others take 1 ms. The log originally omitted the slow ones. By how many ms does nearest-rank p95 increase when all probes are included?`,c-1,`There is one fewer fast observation than the p95 rank. The corrected p95 is ${c} ms. Subtract the original 1 ms.`];
  case 32:return [`You have ${a} independently randomized hosts with ${b} trials per host. You double the trial count on each host. How many independent hosts contribute to the new estimate?`,a,'Repeating the workload adds within-host observations. The number of independently randomized units stays fixed.'];

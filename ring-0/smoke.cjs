@@ -491,7 +491,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    for(let [amount,limit] of [[nums[1],nums[2]],[nums[3],nums[5]],[nums[6],nums[8]]])latency.push(...Array(amount).fill(limit));
    assert.equal(latency.length,nums[0])
   }
-  let expected=[a-1,queue,latency[Math.ceil(a*10*.8)-1],phases.size,((c+b)+(c-b))/2,Math.ceil((a*b+1)/b),Math.abs((4*c-12*b)/4),sample[Math.ceil(sample.length*.95)-1]-1,a,2*b+c,hits,c-(a-1)];
+  let expected=[a-1,queue,latency[Math.ceil(a*10*.8)-1],phases.size,((c+b)+(c-b))/2,Math.ceil((a*b+1+n%b)/b),Math.abs((4*c-12*b)/4),sample[Math.ceil(sample.length*.95)-1]-1,a,2*b+c,hits,c-(a-1)];
   assert.equal(value,expected[w-24],'Investigation '+[w,n]);
  }
  console.log('672 observation and statistics cases passed, including enumerated sign flips and reconstructed latency distributions.')
@@ -1234,6 +1234,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   assert.equal(buckets.size,3);
   console.log('273 histogram variants account for every observation and span all three p80 buckets. Sampling checked against explicit phase enumeration.')
+ }
+
+
+ {
+  let remainders=new Set();
+  for(let w of [28,29])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,v,h,t]=fn(w,n),art=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   if(w===28)assert.equal(v,t.balanced?(nums[1]+nums[2])/2:nums[0]-nums[1]);
+   else if(t.limit){assert.ok((v-1)*nums[1]<nums[0]&&nums[0]<=v*nums[1]);remainders.add(nums[0]%nums[1])}
+   else assert.equal(v,(nums[1]-nums[2])/nums[0])
+  }
+  assert.ok(remainders.has(0)&&remainders.size>2);
+  assert.ok(readReplay(initialTrace(28)).includes('3 ns slower'));
+  assert.ok(readReplay(initialTrace(29)).includes('10 ns per item'));
+  console.log('476 order and harness cases verified for signed differences, fixed cost, exact divisions and minimum batch sizes.')
  }
 
 `);
