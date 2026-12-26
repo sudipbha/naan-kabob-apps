@@ -66,3 +66,7 @@ All 12 incident labs and 24 research experiments now use parameter-driven SVG sc
 A separate numerical prediction with a worked explanation is included for each of the 52 weeks. Answers are temporary, with unlimited retries and no XP penalty. The practice sync check also verifies weekly tick merging.
 
 Local saves compare the last observed snapshot before writing and merge a changed snapshot with the same conflict rules as device sync. Finish a session on one device before continuing on another. Simultaneous writes and older tabs can still race.
+
+## Packet shift
+
+[Play three deliveries](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=shift) from Labs or after incident 01. Predict the outcome, watch it, diagnose the fault and resend. The simulator assumes a single local UDP listener, one message at a time, one byte per letter and no unrelated loss. Completed delivery marks merge through the existing quests field. Reopen Packet shift on a paired device to continue at the next delivery. Partial attempts and round predictions stay in memory. Campaign checkpoint and XP are unchanged.

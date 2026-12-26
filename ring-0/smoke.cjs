@@ -147,6 +147,26 @@ let recovered=JSON.parse(storage[key]);assert.ok(saved);assert.ok(recovered.ques
 assert.equal(recovered.resume.kind,'lab');assert.equal(recovered.labSteps[5].taps.length,1);
 assert.equal(recovered.labStars[0],state.labStars[0]);
 console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint.');
+{
+ const before=JSON.stringify(state.resume),score=xp(),original=state.quests;
+ state.quests={...original};for(let n=0;n<3;n++)delete state.quests['dock'+n];
+ for(let seed=0;seed<12;seed++)for(let i=0;i<3;i++){
+  let cargo=makeFreight(i,seed),out=freightRead(cargo);
+  assert.equal(out.event,['delivered','truncated','dropped'][i]);
+  if(i===2){assert.equal(out.lost,0);assert.equal(out.got,'')}
+  if(i===1)assert.equal(out.got.length+out.lost,cargo.data.length);
+ }
+ beginShift();assert.equal(shift.i,0);freightAct('predict','delivered');assert.equal(shift.phase,'queued');
+ focusMode();freightAct('read');assert.equal(shift.phase,'queued');closeRide();freightAct('read');assert.equal(shift.phase,'done');
+ beginShift();assert.equal(shift.i,1);freightAct('predict','delivered');freightAct('read');assert.equal(shift.phase,'observed');
+ freightAct('repair');freightAct('capacity');freightAct('send');freightAct('read');freightAct('next');
+ assert.equal(shift.i,2);freightAct('predict','dropped');freightAct('repair');freightAct('port');freightAct('send');freightAct('read');
+ assert.equal(shift.phase,'observed');freightAct('repair');freightAct('capacity');freightAct('send');freightAct('read');freightAct('next');
+ assert.equal(shift.phase,'report');assert.equal(shiftCount(),3);assert.equal(shift.hits,1);assert.equal(xp(),score);
+ assert.equal(JSON.stringify(state.resume),before);validSave(capture());assert.ok(main.innerHTML.includes('Dispatch clear'));
+ state.quests=original;save();go('map');
+ console.log('Packet shift passed 36 fixtures, pause, retries, two simultaneous faults, resume and unchanged campaign XP.');
+}
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 
 `);

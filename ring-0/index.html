@@ -328,6 +328,19 @@ nav .focusNav{color:#cbb6ff}
  #yearFX .forecast{padding:10px}
 }
 @media(max-width:360px){.forecast form:not([hidden]){grid-template-columns:1fr}}
+
+.shiftFX .deck{gap:14px}.shiftFX p,.shiftFX h1{margin:0}.shiftFX h1{font-size:clamp(21px,4vw,29px);line-height:1.13}
+.shiftFX p{line-height:1.45;color:#e0e7ff}.shiftFX button{min-height:46px;touch-action:manipulation}
+.freightMarks{display:flex;gap:4px}.freightMarks span{border:1px solid #465276;border-radius:10px;padding:6px 8px;color:#b5c7df;white-space:nowrap;font:13px var(--mono)}
+.freightMarks .current{background:#173638;color:#68ffc7;border-color:#4edbb0}
+.shiftGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.shiftActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.shiftActions.split3{grid-template-columns:repeat(3,minmax(0,1fr))}.shiftActions button{font-size:15px;white-space:normal;padding:10px 5px}.shiftActions .primary{grid-column:1/-1}
+.shiftControls{gap:10px;align-content:start}.messageFX{background:#0a1324;border-radius:12px;padding:12px;line-height:1.46}.messageFX strong{display:block;margin-bottom:5px}
+.freightLog{display:grid;gap:6px;background:#0d1828;padding:11px;border-radius:11px;color:#c3e7ff;font:14px/1.35 var(--mono)}
+.shiftFX .between small{max-width:64%}.shiftFX .awardFX{text-align:center}.shiftEntry{background:linear-gradient(105deg,#103938,#132239);border:1px solid #356b71}
+@media(min-width:920px){.shiftFX.labShell:has(.shiftGrid){max-width:1060px}.shiftGrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:22px}}
+@media(max-width:450px){.shiftFX .deck{padding:12px;gap:10px}.shiftFX p{font-size:15px}.shiftFX .between{gap:5px}.shiftFX .label{letter-spacing:.4px;font-size:12px}.shiftFX .freightMarks span{padding:5px;font-size:12px}.shiftFX .shiftGrid{gap:9px}}
+@media(max-width:360px){.shiftFX .freightMarks{display:none}.shiftActions.split3 button{font-size:14px}.shiftFX .label{font-size:11px}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -787,7 +800,7 @@ function head(){
  $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
 }
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
-function leave(){stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
+function leave(){shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
 function go(n){checkAfter=false;leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -1184,9 +1197,119 @@ state.labStars??={};state.labSteps??={};state.labMemo??={};state.attempts??={};
 let currentLab=0,currentTrial=0,labTaps=[],fieldResult;
 const labCount=i=>Number(!!state.labStars[i*2])+Number(!!state.labStars[i*2+1]);
 const medals=()=>modules.filter((_,i)=>labCount(i)===2).length;
+
+// Packet shift. Only completed deliveries cross the save boundary.
+const shiftCargo=[['BOX','VAN','BAY','MAP'],['STACK','CRATE','LABEL','CARGO'],['RAMP','DOCK','LOAD','SHIP']];
+const shiftSaved=i=>state.quests?.['dock'+i]===true;
+const shiftCount=()=>[0,1,2].filter(shiftSaved).length;
+let shift=null;
+function shiftDoor(){
+ let n=shiftCount();
+ return `<button class="leagueDoor shiftEntry" onclick="beginShift()"><span>${icon('target')} Packet shift · ${n}/3</span><strong>${n===3?'Replay':n?'Resume':'Predict'} →</strong></button>`
+}
+function makeFreight(i,seed){
+ let data=shiftCargo[i][seed%4],cap=i===0?3:i===1?2+seed%3:2+seed%2;
+ return {i,data,cap,dest:i===2?8000:9000,initialCap:cap,phase:'predict',choice:null,attempts:0,trace:[]}
+}
+function freightRead(s){
+ const closed=s.dest!==9000,got=closed?'':s.data.slice(0,s.cap);
+ return {dest:s.dest,data:s.data,cap:s.cap,got,pending:'',lost:closed?0:s.data.length-got.length,
+ event:closed?'dropped':got===s.data?'delivered':'truncated'}
+}
+function beginShift(replay=false){
+ leave();screen='shift';head();
+ let start=replay?0:[0,1,2].find(n=>!shiftSaved(n))??0;
+ shift={...makeFreight(start,Math.floor(Math.random()*12)),first:start,hits:0,log:[]};drawShift()
+}
+function freightAct(action,value){
+ let s=shift;if(!s||inPause())return;
+ let cue='';
+ if(action==='predict'&&s.phase==='predict'&&['dropped','delivered','truncated'].includes(value)){
+  s.choice=value;s.attempts++;
+  if(value===freightRead(s).event)s.hits++;
+  s.phase=s.dest===9000?'queued':'observed';cue=s.phase==='queued'?'queued':'dropped'
+ }else if(action==='read'&&s.phase==='queued'){
+  s.phase='observed';cue=freightRead(s).event
+ }else if(action==='repair'&&s.phase==='observed'&&freightRead(s).event!=='delivered'){
+  s.phase='repair';cue='scan'
+ }else if(action==='port'&&s.phase==='repair'){
+  s.dest=s.dest===9000?8000:9000;cue='scan'
+ }else if(action==='capacity'&&s.phase==='repair'){
+  s.cap=s.cap===s.data.length?s.initialCap:s.data.length;cue='scan'
+ }else if(action==='send'&&s.phase==='repair'){
+  s.attempts++;s.phase=s.dest===9000?'queued':'observed';cue=s.phase==='queued'?'queued':'dropped'
+ }else if(action==='next'&&s.phase==='done'){
+  if(s.i===2)return finishShift();
+  shift={...makeFreight(s.i+1,Math.floor(Math.random()*12)),first:s.first,hits:s.hits,log:s.log};
+  window.scrollTo(0,0);drawShift();return
+ }else return;
+ if(s.phase==='observed'){
+  let obs=freightRead(s);
+  s.trace.push(obs.event==='dropped'?'Port 8000 closed':obs.event==='truncated'?obs.got+' read · '+obs.lost+' discarded':obs.got+' complete');
+  if(s.trace.length>3)s.trace.shift();
+  if(obs.event==='delivered'){
+   s.phase='done';s.log.push([s.data,s.attempts]);
+   if(!shiftSaved(s.i)){
+    state.quests??={};state.quests['dock'+s.i]=true;recordPlay('steps');save()
+   }
+  }
+ }
+ drawShift(cue);playCue(cue,s.phase==='done')
+}
+function drawShift(cue='idle'){
+ const s=shift,r=freightRead(s),ask=s.phase==='predict',queued=s.phase==='queued',done=s.phase==='done',fix=s.phase==='repair';
+ let preview={...r,got:'',lost:0,pending:queued?s.data:''},model=ask||fix||queued?preview:r;
+ let headline=['Check the scanner','The label won’t fit','Two faults at dispatch'][s.i];
+ let help='A scanner sends '+s.data+' to the dispatch app on this computer. The app listens on port 9000.';
+ let callout=`The port is a numbered door. The read buffer has ${s.cap} slots. One letter takes one byte. UDP sends one separate message at a time.`;
+ let msg='',actions='',result='';
+ const btn=(label,action,arg='',primary=false)=>`<button class="${primary?'primary':'secondary'}" onclick="freightAct('${action}','${arg}')">${esc(label)}</button>`;
+ if(ask){
+  msg='After one send and one read, what reaches the app?';
+  actions=mix([btn('Nothing','predict','dropped'),btn('Part of it','predict','truncated'),btn('All of it','predict','delivered')]).join('')
+ }else if(queued){
+  msg='The message is waiting at the socket, the app’s receiving endpoint. How many bytes will fit?';
+  actions=btn('Read up to '+s.cap+' bytes','read','',true)
+ }else if(fix){
+  msg='Set the destination and the read size for a fresh message. Check both before sending.';
+  actions=btn('Port '+s.dest+' ⇄','port')+btn(s.cap+' bytes ⇄','capacity')+btn('Send '+s.data+' again','send','',true)
+ }else{
+  result=s.attempts===1?(s.choice===r.event?'✓ Prediction matched':'You predicted '+({dropped:'nothing',truncated:'part of it',delivered:'all of it'})[s.choice]):'Test '+s.attempts;
+  if(done){
+   msg='Dispatch received all '+r.got.length+' letters. '+(s.attempts>1?'The new send supplied a fresh message.':'The port matched and every byte fit.');
+   actions=btn(s.i===2?'See shift report':'Next delivery','next','',true)
+  }else{
+   msg=r.event==='dropped'?'No socket listened on 8000. Nothing was queued. Check the buffer too.':r.got+' arrived. '+s.data.slice(s.cap)+' was discarded. A larger read now cannot bring it back.';
+   actions=btn('Repair the route','repair','',true)
+  }
+ }
+ let marks=[0,1,2].map(i=>`<span class="${i===s.i?'current':''}">${shiftSaved(i)?'✓ ':''}${i+1}</span>`).join('');
+ main.innerHTML=`<section class="labShell stack shiftFX"><div class="between"><button onclick="go('labs')">‹ Labs</button><span class="label">Packet shift · ${s.i+1} / 3</span><button onclick="goToBreakFX()">Pause</button></div>
+ <div class="deck stack"><div class="between"><h1>${headline}</h1><div class="freightMarks" aria-label="${shiftCount()} deliveries completed">${marks}</div></div>
+ <p>${esc(help)}</p><div class="shiftGrid"><div id="sceneBoard">${showUDP(model,cue)}</div>
+ <div class="stack shiftControls"><div role="status" class="messageFX">${result?`<strong class="${done?'mint':'gold'}">${result}</strong>`:''}${esc(msg)}</div>
+ <div class="shiftActions ${ask?'split3':''}">${actions}</div>
+ ${s.trace.length?`<div class="freightLog">${s.trace.map((row,i)=>`<span>${s.attempts-s.trace.length+i+1-(queued?1:0)} · ${esc(row)}</span>`).join('')}</div>`:''}
+ <div class="wordFX">${callout}</div></div></div></div>
+ <div class="between"><small>Simulation · each full delivery is a checkpoint</small><button onclick="go('labs')">Stop here</button></div></section>`;
+ if(done)particles($('.freightMarks'));
+ if(state.narrate&&state.audio)speak((ask?help+' ':'')+msg)
+}
+function finishShift(){
+ const s=shift;if(!s||s.phase!=='done'||s.i!==2)return;
+ s.phase='report';stopFX();sound('finish');window.scrollTo(0,0);
+ main.innerHTML=`<section class="labShell stack shiftFX"><div class="deck stack">
+ <div class="label">Dock 7 · shift report</div><div class="awardFX">${emblem(1,12)}<h1>Dispatch clear</h1></div>
+ <p>All three deliveries are complete. You predicted ${s.hits} of ${s.log.length} first attempts in this session.</p>
+ <div class="freightLog">${s.log.map(([name,n])=>`<span>${name} · ${n} ${n===1?'send':'sends'}</span>`).join('')}</div>
+ <button class="primary" onclick="go('labs')">Finish here</button>
+ ${teachBlock('A scanner sends CRATE to port 9000 with a two-byte read. Can the next read get ATE? Why?','The first receive takes CR and discards ATE. Use space for five bytes and send a fresh UDP message. A byte stream would keep the unread tail.','visitLab(1,0)','Compare with a stream')}
+ </div></section>`
+}
+
 function labsHome(){
  const stars=Object.keys(state.labStars).length,up=modules.findIndex((_,i)=>labCount(i)<2),resume=state.resume?.kind==='lab'?state.resume.i:up<0?0:up;
- main.innerHTML=`<div class="between labhead"><div><div class="label">Kernel arcade · Lab track</div><h1>Interactive labs</h1></div><button class="ico" aria-label="Lab journal" onclick="journal()">${icon('codex')}</button></div><button class="leagueDoor" onclick="visitLab(0,0)"><span>Dock 7 · Missing scans</span><strong>Play 01 →</strong></button>
+ main.innerHTML=`<div class="between labhead"><div><div class="label">Kernel arcade · Lab track</div><h1>Interactive labs</h1></div><button class="ico" aria-label="Lab journal" onclick="journal()">${icon('codex')}</button></div><button class="leagueDoor" onclick="visitLab(0,0)"><span>Dock 7 · Missing scans</span><strong>Play 01 →</strong></button>${shiftDoor()}
  <div class="deck stack">
  <div class="between"><span class="tag">${medals()} / 12 badges</span><span class="gold mono">${stars} / 24 stars</span></div>
  <div class="orbit">${modules.map((m,i)=>'<button aria-label="Lab '+num(i+1)+' · '+m[0]+'" onclick="openLab('+i+')" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'">'+icon(m[2])+'</button>').join('')}</div>
@@ -1243,6 +1366,7 @@ const incidentFX=[
  ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Matching only the IP address']
 ];
 function bridgeTask(){
+ if(screen==='shift'&&shift)return ['A message reaches the right UDP socket. A short read discards two bytes. What restores them?','Resend with enough room','Read the same message again','A UDP read consumes one message. Increase the buffer and send a fresh copy.'];
  let sector=screen==='play'&&Number.isInteger(lev)?lev:Math.floor((state.id||0)/5);
  if($('#yearFX')&&Number.isInteger(viewedWeek)){
   if(viewedWeek<12)sector=viewedWeek;
@@ -1282,7 +1406,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
  let next=t===0?`visitLab(${i},1)`:i===11?'league()':`visitLab(${i+1},0)`;
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p>${Number.isInteger(r.loot)?`<button class="secondary" onclick="equip(${r.loot});this.textContent='Equipped'">Equip ${skins[r.loot][0]}</button>`:''}</div>
- ${teachBlock(card[5+t],card[7+t],next,t?(i===11?'Research League':'Next incident'):'Next challenge')}
+ ${i===0&&t===1?shiftDoor():''}${teachBlock(card[5+t],card[7+t],next,t?(i===11?'Research League':'Next incident'):'Next challenge')}
  <div class="between toolsLab"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div>`;
  main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">‹ All labs</button><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Dock 7 · ${num(i+1)} / ${t+1}</span><span class="stat">${xp()} XP</span></div>
@@ -1985,6 +2109,7 @@ async function syncNow(force=false){
    else if(force||changed&&screen==='labs'&&!modal.open&&!$('#math')&&document.activeElement?.tagName!=='TEXTAREA'){modal.close();restorePlace()}
    else if(changed&&!modal.open&&screen==='labs'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))restorePlace();
    if($('#xp'))$('#xp').textContent=xp()+' XP';
+   if(screen==='shift'&&shift?.phase==='predict'&&!shift.log.length&&shiftSaved(shift.i)&&shiftCount()<3)beginShift();
   }
   if(!dirty)syncLabel('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
  }catch(e){syncLabel((e.name==='AbortError'||e instanceof TypeError?'Offline. Local progress retained.':e.message)+' Retry sync when ready.',true)}
@@ -2074,6 +2199,7 @@ function initResume(){
  if(mode==='labs')go('labs');
  if(mode==='year')openYear(currentWeek());
  if(mode==='incident')visitLab(0,0);
+ if(mode==='shift')beginShift();
  if(mode==='research')defenseHub();
  if(mode==='league')league();
  if(mode==='studio')project(true);
