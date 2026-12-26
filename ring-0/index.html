@@ -2194,11 +2194,21 @@ function yearDone(w,j,data=state){
  return data.quests?.[receipt(w,j)]===true
 }
 function needsRepair(p){return !!(p.learned&&(p.missed||p.repair))}
+
+function retryCard(w,data=state){
+ if(w>=12)return;
+ return slots.map(j=>5*w+j).find(i=>data.passed?.[i]&&data.due?.[i]?.step===-1&&typeof data.due[i].alternate==='boolean')
+}
+function practiceCard(w,data=state){
+ return retryCard(w,data)??firstCard(w,data)??slots.map(j=>5*w+j).sort((a,b)=>(data.dueTime?.[a]||0)-(data.dueTime?.[b]||0))[0]
+}
+
 function nextPath(data=state,now=Date.now()){
  let first=null,review=null;
  for(let w of weeks){
   let p=proof(w,4,data);
   for(let j of slots)if(!first&&!yearDone(w,j,data))first={w,j};
+  if(retryCard(w,data)!=null)return {w,j:0,review:true};
   if(needsRepair(p))return {w,j:4,review:true};
   if(p.solved&&!p.learned&&(!p.first||now>=p.first+delayPath)&&(!review||p.first<proof(review.w,4,data).first))review={w,j:4,review:true};
   if(first)break
@@ -2224,7 +2234,7 @@ function pathStats(data=state){
  for(let w of weeks){
   for(let j of slots)if(yearDone(w,j,data))solved++;
   let p=proof(w,4,data);
-  if(needsRepair(p))weak.push(w);
+  if(needsRepair(p)||retryCard(w,data)!=null)weak.push(w);
   else if(p.learned)learned.push(w);
   else if(retryRigStep(w,data)||w===1&&unfinishedSplit(data)||p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
   else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
@@ -2237,7 +2247,7 @@ function pathJob(w,j,data=state){
  let job=(kind,name,reason=why,index=i,part=0)=>({w,j,kind,name,why:reason,topic,index,part});
  if(j===4)return job('check',topic+' · memory check','Apply the idea to a different example. Solve unaided now and again after three days to learn it.');
  if(w<12){
-  if(!j){let n=firstCard(w,data)??5*w;return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:why,n)}
+  if(!j){let n=practiceCard(w,data);return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:why,n)}
   if(j===3)return job('case','Case '+num(w+1)+' · '+defenses[w][0],'Use the evidence to decide which explanation holds up.');
   return job('lab','Lab '+num(w+1)+' · Challenge '+j+' · '+labEngine(w,j-1,[]).title,incidentFX[w][j],w,j-1)
  }
@@ -2261,7 +2271,7 @@ function combineProofs(a,b,c){
   c.quests[k]={...best,solved:!!(x.solved||y.solved),n:Math.max(x.n||0,y.n||0)}
  }
 }
-function pathPosition({w,j,review}){return `Week ${w+1} of 52 · Step ${j+1} of 5${review?' · Recall':''}`}
+function pathPosition({w,j,review}){return `Week ${w+1} of 52 · Step ${j+1} of 5${review?(j===0?' · Retry':' · Recall'):''}`}
 function head(){
  $('nav').innerHTML=(screen==='home'?'':'<button onclick="pathHome()">Home</button>')+'<button class="focusNav" onclick="focusMode()">'+icon('focus')+'Focus</button>';
  $('#utilities').innerHTML='';
@@ -2364,7 +2374,8 @@ function pathHome(){
  if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
  let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
  let why=job&&resumeReason(job);
- if(a?.review)why=needsRepair(proof(a.w))?'Your earlier solve is safe. Try one fresh example without hints to clear this miss.':proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
+ if(a?.review&&a.j===0)why='Your earlier solve is safe. Try a different example of card '+(job.index%5+1)+' to get back to your path.';
+ else if(a?.review)why=needsRepair(proof(a.w))?'Your earlier solve is safe. Try one fresh example without hints to clear this miss.':proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
 
  main.innerHTML=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
  <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>

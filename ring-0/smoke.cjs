@@ -1584,4 +1584,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('All 104 advanced experiment steps flag failed tests only after submission and clear them after verification.')
  }
 
+
+ {
+  delete storage[key];lastLocal=null;
+  state.quests={};state.due={};state.dueTime={};state.passed={};state.labStars={};state.defended={};state.inputDraft={};
+  for(let i=0;i<60;i++)state.passed[i]=true;
+  for(let w=0;w<12;w++){
+   state.labStars[2*w]=state.labStars[2*w+1]=1;state.defended[w]=1;
+   state.quests[proofKey(w)]={solved:true,n:2,first:1,learned:true,time:1}
+  }
+  save();let total=pathStats().solved;
+  for(let n=0;n<60;n++){
+   let w=Math.floor(n/5);
+   assert.equal(nextPath().w,12);runPath(w,0);assert.equal(id,n);
+   let initial=q[1],bad=node();bad.valueAsNumber=-1;answer(1,bad);
+   assert.ok(!result&&state.passed[n]);pathHome();
+   assert.ok(main.innerHTML.includes('Retry')&&main.innerHTML.includes('earlier solve'));
+   let again=validSave(capture());assert.equal(pathStats(again).solved,total);
+   assert.ok(pathStats(again).weak.includes(w));assert.equal(nextPath(again).j,0);
+   followPath();assert.equal(id,n);assert.ok(initial!==q[1]);
+   let input=node();input.valueAsNumber=Number(answers[0]);
+   if(q[5]==='order')answers.forEach((v,i)=>answer(i,node()));else answer(0,input);
+   assert.ok(result);assert.equal(nextPath().w,12);assert.ok(pathStats().learned.includes(w));
+   assert.equal(pathStats().solved,total)
+  }
+  assert.equal(retryCard(0,{passed:{0:true},due:{0:{step:-1}}}),undefined);
+  console.log('All 60 solved cards rotate on replay. Misses resume on a new example without losing completed steps or changing legacy routing.')
+ }
+
 `);
