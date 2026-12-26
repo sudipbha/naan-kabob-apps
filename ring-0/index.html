@@ -3762,6 +3762,16 @@ function socketStatements(source){
  return lines
 }
 
+
+function byteRead(line){
+ let inner=line,mode='';
+ if(inner.startsWith('len(')&&inner.endsWith(')')){mode='length';inner=inner.slice(4,-1).trim()}
+ else if(inner.endsWith('.hex()')){mode='hex';inner=inner.slice(0,-6).trim()}
+ let read=inner.match(/^(\w+\.recv(from)?\(\s*\d+\s*(?:,\s*(?:0|(?:socket\.)?MSG_PEEK)\s*)?\))(\s*\[0\])?$/);
+ if(!read||!!read[2]!==!!read[3])return null;
+ return {call:read[1],mode}
+}
+
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
@@ -3826,6 +3836,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let print=l.startsWith('print(')&&l.endsWith(')'),prefix='';
    if(print)l=l.slice(6,-1).trim();
    if(m=l.match(/^(\w+)\.getsockname\(\)\s*,\s*(.+)$/)){prefix=addr(lookup(m[1]))+' ';l=m[2]}
+   let view=byteRead(l);
+   if(view)l=view.call;
+   else if(/^\w+\.recvfrom\(.*\)\.hex\(\)$/.test(l)){
+    ctx.note='recvfrom returns (bytes, address). Select the bytes with [0] first. The queue has not changed.';
+    fail('Practice Python: try recvfrom(4)[0].hex()')
+   }
    let call=l.match(/^(\w+)\.(\w+)\((.*)\)$/);
    if(!call)fail('Practice Python supports the socket example. Insert the sample to see syntax.');
    let [,name,op,args]=call,value=null;args=args.trim();
@@ -3900,7 +3916,13 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
      else ctx.note=`${chunk.length} ${chunk.length===1?'byte':'bytes'} read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
-    value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
+    if(view?.mode==='hex'){
+     let hex=Array.from(chunk,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+     value=print?hex:"'"+hex+"'";
+     if(chunk.length)ctx.note=chunk.length+(chunk.length===1?' byte':' bytes')+' → '+hex.length+' hex digits. '+ctx.note
+    }else if(view?.mode==='length')value=String(chunk.length);
+    else if(view)value=bytes(chunk);
+    else value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
    }else fail('Practice Python supports bind, sendto, sendall, recv, recvfrom, close and the lab examples.');
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
@@ -3912,7 +3934,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    else if(e.message.startsWith('NameError')){
     let names=Array.from(py.names).filter(([,s])=>!s.closed).map(([name])=>name);
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
-   }else if(e.message.startsWith('Practice Python'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
+   }else if(e.message.startsWith('Practice Python')&&!e.message.includes('[0]'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
   }out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
  return out.join('\n')
 }
@@ -4749,7 +4771,7 @@ function terminalRun(t,input){
  if(raw==='reset'){t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&inspectSockets(raw))return socketListing(t,raw);
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
@@ -4928,6 +4950,7 @@ function udpGuideLine(t,line){
  if(t.step===3&&followsExample(line,t.steps[4]))t.step=4;
  let s=line.trim().replace(/\s+/g,'');
  if(s.startsWith('print(')&&s.endsWith(')'))s=s.slice(6,-1);
+ s=byteRead(s)?.call??s;
  if(t.step===5&&/^t\.sendto\(b.+,s\.getsockname\(\)\)$/.test(s)){
   t.retrySend=line.trim();t.step=6
  }
@@ -5002,6 +5025,7 @@ function followsExample(line,example){
  const shape=text=>{
   let s=text.trim().replace(/\s+/g,'').replaceAll("'",'"').replaceAll('"localhost"','"127.0.0.1"');
   if(s.startsWith('print(')&&s.endsWith(')'))s=s.slice(6,-1);
+  s=byteRead(s)?.call??s;
   s=s.replace(/^s\.getsockname\(\),s\.recvfrom\(/,'s.recvfrom(');
   if(/\.recv\(0+\)$/.test(s))return s;
   return s.replace(/\d+/g,'#').replace(/b"[^"]*"/g,'b""')

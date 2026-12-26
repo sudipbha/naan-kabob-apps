@@ -2247,4 +2247,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 256 byte values survive quoting, UDP resend and display. Stream reads count decoded bytes and reject bad escapes.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let lab of [0,1]){
+  openTerminal(lab,'lab',0);let t=activeTerm,read=lab?'b.recv':'s.recvfrom',pick=lab?'':'[0]';
+  let payload=String.fromCharCode(8,0,255);
+  let setup=lab?'import socket;a,b=socket.socketpair();a.sendall(b'+byteLiteral(payload)+')':t.steps.slice(0,5).join(';')+';t.sendto(b'+byteLiteral(payload)+',s.getsockname())';
+  shellSubmit(setup);
+  let queue=socketQueue(t);
+  assert.equal(terminalRun(t,'print('+read+'(2, socket.MSG_PEEK)'+pick+'.hex())'),'0800');
+  assert.equal(terminalRun(t,'len('+read+'(9, socket.MSG_PEEK)'+pick+')'),'3');
+  assert.equal(socketQueue(t),queue);
+  if(!lab){assert.ok(terminalRun(t,'s.recvfrom(4).hex()').includes('[0]'));assert.equal(socketQueue(t),queue)}
+  shellSubmit(read+'(9)'+pick+'.hex()');assert.ok($('#shellLog').textContent.includes("'0800ff'"));
+  if(!lab)assert.equal(t.step,7);
+  else {shellSubmit('a.close()');assert.equal(terminalRun(t,'len(b.recv(1))'),'0');assert.ok(t.note.includes('EOF'))}
+  closeTerminal()
+ }
+ openTerminal(1,'lab',1);let u=activeTerm;shellSubmit(u.steps.slice(0,4).join(';'));
+ shellSubmit('b.recv(2).hex()');assert.equal(u.step,5);
+ shellSubmit('print(len(b.recv(6)))');assert.equal(u.step,6);
+ shellSubmit('len(b.recv(1))');assert.equal(u.step,7);closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Hex and length reads preserve peeked queues, distinguish the address tuple and observe stream EOF without credit.')
+ }
+
 `);
