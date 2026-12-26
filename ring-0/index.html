@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 20:return {kind:'grace',ends:[5],inclusive:true};
+  case 21:return {kind:'stride',size:9,slots:6};
   case 12:return {kind:'packed',count:8,width:4,prefix:0};
   case 18:return {kind:'shared',total:32,app:4,batch:8};
   case 19:return {kind:'wire',width:64};
@@ -2681,7 +2683,34 @@ function capacityReplay(t){
  return panelFX(s,`Start including delimiter 8, frame ${width}, gap 12 byte-times. `+lines.join('. '),110+lines.length*25)
 }
 
+
+function timeReplay(t){
+ if(t.kind==='stride'){
+  let {size,slots,online=0}=t,stride=Math.ceil(size/8)*8,pad=stride-size,w=304/stride,n=slots-online;
+  let s=labelFX(180,21,`One CPU slot · ${stride} bytes`,paleFX,15);
+  for(let i=0;i<stride;i++){
+   let k=i<size?iceFX:goldFX;
+   s+=boxFX(28+i*w,36,w-1.5,24,k,k+'66',1)
+  }
+  s+=labelFX(93,82,`${size} data`,iceFX,15)+labelFX(264,82,`${pad} padding`,goldFX,15);
+  let eq=online?`${slots} possible − ${online} online`:`${slots} slots · aligned individually`,answer=`${n} × ${stride} = ${stride*n} bytes${online?' short':''}`;
+  s+=labelFX(180,112,eq,paleFX,14)+moverFX(labelFX(180,143,answer,mintFX,16),0,-12,80);
+  return panelFX(s,`${size} data bytes and ${pad} padding per slot. ${eq}. ${answer}`,160)
+ }
+ let {start,ends,inclusive}=t,finish=Math.max(...ends)+Number(inclusive),scale=268/finish;
+ let s=labelFX(180,21,inclusive?'Held through the marked tick':'Exit at the marked tick',paleFX,15);
+ for(let [j,end] of ends.entries()){
+  let y=42+j*34;
+  s+=labelFX(25,y+14,'R'+(j+1),iceFX,13)+moverFX(boxFX(50,y,scale*end,18,iceFX,iceFX+'44'),-8,0,j*80)+labelFX(65+scale*end,y+14,end,paleFX,14)
+ }
+ let y=35+ends.length*34,eq=inclusive?`Safe at tick ${finish}`:`Wait ${finish} − ${start} = ${finish-start} ticks`;
+ if(start!=null)s+=lineFX(50+scale*start,32,50+scale*start,y,goldFX)+labelFX(98,y+23,`Publish ${start}`,goldFX,14);
+ s+=lineFX(318,32,318,y,mintFX)+labelFX(260,y+23,`Reclaim ${finish}`,mintFX,14)+labelFX(180,y+53,eq,mintFX,17);
+ return panelFX(s,`Reader ${inclusive?'active through':'exit'} ticks ${ends.join(', ')}. ${eq}.`,y+71)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='grace'||trace?.kind==='stride')return timeReplay(trace);
  if(trace?.kind==='shared'||trace?.kind==='wire')return capacityReplay(trace);
  if(trace?.kind==='rss'||trace?.kind==='poll')return rxReplay(trace);
  if(trace?.kind==='lookup'||trace?.kind==='reserve')return ledgerReplay(trace);
@@ -2739,8 +2768,8 @@ function challengeFor(w,n){
  case 16:return pollQuestion(a,b,n);
  case 17:case 45:return queueBudget(a,b,n);
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.',{kind:'wire',width:64+a,count:b}];
- case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.'];
- case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.'];
+ case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.',{kind:'grace',start:b,ends:[c],inclusive:false}];
+ case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
  case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.'];
  case 23:case 42:return [`Read A as ${c}. Then ${b} move from A to an empty B. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.'];
  case 26:return [`Use nearest rank for p95 on ${a*20} sorted observations. What one-based rank is selected?`,a*19,'Round 0.95 times the sample count upward.'];
@@ -2824,8 +2853,8 @@ function transferCheck(w,n){
   let speed=[10,25,40,100][n%4],width=[64,128,256,512][Math.floor(n/2)%4];
   return [`At ${speed} Gb/s each ${width}-byte frame includes FCS. Add 8 byte-times for the preamble and start delimiter, then 12 for the gap. Each worker handles ${b} million frames/s. With ideal scaling, how many whole workers sustain line rate?`,Math.ceil(speed*1000/(8*(width+20)*b)),`Divide ${speed*1000} million bits/s by ${8*(width+20)} wire bits per frame. Divide by ${b} Mpps and round up at the end.`,{kind:"wire",speed,width,rate:b}]
  }
- case 20:return [`Publish at tick ${b}. One old reader stays active through tick ${c}, another through tick ${c+2}. New readers see only the replacement. What is the first safe integer tick to reclaim in this model?`,c+3,`The last old reader still holds the object at tick ${c+2}. Wait until the next tick.`];
- case 21:return [`A map has ${c} possible CPUs and ${a} online. Each ${8*b+1}-byte value rounds up to an eight-byte multiple. How many bytes short is a buffer sized only for online CPUs?`,b*(8*b+8),`The stride is ${8*b+8} bytes. The lookup needs space for ${b} more possible CPUs.`];
+ case 20:return [`Publish at tick ${b}. One old reader stays active through tick ${c}, another through tick ${c+2}. New readers see only the replacement. What is the first safe integer tick to reclaim in this model?`,c+3,`The last old reader still holds the object at tick ${c+2}. Wait until the next tick.`,{kind:"grace",start:b,ends:[c,c+2],inclusive:true}];
+ case 21:return [`A map has ${c} possible CPUs and ${a} online. Each ${8*b+1}-byte value rounds up to an eight-byte multiple. How many bytes short is a buffer sized only for online CPUs?`,b*(8*b+8),`The stride is ${8*b+8} bytes. The lookup needs space for ${b} more possible CPUs.`,{kind:'stride',size:8*b+1,slots:c,online:a}];
  case 22:return [`A reserves before B. B commits at tick ${b}, A at tick ${c}. A consumer reads in reservation order without extra delay. How many ticks must B wait after committing?`,a,'Subtract the commit time of B from the time A releases the head. A completed record can still be blocked.'];
  case 23:return [`A starts at ${c}, B at 0. Read B, transfer ${a} units atomically from A to B, then read A. What sum do the two reads report?`,b,`The first read returned zero. The second sees ${b} left in A. This order misses the transfer even though the true total is ${c}.`]
  

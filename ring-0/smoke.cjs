@@ -1163,4 +1163,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 pool and line-rate replays cover minimum worker counts and even and odd splits. Prediction, retry and memory graphics verified through Week 20.')
  }
 
+
+ {
+  for(let w of [20,21])for(let n=0;n<119;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,a,h,t]=fn(w,n),art=readReplay(t);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   if(w===20)assert.equal(a,t.inclusive?Math.max(...t.ends)+1:t.ends[0]-t.start);
+   else {let stride=t.size;while(stride%8)stride++;assert.equal(a,stride*(t.slots-(t.online||0)))}
+  }
+  assert.ok(readReplay(initialTrace(20)).includes('Safe at tick 6'));
+  assert.ok(readReplay(initialTrace(21)).includes('96 bytes'));
+  console.log('476 grace period and slot replays distinguish exit from active-through ticks and round individual CPU values before multiplying.')
+ }
+
 `);
