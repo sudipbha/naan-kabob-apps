@@ -46,6 +46,15 @@ for(let j=0;j<12;j++){
  assert.equal(defenses[j][3],targets[j]);defend(j);mockInput.valueAsNumber=-1;$('#math').onsubmit({preventDefault(){}});assert.ok(!state.defended[j]);mockInput.valueAsNumber=targets[j];mockInput.value=String(targets[j]);$('#math').onsubmit({preventDefault(){}});mockBtn.onclick();assert.ok(state.defended[j]);assert.equal(xp(),2775+j*75);
 }
 validSave(capture());assert.equal(xp(),3600);
+for(let i=0;i<12;i++){assert.equal(ringScore(i),8);assert.ok(ringReceipt(i).includes('Sector ring earned'))}
+trophyRoom();defend(11);focusCard();focusCheck();assert.equal(screen,'labs');assert.ok(main.innerHTML.includes('Case 12'));assert.equal(state.resume.kind,'defense');
+let hist=capture();assert.ok(Object.keys(hist.sessionLog).length);assert.ok(sessionHistory().includes('Recent sessions'));
+state.id=7;delete state.resume;delete state.cursorTime;importCheckpoint();
+let old=reconcile({id:0,passed:{}},validSave(capture()));
+assert.equal(old.resume.id,7);assert.equal(old.id,7);assert.equal(reconcile(old,{id:0,passed:{}}).id,7);
+assert.equal(reconcile(old,{cursorTime:909,id:11,resume:{kind:'quiz',id:11}}).id,11);
+console.log('Legacy sync ordering and session history passed.');
+console.log('12 sector rings, trophy display and focus return passed.');
 console.log('12 numeric and evidence defenses passed.');
 console.log('24 challenges solved, replay XP, mid-lab reloads, random traces and merge passed.');
 `);

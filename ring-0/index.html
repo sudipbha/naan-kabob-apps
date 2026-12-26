@@ -208,6 +208,15 @@ nav .focusNav{color:#cbb6ff}
 .researchEntry{width:100%;margin-top:15px;border:1px solid #564780;background:linear-gradient(105deg,#231e42,#342450);color:#e5dafe;min-height:58px;justify-content:space-between;padding:14px 16px}.researchEntry span{display:flex;gap:9px;align-items:center}.researchEntry strong{color:#d8c3ff;font:700 14px var(--mono)}
 @media(max-width:400px){.researchEntry{font-size:14px;padding:12px}.researchEntry strong{font-size:13px}.researchEntry svg{display:none}}
 @media(max-width:740px){#math .wrap button{width:auto;flex:1;margin:0}}
+.ringRow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.ringRow button,.ringMark{min-width:0;padding:0;display:grid;place-items:center;background:transparent;position:relative;border:0}
+.ringRow svg,.ringMark svg{width:100%;height:auto;max-width:68px;max-height:68px;display:block;flex-shrink:0}
+.ringRow button:hover,.ringRow button:focus-visible{background:#293048;border-radius:50%}
+.ringRow .crowned,.ringMark.crowned{filter:drop-shadow(0 0 5px #ffc35b66)}
+.sectorPrize{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:12px;text-align:left;border-radius:14px;padding:10px;border:1px solid #4b5878;background:#10142a}
+.sectorPrize strong{color:#fff;font-size:15px}
+.sectorPrize p{line-height:1.5;font-size:13px;margin:4px 0 0;color:#c8d1ed}
+.sectorPrize button{font-size:14px;justify-self:start;color:#5af4d0;background:transparent;text-align:left;min-height:44px;padding:4px 0;border:0}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><dialog id="modal"></dialog>
@@ -579,7 +588,7 @@ function particles(target){
  for(let i=0;i<30;i++){let el=document.createElement('i');el.className='particle';el.style.cssText='top:'+(r.top+r.height/2)+'px;left:'+(r.left+r.width/2)+'px;background:'+mix(skins)[0][1]+';--x:'+(Math.random()-.5)*330+'px;--y:'+(Math.random()*235-165)+'px';document.body.append(el);setTimeout(()=>el.remove(),820)}
 }
 const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50+Object.keys(state.defended||{}).length*75, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
-const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee'][Math.min(5,Math.floor(xp()/300))];
+const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee','Trace Explorer','Kernel Analyst','Lab Specialist','Experiment Lead','Research Fellow','Principal Investigator','Ring Keeper'][Math.min(12,Math.floor(xp()/300))];
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 function head(){
  $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Focus</button>';
@@ -618,7 +627,7 @@ function answer(a,el){
  if(verdict||el.disabled)return;
  let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
  if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save()}sound();return}}
- verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
+ recordPlay('cards');verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];
  if(ok){
@@ -652,7 +661,7 @@ function finish(){
  markPlace({kind:'quiz',id:state.id});save();sound(bonus?'bonus':'finish');
  main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?(list.quick?'Sprint complete!':'Review finished'):full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
  <p>${list?'You finished '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
- ${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
+ ${list?'':ringReceipt(lev)}${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
  <div class="wrap"><button class="primary" onclick="openLab(${lev})">Play lab · ${modules[lev][0]}</button><button class="secondary" onclick="trophyRoom()">Trophy room</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
  landscape($('canvas'),lev,'finish')
 }
@@ -731,7 +740,7 @@ function routeCheck(button){
  const o=routes[routeIndex][4],report=$('#report');
  if(!matchAction||o&&!otherAction){report.innerHTML='<p class="info">Choose an action for each branch before testing.</p>';report.scrollIntoView({block:'nearest'});return}
  let rows=fixtures(routeIndex,bound,matchAction,otherAction),ok=rows.every(r=>r.ok);
- let seen=state.routes||[];if(ok&&!seen.includes(routeIndex)){state.routes=[...seen,routeIndex];save();$('#routeprogress').textContent=state.routes.length;$('.rack').children[routeIndex].textContent='✓ '+(routeIndex+1)}
+ recordPlay('checks');save();let seen=state.routes||[];if(ok&&!seen.includes(routeIndex)){state.routes=[...seen,routeIndex];save();$('#routeprogress').textContent=state.routes.length;$('.rack').children[routeIndex].textContent='✓ '+(routeIndex+1)}
  let tip=ok?routes[routeIndex][5]:rows.some(r=>r.got==='OOB')?'OOB means an out-of-bounds read. Your guard lets a short frame reach the marker. Increase the guard.':o&&bound>o+1?'Your guard rejects an exact fit. Lower it so the marker can be read.':'Check the action in the mismatched rows. Compare set and clear markers where shown.';
  sound(ok?'win':'fail');if(ok)particles(button);
  report.innerHTML='<div class="info stack '+(ok?'good':'bad')+'"><h3>'+rows.filter(r=>r.ok).length+' / '+rows.length+' tests passed</h3><div><div class="traceRow"><b>Input</b><b>Expected</b><b>Actual</b></div>'+rows.map(r=>'<div class="traceRow '+(r.ok?'':'bad')+'"><span>'+r.name+'</span><span>'+r.expected+'</span><span>'+(r.ok?'✓ ':'× ')+r.got+'</span></div>').join('')+'</div><p>'+tip+'</p>'+(ok?(routeIndex<5?'<button class="primary" onclick="routeLab('+(routeIndex+1)+')">Next challenge</button>':'<button class="primary" onclick="go(\'labs\')">Return to labs</button>'):'<button class="secondary" onclick="document.querySelector(\'.labboard\').scrollIntoView()">Edit decision</button>')+'</div>';
@@ -1018,7 +1027,7 @@ function renderField(initial=false,wonNow=false){
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],a)=>'<button class="secondary" aria-pressed="'+on+'" onclick="labAct('+a+')">'+esc(name)+'</button>').join('')}</div>
  <div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>${icon('back')}Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">${icon('hint')}Hint</button></div>`;
  let win=`<div class="clearbox stack" id="labWin" role="status"><div class="between"><span class="gold">★ ${earn?'+50 XP':'Cleared'}</span><span class="label">${labCount(i)===2?'Badge earned':'First star'}</span></div><h3>${labCount(i)===2?modules[i][0]+' complete':'Challenge cleared'}</h3><p>${r.why}</p>
- ${Number.isInteger(r.loot)?'<button class="secondary" onclick="equip('+r.loot+');this.textContent=\'Equipped\'">Equip '+skins[r.loot][0]+' packet</button>':''}
+ ${labCount(i)===2?ringReceipt(i):''}${Number.isInteger(r.loot)?'<button class="secondary" onclick="equip('+r.loot+');this.textContent=\'Equipped\'">Equip '+skins[r.loot][0]+' packet</button>':''}
  <button class="primary" onclick="${labCount(i)===2?(i===11?"go('labs')":'openLab('+(i+1)+')'):'openLab('+i+','+(1-t)+')'}">${labCount(i)===2?(i===11?'See all badges':'Next lab'):'Next challenge'}</button>
  <div class="between"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div></div>`;
  main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">${icon('labs')}All labs</button><span class="mono gold">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
@@ -1031,7 +1040,7 @@ function renderField(initial=false,wonNow=false){
 function labAct(a){
  if(fieldResult.ok||!fieldResult.actions[a])return;
  if(labTaps.length>=80){dialog('Replay buffer full','<p>Reset this challenge to try a shorter route. Your stars are safe.</p><button class="primary" onclick="modal.close();labReset()">Reset challenge</button>');return}
- labTaps.push(a);renderField(false,true)
+ recordPlay('steps');labTaps.push(a);renderField(false,true)
 }
 function labUndo(){labTaps.pop();renderField()}
 function labReset(){labTaps=[];renderField();window.scrollTo(0,0)}
@@ -1092,16 +1101,34 @@ function focusCard(){
  let card=mix(pool)[0]??0;start(card,[card])
 }
 function focusCheck(){
- checkAfter=false;hold();dialog('Quick check-in',`<p>Compared with a minute ago, how strong is the pull now? This choice stays private and disappears when you close it.</p>
- <button class="primary" onclick="modal.close();restorePlace()">Weaker · resume</button><button class="secondary" onclick="focusMode()">About the same · switch exercise</button><button class="secondary" onclick="takeBreak()">Stronger · step away</button><button onclick="modal.close();restorePlace()">Skip</button>`)
+ checkAfter=false;restorePlace();hold();dialog('Quick check-in',`<p>Compared with a minute ago, how strong is the pull now? This choice stays private and disappears when you close it.</p>
+ <button class="primary" onclick="modal.close()">Weaker · resume</button><button class="secondary" onclick="focusMode()">About the same · switch exercise</button><button class="secondary" onclick="takeBreak()">Stronger · step away</button><button onclick="modal.close()">Skip</button>`)
+}
+function ringScore(i){return done(i)+labCount(i)+Number(!!state.defended[i])}
+function ringIcon(i){
+ const bits=[...Array.from({length:5},(_,x)=>state.passed[i*5+x]),state.labStars[i*2],state.labStars[i*2+1],state.defended[i]];
+ return '<svg viewBox="0 0 64 64" aria-hidden="true">'+bits.map((on,n)=>'<circle cx="32" cy="32" r="25" stroke-width="6" fill="none" stroke="'+(on?(n<5?'#6deacf':n<7?'#b0a3ff':'#ffcc5e'):'#373f61')+'" stroke-linecap="round" stroke-dasharray="13.3 144" transform="rotate('+(n*45-82)+' 32 32)"/>').join('')+'<text x="32" y="38" text-anchor="middle" font-size="17" font-family="monospace" font-weight="bold" fill="'+(ringScore(i)===8?'#ffd166':'#fff')+'">'+num(i+1)+'</text></svg>'
+}
+function chaseRing(i){
+ const miss=Array.from({length:5},(_,x)=>5*i+x).find(n=>!state.passed[n]);
+ if(miss!=null)return start(miss);
+ if(labCount(i)<2)return openLab(i);
+ return defend(i)
+}
+function ringReceipt(i){
+ const score=ringScore(i);
+ return '<div class="sectorPrize"><div class="ringMark '+(score===8?'crowned':'')+'">'+ringIcon(i)+'</div><div><strong>'+(score===8?'★ Sector ring earned':'Sector ring · '+score+'/8')+'</strong><p>'+done(i)+'/5 cards · '+labCount(i)+'/2 stars · '+(state.defended[i]?'1':'0')+'/1 case</p>'+(score===8?'':'<button onclick="chaseRing('+i+')">'+(done(i)<5?'Find missing card':labCount(i)<2?'Get next lab star':'Defend the research case')+' →</button>')+'</div></div>'
+}
+function ringShelf(){
+ return '<div class="between"><strong>Sector rings</strong><span class="gold">'+modules.filter((m,i)=>ringScore(i)===8).length+' / 12</span></div><div class="ringRow">'+modules.map((m,i)=>'<button class="'+(ringScore(i)===8?'crowned':'')+'" aria-label="Sector '+num(i+1)+' · '+ringScore(i)+' of 8 · '+(ringScore(i)===8?'View evidence':'Next task')+'" onclick="chaseRing('+i+')">'+ringIcon(i)+'</button>').join('')+'</div><p class="sub">Tap a ring to play the next missing task. Fill five mint segments with cards, two purple segments with lab stars and one gold segment with a research case.</p>'
 }
 function trophyRoom(){
  hold();let total=Object.keys(state.labStars).length,counts=[Object.keys(state.passed).length,total,(state.routes||[]).length,(state.guards||[]).length,state.bestChain||0],max=[60,24,6,6,5];
  dialog('Trophy room',`<div class="between"><span class="tag">${rank()}</span><span class="stat">${xp()} XP</span></div>
- <div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
+ ${ringShelf()}<strong>Lab badges</strong><div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
  <p>${medals()} / 12 lab badges. Earn both stars in each lab. Every second badge unlocks a surprise packet skin while supplies last and bonuses are enabled.</p>
  ${['Campaign missions','Lab stars','Packet routes','Verifier guards','Five correct in a row'].map((n,j)=>'<div><div class="between sub"><strong>'+n+'</strong><span class="mono mint">'+counts[j]+' / '+max[j]+'</span></div><div class="track"><i style="width:'+Math.min(100,counts[j]*100/max[j])+'%"></i></div></div>').join('')}
- <button class="secondary" onclick="defenseHub()">Research track · ${Object.keys(state.defended).length}/12</button>${sessionBoard()}<div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
+ <button class="secondary" onclick="defenseHub()">Research track · ${Object.keys(state.defended).length}/12</button>${sessionBoard()}${sessionHistory()}<div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
 }
 
 
@@ -1175,6 +1202,7 @@ function reconcile(local,remote){
  if(!remote)return local;
  let newer=(remote.cursorTime||0)>(local.cursorTime||0),combined={...(newer?remote:local)};
  for(let name of ['defended','passed','labs','labStars','labMemo','quests','sessionLog'])combined[name]={...remote[name],...local[name]};
+ for(let [k,v] of Object.entries(remote.sessionLog||{}))if(v?.last>local.sessionLog?.[k]?.last)combined.sessionLog[k]=v;
  for(let name of ['routes','guards','skins'])combined[name]=[...new Set([...(local[name]||[]),...(remote[name]||[])])];
  for(let name of ['blitz','bestChain'])combined[name]=Math.max(local[name]||0,remote[name]||0);
  for(let i=0;i<12;i++)if(local['won'+i]||remote['won'+i])combined['won'+i]=true;
@@ -1299,8 +1327,14 @@ function restorePlace(){
 function recordQuestion(step,progress=0,at=pos){
  markPlace({kind:'quiz',id:step,orderCount:progress,seq:list?list.slice():null,pos:at,quick:!!list?.quick})
 }
+function importCheckpoint(){
+ // Give older offline campaigns a checkpoint before linking a fresh browser.
+ if(!state.resume&&!state.cursorTime&&(state.id||Object.keys(state.passed).length)){
+   state.cursorTime=1+Object.keys(state.passed).length;state.resume={kind:'quiz',id:state.id};storeState()
+ }
+}
 function initResume(){
- restorePlace();syncReady=true;
+ importCheckpoint();restorePlace();syncReady=true;
  if(typeof location==='undefined')return;
  let args=new URLSearchParams(location.search),mode=args.get('mode');
  if(mode==='labs')go('labs');
@@ -1344,7 +1378,7 @@ function defend(j,reset=false){
  if(reset)delete state.defenseDraft[j];
  let [name,story,prompt,expected,hint,ask,opts,why]=defenses[j];
  let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
- function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p><button class="primary" onclick="defenseHub()">Research track</button></div>'}
+ function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'<button class="primary" onclick="defenseHub()">Research track</button></div>'}
  main.innerHTML=`<div class="labShell stack"><div class="between"><button onclick="defenseHub()">All cases</button><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
  <strong>${prompt}</strong>
  ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
@@ -1356,11 +1390,26 @@ function defend(j,reset=false){
   const form=$('#math'),input=form.querySelector('input');input.value=draft.value||'';
   input.oninput=()=>stash(input.value);
   $('#clue').onclick=()=>$('#mathFeedback').textContent=hint;
-  form.onsubmit=e=>{e.preventDefault();if(input.valueAsNumber!==expected){sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
+  form.onsubmit=e=>{e.preventDefault();recordPlay('checks');save();if(input.valueAsNumber!==expected){sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
  }else for(let button of main.querySelectorAll('[data-response]'))button.onclick=()=>{
   if(Number(button.dataset.response)!==0){sound('fail');button.disabled=true;button.classList.add('bad');$('#mathFeedback').textContent='That claim goes beyond the evidence. Check the assumptions and try again.';return}
   state.defended[j]=Date.now();logWin('cases');save();sound('finish');defend(j);particles($('.clearbox'))
  }
+}
+let sessionKey='';
+function recordPlay(kind){
+ if(restoring||checkAfter)return;
+ const now=Date.now(),log=state.sessionLog??={};
+ if(!sessionKey||!log[sessionKey]||now-log[sessionKey].last>1800000){
+  sessionKey=now.toString(36)+'-'+Math.random().toString(36).slice(2,9);
+  log[sessionKey]={last:now}
+ }
+ const entry=log[sessionKey];entry.last=now;entry[kind]=(entry[kind]||0)+1
+}
+function sessionHistory(){
+ const rows=Object.values(state.sessionLog||{}).filter(x=>Number.isFinite(x?.last)).sort((a,b)=>b.last-a.last);
+ if(!rows.length)return '';
+ return '<div class="info"><strong>Recent sessions · '+rows.length+' total</strong>'+rows.slice(0,5).map(r=>'<div class="sub note">'+esc(new Date(r.last).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+[['cards','answers'],['steps','lab moves'],['checks','checks'],['runs','blitz runs']].filter(([k])=>r[k]).map(([k,v])=>Number(r[k])+' '+v).join(' · ')+'</div>').join('')+'</div>'
 }
 function logWin(kind){
  let d=new Date(),day=[d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-');
@@ -1395,7 +1444,7 @@ function hit(i,el){if(!blitzLive)return;if(until&&Date.now()>=until)return endBl
  else{sound('fail');errors.push(task);$('#verdict').textContent='Previous frame needed '+modes[task]}
  if(!until&&total>=5)return endBlitz();roll()}
 function endBlitz(){
- clearInterval(timer);blitzLive=false;if(until)state.blitz=Math.max(state.blitz,score);save();sound('finish');
+ clearInterval(timer);blitzLive=false;recordPlay('runs');if(until)state.blitz=Math.max(state.blitz,score);save();sound('finish');
  $('.body').innerHTML=`<div class="stack"><span class="label">Wave complete</span><h2>${score} of ${total} correct</h2><p>${until?'Best in 12 seconds · '+state.blitz:'Untimed practice'}</p>${[...new Set(errors)].map(i=>'<p>'+actions[i]+' · XDP_'+modes[i]+'</p>').join('')}<div class="wrap"><button class="primary" onclick="go('play')">Resume campaign</button><button class="secondary" onclick="blitzIntro()">New wave</button></div></div>`;
 }
 const title=(label,h,p)=>`<div class="top"><div class="label">${label}</div><h1>${h}</h1><p>${p}</p></div>`;
@@ -1457,6 +1506,7 @@ function trial(i=0){
  `)
 }
 function checkExpr(){
+ recordPlay('checks');save();
  let [o,w]=cases[round],n=o+w,r=$('#expr').value.match(/^\s*p\s*\+\s*(0|[1-9][0-9]{0,2})\s*(>=|>)\s*end\s*$/),el=$('#fixtures');
  if(!r){el.textContent='Use the form p + 14 > end. Change the number or comparison, then rerun.';return}
  let fails=[],pass=k=>r[2]==='>'?+r[1]<=k:+r[1]<k;

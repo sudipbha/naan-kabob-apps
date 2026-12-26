@@ -23,3 +23,10 @@ Serve this folder over localhost or HTTPS. The service worker is scoped to this 
 Open Device sync on the first device. Create a save once, copy the code and paste it in Link device on the others. The sync service receives an encrypted snapshot for this save. Only share the code with devices you trust. No account recovery. Local browser storage holds a copy of the code and the unencrypted game state. Use nonsensitive notes. Don't put private material in this public project's code. If you use a Safari Home Screen installation, link from that installation.
 
 Progress combines completed work across devices. Newer timestamps select the active challenge and conflicting notes. Use one active device at a time and wait for Synced when handing off. Live timers and private reset choices do not transfer. Disconnecting stops this device's sync without deleting the remote copy. Practice mode has separate local storage.
+
+
+## Sector rings and activity
+
+Use the trophy icon to see twelve sector rings. Tap any ring to launch the next missing task. Five cards, both lab stars and the matching research case fill all eight segments. Ranks advance every 300 XP up to 3,600 XP. The rings measure completion of these exercises only.
+
+The activity panel shows recent sessions and daily results. Answers, lab moves, checks and finished blitz runs count toward session history. A new page load or 30 minutes away starts a new session on the next activity. Focus prompts and check-in selections stay out of the log. A Focus review can still earn normal card credit. Finishing it restores the interrupted learning checkpoint before the check-in appears.
