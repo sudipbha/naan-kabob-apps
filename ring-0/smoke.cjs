@@ -138,6 +138,15 @@ for(let real of [0,1]){
  studyNext();assert.equal(state.study.phase,3);for(let k of ['claim','threat','related'])studySet(k,'<draft>');studyNext();assert.equal(state.study.phase,4);assert.ok(main.innerHTML.includes('&lt;draft&gt;'));
  const report=studyReport(state.study);assert.equal(report.initial.pass,true);assert.equal(report.replication.pass,!real);validSave(capture());assert.ok(main.innerHTML.includes('Export JSON'));assert.ok(reportText().includes('Pair, A (ns)'));showReport();assert.ok(modal.innerHTML.includes('&lt;draft&gt;'));
 }
+let fromSecondTab=JSON.parse(storage[key]);
+fromSecondTab.quests={...fromSecondTab.quests,w76:true};fromSecondTab.cursorTime=state.cursorTime+1;
+fromSecondTab.resume={kind:'lab',i:2,t:1};fromSecondTab.labSteps[5]={taps:[1],time:Date.now()+20};
+storage[key]=JSON.stringify(fromSecondTab);
+state.quests={...state.quests,w77:true};storeState();
+let recovered=JSON.parse(storage[key]);assert.ok(saved);assert.ok(recovered.quests.w76&&recovered.quests.w77);
+assert.equal(recovered.resume.kind,'lab');assert.equal(recovered.labSteps[5].taps.length,1);
+assert.equal(recovered.labStars[0],state.labStars[0]);
+console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint.');
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 
 `);

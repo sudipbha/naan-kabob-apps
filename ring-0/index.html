@@ -681,9 +681,25 @@ const num=n=>('0'+n).slice(-2),mix=a=>{let b=[...a];for(let i=b.length-1;i>0;i--
 const skins=[['Mint','#5affc5'],['Solar','#ffcf62'],['Orchid','#da9cff'],['Ice','#68dcff'],['Ember','#ff8268'],['Rose','#ff95b3'],['Cloud','#e9f3ff'],['Lime','#cdf95c'],['Jade','#65f2c2'],['Lagoon','#61d5ff'],['Amethyst','#be98ff'],['Copper','#ffaf78'],['Quartz','#fb8fc4'],['Aurora','#ffe384']];
 const testing=typeof location!=='undefined' && new URLSearchParams(location.search).get('practice')==='1';
 const key=testing?'ring0.sandbox.2':'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
-let saved=true;
-try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{saved=false}
-function storeState(){try{localStorage.setItem(key,JSON.stringify(state));saved=true}catch{saved=false}}
+
+let saved=true,lastLocal=null;
+try{lastLocal=localStorage.getItem(key);Object.assign(state,JSON.parse(lastLocal||'{}'))}catch{saved=false}
+function storeState(){
+ try{
+  // A second tab may have saved a newer checkpoint since our last write.
+  const latest=localStorage.getItem(key);
+  if(latest&&latest!==lastLocal){
+   const other=JSON.parse(latest);
+   const progress=Object.fromEntries(payloadKeys.filter(k=>Object.hasOwn(other,k)).map(k=>[k,other[k]]));
+   const merged=reconcile(capture(),validSave(progress));
+   Object.assign(state,merged)
+  }
+  let json=JSON.stringify(state);
+  if(json!==latest)localStorage.setItem(key,json);
+  lastLocal=json;saved=true
+ }catch{saved=false}
+}
+
 function save(){storeState();scheduleSync()}
 let ctx;
 
@@ -1630,7 +1646,7 @@ function finishDay(w,j){
  save();
  let buttons=main.querySelectorAll('.tickWeek');
  if(buttons.length===5){
-  buttons[j].disabled=true;buttons[j].textContent='✓';
+  buttons.forEach((button,n)=>{if(yearDone(w,n)){button.disabled=true;button.textContent='✓'}});
   $('#yearFX .gold').textContent='◆'.repeat(weekCount(w))+'◇'.repeat(5-weekCount(w));
   $('#yearFX .label').textContent='Year path · '+Array.from({length:52},(_,n)=>weekCount(n)).reduce((a,b)=>a+b,0)+' / 260';
   if(weekCount(w)===5){
