@@ -527,4 +527,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('420 case variants, all 12 wrong calculations and claims, saved retries, solve-only credit and Next passed.')
 }
 
+
+{
+ const before=JSON.stringify(capture()),disk=JSON.stringify(storage);
+ let count=0;
+ for(let i=0;i<12;i++)for(let t=0;t<2;t++){
+  let path=solutions[i][t],job=pathJob(i,t+1);
+  assert.equal(labResumeLine(i,t,[]),'');assert.equal(labResumeLine(i,t,path),'');
+  for(let n=1;n<path.length;n++){
+   let taps=path.slice(0,n),line=resumeReason(job,{labSteps:{[2*i+t]:{taps}}});
+   assert.ok(line.length>10&&!line.includes('undefined')&&!line.includes('null')&&line!==job.why,'Resume '+[i,t,n]+' '+line);count++
+  }
+ }
+ assert.ok(labResumeLine(0,1,[2,3]).includes('Only HEL'));assert.ok(labResumeLine(0,1,[2]).includes('queued'));
+ assert.ok(labResumeLine(1,1,[1,3]).includes('One more read'));
+ assert.ok(resumeReason(pathJob(0,3),{defenseDraft:{0:{correct:true}}}).includes('verified'));
+ assert.equal(before,JSON.stringify(capture()));assert.equal(disk,JSON.stringify(storage));
+ console.log(count+' partial lab checkpoints across 24 challenges produced contextual resume text without save writes.')
+}
+
 `);

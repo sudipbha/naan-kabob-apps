@@ -2150,15 +2150,64 @@ let recallAlarm;
 function refreshPath(){
  if(screen==='home'&&!modal.open&&!inPause())pathHome()
 }
+
+function labResumeLine(i,t,taps){
+ if(!taps?.length)return '';
+ let r=labEngine(i,t,taps),m=r.model;
+ if(r.ok)return '';
+ let last=r.actions[taps.at(-1)]?.[0];
+ switch(i){
+ case 0:
+  if(m.pending)return `${m.pending} is queued. ${m.cap<m.data.length?'Set 5 bytes before you tap Receive to keep the whole message.':'Tap Receive to deliver it.'}`;
+  if(t)return m.cap===5?'The five-byte buffer is ready. Send HELLO to test the full read.':m.lost?'Only HEL arrived. Set 5 bytes and resend HELLO.':'Three bytes cannot hold HELLO. Change the buffer or test the short read.';
+  return m.dest===9000?'Port 9000 is selected. Tap Send to queue PING.':'Port 8000 has no listener. Select port 9000 before sending.';
+ case 1:
+  if(eofReady(r))return 'You read KE and RNEL. One more read confirms the end of the stream.';
+  if(r.problem)return 'That read split the stream in the wrong place. Undo the last read and check the remaining letters.';
+  return `You read ${m.read.join(' then ')}. ${m.source} is still queued. Choose a read large enough to take it.`;
+ case 2:return `Your four-byte read starts at ${m.off}. ${r.problem?'Adjust the '+(t?'mapping':'offset')+' and test again.':'Tap Read 4 bytes to test the page boundary.'}`;
+ case 3:return r.problem?'Check the field position and byte order before decoding again.':`${t?'Offset '+m.off:m.n+' bytes'} · ${m.little?'little':'big'}-endian. Tap Decode to inspect the field.`;
+ case 4:return m.imm!==2?'Set R0 to the PASS action, then load the new instruction.':m.loaded===2?'PASS is loaded. Tap Test run to check the frames.':'The instruction changed. Load it before testing.';
+ case 5:return r.problem?'A frame failed. Adjust the guard and run the boundary tests again.':`${last} selected. Run tests to check the exact fit.`;
+ case 6:
+  if(t)return `CPU 0 has ${m.slots[0]} of 2 events, CPU 1 has ${m.slots[1]} of 3. ${m.slots[0]>2||m.slots[1]>3?'Undo the extra events.':m.slots[0]===2&&m.slots[1]===3?'Sum the slots now.':'Complete both counts before adding.'}`;
+  if(m.shared!==10&&m.reg.some(v=>v!==10))return 'A write came too early. Restart and let both CPUs read before either writes.';
+  return m.reg.includes(null)?'Have both CPUs read the original value before either writes.':`Both CPUs read 10. Write the remaining cached results to expose the lost update.`;
+ case 7:return `${t?'Read budget '+m.r.budget:'Capacity '+m.r.cap} selected. ${r.problem?'Adjust it to avoid losses and try the bursts again.':'Run bursts to see if the queue overflows.'}`;
+ case 8:return r.problem?'The read missed its target. Check where count sits in each layout.':`${last} selected. Tap Read field to check the value of count.`;
+ case 9:return t?(!m.pair?'Create the pair before enabling either end.':!m.left?'Enable end A.':!m.right?'Enable end B.':'Both ends are up. Test A to B.'):!m.guest?'Select Guest to check its own loopback.':!m.left?'In Guest, bring lo up.':'Guest loopback is up. Test local delivery.';
+ case 10:{
+  let [a,b]=m.positions,steps=['Free','FILL','RX','App','TX','Completion'];
+  if(t&&a===4&&b<2)return 'A is in TX. Move B to RX before completing A.';
+  if(t&&b===2&&a>=4&&m.frame)return 'B is in RX. Select A to finish its return.';
+  return `Frame ${m.frame?'B':'A'} is at ${steps[m.positions[m.frame]]}. Check who owns it before the next handoff.`
+ }
+ case 11:
+  if(t)return !m.paired?'Pair the times before choosing a summary.':m.median?'The median is selected. Report the paired difference.':'Check which summary resists the extreme value.';
+  if(m.orders.some((v,j)=>v!==j%2))return 'The order broke the alternating pattern. Undo back to the first mismatch.';
+  return m.orders.length>=4?'Four pairs are ready. Compare them to check the order effect.':`${m.orders.length} of 4 pairs ready. Switch which version runs first.`
+ }
+}
+function resumeReason(job,data=state){
+ if(job.kind==='lab')return labResumeLine(job.index,job.part,data.labSteps?.[2*job.index+job.part]?.taps)||job.why;
+ if(job.kind==='case'){
+  let draft=data.defenseDraft?.[job.index];
+  if(draft?.correct)return 'Your calculation is verified. Choose the conclusion the evidence supports.';
+  if(draft?.attempt)return 'A new example is ready. Recalculate using the updated observations.'
+ }
+ if(job.kind==='card'&&job.index%5&&!data.due?.[job.index]?.alternate)return `Card ${job.index%5+1} of 5 · ${job.why}`;
+ return job.why
+}
+
 function pathHome(){
  clearTimeout(recallAlarm);
  leave();trail=liveCheck=null;screen='home';checkAfter=false;list=null;head();
  let a=nextPath(),s=pathStats(),job=a&&pathJob(a.w,a.j);
  if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
  let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
- let why=job?.why;
+ let why=job&&resumeReason(job);
  if(a?.review)why=proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
- if(job?.kind==='lab'&&job.index===1&&job.part===1&&eofReady(labEngine(1,1,state.labSteps[3]?.taps||[])))why='You read KE and RNEL. One more read confirms the end of the stream.';
+
  main.innerHTML=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
  <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>
  <div class="wayBody"><strong class="mint">${a?pathPosition(a):'52 weeks complete'}</strong>
