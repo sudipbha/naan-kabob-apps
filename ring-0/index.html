@@ -2847,6 +2847,12 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
   prompts.unshift(...netSamples({net,part}));
   note=part?'A and B are simulated namespaces. The lab configures addresses when you create the pair. Check both ends and ping.':'Compare the simulated guest with the host. Use ip -n guest to change only the guest.'
  }
+ if(kind==='lab'&&i===10){
+  let actual=Array.isArray(x)&&x.length,seq=actual?x:part?[0,1,2,3,7,0]:[0,1];
+  files.set('handoff','ELF');files.set('frames','ELF');
+  prompts.unshift('./handoff '+seq.map(k=>frameSteps[k]).join(' '));
+  note=(actual?'Replay your handoffs. ':'Try this partial example. ')+(part?'A and B select a frame. This exercise requires B in RX while A waits in TX. ':'')+'Edit the sequence using fill rx app tx done free. Each simulated run starts fresh.'
+ }
  return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
@@ -2880,6 +2886,7 @@ function labTermArgs(i,part,m,taps=[]){
   case 7:return [m.r.cap,m.r.budget];
   case 8:return [m.idx,0];
   case 9:return [[+m.pair,+m.left,+m.right,+m.guest],0];
+  case 10:return [taps.slice(),0];
   default:return [0,0]
  }
 }
@@ -2963,6 +2970,19 @@ function netPractice(t,cmd){
  }
 }
 
+
+const frameSteps=['fill','rx','app','tx','done','free','A','B'];
+function frameReplay(t,cmd){
+ let words=cmd.split(/\s+/).slice(1),taps=words.map(w=>frameSteps.indexOf(w));
+ if(taps.length>80||taps.some(k=>k<0||!t.part&&k>5))return 'usage: ./handoff '+(t.part?'[A|B] ':'')+'fill rx app tx done free (80 steps max)';
+ let r=labEngine(10,t.part,taps),{positions,frame}=r.model;
+ let label=i=>i===0?'free':frameSteps[i-1];
+ let states='A = '+label(positions[0])+(t.part?'   B = '+label(positions[1]):'');
+ let rows=r.trace.map((v,i)=>words[i].padEnd(5)+' '+v);
+ t.note=r.ok?'Frame A is available again. An address must have a single owner.':r.problem?r.trace.at(-1):`Selected ${frame?'B':'A'} · ${label(positions[frame])}. Append another handoff and rerun from the beginning.`;
+ return ['A = free'+(t.part?'   B = free':''),...rows,states].join('\n')
+}
+
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
@@ -3019,6 +3039,7 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===5&&/^\.\/check-bounds(?: |$)/.test(cmd))return checkBounds(t,cmd);
  if(t.kind==='lab'&&t.i===6&&/^\.\/counter(?: |$)/.test(cmd))return counterReplay(t,cmd);
  if(t.kind==='lab'&&t.i===8&&/^(?:\.\/read-field(?: |$)|pahole -C stats build-[ab]\.o$)/.test(cmd))return fieldReplay(t,cmd);
+ if(t.kind==='lab'&&t.i===10&&/^\.\/handoff(?: |$)/.test(cmd))return frameReplay(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
    let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=src.includes('33 > end')?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
@@ -3127,7 +3148,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
- let names=p=>kind==='lab'&&i<10&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&i<11&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">

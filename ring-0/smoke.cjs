@@ -863,4 +863,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 10 loopback, absent links, one-sided carrier, delivery, reset and host isolation passed for 14 snapshots.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let j of [0,1]){
+   let seq=j?[0,1,2,3,4,7,0,1,6,4,5]:[0,1,2,3,5,4,5];
+   for(let n=1;n<=seq.length;n++){
+    let taps=seq.slice(0,n),r=labEngine(10,j,taps);
+    openTerminal(10,'lab',j,...labTermArgs(10,j,r.model,taps));
+    let t=activeTerm,out=terminalRun(t,t.prompts[0]);
+    assert.ok(out.includes(r.trace.at(-1)));assert.ok(out.includes('A = free'));
+    if(n===seq.length)assert.ok(out.endsWith(j?'A = free   B = rx':'A = free'));
+    assert.ok(terminalRun(t,'./handoff bad').includes('usage'));
+    modal.close();closeTerminal()
+   }
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 11 mirrored 18 partial and complete handoffs, premature reuse and the dual-frame overlap exercise.')
+ }
+
 `);
