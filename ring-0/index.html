@@ -2241,13 +2241,75 @@ function pathStats(data=state){
  }
  return {solved,learned,weak,pending,due}
 }
+const cardReasons=[
+ "A delivery scan came in over Ethernet. Find where to start checking for a missing packet.",
+ "The cable works but Linux sees no traffic. Find which part of the system handles the adapter.",
+ "A filter is running before the app sees traffic. Keep a valid order moving toward dispatch.",
+ "The server received a packet but the app is still waiting. Find the handoff to the app.",
+ "Trace a missing order from the cable to the app to narrow down where it stopped.",
+ "A browser tab froze. Identify which part of the system you need to investigate.",
+ "A program needs to read data it cannot access directly. Find how it asks Linux for help.",
+ "Two connections are active. Identify which one the program is trying to read.",
+ "A server is waiting for a message. Decide whether that wait keeps a CPU busy.",
+ "The server stopped sending. Decide whether the next read means the connection has ended.",
+ "A program uses an address from its own view of memory. Trace it to the underlying storage.",
+ "Two apps report the same address. Decide whether they could be using different memory.",
+ "A parser skips a header. Work out where the next field actually begins.",
+ "A parser is about to read the end of a packet. Keep it inside the available bytes.",
+ "One read may touch two memory pages. Find out when the second mapping matters.",
+ "A burst of frames arrives faster than the driver can process them. Find where they wait.",
+ "Traffic spikes are interrupting other work. Reduce the overhead of receiving many frames.",
+ "A packet reaches the network stack. Find where Linux keeps its extra delivery information.",
+ "A capture contains two unfamiliar bytes. Use them to identify the protocol that follows.",
+ "One CPU is swamped while others sit idle. Find where incoming traffic is concentrated.",
+ "Your monitoring code loaded but reports nothing. Find what makes it run.",
+ "A build succeeds on your laptop. Check whether it produced instructions the loader expects.",
+ "A program fails before it sees any traffic. Identify which loading stage refused it.",
+ "A filter finishes running. Find where its decision is handed back to Linux.",
+ "The app compiled but traffic is unchanged. Check whether every deployment step happened.",
+ "A frame arrived shorter than expected. Locate the boundary your parser must respect.",
+ "Some frames stop halfway through a header. Prevent a read beyond the available bytes.",
+ "A field starts several bytes into the packet. Calculate how much data the read needs.",
+ "The packet layout changed. Decide whether your earlier check still covers the next read.",
+ "A check protects only one branch. Find the route where a short frame could still cause trouble.",
+ "Your counter resets on every packet. Find a place for totals to survive between calls.",
+ "A new client has no counter yet. Handle its first packet without assuming a record exists.",
+ "Two CPUs counted packets at once. Explain why the total came up one short.",
+ "Many CPUs are updating one busy counter. Reduce the time they spend competing.",
+ "Each CPU counted its own traffic. Reconstruct the total for the dashboard.",
+ "A kernel upgrade is coming. Choose a place to observe events that is easier to maintain.",
+ "A delay appears inside a kernel function. Choose where to measure it in the lab.",
+ "Events arrive from several CPUs. Choose how to bring them into one queue.",
+ "A producer cannot get space for an event. Keep that loss visible to the operator.",
+ "The dashboard shows fewer events than expected. Account for the gap before trusting it.",
+ "A monitoring tool needs to understand a kernel data structure. Find its layout information.",
+ "A kernel upgrade changed a field offset. Keep the same observation meaningful.",
+ "Your tool needs to collect events and print a report. Decide which work belongs where.",
+ "The loader exits between runs. Keep a counter available for the next process.",
+ "A tool works on one machine but fails on another. Check which features each supports.",
+ "Two workloads need different kernels. Choose the isolation boundary that supports them.",
+ "Two services need separate network views. Find how to keep their interfaces apart.",
+ "A policy must run on the way in or out. Pick a point that sees the intended direction.",
+ "An access decision needs more context than a packet header. Find the relevant policy hook.",
+ "Two counters disagree. Check whether they observe traffic at different points.",
+ "A high-speed receiver needs storage for incoming frames. Identify who provides the memory.",
+ "The receiver has no free space for the next frame. Trace how to offer a buffer.",
+ "A sender wants to reuse memory. Avoid overwriting a frame still in flight.",
+ "A performance estimate assumes data never gets copied. Check whether the machine supports that.",
+ "Most requests are fast but a few time out. Find the delays that an average can hide.",
+ "A teammate says a filter is faster. Turn that into a claim a test could disprove.",
+ "Two runs disagree. Keep other changes from distorting the comparison.",
+ "A new build handles more packets. Calculate the improvement relative to the original.",
+ "The throughput chart looks better but deliveries went missing. Decide whether to ship.",
+ "A benchmark looks promising. Choose a conclusion the measurements actually support."
+];
 function pathJob(w,j,data=state){
  let i=w<12?w:w<36?w-12:projectsFX[w-36][2],topic=w<12?levels[w][0]:w<36?rig(i).name:projectsFX[w-36][0];
  let why=w<12?incidentFX[w][1]:w<36?rigBrief[i][0]:projectsFX[w-36][3];
  let job=(kind,name,reason=why,index=i,part=0)=>({w,j,kind,name,why:reason,topic,index,part});
  if(j===4)return job('check',topic+' · memory check','Apply the idea to a different example. Solve unaided now and again after three days to learn it.');
  if(w<12){
-  if(!j){let n=practiceCard(w,data);return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:why,n)}
+  if(!j){let n=practiceCard(w,data);return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:cardReasons[n],n)}
   if(j===3)return job('case','Case '+num(w+1)+' · '+defenses[w][0],'Use the evidence to decide which explanation holds up.');
   return job('lab','Lab '+num(w+1)+' · Challenge '+j+' · '+labEngine(w,j-1,[]).title,incidentFX[w][j],w,j-1)
  }

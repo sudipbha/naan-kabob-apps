@@ -1625,4 +1625,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Home follows newer steps without writing back or displacing the active lab or private break.')
  }
 
+
+ {
+  assert.equal(new Set(cardReasons).size,60);
+  for(let i=0;i<60;i++){
+   let w=Math.floor(i/5),d={passed:{},due:{}};
+   for(let k=5*w;k<i;k++)d.passed[k]=true;
+   let job=pathJob(w,0,d);assert.equal(job.index,i);assert.equal(job.why,cardReasons[i]);
+   assert.ok(resumeReason(job,d).length<145&&job.why!==incidentFX[w][1]);
+   d.due[i]={step:-1,alternate:true};assert.equal(pathJob(w,0,d).why,secondLook[i][0])
+  }
+  console.log('All 60 original cards have distinct short reasons on Continue. Alternate examples retain their own scenario.')
+ }
+
 `);
