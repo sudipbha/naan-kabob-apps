@@ -2054,4 +2054,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Frame replay covers both handoff paths, rejected reuse, numbered frames and the Python ownership model.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(11,'lab',0);let t=activeTerm;
+ for(let n=1;n<=4;n++)for(let mask=0;mask<2**n;mask++){
+  let order=Array.from({length:n},(_,i)=>mask>>i&1?'BA':'AB');
+  shellSubmit('./pairs '+order.join(' '));
+  for(let j=1;j<=n;j++){
+   let m=pairMoment(t.replay,j),ab=order.slice(0,j).filter(x=>x==='AB').length;
+   assert.equal(+m.cells[1][1],Number(((12*ab-2*j)/j).toFixed(2)));
+   assert.equal(m.caption.includes('cancel'),2*ab===j)
+  }
+ }
+ closeTerminal();openTerminal(11,'lab',1);t=activeTerm;
+ shellSubmit(t.prompts[0]);
+ for(let [i,expected] of [[0,'— — —'],[3,'3 4 4'],[4,'40 13 4.5'],[5,'4 11.2 4']]){
+  replayMoment(i);assert.equal(pairMoment(t.replay,i).cells.map(c=>c[1]).join(' '),expected)
+ }
+ shellSubmit(statsExample([9,8],[0,4],'median'));assert.equal(pairMoment(t.replay,2).cells[2][1],'-6.5');
+ shellSubmit(statsExample([1],[0,1],'mean'));assert.ok($('#shellReplay').hidden);
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Timing replay checks all 30 order patterns, moving averages and medians, outliers, negative gaps and unequal lists.')
+ }
+
 `);

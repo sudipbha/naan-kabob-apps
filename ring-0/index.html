@@ -3947,10 +3947,30 @@ function burstOutput(t,code){
 }
 
 
+
+function pairMoment(run,at){
+ let rows=run.pairs.slice(0,at),gaps=rows.map(([a,b])=>b-a).sort((a,b)=>a-b);
+ let k=Math.floor(at/2),median=at%2?gaps[k]:(gaps[k-1]+gaps[k])/2;
+ let mean=gaps.reduce((a,b)=>a+b,0)/at;
+ let [a,b]=rows.at(-1)||[],fmt=n=>at?String(Number(n.toFixed(2))):'—';
+ let cells=[['B−A',fmt(b-a)],['Mean',fmt(mean)],['Median',fmt(median)]];
+ if(!at)return {cells,caption:'No pairs yet. Step forward to subtract A from B, in nanoseconds.'};
+ let caption=`${b} − ${a} = ${b-a} ns. `;
+ if(run.order){
+  let ab=run.order.slice(0,at).filter(v=>v==='AB').length;
+  caption+=`${run.order[at-1]} adds 6 ns to ${run.order[at-1][1]}. `+(ab*2===at?'Equal orders cancel that bias here.':'The orders are unbalanced.')
+ }else{
+  caption+=at%2?`Middle gap: ${median} ns.`:`Middle gaps: ${gaps[k-1]} and ${gaps[k]} ns.`;
+  if(at>2&&mean!==median)caption+=' Large gaps pull the mean.'
+ }
+ return {cells,caption}
+}
+
 function pairOrder(t,cmd){
  let order=cmd.split(/\s+/).slice(1);
  if(!order.length||order.length>4||order.some(k=>!['AB','BA'].includes(k)))return 'usage: ./pairs AB BA (one to four pairs)';
  let {rows}=labEngine(11,0,order.map(k=>+(k==='BA'))).model;
+ t.replay={unit:'Pair',pairs:rows,order,count:rows.length};
  let avg=rows.reduce((s,[a,b])=>s+b-a,0)/rows.length;
  t.note='The second run costs an extra 6 ns in this model. Swap AB for BA and compare the mean. These are synthetic timings.';
  return ['order   A    B   B-A (ns)',...rows.map(([a,b],i)=>`${order[i]}    ${a}  ${b}   ${b-a}`),'mean B-A = '+Number(avg.toFixed(3))+' ns'].join('\n')
@@ -3970,6 +3990,7 @@ function statsReplay(t,src){
  let list=m=>m?m[1].split(',').map(Number):[],x=list(a),y=list(b),clean=s=>s.replace(/\s+/g,'');
  if(!metric||[x,y].some(v=>!v.length||v.length>20||v.some(n=>n>999999))||clean(src)!==clean(statsExample(x,y,metric)))return 'Practice Python: edit the two lists (1–20 whole numbers up to 999999) or switch between mean and median.';
  if(x.length!==y.length)return 'AssertionError: lists must have equal lengths';
+ t.replay={unit:'Pair',pairs:x.map((a,i)=>[a,y[i]]),count:x.length};
  let d=y.map((n,i)=>n-x[i]),s=[...d].sort((a,b)=>a-b),k=Math.floor(s.length/2),even=s.length%2===0;
  let v=metric==='mean'?d.reduce((a,b)=>a+b,0)/d.length:even?(s[k-1]+s[k])/2:s[k];
  t.note='Candidate minus baseline in ns. '+(metric==='mean'?'The mean includes the full size of each outlier. Try median.':'The median uses the middle of the sorted differences. Try mean.');
@@ -4136,7 +4157,7 @@ function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar=''}=run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar=''}=run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
  $('#tracePosition').textContent=label;
