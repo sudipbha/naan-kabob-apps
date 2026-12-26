@@ -256,9 +256,51 @@ nav .focusNav{color:#cbb6ff}
 .forest>div{display:grid;grid-template-columns:20px minmax(0,1fr) 70px;align-items:center;gap:4px;font:14px/1.6 var(--mono)}.forest>div>div{height:14px;position:relative;background:linear-gradient(90deg,#222839 49.5%,#919bbf 49.5% 50.5%,#222839 50.5%)}.forest i{position:absolute;top:3px;height:8px;border-radius:2px}.forest span:last-child{text-align:right}
 @media(max-width:600px){.rBench.deck{gap:12px;padding:14px}.rBench .label{font-size:12px;letter-spacing:.3px}.rInstrument{padding:11px}.rGoal{font-size:16px}.rControl button{font-size:14px}.leagueDoor{padding:8px;font-size:14px}.leagueDoor strong{font-size:13px}.rTrack p{min-height:0;margin-bottom:12px}.rHero .primary{width:100%}.rHero .secondary{width:100%}}
 
+
+.scopeFX{display:block;width:100%;height:auto;overflow:hidden;border-radius:13px}
+#sceneBoard{position:relative;border:1px solid #38567c;background:#0b1527;border-radius:14px;overflow:hidden}
+#sceneBoard .scopeFX{max-height:285px}
+.moving .flyPacket{animation:sendFX .95s ease-out both}.moving .bump{animation:bumpFX 1.15s ease-out both}.moving .gateHit{animation:gateFX .28s .76s linear}.moving .sparks{animation:popFX .26s .72s both}
+.moving .arrivePacket{animation:arriveFX .66s both}.moving .lostByte{animation:cutFX .95s both}.moving .keepByte{animation:keepFX .7s both}.moving .knife{animation:bladeFX .64s both}.moving .queueByte{animation:popFX .25s .68s both}
+@keyframes sendFX{0%{transform:translate(-183px,0)}40%{transform:translate(-98px,0)}55%{transform:translate(-98px,-21px)}75%{transform:translate(-57px,0)}100%{transform:none}}
+@keyframes bumpFX{0%{transform:translate(-149px,0)}40%{transform:translate(-64px,-20px)}66%{transform:translate(-3px,0)}84%{transform:translate(-36px,8px)}100%{transform:translate(-19px,0)}}
+@keyframes gateFX{30%{transform:translateX(4px)}68%{transform:translateX(-3px)}}
+@keyframes arriveFX{0%{opacity:1;transform:translateX(-100px)}80%{opacity:1;transform:translateX(0)}100%{opacity:0}}
+@keyframes cutFX{0%,53%{transform:translateY(-24px)}85%{transform:translateY(5px)}100%{transform:none}}
+@keyframes keepFX{0%,65%{transform:translateY(0)}82%{transform:translateY(-6px)}}
+@keyframes bladeFX{0%,60%{transform:translateY(0)}90%{transform:translateY(39px)}}
+@keyframes popFX{from{opacity:0}to{opacity:1}}
+.pauseUI{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pauseUI p,.pauseUI h2{margin:0}.pauseUI button,.focusDlg{min-height:44px}.pauseUI h2{font-size:23px}
+#breather{max-width:440px;width:94vw;padding:18px;margin:auto;border-color:#577299;background:linear-gradient(155deg,#152944,#101626 55%,#121a35);overscroll-behavior:contain}
+#breather::backdrop{background:#050816ec;backdrop-filter:blur(9px)}
+#rideButton{position:fixed;bottom:calc(9px + env(safe-area-inset-bottom));right:12px;padding:9px 14px;min-height:45px;background:#262041;color:#e4ddff;border:1px solid #958ae8;box-shadow:0 4px 15px #03051499;z-index:16}
+#rideButton[hidden]{display:none!important}body:has(#breather[open]){overflow:hidden}
+#main{padding-bottom:calc(75px + env(safe-area-inset-bottom))}
+.pausePair,.pairFX{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pausePair button{font-size:14px;line-height:1.2;padding:6px 3px;border:1px solid #515c80;color:#dce5fa}.pausePair [aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.pairFX{grid-template-columns:1fr 1fr;text-align:center;font-size:14px;gap:15px}
+.patternFX{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;border-radius:12px;padding:9px;margin:8px 0;background:#080e20}
+.patternFX i{aspect-ratio:1;border-radius:6px;background:#23304b}
+.patternFX .on{background:#75efda;box-shadow:inset 0 -4px 0 #339dae,0 0 12px #5affe93d}
+.pairFX>div+div .on{background:#cdaaff;box-shadow:inset 0 -4px 0 #786acb}
+.awardFX{text-align:center;color:#8cffe3}.awardFX svg{display:block;margin:auto;width:115px;height:115px}
+.moving .swell{animation:swellFX 6s ease-in-out infinite alternate}
+@keyframes swellFX{to{transform:translateX(-85px) translateY(-8px)}}
+.sceneDeck{gap:12px!important}.sceneDeck h1{font-size:clamp(22px,4vw,30px);line-height:1.16}.sceneDeck p,.sceneDeck h1{margin:0}
+.sceneBrief{color:#e0e4f7;font-size:16px;line-height:1.4}.sceneBrief strong{color:#ffd778}
+.sceneDeck .missionGoal{font-size:15px;line-height:1.4}.sceneDeck .traceLine{padding:8px 10px;font-size:15px;min-height:40px;border-radius:9px;background:#0c1425}
+.wordFX{font-size:14px;color:#c0d1ea;line-height:1.5}.wordFX summary,details.lessonFX summary{cursor:pointer;min-height:44px;padding:10px 0;color:#a8e9e7;font-weight:600}
+.teachFX{padding:12px;border-radius:12px;border:1px solid #486e7f;background:#111d33;display:grid;gap:9px}.teachFX textarea{background:#090f22;font-size:16px;color:#fff;width:100%;padding:10px;border:1px solid #586d8e;border-radius:10px}
+.sceneDeck .between,.pauseUI .between{gap:5px}.sceneDeck .sub{font-size:14px}
+.sceneDeck .label{letter-spacing:.7px}.sceneDeck .fieldKeys button{min-height:46px}
+.focusDlg{padding:6px 9px;color:#d5caff}.dialogTools{display:flex;align-items:center;gap:3px}
+@media(max-width:470px){.sceneDeck.deck{padding:12px;gap:9px!important}.sceneBrief{font-size:15px}.sceneDeck .label{font-size:12px}.sceneDeck .stat{font-size:13px}.sceneDeck .toolsLab button{padding:5px;min-height:44px}#breather{padding:13px}.pauseUI{gap:9px}}
+@media(prefers-reduced-motion:reduce){.scopeFX *{animation:none!important}}
+
+#modal>.stack>.between:first-child{position:sticky;top:0;z-index:6;background:#131623;flex-wrap:wrap;gap:4px}#modal>.stack>.between:first-child h2{flex:1;min-width:105px;font-size:20px;overflow-wrap:anywhere}.sceneDeck .wordFX{line-height:1.35}.sceneDeck .scopeFX{max-height:230px}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
-<main id="main"></main><dialog id="modal"></dialog>
+<main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
 'use strict';
 
@@ -614,12 +656,76 @@ try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{saved
 function storeState(){try{localStorage.setItem(key,JSON.stringify(state));saved=true}catch{saved=false}}
 function save(){storeState();scheduleSync()}
 let ctx;
-function sound(type='tap'){
- if(!state.audio)return;
- try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
- let arr=({win:[440,660,880],fail:[165,125],finish:[392,494,587,784,988],tap:[520],bonus:[659,988,1318,1568]})[type];
- arr.forEach((freq,i)=>{let t=ctx.currentTime+i*.079,o=ctx.createOscillator(),g=ctx.createGain();o.type=type==='fail'?'triangle':'sine';o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.007);g.gain.exponentialRampToValueAtTime(.0001,t+(type==='tap'?.08:.35));o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.37)})}catch{}
+
+let fxBus,ambBus,fxNodes=[],lastAir=0,echoTimer,feedbackTimer;
+state.haptics??=true;state.ambience??=true;
+function wakeAudio(){
+ if(!state.audio||typeof window==='undefined')return;
+ try{
+ ctx??=new (window.AudioContext||window.webkitAudioContext)();
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ if(!fxBus){fxBus=ctx.createGain();fxBus.gain.value=.68;fxBus.connect(ctx.destination);ambBus=ctx.createGain();ambBus.connect(fxBus)}
+ return ctx
+ }catch{}
 }
+function stopFX(){
+ clearTimeout(echoTimer);clearTimeout(feedbackTimer);lastAir=0;
+ for(let o of fxNodes)try{o.stop()}catch{}
+ fxNodes=[];if(fxBus)fxBus.gain.value=state.audio?.68:0
+}
+function pingTone(from,to,at,len,power,shape='sine',bus=fxBus){
+ if(!ctx||!bus)return;
+ let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
+ o.type=shape;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(power,t+Math.min(.018,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g);g.connect(bus);o.onended=()=>{fxNodes=fxNodes.filter(q=>q!==o);o.disconnect();g.disconnect()};
+ fxNodes.push(o);o.start(t);o.stop(t+len+.02)
+}
+function sound(name='tap',delay=0){
+ if(!state.audio||document.hidden||!wakeAudio())return;
+ try{
+ fxBus.gain.value=.68;
+ const shapes={
+ send:[[105,440,0,.22,.19,'triangle'],[940,610,.04,.1,.06]],
+ travel:[[240,820,0,.69,.064],[910,320,.11,.53,.034]],
+ queued:[[670,640,0,.09,.115],[850,845,.09,.115,.082]],
+ delivered:[[520,570,0,.25,.098],[780,850,.12,.36,.085],[1050,1140,.22,.41,.052]],
+ dropped:[[146,46,0,.45,.25,'triangle'],[251,67,.055,.26,.065,'sawtooth']],
+ truncated:[[1450,220,0,.14,.065,'triangle'],[820,92,.125,.2,.075,'square'],[330,88,.26,.17,.08]],
+ scan:[[405,490,0,.15,.084],[615,707,.13,.24,.051]],
+ rest:[[345,346,0,.92,.064],[518,519,.18,1.2,.051]],
+ tap:[[605,320,0,.084,.12,'triangle']],fail:[[238,85,0,.26,.135,'triangle']],
+ win:[[480,480,0,.2,.1],[720,720,.1,.28,.095]],
+ finish:[[293,293,0,.34,.099],[440,440,.09,.37,.099],[587,587,.17,.46,.095],[880,880,.29,.55,.082]],
+ bonus:[[330,330,0,.2,.085],[494,494,.11,.3,.08],[660,660,.22,.3,.085],[988,988,.34,.52,.075]]
+ };
+ for(let [a,b,t,l,p,h] of shapes[name]||shapes.tap)pingTone(a,b,delay+t,l,p,h)
+ if(!state.ambience||name==='tap'||name==='bonus')return;
+ let low=/fail|dropped|truncated/.test(name),hz=low?106:name==='rest'?175:name==='travel'?151:133;
+ if(ctx.currentTime+delay>lastAir||low||name==='rest'){
+ lastAir=ctx.currentTime+delay+.32;
+ for(let f of [1,1.025,2.01])pingTone(hz*f,hz*f*(low?.63:name==='travel'?1.5:1.08),delay,name==='rest'?4.8:2.4,.023,'sine',ambBus)
+ }
+ }catch{}
+}
+function touchCue(event){
+ let ok=false;
+ if(state.haptics&&typeof navigator!=='undefined'&&navigator.vibrate)try{ok=navigator.vibrate(({dropped:[32,42,45],truncated:[18,30,18],finish:[15,35,30],delivered:27,send:10})[event]||12)}catch{}
+ let box=$('#sceneBoard')||$('#main .rBench')||$('#main .deck')||main;
+ if(!box?.animate)return;
+ let color=/dropped|fail|truncated/.test(event)?'#ff816a':event==='finish'?'#ffd667':'#53ffe0';
+ let edge='inset 0 0 0 '+(ok?2:4)+'px '+color;
+ box.animate([{boxShadow:edge},{boxShadow:state.motion?'inset 0 0 0 0 transparent':edge}],{duration:state.motion?560:390})
+}
+function playCue(event,win=false){
+ if(document.hidden)return;
+ let lag=0;
+ if(event==='queued'||event==='dropped'){sound('send');sound('travel',.12);touchCue('send');lag=state.motion?.78:0}
+ if(event==='delivered'||event==='truncated'){sound('travel');lag=state.motion?.5:0}
+ sound(event,lag);if(win)sound('finish',lag+.39);
+ if(lag)feedbackTimer=setTimeout(()=>touchCue(event),lag*1000);else touchCue(event)
+}
+
 function quiet(){if('speechSynthesis' in window)speechSynthesis.cancel()}
 function speak(t){quiet();if(!('speechSynthesis' in window))return;let u=new SpeechSynthesisUtterance(t.replaceAll('eBPF','e B P F').replaceAll('XDP','X D P'));u.lang='en-US';u.rate=.97;speechSynthesis.speak(u)}
 function particles(target){
@@ -633,8 +739,8 @@ function head(){
  $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Focus</button>';
  $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
 }
-function toggleAudio(){state.audio=!state.audio;if(!state.audio)quiet();save();head();sound()}
-function leave(){boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
+function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
+function leave(){stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
 function go(n){checkAfter=false;leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -657,7 +763,7 @@ function question(n){
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
- <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Urge reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div><button id="syncFooter" class="sub" style="display:block;margin:4px auto;min-height:44px;font-size:14px;line-height:1.4" onclick="syncPanel()">${esc(syncHint())}</button>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
+ <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Signal break</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div><button id="syncFooter" class="sub" style="display:block;margin:4px auto;min-height:44px;font-size:14px;line-height:1.4" onclick="syncPanel()">${esc(syncHint())}</button>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
 function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
@@ -688,7 +794,7 @@ function answer(a,el){
 }
 function advance(){if(!verdict)return;if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
 function finish(){
- if(checkAfter)return focusCheck();
+ 
  leave();let bonus='',full=done(lev)===5;
  if(!list&&full){
  let unlocked=state['won'+lev];state['won'+lev]=true;
@@ -710,7 +816,7 @@ function review(mode){
  if(arr.length){arr=mix(arr).slice(0,5);start(arr[0],arr)}
 }
 function dialog(title,body){
- modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div>${body}</div>`;
+ modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><div class="dialogTools"><button class="focusDlg" onclick="focusMode()">Focus</button><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div></div>${body}</div>`;
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
@@ -817,7 +923,7 @@ const bargraph=(names,vals,top)=>'<div class="bars">'+names.map((name,j)=>'<div>
 const answerSet=(choices,active=-1)=>choices.map((name,j)=>[name,j===active]);
 function labEngine(i,stage,taps){
  const b=stage===1;
- let title,goal,hint,why,view='',ok=false,trace=[],actions=[],problem=false;
+ let model={},title,goal,hint,why,view='',ok=false,trace=[],actions=[],problem=false;
  const say=(value,fail=false)=>{trace.push(value);problem=fail};
  const choose=(list,selected=-1)=>actions=answerSet(list,selected);
  const last=taps[taps.length-1];
@@ -834,7 +940,7 @@ function labEngine(i,stage,taps){
    else if(!pending)say('Nothing queued. Send a datagram to the listening port.',true);
    else{got=pending.slice(0,cap);lost=pending.length-got.length;pending='';say('recvfrom read '+got+(lost?' · '+lost+' bytes discarded. Send again.':' · '+got.length+' bytes delivered.'),!!lost)}
   }
-  view=rail(['Sender','lo',':9000','App'],got?3:pending?2:0)+lineBox('127.0.0.1:'+dest+'   UDP','Queue  '+(pending||'empty')+'   ·   Buffer '+cap+' B')+chips(data.split('').map((v,j)=>got?got[j]||'×':pending?v:'·'),Array.from(got,(_,j)=>j),lost?[3,4]:[]);
+  model={dest,cap,data,pending,got,lost};view=rail(['Sender','lo',':9000','App'],got?3:pending?2:0)+lineBox('127.0.0.1:'+dest+'   UDP','Queue  '+(pending||'empty')+'   ·   Buffer '+cap+' B')+chips(data.split('').map((v,j)=>got?got[j]||'×':pending?v:'·'),Array.from(got,(_,j)=>j),lost?[3,4]:[]);
   choose([...(b?['3 bytes','5 bytes']:['Port 8000','Port 9000']),'Send','Receive'],b?+(cap===5):+(dest===9000));ok=got===data;break
  }
  case 1:{
@@ -1018,7 +1124,7 @@ function labEngine(i,stage,taps){
   }break
  }
  }
- return {title,goal,hint,why,view,ok,trace,actions,problem};
+ return {model,title,goal,hint,why,view,ok,trace,actions,problem};
 }
 function miniRun(instructions,frame){
  let r0;for(const [op,arg] of instructions){if(op==='mov')r0=arg;else if(op==='exit'&&Number.isInteger(r0))return r0;else throw Error('Invalid model instruction')}
@@ -1033,7 +1139,7 @@ const labCount=i=>Number(!!state.labStars[i*2])+Number(!!state.labStars[i*2+1]);
 const medals=()=>modules.filter((_,i)=>labCount(i)===2).length;
 function labsHome(){
  const stars=Object.keys(state.labStars).length,up=modules.findIndex((_,i)=>labCount(i)<2),resume=state.resume?.kind==='lab'?state.resume.i:up<0?0:up;
- main.innerHTML=`<div class="between labhead"><div><div class="label">Kernel arcade · Lab track</div><h1>Interactive labs</h1></div><button class="ico" aria-label="Lab journal" onclick="journal()">${icon('codex')}</button></div>
+ main.innerHTML=`<div class="between labhead"><div><div class="label">Kernel arcade · Lab track</div><h1>Interactive labs</h1></div><button class="ico" aria-label="Lab journal" onclick="journal()">${icon('codex')}</button></div><button class="leagueDoor" onclick="visitLab(0,0)"><span>Dock 7 · Missing scans</span><strong>Play 01 →</strong></button>
  <div class="deck stack">
  <div class="between"><span class="tag">${medals()} / 12 badges</span><span class="gold mono">${stars} / 24 stars</span></div>
  <div class="orbit">${modules.map((m,i)=>'<button aria-label="Lab '+num(i+1)+' · '+m[0]+'" onclick="openLab('+i+')" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'">'+icon(m[2])+'</button>').join('')}</div>
@@ -1042,11 +1148,110 @@ function labsHome(){
  <div class="stack note"><h3>Extra practice</h3><div class="wrap"><button class="secondary" onclick="routeLab()">Packet lab · ${(state.routes||[]).length}/6</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop · ${(state.guards||[]).length}/6</button><button class="secondary" onclick="journal()">Lab journal</button></div>
  <p>All 24 challenges run in the browser. Each models a specific Linux behavior. The optional Linux notes include commands for checking the same ideas on a real kernel.</p></div>`
 }
+
+const mintFX='#66ffce',iceFX='#80d9ff',badFX='#ff846f',goldFX='#ffda81',paleFX='#cad4eb';
+const labelFX=(x,y,str,c=paleFX,size=13,anchor='middle')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${anchor}" font-size="${size}" font-family="ui-monospace,Menlo,monospace" font-weight="650">${esc(str)}</text>`;
+const boxFX=(x,y,w,h,c,fill='#101c34',r=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${c}" stroke-width="1.5"/>`;
+const lineFX=(x,y,X,Y,c=iceFX,extra='')=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" stroke-width="2.3" stroke-linecap="round" ${extra}/>`;
+const tileFX=(x,y,w,v,c=iceFX)=>boxFX(x,y,w,26,c,'#14253c',5)+labelFX(x+w/2,y+18,v,c,14);
+function panelFX(body,desc,h=195){
+ return `<svg class="scopeFX ${state.motion?'moving':''}" viewBox="0 0 360 ${h}" role="img" aria-label="${esc(desc)}"><defs><pattern id="meshFX" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" fill="none" stroke="#263952" stroke-width=".8"/></pattern><linearGradient id="deepFX" x2="0" y2="1"><stop stop-color="#112840"/><stop offset="1" stop-color="#090e21"/></linearGradient></defs><rect width="360" height="${h}" fill="url(#deepFX)"/><rect width="360" height="${h}" fill="url(#meshFX)"/>${body}</svg>`
+}
+function showUDP(m,event){
+ let {dest,cap,data,pending,got,lost}=m,closed=dest!==9000,crash=event==='dropped',cut=!!lost,read=!!got;
+ let door=crash||closed?badFX:mintFX,writing=event==='delivered'||event==='truncated',travel=crash||event==='queued';
+ let out=labelFX(14,20,'LOCAL HOST  /  127.0.0.1',iceFX,12,'start')+labelFX(345,20,crash?'REFUSED':cut?'CUT SHORT':got?'IN APP':pending?'QUEUED':'UDP',crash||cut?badFX:mintFX,12,'end');
+ out+=lineFX(30,62,322,62,'#334b6d','style="stroke-width:8"')+lineFX(31,62,213,62,iceFX,'stroke-dasharray="4 6"')+lineFX(234,62,304,62,closed?'#525775':mintFX,'stroke-dasharray="4 6"');
+ out+=boxFX(13,44,43,30,iceFX)+`<path d="m21 53 6 6-6 6m10 0h10m-7 10v5m-10 0h20" stroke="${iceFX}" fill="none" stroke-width="2.5"/>
+ <g fill="#10273b" stroke="${iceFX}" stroke-width="2.8"><circle cx="120" cy="62" r="22"/><path d="M108 63a12 12 0 1 1 7 10m-8-16 1 9 8-5" fill="none"/></g>`;
+ out+=`<g class="${crash?'gateHit':''}">`+boxFX(199,37,38,47,door,'#101528',4)+(closed?`<path d="M202 42h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32m-32 7h32" stroke="#853e42" stroke-width="4"/><path d="M207 48l22 23m-22 0 22-23" stroke="${badFX}" stroke-width="4"/>`:`<path d="M202 39l-11 6v39l11-2M234 39l11 6v39l-11-2" stroke="${mintFX}" fill="#166856" stroke-width="2"/>`)+'</g>';
+ out+=boxFX(291,42,54,39,read?mintFX:paleFX)+lineFX(292,51,343,51)+`<circle cx="299" cy="47" r="2" fill="${goldFX}"/>`+labelFX(318,70,got||'···',read?mintFX:paleFX,14);
+ for(let [x,l,c] of [[35,'Sender'],[120,'lo'],[218,':'+dest,door],[318,'App']])out+=labelFX(x,102,l,c,14);
+ if(crash)out+=`<g class="sparks"><path d="M185 49l-8-10m4 34-12 7m16-19h-15" stroke="${badFX}" stroke-width="3"/></g>`;
+ let end=crash?184:pending?218:read?318:35;
+ out+=`<g transform="translate(${end} 62)"><g class="${crash?'bump':travel?'flyPacket':writing?'arrivePacket':''}" ${read?'style="--end:0"':''} opacity="${read?0:1}">`+boxFX(-18,-10,36,20,crash?badFX:goldFX,'#523520',5)+labelFX(0,4,data,crash?badFX:goldFX,11)+'</g></g>';
+ let origin=(360-data.length*39)/2;
+ out+=labelFX(14,123,`Read buffer · ${cap} B`,iceFX,13,'start')+labelFX(346,123,cut?`${lost} discarded`:pending?'Waiting for read':got?'Complete':crash?'Queue empty':'Ready',cut||crash?badFX:mintFX,12,'end');
+ out+=boxFX(origin-5,130,cap*39+6,38,iceFX,'#0b162a',7);
+ for(let j=0;j<data.length;j++){
+ let excess=cut&&j>=got.length;
+ let color=excess?badFX:read?mintFX:pending?goldFX:crash?badFX:paleFX;
+ out+=`<g transform="translate(${origin+j*39} ${excess?160:136})"><g class="${writing?(excess?'lostByte':'keepByte'):travel?'queueByte':''}">`+tileFX(0,0,35,data[j],color)+(excess?lineFX(2,24,33,2,badFX):'')+'</g></g>'
+ }
+ if(cap<data.length||cut){let x=origin+(cut?got.length:cap)*39-2;out+=lineFX(x,128,x,186,badFX,'stroke-dasharray="4 4"')+`<path class="${writing?'knife':''}" d="M${x-6} 126h12l-6 9Z" fill="${badFX}"/>`}
+ out+=labelFX(14,187,cut?'Tail lost':pending?'Socket queue':crash?'Not sent to app':read?'App memory':'Payload',cut||crash?badFX:paleFX,12,'start');
+ return panelFX(out,`Sender through loopback to port ${dest}. ${crash?'Closed door. Message dropped.':pending?'Queued '+pending:got?'App got '+got+'. '+lost+' bytes lost.':'Waiting to send '+data}`)
+}
+function labEvent(i,r,a){
+ if(i===0){
+  let m=r.model;
+  if(a===2)return r.problem?(m.pending?'fail':'dropped'):'queued';
+  if(a===3)return r.ok?'delivered':m.lost&&r.trace.at(-1).includes('discarded')?'truncated':'fail'
+ }
+ return r.ok?'delivered':r.problem?'fail':'scan'
+}
+
+
+const incidentFX=[
+ ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Increasing the screen brightness']
+];
+function bridgeTask(){
+ let card=incidentFX[$('#labActive')?currentLab:0]||incidentFX[0];
+ if(typeof extraRecall==='function'){let info=extraRecall();if(info)return info}
+ return [...card.slice(9,12),card[7]]
+}
+function teachBlock(q,answer,go,label){
+ return `<section class="teachFX"><span class="label">Your turn · explain it</span><strong>${esc(q)}</strong>
+ <textarea aria-label="Your explanation" autocomplete="off" spellcheck="false" autocorrect="off" rows="2" maxlength="600" placeholder="Type here or explain aloud. Text disappears when you leave."></textarea>
+ <button class="secondary" onclick="revealLesson(this)">Compare my explanation</button>
+ <div hidden><div class="stack"><p>${esc(answer)}</p><small>Did you explain the cause and the fix? Revise your words if needed.</small><button class="primary" onclick="${go}">${esc(label)}</button><button class="secondary" onclick="goToBreakFX()">Stop here</button></div></div></section>`
+}
+function revealLesson(el){
+ el.hidden=true;el.style.display='none';el.nextElementSibling.hidden=false;el.nextElementSibling.scrollIntoView({block:'nearest'});sound('win')
+}
+function goToBreakFX(){quiet();stopFX();takeBreak()}
+function visitLab(i,t){
+ let d=state.labSteps[i*2+t]?.taps||[];openLab(i,t,labEngine(i,t,d).ok?[]:d)
+}
+function drawSceneLab(i,t,r,initial,wonNow,earn){
+ let card=incidentFX[i],a=labTaps.at(-1),event=labEvent(i,r,wonNow?a:-1);
+ if(initial||!wonNow)event='idle';
+ let plot=i===0?showUDP(r.model,event):plotLab(i,t,r,event);
+ let objective=i===0?(t?'Set the read size. Send HELLO, then receive all five letters.':'Try Send on 8000. Then aim for the listener on 9000 and receive PING.'):r.goal;
+ let brief=card[t+1],msg=r.trace.at(-1)||'Choose a control to start.';
+ if(i===0){
+ const m=r.model;
+ if(!labTaps.length)msg=t?'Three slots are ready. Watch what happens when you read five letters.':'Port 8000 is closed. Send a test signal.';
+ else if(event==='dropped')msg='Closed door · no listener on 8000. Try port 9000.';
+ else if(event==='truncated')msg='HEL arrived. LO was discarded. Set 5 bytes and send again.';
+ else if(event==='queued')msg=m.pending+' is waiting at the socket. Tap Receive.';
+ else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
+ }
+ let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
+ let next=t===0?`visitLab(${i},1)`:i===11?'league()':`visitLab(${i+1},0)`;
+ let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p>${Number.isInteger(r.loot)?`<button class="secondary" onclick="equip(${r.loot});this.textContent='Equipped'">Equip ${skins[r.loot][0]}</button>`:''}</div>
+ ${teachBlock(card[5+t],card[7+t],next,t?(i===11?'Research League':'Next incident'):'Next challenge')}
+ <div class="between toolsLab"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div>`;
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">‹ All labs</button><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
+ <div class="deck stack sceneDeck"><div class="between"><span class="label">Dock 7 · ${num(i+1)} / ${t+1}</span><span class="stat">${xp()} XP</span></div>
+ <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
+ ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
+ ${r.ok?'':`<p class="missionGoal">${esc(objective)}</p>`}
+ ${r.ok?win:controls}
+ ${i===0?'':`<div class="wordFX">${card[t+3]}</div>`}
+ ${i===0?'':`<details class="lessonFX"><summary>Inspect the exact values</summary>${r.view}</details>`}
+ </div><div class="between labBottom"><span>Simulation</span><button onclick="visitLab(${i},${1-t})">${t?'First challenge':'Second challenge'}</button></div></section>`;
+ if(wonNow){playCue(event,r.ok);if(r.ok)particles($('#labWin'))}
+ if(state.narrate&&state.audio&&(initial||r.ok))speak(r.ok?r.why:brief+' '+objective)
+}
+
+
 function openLab(i,st,explicit){
  if(!Number.isInteger(i)||i<0||i>11)return;
  leave();screen='labs';head();currentLab=i;
  currentTrial=st??(labCount(i)===2?0:state.labStars[i*2]?1:0);
  let k=i*2+currentTrial;
+ if(!restoring&&!explicit&&incidentFX[i]&&state.labStars[k]&&labEngine(i,currentTrial,state.labSteps[k]?.taps||[]).ok)explicit=[];
  labTaps=(explicit||state.labSteps[k]?.taps||[]).slice();renderField(true)
 }
 function renderField(initial=false,wonNow=false){
@@ -1059,6 +1264,7 @@ function renderField(initial=false,wonNow=false){
  if(!restoring){
  state.labSteps[k]={taps:labTaps.slice(),time:Date.now()};markPlace({kind:'lab',i,t});save();
  }
+ if(incidentFX[i])return drawSceneLab(i,t,r,initial,wonNow,earn);
  const prompt=`<div class="between"><span class="tag">Lab ${num(i+1)} · ${t+1}/2</span><span class="row stat">${icon('bolt')}${xp()} XP</span></div>
  <h1>${r.title}</h1><p class="missionGoal">${r.goal}</p>`;
  let board=`<div class="instrument">${r.view}</div>
@@ -1096,53 +1302,90 @@ function journal(){
 function updateJournal(i,value){state.notes[i]=value;state.noteTimes??={};state.noteTimes[i]=Date.now();save()}
 function exportJournal(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([modules.map((m,i)=>[num(i+1)+' · '+m[0],state.labMemo[i*2]||'Pending',state.labMemo[i*2+1]||'Pending',state.notes[i]||''].join('\n')).join('\n\n')],{type:'text/plain'}));a.download='ring0-journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
-// The choice, urge level and check-in exist only in this dialog session.
-let focusStep=0,focusPick=[],checkAfter=false;
+
+// Independent transient overlay. No entry in history, metrics, save data or game score.
+let checkAfter=false,focusTimer,breakSince=0,wasPaused=false,intervalStart=0,gateFlip=0;
+function inPause(){return !!$('#breather')?.open}
 function focusMode(){
- hold();clearInterval(focusTimer);sound();
- dialog('Switch focus',`<p>What pulled you away? Pick one short exercise. Your choice and check-in are never recorded.</p>
- <button class="cueCard" onclick="focusScroll()">${icon('shuffle')}<span><strong>Doomscrolling</strong><small>Catch three packets with your thumb</small></span></button>
- <button class="cueCard" onclick="focusHunt()">${icon('target')}<span><strong>Thirst traps</strong><small>Look away, then hunt a matching signal</small></span></button>
- <button class="cueCard" onclick="focusSurf()">${icon('focus')}<span><strong>Sexual urge</strong><small>Take a private pause and decide what you want</small></span></button>
- <button class="secondary" onclick="modal.close()">Return to game</button>`)
+ const dlg=$('#breather');if(!dlg||dlg.open)return;
+ wasPaused=paused;breakSince=Date.now();hold();stopFX();dlg.showModal();beginRide(45)
 }
-function focusScroll(j=0){
- focusStep=j;let cue=['Keep going into Linux','Discard this packet','Back out the same port'][j];
- dialog('Catch the packet',`<span class="label">Packet ${j+1} / 3</span><p>Pause the next swipe. Tap the action that matches this packet.</p><div class="catch"><div class="flier ${state.motion?'flying':''}">${icon('nic')}</div></div><h3 class="center">${cue}</h3>
- <div class="fixture">${modes.map((m,i)=>'<button class="secondary" onclick="catchIt('+i+')">'+m+'</button>').join('')}</div><p id="aim" role="status">PASS continues. DROP discards. TX returns.</p><button onclick="focusDone()">Skip to a learning task</button>`)
+function breatheView(inner){
+ let d=$('#breather');d.innerHTML=`<div class="pauseUI"><div class="between"><span class="label">Signal break</span><button aria-label="Return to game" onclick="closeRide()">✕</button></div>${inner}</div>`;d.scrollTop=0
 }
-function catchIt(i){
- if(focusStep!==i){sound('fail');$('#aim').textContent=['PASS continues through the stack.','DROP discards the frame.','TX sends it back out.'][focusStep];return}
- sound('win');if(focusStep===2)return focusDone();focusScroll(focusStep+1)
+function clearRide(){
+ clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
+ if(blitzLive&&until&&breakSince)until+=Date.now()-breakSince;
+ breakSince=0;gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
-function focusHunt(j=0){
- focusStep=j;let seq=['08 00','86 DD','81 00'],name=['IPv4','IPv6','VLAN tag'][j];
- focusPick=mix([seq[j],'00 08','DD 86','00 81','08 08','08 06','86 DE','80 00','01 08']);
- dialog('Signal hunt',`<span class="label">Find ${j+1} / 3</span><p>Close the feed first. Look for the exact byte pair in this grid. Read left to right.</p><h2 class="center mint mono">${seq[j]} · ${name}</h2>
- <div class="fixture">${focusPick.map((v,i)=>'<button class="secondary" onclick="matchIt('+i+')">'+v+'</button>').join('')}</div><p id="aim" role="status">EtherType identifies what comes next in an Ethernet frame.</p><button onclick="focusDone()">Skip to a learning task</button>`)
+function closeRide(){let d=$('#breather');if(!d?.open)return;d.close();clearRide()}
+function beginRide(seconds){
+ clearInterval(focusTimer);intervalStart=Date.now();gateFlip=0;
+ let waves=Array.from({length:7},(_,j)=>`<path class="swell" style="animation-delay:-${j*.64}s" d="M-90 ${70+j*7} Q-45 ${12+j*8} 0 ${70+j*7} T90 ${70+j*7} T180 ${70+j*7} T270 ${70+j*7} T360 ${70+j*7} T450 ${70+j*7}" fill="none" stroke="${j%2?iceFX:mintFX}" opacity="${.93-j*.095}" stroke-width="2"/>`).join('');
+ breatheView(`<h2>Let the next tap wait</h2><p id="rideText">Notice what’s pulling you away. Where do you feel it? Let it be there. Breathe normally.</p>
+ <div class="sea">${panelFX(waves+`<circle cx="180" cy="66" r="35" stroke="${mintFX}" stroke-width="2" fill="#101a30"/><text id="rideClock" x="180" y="74" font-size="25" font-weight="bold" fill="#fff" text-anchor="middle">${seconds}</text>`,'Pause timer with an ocean wave',139)}</div>
+ <strong id="planLabel">If I want to switch apps, I’ll wait for this wave before deciding.</strong>
+ <div class="pausePair"><button onclick="setCue(this,0)">Next swipe</button><button onclick="setCue(this,1)">Sticky image</button><button onclick="setCue(this,2)">Restless feeling</button></div>
+ <button class="primary" onclick="puzzleStart()">Trace a signal instead</button>
+ <div class="between"><button onclick="beginRide(${seconds===45?120:45})">${seconds===45?'Try 2 minutes':'Try 45 seconds'}</button><button onclick="bridgeFX()">One question</button></div>
+ <button class="secondary" onclick="parkFX()">Stop here</button><small>No log or score. You can leave at any time.</small>`);
+ sound('rest');
+ let step=0;
+ focusTimer=setInterval(()=>{
+  let t=Math.max(0,seconds-Math.floor((Date.now()-intervalStart)/1000));if(!inPause()||!$('#rideClock'))return clearInterval(focusTimer);
+  $('#rideClock').textContent=t;
+  if(!t)return calmWin();
+  let now=Math.floor((1-t/seconds)*3);if(now!==step){step=now;sound('rest');$('#rideText').textContent=now===1?'Notice whether the feeling moves, stays steady or changes. You don’t have to make it go away.':'Relax your grip. Think of the next action you want to choose. A break is a good choice too.'}
+ },250)
 }
-function matchIt(i){
- if(focusPick[i]!==['08 00','86 DD','81 00'][focusStep]){sound('tap');$('#aim').textContent='Check each pair. The order matters.';return}
- sound('win');if(focusStep===2)return focusDone();focusHunt(focusStep+1)
+function setCue(el,n){
+ let plans=['If I reach for the next swipe, I’ll let my thumb rest and trace one packet.','If a picture keeps returning, I’ll look away and rotate one signal pattern.','If my body feels restless, I’ll notice the sensation and wait before acting.'];
+ $('#planLabel').textContent=plans[n]+' Say this once to yourself.';el.parentNode.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===el)));sound('scan')
 }
-function focusSurf(){
- let started=Date.now();
- dialog('Take a pause',`<p>You can notice an urge without needing to act immediately. Put down the other screen. Let your shoulders relax.</p>
- <div class="breathe ${state.motion?'pulse':''}" id="clock">30</div><h3 class="center" id="cue">Breathe comfortably.</h3>
- <p>You decide what to do next. There’s no score for this pause.</p><button class="primary" onclick="focusDone()">I’m ready to choose</button><button onclick="modal.close()">Close</button>`);
- clearInterval(focusTimer);focusTimer=setInterval(()=>{if(!$('#clock'))return clearInterval(focusTimer);let n=Math.max(0,30-Math.floor((Date.now()-started)/1000));$('#clock').textContent=n;if(n<=20)$('#cue').textContent='Notice the sensations without judging them.';if(n<=10)$('#cue').textContent='Choose what to do with the next minute.';if(!n)focusDone()},300)
+function puzzleStart(){
+ clearInterval(focusTimer);gateFlip=0;paintTurn(0)
 }
-function focusDone(){
- clearInterval(focusTimer);dialog('Choose one next step',`<p>Give one problem your attention, then check how you feel. A break is fine too.</p><button class="primary" onclick="focusCard()">Solve one card</button><button class="secondary" onclick="modal.close()">Return to where I was</button><button onclick="takeBreak()">Take a break</button>`)
+const shapeFX=[0,3,6,7],rotFX=(j,t)=>{for(let k=0;k<t;k++)j=(j%3)*3+2-Math.floor(j/3);return j};
+function matrixFX(t,name){
+ let cells=shapeFX.map(j=>rotFX(j,t));
+ return `<div class="patternFX" role="img" aria-label="${name}">${Array.from({length:9},(_,j)=>`<i class="${cells.includes(j)?'on':''}"></i>`).join('')}</div>`
 }
-function focusCard(){
- checkAfter=true;let pool=Object.keys(state.passed).map(Number).filter(x=>x%5!==4);
- let card=mix(pool)[0]??0;start(card,[card])
+function paintTurn(t){
+ let target=[1,3,2][gateFlip];
+ breatheView(`<h2>Turn the signal · ${gateFlip+1}/3</h2><p>Rotate the left pattern until its lit tiles match the right one. Follow the short arm.</p>
+ <div class="pairFX"><div>Your signal${matrixFX(t,['Lower left','Upper left','Upper right','Lower right'][t])}</div><div>Target${matrixFX(target,['Lower left','Upper left','Upper right','Lower right'][target])}</div></div>
+ <div class="rButtons" style="grid-template-columns:1fr 1fr"><button class="secondary" onclick="turnFX(${(t+3)%4})">↶ Left</button><button class="secondary" onclick="turnFX(${(t+1)%4})">Right ↷</button></div>
+ <button class="primary" onclick="matchFX(${t===target})">Connect signal</button><p id="turnMsg" role="status">${t===target?'Aligned. Connect when ready.':'Take your time.'}</p>
+ <button onclick="bridgeFX()">One question</button><button onclick="parkFX()">Stop here</button>`)
 }
-function focusCheck(){
- checkAfter=false;restorePlace();hold();dialog('Quick check-in',`<p>Compared with a minute ago, how strong is the pull now? This choice stays private and disappears when you close it.</p>
- <button class="primary" onclick="modal.close()">Weaker · resume</button><button class="secondary" onclick="focusMode()">About the same · switch exercise</button><button class="secondary" onclick="takeBreak()">Stronger · step away</button><button onclick="modal.close()">Skip</button>`)
+function turnFX(t){sound('scan');paintTurn(t)}
+function matchFX(ok){if(!ok){$('#turnMsg').textContent='Try another quarter turn.';return}sound('queued');if(++gateFlip===3)calmWin();else paintTurn(0)}
+function calmWin(){
+ clearInterval(focusTimer);sound('rest');
+ breatheView(`<div class="awardFX">${emblem(0,12)}<h2>Steady signal</h2></div><p>You gave yourself a choice. The feeling can still be there. This badge disappears when you leave.</p><button class="primary" onclick="bridgeFX()">Try one learning question</button><button class="secondary" onclick="closeRide()">Resume exactly here</button><button onclick="parkFX()">Finish for now</button>`)
 }
+function bridgeFX(){
+ clearInterval(focusTimer);
+ let task=typeof bridgeTask==='function'?bridgeTask():['A local service listens on port 9000. Which door should the message reach?','Port 9000','Port 8000','A port directs the message to a listening endpoint.'];
+ breatheView(`<div class="label">One small recall</div><h2>${esc(task[0])}</h2>${mix([1,2]).map(k=>`<button class="secondary" onclick="recallFX(${k===1})">${esc(task[k])}</button>`).join('')}<p role="status" id="bridgeMsg"></p><button onclick="closeRide()">Resume</button><button onclick="parkFX()">Finish for now</button>`)
+}
+function recallFX(ok){
+ if(!ok){$('#bridgeMsg').textContent='Try the other idea or take a break.';return}
+ let task=bridgeTask();sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">Resume where I was</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
+}
+function parkFX(){
+ clearInterval(focusTimer);stopFX();breatheView('<h2>Good place to stop</h2><p>Put the phone down if you’d like. Your game is paused here. No streak is at risk.</p><button class="secondary" onclick="closeRide()">Return when ready</button>')
+}
+function setupPause(){
+ const d=$('#breather');if(!d?.addEventListener)return;
+ d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
+ window.addEventListener('pagehide',()=>{closeRide();stopFX()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(inPause())parkFX();stopFX()}});
+ document.addEventListener('click',()=>{if(!inPause()&&state.audio)wakeAudio()},true);
+ const float=()=>{$('#rideButton').hidden=$('nav').getBoundingClientRect().bottom>10};
+ window.addEventListener('scroll',float,{passive:true});float()
+}
+
 function ringScore(i){return done(i)+labCount(i)+Number(!!state.defended[i])}
 function ringIcon(i){
  const bits=[...Array.from({length:5},(_,x)=>state.passed[i*5+x]),state.labStars[i*2],state.labStars[i*2+1],state.defended[i]];
@@ -1309,7 +1552,7 @@ function scheduleSync(){
  dirty=true;syncLabel('Saving…');clearTimeout(syncId);syncId=setTimeout(()=>syncNow(),550)
 }
 async function syncNow(force=false){
- if(!room||processing||!syncReady)return;
+ if(!room||processing||!syncReady||inPause())return;
  let savedToken=room;processing=true;dirty=false;syncLabel('Syncing…');
  try{
   let c=await credentials(room),from=await cloudRead(c);if(room!==savedToken)return;
@@ -1317,7 +1560,7 @@ async function syncNow(force=false){
   let local=capture(),merged=reconcile(local,from.data),changed=(merged.cursorTime||0)>(local.cursorTime||0);
   if(JSON.stringify(from.data)!==JSON.stringify(merged))await cloudWrite(c,merged,from.stamp);
   if(room!==savedToken)return;
-  if(!dirty){
+  if(!dirty&&!inPause()){
    Object.assign(state,merged);storeState();
    if(changed&&!modal.open&&screen==='play'&&!blitzLive&&!checkAfter)restorePlace();
    else if(force||changed&&screen==='labs'&&!modal.open&&!$('#math')&&document.activeElement?.tagName!=='TEXTAREA'){modal.close();restorePlace()}
@@ -1410,6 +1653,7 @@ function initResume(){
  if(typeof location==='undefined')return;
  let args=new URLSearchParams(location.search),mode=args.get('mode');
  if(mode==='labs')go('labs');
+ if(mode==='incident')visitLab(0,0);
  if(mode==='research')defenseHub();
  if(mode==='league')league();
  if(mode==='studio')project(true);
@@ -1497,13 +1741,13 @@ function sessionBoard(){
 
 function settings(){
  hold();dialog('Settings',`<button class="secondary" onclick="syncPanel()">${icon('shuffle')}Device sync · ${esc(syncStatus)}</button><p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
- ${[['audio','Sound effects'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();head();sound()"></label>`).join('')}
+ ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();stopFX();head();sound()"></label>`).join('')}
  <h3>Packet skins · ${state.skins.length}/${skins.length}</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
  <p class="sub">First clears earn 25 XP per mission. Skins change appearance only. A missed day costs nothing. Read-aloud depends on browser speech support.</p>
  <button class="primary" onclick="modal.close()">Done</button>`)
 }
-let focusTimer;
+
 
 const modes=['PASS','DROP','TX'],actions=['Continue through Linux','Discard the frame','Send out the same port'];
 let until,score,total,task,errors;
@@ -1511,7 +1755,7 @@ function blitzIntro(){hold();dialog('Packet blitz',`<p>You have 12 seconds. Matc
 function blitz(practice=false){
  leave();screen='play';head();blitzLive=true;score=total=0;errors=[];until=practice?0:Date.now()+12000;
  main.innerHTML=`<div class="between hud"><h1>Packet blitz</h1><span class="stat" id="left">${practice?'Practice':'12.0 s'}</span></div><div class="panel"><div class="scene"><canvas aria-label="Practice packet"></canvas></div><div class="body stack"><div class="label" id="points">0 correct</div><h2 id="target"></h2><div class="grid">${modes.map((t,i)=>'<button class="choice" onclick="hit('+i+',this)">XDP_'+t+'<kbd>'+(i+1)+'</kbd></button>').join('')}</div><div id="verdict" aria-live="polite"></div><button class="secondary" onclick="go(\'play\')">Exit blitz</button></div></div>`;
- landscape($('canvas'),5);roll();if(until)timer=setInterval(()=>{let n=until-Date.now();if(n<=0)endBlitz();else $('#left').textContent=(n/1000).toFixed(1)+' s'},60)
+ landscape($('canvas'),5);roll();if(until)timer=setInterval(()=>{if(inPause())return;let n=until-Date.now();if(n<=0)endBlitz();else $('#left').textContent=(n/1000).toFixed(1)+' s'},60)
 }
 function roll(){task=Math.floor(Math.random()*3);$('#target').textContent=actions[task];$('#points').textContent='Frame '+(total+1)+' · '+score+' correct'}
 function hit(i,el){if(!blitzLive)return;if(until&&Date.now()>=until)return endBlitz();total++;
@@ -1676,7 +1920,7 @@ function codex(){
 function findTerms(s){$('#terms').innerHTML=terms.filter(r=>r.join(' ').toLowerCase().includes(s.trim().toLowerCase())).map(t=>'<details '+(s?'open':'')+'><summary>'+esc(t[0])+'</summary><p>'+esc(t[1])+'</p></details>').join('')||'<p>No matches. Try a shorter term.</p>'}
 function sources(){dialog('Technical references',levels.map((l,i)=>'<div><strong>'+l[0]+'</strong><p>'+links(i)+'</p></div>').join(''))}
 document.addEventListener('keydown',e=>{
- if(modal.open||screen!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(inPause()||modal.open||screen!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
  if(/^[1-5]$/.test(e.key)){let b=main.querySelectorAll('.choice')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
  if(e.key==='Enter'&&$('#next')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();advance()}
 });
@@ -1983,7 +2227,7 @@ function project(initial=false){
  main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="league()">‹ League</button><strong>Thesis studio</strong></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div>${p?'<button class="sub" onclick="newStudy()">Start over</button>':''}</div></section>`
 }
 
-initResume();
+setupPause();initResume();
 if(typeof location!=='undefined'){
  if(location.protocol==='https:' && 'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{document.documentElement.dataset.offline='ready'}).catch(()=>{})

@@ -10,7 +10,7 @@ Open the campaign in Safari and choose Share, Add to Home Screen, then Add. Home
 
 ## Mobile exercises
 
-[Open the lab track](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=labs) for all 24 challenges. Control a stream, use the byte decoder, step through a model BPF program or compare synthetic measurements. The Linux instructions are optional. Stars certify the modeled outcome only. The reset menu is private and runs in memory.
+[Open the lab track](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=labs) for all 24 challenges. Control a stream, use the byte decoder, step through a model BPF program or compare synthetic measurements. The Linux instructions are optional. Stars certify the modeled outcome only. The signal break runs in memory.
 
 ## Development
 
@@ -29,7 +29,7 @@ Progress combines completed work across devices. Newer timestamps select the act
 
 Use the trophy icon to see twelve sector rings. Tap any ring to launch the next missing task. Five cards, both lab stars and the matching research case fill all eight segments. The original tracks provide 3,600 XP. Ranks advance every 300 XP. The rings measure completion of these exercises only.
 
-The activity panel shows recent sessions and daily results. Answers, lab moves, checks and finished blitz runs count toward session history. A new page load or 30 minutes away starts a new session on the next activity. Focus prompts and check-in selections stay out of the log. A Focus review can still earn normal card credit. Finishing it restores the interrupted learning checkpoint before the check-in appears.
+The activity panel shows recent sessions and daily results. Answers, lab moves, checks and finished blitz runs count toward session history. A new page load or 30 minutes away starts a new session on the next activity. Focus runs in a separate temporary overlay. It leaves no activity entries and closes back to the previous screen.
 
 ## Research League
 
@@ -51,3 +51,8 @@ The fixtures use small, explicit assumptions. None of the readings measure the p
 Use the game root to resume automatically. Refresh linked browsers after this release to recognize the updated save schema. Sync combines earned progress, stores the latest draft per experiment and uses the newest study for the notebook. Use one device at a time. The 95,000-byte encrypted snapshot limit still applies.
 
 Run node smoke.cjs from this folder. It exercises all mission flows and all 594 control combinations in the new fixtures with a minimal DOM mock. Check the real layout separately in a browser.
+
+
+## Dock 7
+
+[Open incident 01](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=incident). A fictional dispatch outage runs on deterministic browser fixtures. Audio starts with interaction. Settings include reduced motion, background effects and optional vibration. Focus opens a temporary signal break on top of the current activity. The break, its reward and the explanation boxes are never written to storage. A comparison prompt provides a model answer for self-assessment. It does not grade prose.

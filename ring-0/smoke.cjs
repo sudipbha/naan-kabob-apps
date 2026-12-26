@@ -3,7 +3,7 @@ const src=fs.readFileSync(process.argv[2]||'index.html','utf8').split('<script>'
 let storage={},localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};
 const matchMedia=()=>({matches:true}),cancelAnimationFrame=()=>{},requestAnimationFrame=()=>1;
 const drawing=new Proxy({},{get:()=>()=>({addColorStop(){}})});
-const node=()=>({getContext:()=>drawing,clientWidth:1000,clientHeight:300,isConnected:true,close(){},showModal(){},querySelectorAll:()=>[],classList:{add(){}},querySelector:()=>node(),scrollIntoView(){},focus(){},remove(){},style:{},value:12});
+const node=()=>({getContext:()=>drawing,clientWidth:1000,clientHeight:300,isConnected:true,close(){this.open=false},showModal(){this.open=true},querySelectorAll:()=>[],classList:{add(){}},querySelector:()=>node(),scrollIntoView(){},focus(){},remove(){},style:{},value:12});
 const window={addEventListener(){},scrollTo(){}}, pool={},document={querySelector:s=>pool[s]??=node(),createElement:node,addEventListener(){}};
 eval(src+`
 assert.equal(mix([]).length,0);shortRun();assert.equal(list.length,3);assert.equal(levels.length,12);assert.equal(labs.length,12);
@@ -47,7 +47,7 @@ for(let j=0;j<12;j++){
 }
 validSave(capture());assert.equal(xp(),3600);
 for(let i=0;i<12;i++){assert.equal(ringScore(i),8);assert.ok(ringReceipt(i).includes('Sector ring earned'))}
-trophyRoom();defend(11);focusCard();focusCheck();assert.equal(screen,'labs');assert.ok(main.innerHTML.includes('Case 12'));assert.equal(state.resume.kind,'defense');
+trophyRoom();defend(11);focusMode();closeRide();assert.equal(screen,'labs');assert.ok(main.innerHTML.includes('Case 12'));assert.equal(state.resume.kind,'defense');
 assert.equal(tally(1,'answers'),'1 answer');assert.equal(tally(2,'cards'),'2 cards');assert.ok(syncHint().includes('Link devices'));
 let hist=capture();assert.ok(Object.keys(hist.sessionLog).length);assert.ok(sessionHistory().includes('Recent sessions'));
 state.id=7;delete state.resume;delete state.cursorTime;importCheckpoint();
@@ -58,6 +58,16 @@ console.log('Legacy sync ordering and session history passed.');
 console.log('12 sector rings, trophy display and focus return passed.');
 console.log('12 numeric and evidence defenses passed.');
 console.log('24 challenges solved, replay XP, mid-lab reloads, random traces and merge passed.');
+
+let refused=labEngine(0,0,[2]);assert.equal(labEvent(0,refused,2),'dropped');assert.equal(refused.model.pending,'');assert.ok(showUDP(refused.model,'dropped').includes('REFUSED'));
+let shortRead=labEngine(0,1,[2,3]);assert.equal(shortRead.model.got,'HEL');assert.equal(shortRead.model.lost,2);assert.ok(showUDP(shortRead.model,'truncated').includes('lostByte'));
+assert.equal(labEngine(0,1,[2,3,1,3]).ok,false);assert.ok(labEngine(0,1,[2,3,1,2,3]).ok);
+let snapshot=JSON.stringify(state),stored=JSON.stringify(storage);
+focusMode();puzzleStart();matchFX(true);matchFX(true);matchFX(true);bridgeFX();recallFX(true);parkFX();closeRide();
+assert.equal(JSON.stringify(storage),stored);assert.equal(JSON.stringify(state),snapshot);assert.equal($('#breather').innerHTML,'');
+console.log('Closed door, truncation, no recovery without resend, and transient break passed.');
+
+
 assert.equal(rig(0).name,'Prove a safe read');
 const strategies=['21 12','22 31','11 12','12 22','21 32','01 10','12 33','31 32','11 12','11 23','01 21','01 12','22 31','22 33','11 22','11 32','11 21','21 32','11 22','11 12','11 21','21 11','11 21','20 21'];
 let countComb=0;
