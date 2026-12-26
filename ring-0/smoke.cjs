@@ -1034,4 +1034,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 checks distinguish program invocation from delivery and test partially available packet reads with accessible replays.')
  }
 
+
+ {
+  for(let w of [6,7])for(let fn of [challengeFor,transferCheck]){
+   let exact=0;
+   for(let n=0;n<119;n++){
+    let [q,a,h,t]=fn(w,n),art=readReplay(t);
+    assert.ok(q!==fn(w,n+1)[0]&&art.includes('role="img"')&&!art.includes('NaN'));
+    if(w===7){
+     assert.equal(a,Math.max(0,t.held-t.drained+t.burst-t.cap));assert.ok(a!==t.cap);
+     if(a===0)exact++
+    }else assert.equal(a,t.last==null?t.a*t.b:(t.a+t.b+t.last)-(t.a+t.last))
+   }
+   if(w===7)assert.ok(exact>0&&exact<119)
+  }
+  console.log('476 counter and queue cases checked against event totals, lost writes, drain order and exact fits.')
+ }
+
 `);

@@ -2391,7 +2391,7 @@ function receiveReplay(t){
   }
   let text=e?`${p} + ${d} = ${total} runs`:`${g} × (${p} + ${d}) = ${total} runs`;
   s+=labelFX(180,y+g*h+26,text,mintFX,17);
-  return panelFX(s,`${e} earlier frames excluded. Each group has ${p} passes and ${d} drops. ${text}`,y+g*h+42)
+  return panelFX(s,`${e} earlier frames excluded. Per group, PASS ${p} and DROP ${d}. ${text}`,y+g*h+42)
  }
  let {a,b,available}=t,end=a+b,gap=end-available,unit=310/end;
  let s=labelFX(180,21,`Packet · offsets 0 to ${available-1}`,paleFX,14);
@@ -2406,7 +2406,55 @@ function receiveReplay(t){
  return panelFX(s,`Packet ends at offset ${available-1} inclusive. ${title}. ${eq}`,165)
 }
 
+
+function queueCheck(a,b,n,delayed){
+ let cap=a+b,drained=delayed?1+(2*n+1)%(a-1):0,free=b+drained;
+ let loss=n%5===3?0:1+(a+2*n)%(cap-1),burst=free+loss;
+ let prompt=delayed?`A ring holds ${a} events with room for ${cap}. The consumer removes ${drained} before a burst of ${burst} arrives. How many events are lost?`:`A queue holds ${a} of ${cap} records. ${burst} arrive before service resumes. How many overflow?`;
+ return [prompt,loss,'Count free slots just before the burst. Only arrivals beyond those slots are lost.',{kind:'queue',cap,held:a,drained,burst}]
+}
+function flowReplay(t){
+ if(t.kind==='queue'){
+  let {cap,held,drained,burst}=t,used=held-drained,free=cap-used,lost=Math.max(0,burst-free);
+  let s='',unit=204/cap;
+  for(let [j,name] of ['Before','Drained','Arrived'].entries()){
+   let y=10+39*j;
+   s+=labelFX(14,y+15,j===1&&!drained?'Waiting':name,paleFX,14,'start');
+   let size=j===0?held:j===1?used:Math.min(cap,used+burst);
+   for(let i=0;i<cap;i++){
+    let k=i>=size?'#455775':j===2&&i>=used?mintFX:iceFX;
+    let cell=boxFX(105+i*unit,y,unit-2,20,k,i<size?k+'77':'#101c34',2);
+    s+=j===2&&i>=used?moverFX(cell,14,0,110):cell
+   }
+   s+=labelFX(331,y+15,size,mintFX,14)
+  }
+  let eq=`${burst} in − ${free} fit = ${lost} lost`;
+  s+=labelFX(180,139,eq,lost?goldFX:mintFX,16);
+  return panelFX(s,`${held} occupied. ${drained} removed. ${free} slots free. ${eq}`,157)
+ }
+ let {a,b,last}=t;
+ if(last==null){
+  let s=labelFX(180,24,'One slot per CPU',paleFX,15),step=318/b;
+  for(let i=0;i<b;i++){
+   let x=21+(i+.5)*step;
+   s+=labelFX(x,48,'#'+i,iceFX,13)+moverFX(boxFX(x-step*.43,58,step*.86,33,mintFX)+labelFX(x,80,a,mintFX,16),0,-12,i*32)
+  }
+  let eq=`${b} × ${a} = ${a*b} events`;
+  return panelFX(s+labelFX(180,122,eq,goldFX,17),`${b} separate CPU slots. ${eq}`,141)
+ }
+ let left=a+b,right=a+last,s=labelFX(180,20,'Both read '+a,paleFX,15);
+ for(let i=0;i<2;i++){
+  let x=i?265:95,k=i?mintFX:goldFX;
+  s+=lineFX(180,28,x,49,k)+labelFX(x,69,`CPU ${i} adds ${i?last:b}`,k,14);
+  s+=moverFX(boxFX(x-65,80,130,31,k)+labelFX(x,100,`writes ${i?right:left}`,k,14),0,-12,i*180)
+ }
+ let eq=`${right+b} expected − ${right} stored = ${b} lost`;
+ s+=labelFX(180,136,'CPU 1 writes last',mintFX,14)+labelFX(180,162,eq,paleFX,14);
+ return panelFX(s,`Both read ${a}. CPU 0 writes ${left}. CPU 1 overwrites it with ${right}. ${eq}`,180)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='queue'||trace?.kind==='cpu')return flowReplay(trace);
  if(trace?.kind==='runs'||trace?.kind==='range')return receiveReplay(trace);
  if(trace?.kind)return memoryReplay(trace);
  if(!trace)return '';
@@ -2444,8 +2492,8 @@ function challengeFor(w,n){
  case 3:return [`Two network-order bytes have decimal values ${b} then ${a}. What unsigned 16-bit value do they encode?`,256*b+a,'Multiply the first byte by 256 and add the second.',{kind:'order',a,b,reverse:false}];
  case 4:return receiveCheck(w,n,a,b,false);
  case 5:return receiveCheck(w,n,a,b,false);
- case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.'];
- case 7:case 25:case 36:return [`A queue holds ${a} of ${c} records. ${c+b} arrive before service resumes. How many overflow?`,c,'Subtract free slots from arrivals.'];
+ case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.',{kind:'cpu',a,b}];
+ case 7:case 25:case 36:return queueCheck(a,b,n,false);
  case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.'];
  case 9:return [`Two isolated network namespaces have only loopback. A sends ${a} messages to its local listener. B sends ${b} to its own. Assuming delivery, how many arrive at A?`,a,'Each loopback stays in its namespace.'];
  case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.'];
@@ -2554,8 +2602,8 @@ function transferCheck(w,n){
  case 3:return [`A network-order field decodes to ${256*b+a}. The first byte is ${b} in decimal. What is the second byte in decimal?`,a,'Remove the high byte’s contribution of 256 times its value.',{kind:'order',a,b,reverse:true}];
  case 4:return receiveCheck(w,n,a,b,true);
  case 5:return receiveCheck(w,n,a,b,true);
- case 6:return [`Two CPUs both read a shared counter at ${a}. One prepares to add ${b}, the other ${c}. Both use the old value. The second CPU writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.'];
- case 7:return [`A ring holds ${a} events with room for ${c}. The consumer drains ${a-2} before ${c+b} more arrive. How many events are lost?`,b+2,'Drain first, then count the free slots available for the burst.'];
+ case 6:return [`Two CPUs both read a shared counter at ${a}. CPU 0 prepares to add ${b}, CPU 1 adds ${c}. Both use the old value. CPU 1 writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.',{kind:'cpu',a,b,last:c}];
+ case 7:return queueCheck(a,b,n,true);
  case 8:return [`A collector reads a field at offset ${a}. A new packed layout inserts ${b} bytes before it. What is the relocated offset?`,c,'Shift the original offset by the width of the insertion. Real layouts may also contain padding.'];
  case 9:if(n%2===0)return [`Two namespaces have only loopback. Service A sends ${a} packets to its own local listener. Service B sends ${b} to the same loopback address in its namespace. How many local packets arrive at B if all sends succeed and both listeners drain their queues?`,b,'Only the sends originating inside B reach its own loopback listener.'];
  return [`A and B have separate network namespaces with only loopback. A sends ${a} datagrams to its own listener and B sends ${b} to its own. How many of B’s datagrams can A receive this way?`,0,'Each loopback address belongs to its own network namespace.'];
