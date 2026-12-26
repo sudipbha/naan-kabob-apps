@@ -2453,7 +2453,42 @@ function flowReplay(t){
  return panelFX(s,`Both read ${a}. CPU 0 writes ${left}. CPU 1 overwrites it with ${right}. ${eq}`,180)
 }
 
+
+function layoutCheck(a,b,n){
+ let align=n%2?4:8,raw=a+b,pad=(align-raw%align)%align;
+ return [`An updated record has a ${a}-byte header and ${b} bytes of flags. The next field must start at a multiple of ${align} bytes. What is its earliest valid offset?`,raw+pad,'Add the widths, then round up to the first allowed boundary. If already aligned, no padding is needed.',{kind:'layout',a,b,pad,align}]
+}
+function namespaceCheck(a,b,n,delayed){
+ let extra=1+n%4,target=delayed?n%2?'cross':'B':'A',localA=a+(target==='A'?extra:0),localB=b+(target==='B'?extra:0);
+ let premise='A and B are isolated network namespaces. Both use 127.0.0.1, and all local messages arrive. ';
+ let q=target==='cross'?`A sends ${a} messages locally and B sends ${b} locally. How many of B’s messages reach A?`:target==='A'?`A sends ${a} messages, B sends ${b}, then A sends ${extra} more. How many reach A?`:`B sends ${b} messages, A sends ${a}, then B sends ${extra} more. How many reach B?`;
+ return [premise+q,target==='cross'?0:target==='A'?localA:localB,'Each loopback belongs to one namespace. Count only sends inside the destination namespace.',{kind:'local',localA,localB,target}]
+}
+function mapReplay(t){
+ if(t.kind==='layout'){
+  let {a,b,pad=0,align}=t,off=a+b+pad,u=307/(off+1);
+  let s=labelFX(180,21,align?`Alignment · ${align} bytes`:'Packed · no padding',paleFX,15);
+  for(let i=0;i<=off;i++){
+   let k=i<a?iceFX:i<a+b?mintFX:i<off?goldFX:'#fff';
+   s+=boxFX(26+i*u,41,u-2,29,k,k+'55',2)
+  }
+  s+=moverFX(lineFX(26+u*off,30,26+u*off,80,'#fff'),-pad*u,0);
+  s+=labelFX(68,99,'Header '+a,iceFX,14)+labelFX(184,99,'Flags '+b,mintFX,14)+labelFX(290,99,'Pad '+pad,goldFX,14);
+  let eq=`${a} + ${b} + ${pad} → offset ${off}`;
+  return panelFX(s+labelFX(180,132,eq,paleFX,17),`Header, flags, then padding. ${eq}. White cell marks the next field.`,151)
+ }
+ let {localA,localB,target}=t,s='';
+ for(let [x,name,k,v] of [[12,'A',iceFX,localA],[192,'B',mintFX,localB]]){
+  s+=boxFX(x,12,156,107,k)+labelFX(x+78,34,`Namespace ${name}`,k,14)+labelFX(x+78,55,'127.0.0.1',paleFX,14);
+  s+=`<path d="M${x+46} 68 q-28 17 0 34 h64 q28-17 0-34 Z" fill="none" stroke="${k}" stroke-width="2"/>`;
+  s+=moverFX(labelFX(x+78,90,v+' local',k,14),0,-8)
+ }
+ let result=target==='cross'?'B → A · 0 delivered':`${target} receives ${target==='A'?localA:localB} locally`;
+ return panelFX(s+labelFX(180,149,result,goldFX,16),`Separate loopbacks. A: ${localA} local. B: ${localB} local. ${result}`,166)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='local'||trace?.kind==='layout')return mapReplay(trace);
  if(trace?.kind==='queue'||trace?.kind==='cpu')return flowReplay(trace);
  if(trace?.kind==='runs'||trace?.kind==='range')return receiveReplay(trace);
  if(trace?.kind)return memoryReplay(trace);
@@ -2494,8 +2529,8 @@ function challengeFor(w,n){
  case 5:return receiveCheck(w,n,a,b,false);
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.',{kind:'cpu',a,b}];
  case 7:case 25:case 36:return queueCheck(a,b,n,false);
- case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.'];
- case 9:return [`Two isolated network namespaces have only loopback. A sends ${a} messages to its local listener. B sends ${b} to its own. Assuming delivery, how many arrive at A?`,a,'Each loopback stays in its namespace.'];
+ case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
+ case 9:return namespaceCheck(a,b,n,false);
  case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.'];
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.'];
  case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.'];
@@ -2604,9 +2639,9 @@ function transferCheck(w,n){
  case 5:return receiveCheck(w,n,a,b,true);
  case 6:return [`Two CPUs both read a shared counter at ${a}. CPU 0 prepares to add ${b}, CPU 1 adds ${c}. Both use the old value. CPU 1 writes last. How much was lost?`,b,'The last write includes its own addition only. Compare it with the result of applying both additions.',{kind:'cpu',a,b,last:c}];
  case 7:return queueCheck(a,b,n,true);
- case 8:return [`A collector reads a field at offset ${a}. A new packed layout inserts ${b} bytes before it. What is the relocated offset?`,c,'Shift the original offset by the width of the insertion. Real layouts may also contain padding.'];
- case 9:if(n%2===0)return [`Two namespaces have only loopback. Service A sends ${a} packets to its own local listener. Service B sends ${b} to the same loopback address in its namespace. How many local packets arrive at B if all sends succeed and both listeners drain their queues?`,b,'Only the sends originating inside B reach its own loopback listener.'];
- return [`A and B have separate network namespaces with only loopback. A sends ${a} datagrams to its own listener and B sends ${b} to its own. How many of B’s datagrams can A receive this way?`,0,'Each loopback address belongs to its own network namespace.'];
+ case 8:return layoutCheck(a,b,n);
+ case 9:return namespaceCheck(a,b,n,true);
+
  case 10:return [`A sender owns ${a} free frames. ${c} other frames are in TX. The app reclaims ${b} of those from COMPLETION. How many frames can the app now reuse?`,c,'Add the frames returned to the app to those it already owned. The others are still in flight.'];
  case 11:return [`Paired savings in ns are ${c}, ${a}, ${c+1}, ${a-1} and ${c+9}. What is the median saving in ns?`,c,'Sort the five savings and take the third. A single extreme value cannot pull the median past that middle observation.']
  }

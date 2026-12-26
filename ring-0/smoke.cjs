@@ -1051,4 +1051,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 counter and queue cases checked against event totals, lost writes, drain order and exact fits.')
  }
 
+
+ {
+  let aligned=0,padded=0;
+  for(let w of [8,9])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,a,h,t]=fn(w,n),art=readReplay(t);
+   assert.ok(q!==fn(w,n+1)[0]&&art.includes('role="img"')&&!art.includes('NaN'));
+   if(w===8){
+    if(t.align){assert.equal(a,Math.ceil((t.a+t.b)/t.align)*t.align);if(t.pad)padded++;else aligned++}
+    else assert.equal(a,t.a+t.b)
+   }else{
+    assert.equal(a,t.target==='cross'?0:t.target==='A'?t.localA:t.localB);
+    assert.ok(art.includes('Namespace A')&&art.includes('Namespace B'))
+   }
+  }
+  assert.ok(aligned>0&&padded>0);
+  console.log('476 record-layout and namespace replays cover packed records, padding, already aligned fields and isolated local delivery.')
+ }
+
 `);
