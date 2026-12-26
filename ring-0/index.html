@@ -2310,6 +2310,7 @@ function pathExplore(w){
  <div class="wrap"><button class="secondary" onclick="settings()">Settings</button><button class="secondary" onclick="syncPanel()">Device sync</button>${s.solved>=1?'<button class="secondary" onclick="codex()">Glossary</button>':''}${state.study?.phase===4?'<button onclick="project()">Report</button>':''}</div></section>`
 }
 function followPath(){
+ refreshCheckpoint();
  let a=nextPath();if(!a)return pathHome();
  runPath(a.w,a.j)
 }
@@ -3300,7 +3301,28 @@ function transferCheck(w,n){
  }
 }
 
+
+function refreshCheckpoint(){
+ try{
+  let latest=localStorage.getItem(key);
+  if(latest&&latest!==lastLocal)storeState()
+ }catch{saved=false}
+}
+function proofVersion(w,j){
+ let p=proof(w,j);
+ return JSON.stringify([p.time,p.n,p.solved,p.first,p.learned,p.hinted,p.missed,p.repair,p.sample])
+}
+function staleProof(){
+ refreshCheckpoint();
+ let {w,j,version}=liveCheck;
+ if(version===proofVersion(w,j))return false;
+ liveCheck=null;
+ wayResult('Newer progress restored','This question changed in another session. Your answer here was not counted. Next continues from the latest checkpoint.');
+ return true
+}
+
 function openProof(now=Date.now()){
+ refreshCheckpoint();
  let {w,j}=trail,p=proof(w,j),n=p.n||0;
  leave();screen='proof';head();
  if(j===4&&p.first&&p.sample!=null&&challengeFor(w,p.sample)[0]===challengeFor(w,n)[0]){
@@ -3308,7 +3330,7 @@ function openProof(now=Date.now()){
  }
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
  let [prompt,answer,hint,trace]=delayed?transferCheck(w,n):proofTask(w,j,n);
- liveCheck={w,j,n,prompt,answer,hint,delayed,trace};
+ liveCheck={w,j,n,prompt,answer,hint,delayed,trace,version:proofVersion(w,j)};
  main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
  <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
  <input aria-label="Your answer" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
@@ -3317,15 +3339,16 @@ function openProof(now=Date.now()){
  <small>${j===0?esc(trail.why):'A hint helps you practise. To learn this topic, solve a fresh example without help and pass a different one at least 72 hours later.'}</small></section>`
 }
 function hintProof(button){
- if(!liveCheck)return;
+ if(!liveCheck||liveCheck.help||staleProof())return;
  let {w,j,n,hint}=liveCheck,p=proof(w,j);
  if((p.n||0)!==n)return openProof();
  liveCheck.help=true;
  writeProof(w,j,{...p,n:n+1,hinted:true,first:p.learned?p.first:0});
+ liveCheck.version=proofVersion(w,j);
  button.disabled=true;$('#wayHint').textContent=hint
 }
 function judgeProof(value,now=Date.now()){
- if(!liveCheck||!Number.isInteger(value))return;
+ if(!liveCheck||!Number.isInteger(value)||staleProof())return;
  let {w,j,n,answer,hint,help,trace}=liveCheck,p=proof(w,j);
  if((p.n||0)!==n+Number(!!help))return openProof();
  let ok=value===answer,first=p.first||0,learned=!!p.learned;

@@ -1382,4 +1382,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('All 52 weeks checked for accessible graphics, hidden answers, fresh retries and Next. Final projects tested with 476 generated examples.')
  }
 
+
+ {
+  for(let [w,j] of [[0,4],[17,0],[51,4]])for(let action of ['hint','answer','after hint','synced']){
+   state.quests={};save();trail=pathJob(w,j);openProof();
+   if(action==='after hint')hintProof(node());
+   let k=proofKey(w,j),old=proof(w,j),later={...old,time:(old.time||Date.now())+50,n:1,first:Date.now(),solved:true,hinted:false,missed:false};
+   if(action==='synced')state.quests[k]=later;
+   else {let external=JSON.parse(storage[key]);external.quests[k]=later;storage[key]=JSON.stringify(external)}
+   let log=JSON.stringify(state.sessionLog);
+   if(action==='hint')hintProof(node());else judgeProof(-999);
+   assert.equal(liveCheck,null);assert.ok(main.innerHTML.includes('Newer progress restored')&&main.innerHTML.includes('Next'));
+   assert.equal(proof(w,j).time,later.time);assert.equal(proof(w,j).first,later.first);
+   assert.ok(!proof(w,j).missed&&!proof(w,j).hinted);assert.equal(JSON.stringify(state.sessionLog),log);
+   if(action!=='synced')assert.equal(JSON.parse(storage[key]).quests[k].first,later.first)
+  }
+  state.quests={};save();trail=pathJob(1,4);openProof();
+  let external=JSON.parse(storage[key]);external.quests[proofKey(0,4)]={time:Date.now(),n:1,solved:true,first:Date.now()};storage[key]=JSON.stringify(external);
+  judgeProof(liveCheck.answer);assert.ok(proof(1).first&&proof(0).first);
+  console.log('Older tabs cannot grade a stale prediction, hint or recall over a newer save. Unrelated progress merges without cancelling the current answer.')
+ }
+
 `);
