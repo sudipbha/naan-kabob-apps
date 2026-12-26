@@ -6,6 +6,23 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-26 — Voie 10, a French app built around ten minutes a day
+
+The owner wants to be bilingual in thirty months, starting from almost zero,
+with ten minutes a day. So there's a new app, **Voie 10** ("Platform 10",
+which sounds just like "voix", French for voice). Each day is a ten-minute
+train ride that ends with punching a ticket.
+
+- **Ten minutes alone won't reach the goal**, and the app says so. It adds up
+  to about 150 hours, and working in French takes about 600. That's why the
+  app has Radio: hands-free episodes for the commute and chores.
+- **Built first:** the whole engine plus Season 1, about two to three months
+  of rides. Later seasons will be shaped by what the app learns.
+- **It lives in this repo** because this one already publishes itself. It
+  shares nothing with the restaurant apps.
+- **Voices are computer-generated**, then checked by a speech recogniser so
+  bad clips are caught before they teach a wrong sound.
+
 ## 2026-12-09 — The Champion plate card now matches the box that came
 
 The first Champion case of 9-inch plates arrived. It's **RiteEarth P090**:
