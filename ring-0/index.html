@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RING-0"><meta name="mobile-web-app-capable" content="yes"><meta name="description" content="Play a five-mission Linux networking run. Learn packet paths, eBPF, XDP and kernel internals, then try a lab."><title>RING-0 · Kernel Arcade</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090b13;--panel:#131623;--ink:#f6f6ff;--muted:#abb1c9;--line:#2b3045;--mint:#5affc5;--yellow:#ffd66c;--lilac:#b49bff;--mono:Consolas,'Courier New',monospace}
+body{margin:0;background:radial-gradient(ellipse at 50% 15%,#17162b55,transparent 68%),var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer;display:inline-flex;gap:9px;align-items:center;justify-content:center;background:none;border:0;font-weight:600;padding:10px 14px;border-radius:10px;transition:background .15s,border-color .15s,transform .15s;color:var(--muted)}
+button:hover{background:#ffffff0b;color:white}button:active{transform:translateY(2px)}button:disabled{cursor:default;transform:none}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #88bbff;outline-offset:3px}
+a{color:var(--mint)}svg{vertical-align:middle;flex-shrink:0;width:20px;height:20px}
+header{background:#0d0f19;border-bottom:1px solid #23263a}
+.bar,.row,nav,.flex,.wrap,.between,.brand{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.bar{max-width:1290px;margin:auto;height:78px;padding:0 4%;justify-content:space-between}
+.brand{gap:10px;font-size:27px;font-weight:950;letter-spacing:-1.6px;line-height:1;font-style:italic;color:white;padding:0}
+.brand b{color:var(--mint)}.brand svg{width:40px;height:40px;filter:drop-shadow(0 0 10px #53ffc32a)}
+nav{gap:6px}nav button{font-size:15px;padding:10px 17px}nav .active,.tabOn{background:#18302c;color:var(--mint)}
+.ico{padding:10px;border:1px solid var(--line);background:#141724;color:#c9cfe6;width:42px;height:42px}
+main{width:min(1080px,91%);margin:0 auto;padding:34px 0 56px}
+.mono,.label,kbd,.tag,code,pre{font-family:var(--mono)}.label,.tag{font-size:13px;letter-spacing:1.4px;font-weight:bold;text-transform:uppercase;color:var(--mint)}
+.tag{line-height:1.4;border:1px solid #355052;background:#142c2c;padding:5px 10px;border-radius:6px;letter-spacing:1px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.2;letter-spacing:-.65px}
+h1{font-size:clamp(28px,4vw,40px);font-weight:750;letter-spacing:-1.4px}
+h2{font-size:clamp(23px,2.6vw,32px);letter-spacing:-1px}
+h3{font-size:20px}p{color:var(--muted);line-height:1.6}strong{color:var(--ink)}
+.hud{margin-bottom:20px}.hud h1{font-size:23px;letter-spacing:-.6px}
+.stat{font:bold 17px var(--mono);color:var(--yellow);gap:6px}.stat svg{width:21px;height:24px}.tick{background:var(--line);width:1px;height:22px;margin:0 6px}
+.soft{color:var(--muted)}.mint{color:var(--mint)}.lilac{color:var(--lilac)}.gold{color:var(--yellow)}
+.panel,.tile,dialog{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.panel{overflow:hidden;box-shadow:0 18px 70px #0003}
+.scene{position:relative;isolation:isolate;background:#191c44;aspect-ratio:3.7;overflow:hidden;border-bottom:1px solid #424263}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+.stage{position:absolute;left:22px;top:19px;background:#0b0d20db;border:1px solid #827ab066;padding:8px 13px;border-radius:9px;gap:11px;font:700 14px var(--mono);letter-spacing:.4px;box-shadow:0 4px 14px #0002}
+.meter{display:flex;gap:4px}.meter i{width:21px;height:6px;background:#414461;border-radius:1px}.meter i.on{background:var(--mint);box-shadow:0 0 8px #3af6ba4a}
+.pause{position:absolute;right:18px;top:17px;border:1px solid #ffffff40;background:#0d1025be;color:white;width:36px;height:36px;padding:7px}
+.pause:hover{background:#17162d}
+.body{padding:27px 33px 26px;background:linear-gradient(#161928,#131522)}
+.eyebrow{display:flex;align-items:center;gap:8px;margin-bottom:11px}.eyebrow svg{width:17px;height:17px}
+.desc{font-size:17px;margin:8px 0 22px;color:#b7bed6}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.choice{min-height:78px;position:relative;text-align:left;justify-content:flex-start;border:1px solid #383e56;background:#1d2133;box-shadow:0 3px 0 #080b17;gap:14px;padding:14px 16px;border-radius:12px;color:#f3f5ff;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.choice:hover:not(:disabled),.tile:hover:is(button){border-color:#66e9c2;background:#1c3235;transform:translateY(-2px)}
+.choice:active:not(:disabled){transform:translateY(2px)}
+.choice svg{width:30px;height:30px;color:var(--accent);stroke-width:1.7}
+kbd{display:inline-grid;place-items:center;color:#a7afca;background:#131627;border:1px solid #3c425a;border-radius:6px;font-size:14px;min-width:27px;height:27px;margin-left:auto;line-height:1}
+.choice.good{background:#14392f;border-color:#53f7bc;color:var(--mint)}.choice.bad{background:#402234;border-color:#ff7e98;color:#ffb3c1}
+.choice:disabled:not(.good,.bad){opacity:.65}
+.actions{margin-top:24px;border-top:1px solid #2a2e41;padding-top:18px;min-height:58px}
+.actions button,.sub{font-size:15px}.hint{padding:8px 0;gap:8px}.hint svg{color:var(--yellow)}
+.primary,.secondary{border:1px solid var(--line);background:#20243a;color:white;min-height:44px;padding:10px 18px}
+.primary,.primary:hover{border-color:var(--mint);background:var(--mint);color:#08251e;font-weight:750}.primary:hover{filter:brightness(1.08)}
+.info{border-radius:10px;background:#1c2134;padding:16px 18px;line-height:1.55;color:#d7dcee}
+.info p{color:#d7dcee}.info.good{border-left:3px solid var(--mint);background:#15302e}.info.bad{border-left:3px solid #ff8aa5;background:#322030}
+.out{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:20px}.out button{flex-shrink:0}
+.note{margin-top:18px}.center{text-align:center}
+#below{margin-top:16px;color:#959dbb}#below button{font-size:14px;padding:9px 10px}
+#below button svg{width:18px;height:18px}.tiny{font:13px/1.5 var(--mono)}
+.tile{padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0;align-items:stretch;text-align:left;justify-content:flex-start;border-radius:14px;color:white;font-weight:400}
+.tile h3{font-size:21px}.tile .progress{height:5px;border-radius:5px;overflow:hidden;background:#292e43;margin-top:auto}.progress i{background:var(--mint);height:100%;display:block}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack{display:flex;flex-direction:column;gap:16px}
+.top{margin-bottom:26px}.top p{max-width:750px;margin-top:10px}.top .label{margin-bottom:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #313851;background:#0b0e1b;color:#9fe9dc;margin:0 0 16px;border-radius:10px;padding:15px;font-size:15px;tab-size:2;line-height:1.55}
+pre:last-child{margin:0}code{color:#99e4ce}
+input,textarea{padding:13px 15px;background:#0c1020;border:1px solid #39415b;border-radius:10px;width:100%;min-width:0}
+textarea{resize:vertical}input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}
+dialog{width:min(550px,93%);padding:26px;color:var(--ink);box-shadow:0 16px 90px #000a;max-height:90dvh}
+dialog::backdrop{background:#03040dcb;backdrop-filter:blur(5px)}
+details{border-radius:10px;padding:14px 18px;background:#1b1f32}summary{cursor:pointer;font-weight:600}details>p,details>div{margin-top:12px}
+.compact .scene{aspect-ratio:5.7}.compact .body{padding-top:23px}
+.particle{position:fixed;z-index:9;pointer-events:none;width:7px;height:7px;animation:pop .78s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(210deg);opacity:0}}
+.swatch{width:26px;height:26px;background:var(--c);display:inline-block;border:3px solid #ffffff55;box-shadow:inset 0 -6px #0003;border-radius:5px}
+.labline{padding:16px 0;border-bottom:1px solid var(--line)}
+.breathe{width:106px;height:106px;margin:32px auto;display:grid;place-items:center;border-radius:50%;font:700 23px var(--mono);color:var(--mint);box-shadow:0 0 28px #54fbcd44;border:2px solid var(--mint);background:#14342f}
+.pulse{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.32);box-shadow:0 0 45px #54fbcd55}}
+@media(max-width:900px){.bar{padding:0 3%}nav{gap:0}nav button{padding:10px}.choice{font-size:16px;gap:9px;padding:12px}.choice svg{width:24px;height:24px}.body{padding:24px}.grid{gap:10px}.scene{aspect-ratio:3.1}.bar>.row{gap:6px}.brand{font-size:24px}}
+@media(max-width:740px){
+.bar{height:auto;flex-wrap:wrap;padding:12px 5% 9px;gap:7px}nav{order:3;width:100%;justify-content:space-between}nav button{font-size:14px;padding:9px 10px;gap:6px}nav svg{width:17px;height:17px}
+main{width:92%;padding:20px 0 34px}.hud{margin-bottom:14px}.hud .row{gap:8px}.hud h1{font-size:19px}.tag{font-size:12px;padding:4px 7px}.stat{font-size:15px}.hud .tick,.hud .rank{display:none}
+.grid,.split{grid-template-columns:1fr}.scene,.compact .scene{aspect-ratio:2.1}.stage{left:11px;top:11px;font-size:12px;padding:6px 9px;gap:9px}.meter i{width:12px;height:5px}.pause{right:10px;top:9px;width:32px;height:32px}
+.body,.compact .body{padding:19px 17px}.choice{min-height:57px;padding:12px 15px;gap:14px}.desc{font-size:16px;line-height:1.42;margin:8px 0 17px}
+.actions{margin-top:17px;padding-top:11px;min-height:42px}.out{align-items:stretch;flex-direction:column;gap:10px}.out button{width:100%}
+#below button{padding:8px 4px}.eyebrow{font-size:12px;margin-bottom:8px}.panel{border-radius:14px}.tile{padding:18px}.hideSmall{display:none}dialog{padding:20px}
+}
+@media(max-width:410px){nav button{padding:9px 7px}.hud h1{font-size:17px}.hud .row{gap:5px}.stat{font-size:14px}.tag{letter-spacing:.5px}.actions button{font-size:14px}.actions{gap:5px}.label{letter-spacing:1px}.scene,.compact .scene{aspect-ratio:1.95}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
+header{padding-top:env(safe-area-inset-top)}button{min-height:44px;-webkit-tap-highlight-color:transparent}
+button,summary{touch-action:manipulation}summary{min-height:30px}
+h1,h2,h3,pre,code,p,.tile,.stack,.info{min-width:0;overflow-wrap:anywhere}
+main,.grid,.split{min-width:0}textarea,input{font-size:16px}button.ico{width:44px;height:44px}
+input[type=range]{min-height:40px}select,textarea{max-width:100%}dialog{overscroll-behavior:contain}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:1000px){.choice{font-size:16px} .bar{max-width:100%}.body{padding:20px} .stage{top:12px;left:14px}.pause{top:8px;right:12px;width:44px}.desc{margin:6px 0 16px}main{padding-top:22px;width:94%}#below{margin-top:6px}}
+@media(min-width:741px) and (max-width:1024px){.choice{min-height:90px}.choice kbd{display:none}.choice svg{width:26px;height:26px}.grid:has(.tile){grid-template-columns:repeat(2,minmax(0,1fr))}.scene{aspect-ratio:2.85}}
+@media(pointer:coarse){.choice kbd{display:none}.choice.good kbd{display:inline-grid}.choice{min-height:62px}.choice:hover:not(:disabled){transform:none;background:#1d2133;border-color:#383e56}.hint{min-height:46px;padding-inline:5px}}
+@media(max-width:740px){
+.bar{gap:3px;padding:6px 4% 4px}.bar .brand{font-size:22px}.brand svg{width:32px;height:32px}
+nav{gap:2px}nav button{min-width:0;flex:1;padding:7px 2px;gap:5px;min-height:42px}
+main{padding-top:12px;width:min(94%,590px)}.hud{margin-bottom:10px}.stage{font-size:12px;top:9px;left:10px}.pause{top:6px;right:8px}
+.scene,.compact .scene{height:clamp(124px,21svh,225px);aspect-ratio:auto}
+.body,.compact .body{padding:16px}.desc{line-height:1.42;margin:6px 0 14px}.eyebrow{margin:0 0 7px}
+.choice{min-height:56px;padding:12px 15px}.actions{padding-top:5px;margin-top:13px}.body .grid{gap:9px}
+.out{margin-top:12px}.body h2{font-size:clamp(21px,5.5vw,27px)}.out .primary{min-height:50px}
+#below{flex-wrap:wrap;gap:3px}#below button{font-size:14px;padding:5px}.tile{padding:16px}.top{flex-wrap:wrap}
+pre{font-size:14px;padding:12px}.info{padding:13px}dialog{padding:18px}.hud .rank{display:none}
+}
+@media(max-width:365px){.bar nav button{font-size:13px}.bar nav svg{display:none}.hud .tag{font-size:11px}.hud h1{font-size:16px}.stat{font-size:13px}.stat svg{width:16px}.hud{gap:6px}.body,.compact .body{padding:13px}.actions .row{gap:6px}.hint{font-size:13px;gap:4px}.hint svg{width:15px}#below button{font-size:13px}}
+@media(max-height:530px) and (orientation:landscape){header .bar{height:auto;padding:4px 3%;flex-wrap:nowrap;gap:5px}nav{width:auto;order:0}nav button{padding:5px;font-size:14px;white-space:nowrap}nav svg{display:none}main{padding-top:8px;width:95%}.hud{margin-bottom:6px}.hud h1{font-size:17px}.scene,.compact .scene{height:70px;aspect-ratio:auto}.body,.compact .body{padding:10px 14px}.eyebrow{display:none}.body h2{font-size:21px}.desc{font-size:15px;margin:3px 0 8px}.body .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice{min-height:52px;padding:8px 10px;font-size:15px}.actions{margin-top:8px;padding-top:4px;min-height:44px}.stage{top:6px;left:6px;padding:5px 7px}.meter{display:none}#below{margin:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
+<main id="main"></main><dialog id="modal"></dialog>
+<script>
+'use strict';
+
+
+// A sector contains five challenges. The canonical answer is listed first in the source.
+const levels=[
+["Packet Run","Follow a frame from the wire to a waiting app.",[1,2,3,15],
+["Where does the packet land first?","Your computer just received data over an Ethernet cable. Pick the hardware that connects it to the network.","Network card|CPU|Web browser","The cable plugs into this device. Look at the gate in the skyline.","The network interface card (NIC) receives the Ethernet frame. The CPU runs instructions, and the browser waits much further up the path.","nic cpu app"],
+["Who runs the network driver?","A driver is software that controls hardware. Linux normally runs its network driver in one privileged part of the system.","Linux kernel|Browser tab|DNS server","It manages memory, devices and processes.","The kernel is the core of Linux. A network driver works with the NIC so Linux can process incoming data."],
+["Which action keeps it moving?","XDP is an early decision point for incoming traffic. PASS continues into Linux, DROP discards the frame and TX sends it back out the same port.","XDP_PASS|XDP_DROP|XDP_TX","Keep going up the normal network stack.","PASS lets the stack continue processing. Later checks and routing still matter. Delivery is never guaranteed."],
+["What does the app read from?","Linux puts incoming data for an application into a communication endpoint. Your browser can call recv() on it.","Socket|Power supply|CPU cache","Think of a TCP connection’s endpoint.","A socket is an endpoint. With TCP the application reads a stream of bytes. Its reads need not match individual packets."],
+["Rebuild the receive path","Local delivery, native XDP, no redirect. Tap all four steps in arrival order.","NIC|Native XDP|Network stack|App reads socket","Start on the wire. XDP runs early in the driver.","The NIC receives a frame. With native XDP_PASS, Linux continues through the stack, and the app can eventually read delivered data.","order"]],
+["Kernel Crossing","Cross the user–kernel boundary and inspect a process.",[11,15,22],
+["Where does your browser run?","Linux separates ordinary programs from code with direct control of devices.","User space|Kernel space|NIC firmware","A browser is an ordinary process.","User space limits what each process may access. System calls request kernel services."],
+["How do you request kernel work?","Your app needs data from a socket. Its library wraps an operation that crosses the privilege boundary.","System call|CPU fan signal|DNS record","The name is often shortened to syscall.","A system call enters the kernel through a defined interface. It can return a result or an error."],
+["Find the socket handle","The first argument of recv is a file descriptor, an integer handle in the process.","7|128|0","Look before the first comma.","7 selects the socket. The 128 limits the bytes requested. The last argument gives flags.","code","ssize_t n = recv(7, buf, 128, 0);"],
+["Will this thread keep computing?","A blocking TCP socket has no data yet. Assume the connection stays open, with no errors or timeout.","It can sleep|It must busy-loop|It exits immediately","The scheduler can run other work.","A blocking read can put the thread to sleep until data or another wake-up condition arrives."],
+["The stream went silent","A blocking stream socket returns zero for a nonzero receive request after all buffered data is read. What happened?","Peer closed its sending side|Receive buffer is full|Kernel ran out of ports","Think end of stream.","An orderly shutdown gives EOF. A zero-length UDP datagram is a different case.","code","recv(fd, buf, 128, 0)  =  0"]],
+["Memory Grid","Read C pointers, page tables and byte boundaries.",[11,0],
+["Who translates virtual addresses?","The CPU’s memory management unit uses mappings maintained by Linux. Which structure records these mappings?","Page tables|Socket queue|Routing table","The mapping unit is a page.","Page tables connect virtual pages to physical frames or other states. A translation cache is called a TLB."],
+["Can two processes use address 0x4000?","Each process can have its own virtual address space.","Yes, with different mappings|Never|Only on the same thread","An address needs context.","The same virtual number may refer to different physical pages in different processes."],
+["Move the pointer","A pointer advances in units of its element type. Here each element takes four bytes. How many bytes does p + 3 advance?","12","Multiply the element width by the step count.","Three 4-byte steps move twelve bytes. A byte pointer would move only three.","number","uint32_t *p = words;"],
+["Pick the last valid index","The buffer has 16 bytes, and the first index is zero.","15|16|17","Count 0 as the first byte.","A pointer one past the array can mark its end. Dereferencing that pointer is invalid."],
+["Catch the page crossing","Imagine 4,096-byte pages. A 4-byte read begins at offset 4,094. How many bytes are in the second page?","2","Page one ends at index 4,095.","Offsets 4094 and 4095 belong to page one. Offsets 0 and 1 of the next page must also be accessible.","number"]],
+["Receive Rush","Understand queues, polling, packet metadata and byte order.",[2,3,14,1],
+["Why use a receive ring?","The driver provides descriptors, which refer to buffers the network device can fill using DMA.","Queue incoming work|Resolve web names|Encrypt the disk","A ring reuses slots as work completes.","A typical NIC uses direct memory access (DMA) to place data in memory. The driver consumes completed descriptors."],
+["Why poll in batches?","NAPI lets drivers process groups of packets under load instead of handling a separate interrupt for every frame.","Reduce interrupt overhead|Bypass every CPU|Guarantee zero loss","Each interrupt has a cost.","An interrupt can schedule NAPI. Polling handles a bounded amount of receive work and may be scheduled again."],
+["Which object carries metadata?","After native XDP passes a frame, Linux normally uses a socket buffer to represent the packet in its stack.","struct sk_buff|struct file|struct inode","The shorthand is skb.","An skb contains packet metadata and references data buffers. The bytes can be spread across fragments."],
+["Decode the EtherType","Bytes 12–13 of an untagged Ethernet II frame are 08 00. Read the high byte first, as network byte order requires.","0x0800 · IPv4|0x0008|0x86DD · IPv6","Keep the bytes in wire order.","0x0800 denotes IPv4. A C program can compare against bpf_htons(ETH_P_IP). VLAN tags can change the parsing steps."],
+["One queue is overloaded","Eight CPUs are available. The NIC can distribute flows across queues using packet headers. Which feature would you investigate?","RSS|DNS|TLS","Its name ends with Side Scaling.","Receive Side Scaling hashes flows into hardware queues. Check the distribution, CPU affinity and traffic mix before tuning."]],
+["First Load","Compile an eBPF program and follow the loader.",[6,0,8,21],
+["What wakes an eBPF program?","An attached program runs at a hook, such as a packet arriving or a kernel event occurring.","Its hook fires|A browser refresh is required|It runs forever","Think event-driven.","A hook defines when the program runs and the context it receives. A test run can also explicitly invoke supported types."],
+["Pick the compiler target","Clang can turn a small C function into BPF instructions in an ELF object. Choose the missing target.","bpf|html|tcp","Use the instruction set name.","The object contains instructions and metadata. A loader prepares it for the kernel.","code","clang -O2 -g -target ___ -c pass.c -o pass.o"],
+["Who checks the instructions?","Linux analyzes the submitted program before allowing it to run.","Verifier|DNS resolver|Text editor","It tracks possible register states.","The verifier checks safety properties under its model. It can reject safe code it cannot prove and cannot certify your product logic."],
+["Which register returns the result?","In the BPF calling convention, R1–R5 hold arguments, R10 is the frame pointer and one register carries results.","R0|R10|R5","It has the lowest number.","R0 carries the return value. A helper call can overwrite R0 and invalidate the argument registers."],
+["Put a live deployment in order","Assume a conventional separate libbpf load and attach. End with the first live event.","Compile object|Open object|Load and verify|Attach to hook|Event fires","Compile first. Verification is part of loading.","Loading creates a kernel program. Attaching connects it to an event source. For the labs we can test without attaching.","order"]],
+["Verifier Vault","Prove direct packet reads are safe before touching memory.",[0,1,8],
+["Where does readable data stop?","For a linear XDP packet, data points to the first byte and data_end points just beyond accessible data.","Before data_end|At data_end inclusive|Anywhere after data","The end is exclusive.","Valid offsets start at zero. A one-byte read at data_end itself is out of bounds."],
+["Guard the header","p points to bytes. Choose the guard that rejects short inputs and allows an exact 14-byte fit.","p + 14 > end|p + 13 > end|p + 14 >= end","Equality means 14 accessible bytes.","The first guard leaves at least 14 bytes on the path to p[13]. The last would unnecessarily reject an exact fit.","code","if (___) return XDP_PASS;\n__u8 type_lo = p[13];"],
+["How many bytes must you prove?","The field starts at offset 18 and spans four bytes. Enter the minimum accessible length.","22","Start plus width.","Bytes 18 through 21 must exist. Prove that the exclusive end reaches at least 22.","number"],
+["A helper shifted the head","After a successful bpf_xdp_adjust_head, what should happen before another direct read?","Reload pointers and recheck|Reuse the old proof|Skip the next guard","The packet layout changed.","Packet-changing helpers can invalidate previous pointer checks. Read data and data_end again and prove fresh bounds."],
+["The verifier sees two paths","Why can this modelled access fail verification? Assume the flag is unknown and both branches are reachable.","No guard when flag is false|Offset 13 always fails|PASS is illegal","Trace flag = 0.","Short-circuit evaluation skips the length check when flag is zero. Move the independent guard before both paths.","code","if (flag && p + 14 > end) return XDP_PASS;\nreturn p[13] ? XDP_PASS : XDP_DROP;"]],
+["Counter Core","Build map-based counters and reason about concurrency.",[4,13,18],
+["Where can counts survive calls?","Local stack variables go away when a program returns. You want state that user space can also read.","BPF map|Stack variable|Return register","Think key and value.","Maps are kernel objects with type-specific operations and lifetimes. References can keep a map alive."],
+["What if the key is missing?","A lookup in a BPF hash map returns a pointer on success.","Check for NULL|Read it immediately|Assume zero bytes","A missing value has no valid address.","Prove the pointer is non-null before dereferencing it.","code","__u64 *v = bpf_map_lookup_elem(&counts, &key);"],
+["Spot the lost update","Two CPUs read the same counter at 10 and both write back 11. How many increments were lost?","1","Compare with the expected value 12.","Both updates shared a stale value. An appropriate atomic add can protect this operation.","number"],
+["Avoid a shared hot counter","Every CPU increments one metric many times. Which map design reduces sharing of the value?","Per-CPU array|One shared non-atomic value|A stack variable","Keep local totals, then aggregate.","Each CPU gets a value for each key. This costs more memory and requires aggregation."],
+["Recover the total","A stopped test leaves one per-CPU counter with these four values. What is the aggregate?","42","Sum all four slots.","11 + 7 + 19 + 5 = 42. A live read across CPUs may span different instants.","number","CPU 0    CPU 1    CPU 2    CPU 3\n   11        7       19        5"]],
+["Signal Trace","Trace events and detect missing observations.",[5,12,6],
+["Choose a stable starting point","You want an explicit kernel event rather than depending on an internal function’s name. Always check the target kernel.","Tracepoint|Random instruction|NIC queue","Look for a named event.","Tracepoints are intentionally placed instrumentation sites. Confirm availability and field layouts on each target."],
+["What does a kprobe instrument?","You need a kernel function event while debugging your own VM.","A kernel code location|A user library only|An Ethernet port","The k stands for kernel.","Kprobes can instrument eligible kernel locations. Uprobes target user-space code. Function details can change."],
+["Which transport shares one ring?","You want events from multiple CPUs to reach a reader via a shared BPF queue.","BPF ring buffer|Page table|Program array","One ring, multiple producers.","A BPF ring buffer supports multiple producers and one consumer. Reservation order matters for visibility."],
+["The reservation failed","bpf_ringbuf_reserve returns NULL when it cannot reserve space. What can your program do?","Count the lost event and return|Write through NULL|Wait indefinitely","Record the loss separately.","A separate loss counter makes silent gaps visible. A successful reservation must be submitted or discarded."],
+["Reconcile the missing events","A stopped producer attempted 1,000 events. The consumer drained 967. No discards, duplicates or other losses. How many failed reservations?","33","Attempts minus received.","Thirty-three events never reached the ring. Instrument losses before using the stream to infer rates.","number"]],
+["Portable Code","Move between kernels with BTF, CO-RE and a loader.",[6,7,19],
+["What describes kernel types?","The loader needs metadata describing type sizes, fields and offsets on the target.","BTF|TCP|NAPI","BPF Type Format.","BTF describes types. Many systems expose kernel BTF at /sys/kernel/btf/vmlinux."],
+["The struct field moved","Which mechanism lets a loader resolve field layout differences using target type metadata?","CO-RE relocation|RSS hash|XDP_TX","Compile Once, Run Everywhere.","CO-RE relocations let the loader adapt supported accesses. Missing features still require checks or alternatives."],
+["Separate the two halves","In a Go and C project, who usually opens objects, configures maps and reads results?","User-space Go process|The Ethernet frame|The verifier","Look for the control plane.","cilium/ebpf is one Go library for managing BPF objects. The kernel runs the loaded BPF instructions."],
+["What keeps a map available?","The loader will close its file descriptors. No program refers to the map. You need to reopen it later on this boot.","Pin it in bpffs|Rename the C variable|Close it twice","A filesystem reference can hold a kernel object.","Pinning holds a reference until the pin is removed. Reboots require a separate persistence plan."],
+["An older VM rejects a helper","The same object loads on a newer kernel. The older one lacks the required helper for this program type.","Probe support and select a fallback|Regenerate DNS|Assume CO-RE adds helpers","Metadata cannot implement missing functionality.","Feature detection and tested fallbacks complement layout relocation. Record the actual loader log."]],
+["Virtual Lab","Reason about isolated environments, hooks and evidence.",[22,23,1,14],
+["Which boundary gives a guest kernel?","You want a disposable Linux system to load test programs, independent of a host kernel.","Full virtual machine|Ordinary Linux container|Shell tab","A guest boots its own OS.","A typical VM runs a guest kernel. Ordinary Linux containers share the host kernel."],
+["Isolate the interfaces","Two processes need separate views of interfaces, routes and ports on one Linux kernel.","Network namespaces|CPU caches|A different shell prompt","Think namespace for networking.","Network namespaces isolate networking resources. A veth pair can connect two such environments."],
+["Choose the traffic control hook","Your monitor needs an skb on the outgoing path of a Linux interface. Which of these hooks fits?","TC egress|Native XDP ingress|User-space uprobe","Egress means outgoing.","Traffic control supports ingress and egress processing. Native XDP normally runs on receive before the skb is built."],
+["Which hook family covers policy?","You need to observe a supported Linux Security Module hook in a controlled VM.","BPF LSM|XDP_TX|AF_XDP","Match the subsystem name.","BPF LSM programs use supported security hooks. Availability and configuration matter. Start with observation only."],
+["The dashboard shows fewer packets","The NIC counted frames, but a downstream capture missed some. Where would you add evidence about early decisions?","Per-action XDP counters|Browser history|A hostname lookup","Measure before the downstream point.","An early drop may never reach a normal capture point. Check counter definitions, interface and time window before inferring loss."]],
+["Fast Path","Understand AF_XDP queues, memory ownership and latency.",[10,14,8],
+["What backs an AF_XDP frame?","AF_XDP gives user space access to packet buffers through a registered memory region.","UMEM|Kernel log|Page table entry alone","User memory.","UMEM is divided into chunks used for frames. Ring descriptors identify buffers."],
+["Give the kernel an empty buffer","Which AF_XDP ring supplies available frame addresses for receiving traffic?","FILL|COMPLETION|TX","The kernel needs a place to fill.","User space produces FILL entries. The kernel produces RX descriptors for packets received."],
+["When may a TX frame be reused?","User space handed the frame to the kernel on TX. Wait for an ownership handoff.","After completion is returned|Immediately after enqueue|On a timer","Look for the COMPLETION ring.","Reusing memory before completion risks corrupting in-flight data."],
+["Can you assume zero-copy?","The same program moves to a different driver and NIC.","Verify the negotiated mode|Yes, always|Only if DNS works","Check driver support.","AF_XDP may use copy mode. Driver support, binding flags and queue setup affect the result."],
+["Find the tail","Sorted measurements contain 1,000 samples. What one-based rank is p99 under the nearest-rank rule?","990","Round 0.99 × 1,000 upward.","The 990th value estimates p99 under this convention. The maximum would give a different statistic.","number"]],
+["Research Orbit","Test a hypothesis and design a reproducible study.",[8,20,14],
+["Make the claim testable","You suspect a per-CPU map helps under contention. Which statement defines a measurable comparison?","Higher median throughput at 8 CPUs vs atomic|Maps are fast|Linux always wins","Name the metric, comparison and condition.","Specify packet sizes, offered load, CPU placement, map size and kernel. Record the hypothesis before collecting results."],
+["Control the experiment","You change the counter, NIC and packet size together. Can a gain be attributed to the counter alone?","No, isolate the change|Yes, if the gain is large|Yes, if the chart is smooth","Several causes moved at once.","Hold other factors fixed or use a design that estimates their separate effects. Interleave runs to limit drift."],
+["Calculate throughput gain","The baseline handles 4 million packets per second. The candidate handles 5 million. Enter the percentage increase.","25","Divide the gain by the original rate and multiply by 100.","(5 − 4) / 4 × 100 = 25%. Report absolute rates and variation too.","number"],
+["A faster run loses packets","Mean throughput rises, but the reader misses 8% of events. What belongs in the report?","Throughput and loss with uncertainty|Only the peak rate|Only successful samples","Efficiency and completeness both matter.","Report failed runs, sampling and loss counters. Account for repeated measurements and meaningful units of replication."],
+["Defend your conclusion","You observed an improvement only for 64-byte frames on one driver. Which conclusion can you defend?","A gain under the tested conditions|Every network gets faster|All future kernels benefit","Match your conclusion to your evidence.","Your next challenge is to break your own claim. Replicate with a second setup, publish methods and invite an independent rerun. The lab notebook holds the research brief."]]
+];
+
+const refs=["https://docs.kernel.org/bpf/verifier.html","https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_XDP/","https://docs.kernel.org/networking/napi.html","https://docs.kernel.org/networking/skbuff.html","https://docs.kernel.org/bpf/maps.html","https://docs.kernel.org/bpf/ringbuf.html","https://docs.kernel.org/bpf/libbpf/libbpf_overview.html","https://docs.kernel.org/bpf/btf.html","https://docs.kernel.org/bpf/bpf_prog_run.html","https://docs.kernel.org/bpf/standardization/instruction-set.html","https://docs.kernel.org/networking/af_xdp.html","https://docs.kernel.org/mm/page_tables.html","https://docs.kernel.org/trace/tracepoints.html","https://docs.kernel.org/bpf/map_array.html","https://docs.kernel.org/networking/scaling.html","https://man7.org/linux/man-pages/man2/recv.2.html","https://www.kernel.org/doc/html/latest/bpf/","https://docs.ebpf.io/linux/syscall/BPF_PROG_TEST_RUN/","https://docs.ebpf.io/linux/concepts/concurrency/","https://ebpf-go.dev/guides/getting-started/","https://docs.kernel.org/bpf/bpf_devel_QA.html","https://www.kernel.org/doc/html/latest/bpf/standardization/index.html","https://man7.org/linux/man-pages/man7/namespaces.7.html","https://docs.kernel.org/bpf/prog_lsm.html","https://manpages.debian.org/testing/bpftool/bpftool-prog.8.en.html","https://docs.ebpf.io/linux/helper-function/bpf_xdp_adjust_head/","https://docs.kernel.org/bpf/map_hash.html","https://man7.org/linux/man-pages/man7/network_namespaces.7.html","https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_SCHED_CLS/","https://docs.kernel.org/trace/kprobes.html","https://docs.ebpf.io/linux/helper-function/bpf_ringbuf_reserve/"];
+const refnames='Verifier|XDP actions|NAPI|sk_buff|Maps|Ring buffer|libbpf lifecycle|BTF|Program test run|BPF instructions|AF_XDP|Page tables|Tracepoints|Array maps|Network scaling|recv(2)|Kernel BPF guide|Test run API|Concurrency|Go loader|BPF development|BPF standards|Namespaces|LSM|bpftool|Adjust head|Hash maps|Network namespaces|Traffic control|Kprobes|Ring reservation'.split('|');
+[[],[],[],[],[9],[25],[26],[29,30],[],[27,28],[],[]].forEach((r,i)=>levels[i][2].push(...r));
+const setup=`# Debian 12+ x86-64, full VM. Use a normal account with sudo.
+sudo apt update
+sudo apt install build-essential clang llvm libbpf-dev libelf-dev zlib1g-dev bpftool iproute2 strace python3
+mkdir -p ~/ring0
+cd ~/ring0
+uname -r
+clang --version
+sudo bpftool feature probe kernel | grep -E 'program_type xdp|map_type percpu_array'
+test -r /sys/kernel/btf/vmlinux && echo "Kernel BTF available"`;
+const pass=`#include <linux/bpf.h>
+#include <bpf/bpf_helpers.h>
+SEC("xdp")
+int gate(struct xdp_md *ctx) {
+    return XDP_PASS;
+}
+char LICENSE[] SEC("license") = "GPL";`;
+const boundary=`#include <linux/bpf.h>
+#include <bpf/bpf_helpers.h>
+SEC("xdp")
+int gate(struct xdp_md *ctx) {
+    __u8 *p = (void *)(long)ctx->data;
+    __u8 *end = (void *)(long)ctx->data_end;
+    if (p + 34 > end)
+        return XDP_PASS;
+    return p[33] == 7 ? XDP_DROP : XDP_PASS;
+}
+char LICENSE[] SEC("license") = "GPL";`;
+const runner=`#include <stdio.h>
+#include <bpf/libbpf.h>
+#include <bpf/bpf.h>
+#include <linux/bpf.h>
+int main(void) {
+    struct bpf_object *o = bpf_object__open_file("gate.o", NULL);
+    if (!o) return 1;
+    int failed = 1;
+    if (bpf_object__load(o)) goto done;
+    struct bpf_program *p = bpf_object__find_program_by_name(o, "gate");
+    if (!p) goto done;
+    unsigned char frame[64] = {0};
+    frame[12] = 8;  // synthetic bytes; no live delivery
+    for (int n = 33; n <= 35; n++) {
+        frame[33] = 7;
+        LIBBPF_OPTS(bpf_test_run_opts, opts,
+            .data_in = frame, .data_size_in = n, .repeat = 1);
+        if (bpf_prog_test_run_opts(bpf_program__fd(p), &opts)) {
+            perror("test_run"); goto done;
+        }
+        printf("%d bytes: action %u, duration %u ns\\n",
+               n, opts.retval, opts.duration);
+    }
+    // MAP_READ
+    failed = 0;
+done:
+    bpf_object__close(o);
+    return failed;
+}`;
+const build=`clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o &&
+cc -O2 -Wall run.c -lbpf -lelf -lz -o run &&
+sudo ./run`;
+const saveSource=(file,src)=>"cat > "+file+" <<'EOF'\n"+src+"\nEOF\n";
+const counter=boundary.replace('SEC("xdp")',`struct {
+    __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+    __uint(max_entries, 1);
+    __type(key, __u32);
+    __type(value, __u64);
+} counts SEC(".maps");
+SEC("xdp")`).replace('    __u8 *p',`    __u32 key = 0;
+    __u64 *v = bpf_map_lookup_elem(&counts, &key);
+    if (v) (*v)++;
+    __u8 *p`);
+const counted=runner.replace('#include <stdio.h>','#include <stdio.h>\n#include <stdlib.h>').replace('// MAP_READ',`int cpus = libbpf_num_possible_cpus();
+    int map = bpf_object__find_map_fd_by_name(o, "counts");
+    if (cpus < 1 || map < 0) goto done;
+    __u64 *v = calloc(cpus, sizeof(*v));
+    if (!v) goto done;
+    __u32 key = 0;
+    if (bpf_map_lookup_elem(map, &key, v)) { free(v); goto done; }
+    unsigned long long total = 0;
+    for (int i = 0; i < cpus; i++) total += v[i];
+    printf("calls: %llu\\n", total);
+    free(v);`);
+const labs=[
+["See your first packet","5 min","Create a tiny UDP exchange on loopback. Predict whether the hardware NIC will see it.",`ip -br addr
+python3 - <<'PY'
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.bind(("127.0.0.1", 0))
+s.settimeout(2)
+t = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+t.sendto(b"hello", s.getsockname())
+print(s.getsockname(), s.recvfrom(32))
+s.close()
+t.close()
+PY`,"Find the two local ports and the five-byte message. Repeat with a different message. Which port belongs to the receiver?","Both endpoints use 127.0.0.1. Traffic stays on loopback. This lab does not exercise a physical NIC or native XDP. If Python is missing, run the setup first."],
+["Catch a system call","8 min","Predict how many bytes the first receive returns. Trace only this toy process.",`strace -e trace=socketpair,sendto,recvfrom python3 - <<'PY'
+import socket
+a,b = socket.socketpair()
+a.sendall(b"kernel")
+print(b.recv(3))
+print(b.recv(3))
+a.close()
+print(b.recv(3))
+PY`,"Identify the receive descriptor, two partial reads and the end-of-stream result. Change the first read to two bytes and predict all three results.","The initial reads should show ker and nel, then an empty byte string. After changing the first read, one byte remains for the third. These are local Unix stream sockets."],
+["Map a virtual page","10 min","Allocate an anonymous mapping. Find the page containing a byte and check its offset.",`python3 - <<'PY'
+import mmap, ctypes
+n = mmap.PAGESIZE
+m = mmap.mmap(-1, n*2)
+p = ctypes.addressof(ctypes.c_char.from_buffer(m))
+for i in [0, n-1, n, n+7]:
+    print(n, hex(p+i), divmod(p+i, n))
+m.close()
+PY`,"Write down the virtual page and offset for n−1 and n. Explain why contiguous virtual addresses reveal little about physical placement.","For a page-aligned mapping the offset resets to zero at n. divmod shows a virtual page number and remainder. No physical address is measured."],
+["Read a synthetic header","12 min","Decode the header in network order, then shorten the input. Predict the results before running.",`python3 - <<'PY'
+import struct
+frame = bytes.fromhex("00112233445566778899aabb0800")
+for n in [12, 13, 14]:
+    p = frame[:n]
+    if len(p) < 14:
+        print(n, "short")
+        continue
+    print(n, hex(struct.unpack_from("!H", p, 12)[0]))
+PY
+ip -s link show lo`,"Replace 0800 with 86dd. Record the two decoded values and why the guard fires. Identify an RX counter in the loopback output.","Only 14 bytes suffice here. !H reads an unsigned, big-endian 16-bit field. This fixture is the Ethernet II header alone. Tagged frames need extra parsing."],
+["Load a real XDP program","25 min","Run setup first. In ~/ring0, create a program and its user-space test harness. Predict the action. This uses BPF_PROG_TEST_RUN without attaching to any interface.",saveSource("gate.c",pass)+saveSource("run.c",runner)+build+"\nllvm-objdump -d gate.o","Save all three return codes, identify the return register and explain why there is no live traffic change. Read run.c and mark where the kernel verifies the program.","Expect action 2 (PASS) three times. The object loads at bpf_object__load. The call to bpf_prog_test_run_opts supplies test bytes. Closing the object releases its references. A permission error may indicate a restricted guest. Keep security settings intact and use a full VM."],
+["Test the exact boundary","20 min","Use the lab 05 harness. Byte 33 holds a toy marker, not a protocol rule. Test 33, 34 and 35 bytes. No interface is attached.",saveSource("gate.c",boundary)+saveSource("run.c",runner)+build,"Explain the three results. Change 7 to 8 in run.c only and rebuild. As a separate experiment, change > to >= in gate.c with marker 7 and predict which case changes.","Baseline actions are 2, 1, 1. With marker 8 all pass. With >= and marker 7, exactly 34 bytes now pass as well. The verifier can accept a program with a logic error."],
+["Count calls across CPUs","30 min","Use a one-key per-CPU array. The reader allocates one 64-bit value per possible CPU and sums them before closing the object.",saveSource("gate.c",counter)+saveSource("run.c",counted)+build,"Record the total and repeat the whole command. Change .repeat to 10, recompile and check the aggregate again. Explain why it resets on each fresh process.","Expect 3 calls and then 30 with repeat 10. Every process opens a fresh object, and nothing pins this map. Values use eight-byte slots here. Other map layouts can require padding."],
+["Build a loss budget","12 min","Model a bounded event stream before instrumenting a real reader. Slots here represent whole events. Real ring buffers use byte capacity and record headers.",`python3 - <<'PY'
+for cap in (4, 16, 64):
+    used = lost = read = 0
+    for emitted in (8, 8, 2, 4, 20):
+        accepted = min(emitted, cap-used)
+        lost += emitted-accepted
+        used += accepted
+        take = min(used, 4)
+        read += take
+        used -= take
+    print(cap, read, used, lost)
+    assert read + used + lost == 42
+PY`,"For each capacity, report consumed, pending and lost. Double the reader budget. When can a missing event still arrive?","Pending events can still be read. A failed reservation never entered the ring. In a real implementation track the failed reservations in a separate per-CPU map."],
+["Inspect type metadata","15 min","Use a guest that exposes BTF. Compare the running kernel’s type data with debug metadata in your compiled lab 07 object.",`sudo bpftool btf dump file /sys/kernel/btf/vmlinux format c | grep -A 12 '^struct xdp_md {'
+llvm-readelf -S gate.o | grep BTF
+sudo bpftool btf dump file gate.o format raw | head -40`,"Find data and data_end in the context type. Record kernel version, relevant sections and one object type. What would a second kernel test establish?","BTF describes types. A .BTF.ext section can hold line and function data too. Its presence alone does not demonstrate CO-RE relocations. Compare on another guest before making portability claims."],
+["Enter a new network namespace","12 min","In a full VM, compare your network view with a temporary namespace. All changes in this command apply only inside the child namespace.",`ip -br link
+sudo unshare --net sh -c '
+  ip -br link
+  ip link set lo up
+  ip -br addr
+  ip route
+'
+ip -br link`,"Which devices are visible at each stage? Record whether there is a default route in the fresh namespace.","The new namespace starts with its own loopback. The original devices remain outside it. The child exits with no persistent name. If unshare is denied, use a full guest."],
+["Model frame ownership","18 min","Simulate a receive and transmit cycle. The set of free frame IDs must never overlap a ring or a frame being processed.",`python3 - <<'PY'
+free = set(range(4))
+fill, rx, app, tx, done = [set() for _ in range(5)]
+groups = [free, fill, rx, app, tx, done]
+def move(src, dst, i):
+    assert i in src and i not in dst
+    src.remove(i)
+    dst.add(i)
+    assert sum(map(len,groups)) == len(set.union(*groups)) == 4
+    print(groups)
+for src,dst in zip(groups,groups[1:]+[free]):
+    move(src,dst,0)
+PY`,"Run a second frame through only FILL and RX. Predict what happens if you try to give that frame to TX from the free pool. Connect each transition to producer and consumer.","An ownership assertion should fail on the illegal transfer. This is an abstract model. A real AF_XDP implementation also handles memory ordering, UMEM offsets, queue binding and wakeups."],
+["Defend a small experiment","Project","Estimate the extra test-run time of the counter version in lab 07 versus lab 06. Keep identical user-space runners and fixtures for both programs. Build each gate.c separately with lab 06 run.c and .repeat = 10000. Save the two objects under the names below in ~/ring0.",`# After building the lab 06 gate.c:
+cp gate.o baseline.o
+# After building the lab 07 gate.c with the SAME lab 06 runner:
+cp gate.o counter.o
+# Run only when both objects are ready. Choose a fresh output name.
+set -C
+(
+set -e
+for i in $(seq 1 12); do
+  pair="baseline counter"
+  if [ $((i % 2)) = 0 ]; then pair="counter baseline"; fi
+  for version in $pair; do
+    cp "$version.o" gate.o
+    echo "block $i $version"
+    sudo ./run
+  done
+done
+) > experiment.txt`,"Before testing, write a prediction, one primary length, a warm-up policy and a reason to exclude a run. Record versions, CPU topology, raw results and any errors. Pair results by block, report the median paired difference and spread. Repeat on a second VM. Submit your code and a one-page critique to a peer.","Only compare like lengths. A duration of zero can reflect resolution limits. Repeated invocations inside one timing sample are not independent trials. The test path excludes a physical NIC. Report this as a microbenchmark, never as line-rate throughput. A stronger follow-up would compare atomic and per-CPU counters under controlled concurrency."]]
+
+
+// A hand-built pixel scene. Project in integer pixels, cache the landscape, animate the actors.
+let raf, paused=false, phase=0, redraw=null, boost=null;
+function landscape(canvas,sector,kind){
+ let front=canvas.getContext('2d'), back=document.createElement('canvas'), c=back.getContext('2d'), w,h,floor,gate,buddy,seed;
+ const f=Math.floor, rng=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296), R=n=>f(n*rng()), pick=a=>a[R(a.length)];
+ function box(x,y,a,b,col){c.fillStyle=col;c.fillRect(f(x),f(y),f(a),f(b))}
+ function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');box(x-r,y-r,r*2,r*2,g)}
+ function line(x,y,x2,y2,col){let n=Math.max(Math.abs(x2-x),Math.abs(y2-y));for(let i=0;i<=n;i++)box(x+(x2-x)*i/n,y+(y2-y)*i/n,1,1,col)}
+ const txt=(s,x,y,col)=>{c.font='bold 8px monospace';c.textAlign='center';c.fillStyle=col;c.fillText(s,f(x),f(y))};
+ function build(){
+ c=back.getContext('2d');seed=1653+sector*31;
+ h=132;w=Math.max(212,Math.round(h*canvas.clientWidth/Math.max(1,canvas.clientHeight)));canvas.width=back.width=w;canvas.height=back.height=h;
+ floor=111;gate=f(w*.83);buddy=f(w*.22);
+ let night=[['#111243','#462793','#b251a0','#ff926e'],['#0a183e','#174d8c','#357ac2','#dd97af'],['#20104b','#692687','#d74987','#fe9957'],['#081339','#26358a','#8763d6','#f08b93']][sector%4];
+ let sky=c.createLinearGradient(0,0,0,105);night.forEach((s,i)=>sky.addColorStop([0,.44,.78,1][i],s));box(0,0,w,h,sky);
+ for(let i=0;i<w*.49;i++){let x=R(w),y=R(74);box(x,y,1,1,pick(['#c8ceffbb','#7174e1','#fff9e9','#c77af3']));if(i%21===0){box(x-1,y,3,1,'#b1adf988');box(x,y-1,1,3,'#b1adf988')}}
+ let sun=f(w*.57),sy=61,r=31;glow(sun,sy,88,'#ff638f88');glow(sun,sy,48,'#ff736477');
+ let sungrad=c.createLinearGradient(0,sy-r,0,sy+r);sungrad.addColorStop(0,'#ffeda3');sungrad.addColorStop(.45,'#ff957a');sungrad.addColorStop(1,'#ff397e');
+ for(let y=-r;y<=r;y++){let d=f(Math.sqrt(r*r-y*y));if(y>-6&&(y+6)%6<1+f((y+6)/12))continue;box(sun-d,sy+y,d*2,1,sungrad)}
+ for(let i=0;i<w/12;i++){let x=R(w),y=24+R(56),n=9+R(42);if(Math.abs(x-sun)<35)continue;
+ for(let j=0;j<6;j++)box(x+R(n),y-R(6),4+R(n),1+R(3),pick(['#ff80b62a','#aa55d438','#d472fa2a']));
+ box(x,y,n+5,1,'#ff95b849')}
+ for(let j=0;j<2;j++){let y=80+j*8;for(let x=0;x<w;x++){y=Math.max(61,Math.min(92,y+R(5)-2));box(x,y+8*Math.cos(x/17),1,52,j?'#4a358c':'#83439d')}}
+ function tower(x,y,b,layer){
+ let col=['#553381','#2b2364','#141536','#0c102b'][layer],trim=['#9551ae','#6542aa','#393173','#252653'][layer];let right=x<sun?x+b-2:x;
+ box(x,y,b,115-y,col);box(right,y,2,113-y,trim);box(x,y,b,1,trim);box(x+2,y-3,b*.47,3,col);
+ if(R(3)!==0){let a=x+R(b),n=5+R(13);box(a,y-n,1,n,col);box(a,y-n,1,1,'#ff7ebc');glow(a,y-n,4,'#ff539e80')}
+ let k=pick(['#79adff','#ee6dca','#9675ff','#ffa782','#50e6ef']);
+ for(let nx=x+3;nx<x+b-3;nx+=4)for(let ny=y+3;ny<110;ny+=4)if(R(4))box(nx,ny,2,R(2)+1,R(4)?trim:k);
+ if(layer>=2&&R(2)){box(right,y+3,1,9+R(23),k);glow(right,y+8,8,k+'55');box(x+2,y+2,b-4,1,k)}
+ if(layer>=2&&b>13&&R(2)){let xx=x+R(4),yy=y+5;box(xx-1,yy-1,8,20,'#101031');box(xx,yy,6,18,k);box(xx+1,yy+1,4,16,col);for(let v=0;v<3;v++){box(xx+1,yy+3+5*v,3,1,k);box(xx+2+v%2,yy+2+5*v,1,4,k)}glow(xx,yy+7,14,k+'55')}
+ }
+ for(let j=0;j<4;j++){for(let x=-3;x<w;){let b=5+R(8)+j*3,edge=Math.pow(Math.abs(x/w-.53)*1.9,2);let y=f(80+j*10-R(13+j*4)-edge*46);if(j===3&&x>w*.15&&x<w*.88)y+=10;tower(x,y,b,j);x+=b+R(4)}}
+ for(let x of [f(w*.07),f(w*.92)]){tower(x-9,35,18,2);tower(x-5,27,11,2);box(x,10,1,19,'#171636');box(x-1,9,3,2,'#ff6596');glow(x,10,9,'#ff5f9d77');box(x-3,26,1,31,'#b483ff');box(x-6,41,12,1,'#64ddff')}
+ for(let x=0;x<w;x++){let y=45+Math.sin(x/w*3.14)*41;box(x,y,1,1,'#111128');box(x,y+4+Math.sin(x*.03)*3,1,1,'#171534')}
+ box(0,104,w,2,'#10112b');for(let x=2;x<w;x+=12)box(x,105,2,7,'#0b1029');
+ box(0,floor,w,21,'#0a0d21');box(0,floor,w,2,'#6463b8');box(0,floor+2,w,2,'#282754');
+ for(let x=0;x<w;x+=21){box(x,112,2,6,'#0b0e1a');box(x+2,115,17,2,'#362e68');box(x+3,116,8,1,'#61dafa');box(x+1,120,19,7,'#201d48');for(let j=0;j<5;j++)box(x+2+j*3,122,2,4,'#0d112c');line(x,119,x+11,131,'#393462')}
+ // RX gate and its light wells
+ let g=gate;glow(g,83,43,'#641bffa6');box(g-19,58,38,53,'#11112d');box(g-22,65,44,46,'#171834');box(g-15,54,30,7,'#3c356e');
+ box(g-13,62,26,49,'#271c59');box(g-10,64,20,47,'#0c1036');
+ for(let side of [-1,1]){let x=g+side*16-4;box(x,65,8,46,'#4d4594');box(x+1,68,6,41,'#282555');box(x-2,99,12,12,'#151536');box(x-1,101,10,3,'#6255a6');box(x+2,71,3,19,'#a090ff');box(x+3,72,1,16,'#fff3f6');box(x+1,92,6,1,'#cd8fff');box(g+side*10-1,66,2,44,'#b470ff');box(g+side*9,68,1,42,'#ffdaff');glow(g+side*10,84,18,'#ae52ff85')}
+ box(g-18,56,36,10,'#514682');box(g-16,57,32,8,'#171333');box(g-11,65,23,2,'#dcadff');box(g-12,108,24,3,'#bc93ff');txt(['NIC','CPU','RAM','RX','BPF','XDP','MAP','LOG','BTF','VM','XSK','LAB'][sector],g,64,'#f2dfff');
+ for(let i=0;i<22;i++){let x=R(w),y=R(45);if(x>sun-45&&x<sun+45)continue;box(x,y,2,1,'#b292f6')}
+ }
+ function paint(){
+ if(!canvas.isConnected)return;
+ if(Math.abs(canvas.clientWidth/Math.max(1,canvas.clientHeight)-w/h)>.03||!w)build();
+ c=front;c.drawImage(back,0,0);let t=phase,base=86, x=buddy+Math.round(Math.sin(t*.001)*3),y=base+Math.round(Math.sin(t*.003)*2),color=skins[state.skin][1];
+ if(kind==='finish')x=f(w*.48);
+ else if(boost!==null){
+ let u=state.motion?Math.min(1,(t-boost)/660):1;
+ x=f(x+(gate-x)*(1-(1-u)**3));y-=f(Math.sin(u*Math.PI)*16);
+ if(u>.8)glow(x,y,38,color+'aa');
+ }
+ glow(gate,85,22,'#9050ff88');
+ for(let j=0;j<12;j++)box(gate-8+j*5%17,69+((36+j*13-t*.012%36)%36),1,2,'#f5beffac');
+ for(let j=0;j<7;j++){let z=(t*.02+j*9)%66;box(x-15-z,y-11+(j*7)%23,4+j*2,1,color+'90')}
+ for(let a=x+22;a<gate-22;a+=9){box(a,base,5,2,'#14102e');box(a,base,5,1,'#dffdf9')}
+ if(gate-x>54)for(let j=0;j<3;j++){let a=x+23+((t*.035+j*8)%(gate-x-50));box(a,base-1,3,3,'#fffbd1');glow(a,base,7,'#ffd86989')}
+ glow(x,y,36,color+'66');
+ box(x-13,109,26,2,'#0c1031');box(x-10,y-14,21,29,'#071433');box(x-14,y-11,29,22,'#071433');box(x-12,y-12,25,25,'#071433');
+ box(x-10,y-12,20,24,color);box(x-12,y-9,25,19,color);box(x-11,y-10,23,20,color);
+ box(x-11,y-8,3,17,'#14849e');box(x-8,y+8,20,3,'#1aa996');box(x-9,y-10,19,2,'#edfff8');box(x-10,y-8,2,5,'#edfff8');
+ box(x-6,y-5,17,12,'#07243e');box(x-7,y-3,19,8,'#07243e');let blink=t%3900>3760?1:5;
+ box(x-2,y-2,3,blink,'#c5fffa');box(x+6,y-2,3,blink,'#c5fffa');box(x-5,y+3,2,1,'#ee80b7');box(x+9,y+3,2,1,'#ee80b7');
+ for(let j=0;j<3;j++)box(x-17-j*5,y-6+j*6,4,2,color);
+ for(let j=0;j<3;j++)box(x-3+j,y-19+j,7-j*2,1,color);
+ txt(kind==='finish'?'GG!':'YOU',x,y-23,'#ffffff');
+ if(!paused&&state.motion)raf=requestAnimationFrame(loop);
+ }
+ let last=0;function loop(ms){if(ms-last<32){raf=requestAnimationFrame(loop);return}phase+=Math.min(50,ms-last);last=ms;paint()}
+ redraw=()=>{cancelAnimationFrame(raf);build();paint()};redraw()
+}
+window.addEventListener('resize',()=>redraw?.());
+
+const $=s=>document.querySelector(s), main=$('main'), modal=$('#modal');
+const icons={play:'M6 5h12l2 3 2 10-2 2-5-4H9l-5 4-2-2L4 8z M6 10h5m-2.5-2.5v5M15 11h.1M18 9h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',labs:'M9 3h6M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',codex:'M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15',sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',settings:'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3M11 4h4v4h-4zM6 10h4v4H6zM13 16h4v4h-4z',bolt:'M14 2 4 14h7l-1 8 10-13h-7z',pause:'M8 5v14m8-14v14',resume:'M6 4l13 8-13 8z',target:'M20 12a8 8 0 1 1-8-8m5 8a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4',hint:'M8 16c0-3-3-3-3-8a7 7 0 0 1 14 0c0 5-3 5-3 8zM9 19h6m-5 3h4',nic:'M2 4h20v16H2z M5 8h14v7h-4v2H9v-2H5zM8 8v3m3-3v3m3-3v3m3-3v3',cpu:'M5 5h14v14H5z M9 9h6v6H9z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3',app:'M2 4h20v16H2z M2 9h20M5 6.5h.1m3 0h.1M6 13h7M6 16h10',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',close:'M5 5l14 14M19 5 5 19',check:'M4 12l5 5L20 6',back:'M9 5 3 11l6 6M3 11h12q6 0 6 7',diamond:'M12 2 2 12l10 10 10-10zM12 8l-4 4 4 4 4-4z',focus:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',shuffle:'M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q3 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',bookmark:'M5 3h14v18l-7-5-7 5z',flame:'M13 2Q15 8 8 11Q6 9 6 7Q-2 19 12 22Q27 19 13 2zM12 21q-4-2 0-7 4 5 0 7',gear:'M10 2h4l1 3 3 1 2-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'};
+const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(n==='bolt'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(n==='pause'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[n]+'"/></svg>';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const num=n=>('0'+n).slice(-2),mix=a=>{let b=[...a];for(let i=b.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const skins=[['Mint','#5affc5'],['Solar','#ffcf62'],['Orchid','#da9cff'],['Ice','#68dcff'],['Ember','#ff8268'],['Rose','#ff95b3'],['Cloud','#e9f3ff'],['Lime','#cdf95c']];
+const testing=typeof location!=='undefined' && new URLSearchParams(location.search).get('practice')==='1';
+const key=testing?'ring0.sandbox.2':'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
+let saved=true;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{saved=false}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));saved=true}catch{saved=false}}
+let ctx;
+function sound(type='tap'){
+ if(!state.audio)return;
+ try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+ let arr=({win:[440,660,880],fail:[165,125],finish:[392,494,587,784,988],tap:[520],bonus:[659,988,1318,1568]})[type];
+ arr.forEach((freq,i)=>{let t=ctx.currentTime+i*.079,o=ctx.createOscillator(),g=ctx.createGain();o.type=type==='fail'?'triangle':'sine';o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.007);g.gain.exponentialRampToValueAtTime(.0001,t+(type==='tap'?.08:.35));o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.37)})}catch{}
+}
+function quiet(){if('speechSynthesis' in window)speechSynthesis.cancel()}
+function speak(t){quiet();if(!('speechSynthesis' in window))return;let u=new SpeechSynthesisUtterance(t.replaceAll('eBPF','e B P F').replaceAll('XDP','X D P'));u.lang='en-US';u.rate=.97;speechSynthesis.speak(u)}
+function particles(target){
+ if(!state.motion)return;let r=target.getBoundingClientRect();
+ for(let i=0;i<30;i++){let el=document.createElement('i');el.className='particle';el.style.cssText='top:'+(r.top+r.height/2)+'px;left:'+(r.left+r.width/2)+'px;background:'+mix(skins)[0][1]+';--x:'+(Math.random()-.5)*330+'px;--y:'+(Math.random()*235-165)+'px';document.body.append(el);setTimeout(()=>el.remove(),820)}
+}
+const xp=()=>Object.keys(state.passed).length*25, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
+const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee'][Math.min(5,Math.floor(xp()/300))];
+let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
+function head(){
+ $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('');
+ $('#utilities').innerHTML=`<button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
+}
+function toggleAudio(){state.audio=!state.audio;if(!state.audio)quiet();save();head();sound()}
+function leave(){boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
+function go(n){leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
+function start(n,queue=null){
+ leave();screen='play';head();list=queue;pos=0;question(n)
+}
+function question(n){
+ leave();id=n;lev=Math.floor(n/5);q=levels[lev][3+n%5];chosen=[];verdict=false;result=null;
+ if(!list){state.id=n;save()}
+ answers=q[2].split('|');let indices=answers.map((_,i)=>i);
+ let order=id===0?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
+ let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
+ let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
+ `<div class="grid" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
+ main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?'Review':'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
+ <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
+ <div class="scene"><canvas aria-label="Your packet is approaching the ${levels[lev][0]} gate in a neon city."></canvas>
+ <div class="row stage">${list?'REVIEW':'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
+ <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
+ <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
+ <h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
+ <div id="feedback" aria-live="polite"></div>
+ <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
+ </div></div>
+ <div class="between" id="below"><button onclick="focusMode()">${icon('focus')}60s focus reset</button><span class="tiny hideSmall">${saved?'':'Progress is temporary on this browser'}</span><button onclick="blitzIntro()">${icon('bolt')}Packet blitz</button></div>`;
+ paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
+}
+function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
+function pin(){if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
+function answer(a,el){
+ if(verdict||el.disabled)return;
+ let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
+ if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent=chosen.length;if(chosen.length<answers.length){sound();return}}
+ verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
+ main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
+ let reward='',fresh=!state.passed[id];
+ if(ok){
+ if(!list && id%5!==4)state.id=id+1;
+ if(fresh){state.passed[id]=true;reward=' +25 XP';$('#xp').textContent=xp()+' XP'}
+ if(state.due[id] && state.due[id].at<=Date.now()){let st=state.due[id].step+1;if(st>=3)delete state.due[id];else state.due[id]={step:st,at:Date.now()+[1,3,7][st]*86400000}}
+ else if(fresh&&!state.due[id])state.due[id]={step:0,at:Date.now()+86400000};
+ boost=phase;if(!state.motion)redraw?.();sound('win');particles(el)
+ }else{sound('fail');state.due[id]={step:-1,at:Date.now()+60000}}
+ save();$('#actions').remove();
+ let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
+ $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?(list?pos===list.length-1:id%5===4)?'Finish run':'Continue':'Retry'}</button></div>`;
+ if(state.narrate&&state.audio)speak(msg);
+ $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
+}
+function advance(){if(!verdict)return;if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
+function finish(){
+ leave();let bonus='',full=done(lev)===5;
+ if(!list&&full){
+ let unlocked=state['won'+lev];state['won'+lev]=true;
+ let available=mix(skins.map((_,i)=>i).filter(i=>!state.skins.includes(i)));
+ if(!unlocked&&state.bonus&&available.length&&(lev===0||Math.random()<.58)){
+ let v=available[0];state.skins.push(v);bonus=`<button class="secondary" onclick="equip(${v});this.textContent='Equipped'"><i class="swatch" style="--c:${skins[v][1]}"></i>Equip ${skins[v][0]} skin</button>`}
+ state.id=levels.findIndex((_,i)=>i>lev&&done(i)<5)*5;if(state.id<0)state.id=Math.max(0,levels.findIndex((_,i)=>done(i)<5)*5)
+ }
+ save();sound(bonus?'bonus':'finish');
+ main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?'Review finished':full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
+ <p>${list?'You revisited '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
+ ${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
+ <div class="wrap"><button class="primary" onclick="openLab(${lev})">Open lab · ${labs[lev][1]}</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
+ landscape($('canvas'),lev,'finish')
+}
+function equip(i){state.skin=i;save();sound('bonus');redraw?.()}
+function review(mode){
+ let arr=mode==='saved'?state.pins.slice():Object.keys(state.due).filter(i=>state.due[i].at<=Date.now()).map(Number);
+ if(arr.length){arr=mix(arr).slice(0,5);start(arr[0],arr)}
+}
+function dialog(title,body){
+ modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div>${body}</div>`;
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
+modal.onclose=()=>{if(!modal.open){clearInterval(focusTimer);paused=false;redraw?.()}};
+function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Campaign map</button>')}
+function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
+
+function settings(){
+ hold();dialog('Settings',`<p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
+ ${[['audio','Sound effects'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();head();sound()"></label>`).join('')}
+ <h3>Packet skins · ${state.skins.length}/8</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
+ <p class="sub">First clears earn 25 XP per mission. Skins change appearance only. A missed day costs nothing. Read-aloud depends on browser speech support.</p>
+ <button class="primary" onclick="modal.close()">Done</button>`)
+}
+let focusTimer;
+function focusMode(){
+ hold();sound();let startTime=Date.now();
+ dialog('60s focus reset',`<div class="center"><p id="cue">Put down the other screen. Take an easy breath.</p><div class="breathe ${state.motion?'pulse':''}" id="clock">60</div><h3 id="resetTitle">One minute, one choice</h3></div>
+ <p id="tip">An urge to scroll or check a notification can be your cue to pause. Pick a single action for the next minute.</p>
+ <button class="primary" onclick="modal.close()">Return to this question</button><button class="secondary" onclick="takeBreak();clearInterval(focusTimer)">Stop here</button>`);
+ focusTimer=setInterval(()=>{let n=Math.max(0,60-Math.floor((Date.now()-startTime)/1000));if(!$('#clock'))return clearInterval(focusTimer);$('#clock').textContent=n;
+ if(n<=40){$('#cue').textContent='Recall one thing before looking at the choices.';$('#resetTitle').textContent=q[0];$('#tip').textContent=q[1]}
+ if(n<=15)$('#cue').textContent='Say your prediction out loud, or take a break.';
+ if(n===0){clearInterval(focusTimer);sound('win');$('#clock').textContent='✓';$('#clock').classList.remove('pulse');$('#cue').textContent='Minute complete. Choose what happens next.'}},250)
+}
+const modes=['PASS','DROP','TX'],actions=['Continue through Linux','Discard the frame','Send out the same port'];
+let until,score,total,task,errors;
+function blitzIntro(){hold();dialog('Packet blitz',`<p>You have 12 seconds. Match each instruction to its XDP action. Use keys 1–3 or tap. Your best score is ${state.blitz}.</p><div class="info stack">${actions.map((a,i)=>'<div><strong class="mint mono">'+modes[i]+'</strong> · '+a+'</div>').join('')}</div><button class="primary" onclick="blitz()">Start 12 seconds</button><button class="secondary" onclick="blitz(true)">Practice 5 without a timer</button>`)}
+function blitz(practice=false){
+ leave();screen='play';head();blitzLive=true;score=total=0;errors=[];until=practice?0:Date.now()+12000;
+ main.innerHTML=`<div class="between hud"><h1>Packet blitz</h1><span class="stat" id="left">${practice?'Practice':'12.0 s'}</span></div><div class="panel"><div class="scene"><canvas aria-label="Practice packet"></canvas></div><div class="body stack"><div class="label" id="points">0 correct</div><h2 id="target"></h2><div class="grid">${modes.map((t,i)=>'<button class="choice" onclick="hit('+i+',this)">XDP_'+t+'<kbd>'+(i+1)+'</kbd></button>').join('')}</div><div id="verdict" aria-live="polite"></div><button class="secondary" onclick="go(\'play\')">Exit blitz</button></div></div>`;
+ landscape($('canvas'),5);roll();if(until)timer=setInterval(()=>{let n=until-Date.now();if(n<=0)endBlitz();else $('#left').textContent=(n/1000).toFixed(1)+' s'},60)
+}
+function roll(){task=Math.floor(Math.random()*3);$('#target').textContent=actions[task];$('#points').textContent='Frame '+(total+1)+' · '+score+' correct'}
+function hit(i,el){if(!blitzLive)return;if(until&&Date.now()>=until)return endBlitz();total++;
+ if(i===task){score++;sound('tap');particles(el);$('#verdict').textContent='✓ '+modes[i]+' matched'}
+ else{sound('fail');errors.push(task);$('#verdict').textContent='Previous frame needed '+modes[task]}
+ if(!until&&total>=5)return endBlitz();roll()}
+function endBlitz(){
+ clearInterval(timer);blitzLive=false;if(until)state.blitz=Math.max(state.blitz,score);save();sound('finish');
+ $('.body').innerHTML=`<div class="stack"><span class="label">Wave complete</span><h2>${score} of ${total} correct</h2><p>${until?'Best in 12 seconds · '+state.blitz:'Untimed practice'}</p>${[...new Set(errors)].map(i=>'<p>'+actions[i]+' · XDP_'+modes[i]+'</p>').join('')}<div class="wrap"><button class="primary" onclick="go('play')">Resume campaign</button><button class="secondary" onclick="blitzIntro()">New wave</button></div></div>`;
+}
+const title=(label,h,p)=>`<div class="top"><div class="label">${label}</div><h1>${h}</h1><p>${p}</p></div>`;
+function mapView(){
+ let due=Object.values(state.due).filter(r=>r.at<=Date.now()).length;
+ main.innerHTML=title('Campaign · '+xp()+' XP','Sector map','Pick a sector or return to your last mission. Each run has five challenges. The lab notebook tracks hands-on work separately.')+
+ `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="plan()">Project plan</button></div>
+ <div class="grid">${levels.map((l,i)=>`<button class="tile" onclick="selectSector(${i})"><div class="between"><span class="label">Sector ${num(i+1)}</span><span class="mono soft">${done(i)}/5</span></div><h3>${l[0]}</h3><p>${l[1]}</p><div class="progress"><i style="width:${done(i)*20}%"></i></div></button>`).join('')}</div>
+ <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs shuffle up to five cards. You never lose XP for a mistake.</p></details></div>`
+}
+function selectSector(i){dialog(levels[i][0],`<p>${levels[i][1]}</p>${levels[i].slice(3).map((r,j)=>`<button class="secondary" style="text-align:left;justify-content:start" onclick="start(${i*5+j})"><span class="mint mono">${state.passed[i*5+j]?'✓':num(j+1)}</span>${esc(r[0])}</button>`).join('')}<button onclick="openLab(${i})">${icon('labs')}Lab · ${labs[i][0]}</button>`)}
+function plan(){dialog('Path to research',`<p>Current build · 12 short sectors, practice modes, glossary and 12 guided labs. These are foundations. Use the following checkpoints to decide what to build next.</p>
+<div class="info"><strong>1 · Packet literacy</strong><p>Run sectors 01–04. Draw the receive path and explain where a byte can be lost, without looking. Repeat a week later.</p></div>
+<div class="info"><strong>2 · First engineering artifact</strong><p>Run 05–09. Rebuild a guarded parser and per-CPU counter from a blank file. Include three boundary tests and an explanation of the verifier log.</p></div>
+<div class="info"><strong>3 · Systems evidence</strong><p>Run 10–12. Write up your counter experiment with raw data, a negative result and limitations.</p></div>
+<h3>Planned expansions</h3>
+<p><strong>Milestone A · Real lab runner.</strong> Build and test a disposable VM image, compiler feedback, hidden fixture tests and read-only results import. Require reproducible passes on two documented kernels.</p>
+<p><strong>Milestone B · Kernel deep dives.</strong> Add scheduling, memory allocation, page faults, interrupts, synchronization, RCU, JIT, verifier state exploration, tracing, Go and Rust loaders. Require an independently reviewed observability tool with loss accounting.</p>
+<p><strong>Milestone C · Network bench.</strong> Build a virtual topology editor, veth, TC, AF_XDP and multi-queue comparison labs. Add an optional immersive packet walk after the 2D model is validated.</p>
+<p><strong>Milestone D · Research studio.</strong> Reproduce a published result, critique its methods, choose an open question, preregister a test, share a replication package and defend your conclusions with an expert. XP alone cannot assess original research.</p>`)}
+const links=i=>levels[i][2].map(j=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[j]+'">'+refnames[j]+'</a>').join(' · ');
+function labView(){
+ main.innerHTML=title('Hands-on · '+Object.values(state.labs).filter(Boolean).length+'/12 recorded','Lab notebook','Use a disposable Debian Linux VM for commands. The browser shows instructions and stores your notes. It cannot execute or grade kernel code.')+
+ `<div class="stack"><div class="wrap"><button class="primary" onclick="showSetup()">VM setup</button><button class="secondary" onclick="exportNotes()">Export notes</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button></div>
+ <div class="grid">${labs.map((l,i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="mono soft">${state.labs[i]?'✓ Logged':l[1]}</span></div><h3>${l[0]}</h3><p>${levels[i][0]}</p></button>`).join('')}</div></div>`
+}
+const block=s=>`<div class="stack"><pre style="margin:0">${esc(s)}</pre><button class="secondary" onclick="copyCode(this)">Copy commands</button></div>`;
+async function copyCode(b){let p=b.previousElementSibling;try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(p);let s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · use Copy'}}
+function showSetup(){dialog('Prepare your guest',`<p>Use a disposable, non-production x86-64 Debian 12 or newer virtual machine, with its own Linux kernel. Take a snapshot first. A modern Debian guest with 2 virtual CPUs and 4 GB of RAM is a reasonable starting point. Networking is needed to install tools.</p><p>Run these commands only inside the guest. Use Bash in ~/ring0 for each lab. The labs reuse gate.c, run.c, gate.o and run, so keep personal work outside this folder.</p>${block(setup)}<p>Check for XDP support and kernel BTF before lab 05. If a feature is missing, use a compatible guest. Revert the snapshot to clean up.</p>`)}
+function openLab(i){
+ leave();screen='labs';head();let l=labs[i];
+ main.innerHTML=`<div class="between top"><button class="secondary" onclick="go('labs')">${icon('labs')}All labs</button><button class="secondary" onclick="showSetup()">VM setup</button></div>`+title('Lab '+num(i+1)+' · '+l[1],l[0],l[2])+
+ `<div class="stack"><div class="info">Inside your own Debian VM, work in <code>~/ring0</code>. ${i>=4?'Read the commands before running. Generated lab files with the same names will be replaced.':''}</div>
+ ${i===11?l[3].split(/(?=# After building the lab 07|# Run only when)/).map(block).join(''):block(l[3])}
+ <div class="tile"><h3>Evidence to collect</h3><p>${l[4]}</p><details><summary>Expected result and interpretation</summary><p>${l[5]}</p></details>
+ <label for="notes">Your prediction, observations and explanation</label><textarea id="notes" rows="6" placeholder="Record the kernel version, what you expected, what happened and why. Leave out sensitive details." oninput="state.notes[${i}]=this.value;save();document.getElementById('storage').textContent=saved?'Saved on this browser':'Temporary · export your notes'">${esc(state.notes[i]||'')}</textarea>
+ <span class="soft sub" id="storage">${saved?'Local notes · self-assessed':'Temporary · export your notes'}</span>
+ <div class="wrap"><button class="primary" id="labdone" onclick="recordLab(${i})">${state.labs[i]?'Undo completion':'Mark lab complete'}</button><button class="secondary" onclick="exportNotes()">Export notes</button></div></div><div class="info">Further reading · ${links(i)}</div></div>`
+}
+function recordLab(i){if(!state.labs[i]&&!state.notes[i]?.trim()){ $('#storage').textContent='Add an observation before recording completion.';$('#notes').focus();return}state.labs[i]=!state.labs[i];save();$('#labdone').textContent=state.labs[i]?'Undo completion':'Mark lab complete';sound('win')}
+function exportNotes(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([labs.map((l,i)=>num(i+1)+' · '+l[0]+(state.labs[i]?' [self-assessed complete]':'')+'\n'+(state.notes[i]||'')).join('\n\n')],{type:'text/plain'}));a.download='ring0-lab-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function bench(){dialog('Packet sandbox',`<p>Experiment with a simplified bounds check. A read is safe only if every byte fits. This models a linear byte buffer.</p>
+${[['Length',14,32],['Offset',12,31],['Width',2,8]].map(([s,v,m],i)=>`<label>${s} · <b class="mint" id="v${i}"></b> bytes<input style="padding:0;accent-color:var(--mint)" type="range" id="r${i}" min="${i===2?1:0}" max="${m}" value="${v}" oninput="simulate()"></label>`).join('')}
+<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px" id="bytes"></div><p class="sub">Green marks the requested bytes inside the buffer. Pink marks reads past the end.</p><div id="proof" class="info" aria-live="polite"></div>`);simulate()}
+function simulate(){let [n,o,w]=[0,1,2].map(j=>Number($('#v'+j).textContent=$('#r'+j).value));$('#bytes').innerHTML=Array.from({length:Math.max(32,o+w)},(_,i)=>'<span class="mono center" style="padding:5px 0;color:'+(i>=o&&i<o+w?'#0b0e18':'#dce6ff')+';background:'+(i>=o&&i<o+w?i<n?'#5affc5':'#ff93ab':i<n?'#394461':'#222536')+'">'+i+'</span>').join('');$('#proof').textContent=o+' + '+w+' = '+(o+w)+(o+w>n?' > '+n+' · Reject this read':' ≤ '+n+' · Fits')+' · Last requested index '+(o+w-1)}
+
+
+// A deliberately small model of guarded reads. User input is parsed as data, never executed.
+const cases=[[12,2,'EtherType'],[0,1,'first byte'],[14,1,'first byte after an untagged Ethernet II header'],[23,1,'IPv4 protocol byte after an untagged Ethernet II header'],[26,4,'IPv4 source address after an untagged Ethernet II header'],[34,2,'UDP source port after Ethernet II and a 20-byte IPv4 header']];
+let round=0;
+function trial(i=0){
+ round=i;let [o,w,name]=cases[i];dialog('Guard workshop',`
+ <span class="label">Case ${i+1} / 6 · ${(state.guards||[]).length} cleared</span>
+ <p>Read the <strong>${name}</strong> at offset <strong>${o}</strong> with width <strong>${w}</strong>. Let an exact fit through. Return early for every short buffer.</p>
+ <div class="info"><code>__u8 *p = data;<br>if (</code>
+ <input id="expr" aria-label="Guard expression" class="mono" value="p + ${o} > end" spellcheck="false" onkeydown="if(event.key==='Enter')checkExpr()">
+ <code>) return XDP_PASS;<br>/* read bytes ${o} to ${o+w-1} */</code></div>
+ <div class="wrap"><button class="primary" onclick="checkExpr()">Run fixtures</button><button class="secondary" onclick="$('#assist').hidden=false">Hint</button></div>
+ <p hidden id="assist">Use p + N &gt; end. N is the first offset beyond the field. Add the offset and width.</p>
+ <div id="fixtures" aria-live="polite"></div>
+ <p class="sub">This model accepts p + N &gt; end or p + N &gt;= end with a decimal N. It checks lengths 0–128 only. Protocol validity and alignment are outside this exercise. Use lab 06 for a real kernel test.</p>
+ `)
+}
+function checkExpr(){
+ let [o,w]=cases[round],n=o+w,r=$('#expr').value.match(/^\s*p\s*\+\s*(0|[1-9][0-9]{0,2})\s*(>=|>)\s*end\s*$/),el=$('#fixtures');
+ if(!r){el.textContent='Use the form p + 14 > end. Change the number or comparison, then rerun.';return}
+ let fails=[],pass=k=>r[2]==='>'?+r[1]<=k:+r[1]<k;
+ for(let k=0;k<=128;k++)if(pass(k)!==(k>=n))fails.push(k);
+ let ok=!fails.length;let samples=[...new Set([n-1,n,n+1,...fails.slice(0,1)])].sort((a,b)=>a-b);
+ el.innerHTML='<div class="stack"><strong>'+(129-fails.length)+' / 129 lengths correct</strong><div class="info mono">'+samples.map(k=>'<div class="between"><span>'+k+' bytes</span><span>'+(pass(k)?'Read':'Return')+'</span><span style="color:'+(fails.includes(k)?'#ff97b9':'#5affc5')+'">'+(fails.includes(k)?'Fail':'OK')+'</span></div>').join('')+'</div><p>'+(ok?'Correct. You proved exactly the range you need.':pass(fails[0])?'At length '+fails[0]+', your code reads past the end. Strengthen the guard.':'At length '+fails[0]+', the entire field fits. Your guard rejects too much.')+'</p></div>';
+ if(ok){sound('win');state.guards=[...new Set([...(state.guards||[]),round])];save();el.innerHTML+='<button class="primary note" onclick="'+(round===5?'modal.close()':'trial('+(round+1)+')')+'">'+(round===5?'Finish workshop':'Next field')+'</button>'}else sound('fail')
+}
+
+const terms=`AF_XDP|A Linux socket family for exchanging packet buffers with user space through rings and a registered memory region.
+Atomic operation|An indivisible update with respect to other participating accesses. Useful for a shared counter.
+BPF|Berkeley Packet Filter. Modern extended BPF supports many hooks beyond packet filtering.
+BPF_PROG_TEST_RUN|An operation for invoking supported BPF programs on test input and reporting results.
+bpffs|A filesystem used to pin BPF objects so they remain reachable through paths.
+bpftool|A command-line tool for inspecting and managing BPF programs, maps and metadata.
+BTF|BPF Type Format. Metadata describing types and associated program information.
+Byte|Eight bits. Network fields often span several bytes.
+Bytecode|Instructions for a virtual instruction set. The kernel can translate BPF instructions into native code.
+C|A compiled language often used for kernel and BPF development. BPF programs must satisfy extra restrictions.
+cilium/ebpf|A Go library for loading and managing eBPF programs and maps from user space.
+Clang|A compiler front end that can use LLVM to produce BPF object code.
+CO-RE|Compile Once, Run Everywhere. A technique for relocating supported BPF accesses against target kernel type data.
+CPU|Central processing unit. Executes instructions and handles work scheduled by Linux.
+data_end|Exclusive end of the directly accessible linear packet region.
+Descriptor|An identifier or record that describes a resource, such as a receive buffer or open socket.
+DMA|Direct memory access. Devices can transfer data to or from memory without the CPU copying each byte.
+Driver|Software that lets an operating system interact with a device.
+eBPF|Extended Berkeley Packet Filter. A Linux facility for loading checked programs and running them at supported hooks.
+ELF|Executable and Linkable Format. A container for compiled code, data and metadata.
+Ethernet frame|A link-layer unit containing addresses, protocol information and data.
+EtherType|A field identifying the protocol carried by an Ethernet II frame or an encapsulating tag.
+File descriptor|A process-local integer used to refer to an open file, socket or other kernel-managed resource.
+Flow|A related stream of packets, often identified by source and destination addresses, ports and protocol.
+Helper|A kernel-provided function available to eligible BPF programs. Availability depends on context and kernel support.
+Hook|A place where a program can be attached to run on an event.
+Ingress / egress|Incoming and outgoing directions relative to an interface.
+Interrupt|A signal that prompts a CPU to handle an event such as device work.
+JIT|Just-in-time compilation. Converts BPF instructions to native machine instructions on supported systems.
+Kernel|The privileged core of an OS. Manages resources, devices and services requested by applications.
+Kprobe|A mechanism for instrumenting eligible kernel code locations.
+Latency|Elapsed time for an operation. A tail percentile helps reveal occasional slow cases.
+libbpf|A C library for working with BPF objects, including loading, relocation and attachment.
+Loader|User-space code that prepares an object and asks the kernel to create maps and load programs.
+Loopback|A software networking path back into the same host or network namespace. Usually called lo.
+LSM|Linux Security Modules. Framework for security checks at defined kernel hooks.
+Map|A kernel object that holds state used by BPF programs and often by user-space code.
+MMU|Memory management unit. Hardware involved in address translation and memory permissions.
+NAPI|Linux networking mechanism that lets drivers poll for packets with a work budget.
+Network byte order|Big-endian order, with the most significant byte first.
+Network namespace|An isolated set of Linux networking resources, including interfaces, routes and ports.
+NIC|Network interface card. Connects a machine to a network.
+Packet|A unit of network data. At different layers you may see a link frame, an IP packet or a TCP segment.
+Page|A unit of virtual memory mapping. Its size depends on architecture and configuration.
+Page table|A structure used in address translation and protection.
+Per-CPU map|A map that keeps separate values per CPU for a key. Users often aggregate those values.
+Pointer|A value referring to a memory location. The verifier tracks pointer origin and permitted access.
+Process|An executing program with resources such as an address space and file descriptors.
+RCU|Read-copy update. A synchronization technique that allows readers to use old data while reclamation waits for a grace period.
+Register|A named storage location used by instructions. BPF R0 carries a return value.
+Ring buffer|A bounded queue using wraparound storage. A full ring can prevent new reservations.
+RSS|Receive Side Scaling. A NIC mechanism for distributing incoming traffic over receive queues.
+RX / TX|Receive and transmit.
+Scheduler|Kernel machinery that decides which runnable threads get CPU time.
+sk_buff|Linux packet metadata structure, often shortened to skb. It references packet data.
+Socket|An endpoint that a process can use to send and receive data.
+Stack|Local working storage for function calls. The network stack separately means layers of protocol processing.
+System call|A defined request by a user-space program for a kernel service.
+TC|Traffic control. Linux subsystem with BPF attachment points including ingress and egress.
+TCP|A transport protocol providing a reliable ordered byte stream. Read boundaries can differ from send boundaries.
+Thread|A schedulable execution path within a process.
+Throughput|Work completed per unit time, such as packets per second.
+TLB|Translation lookaside buffer. Caches address translations.
+Tracepoint|An explicit instrumentation site in code that can report a named event.
+UDP|A datagram transport protocol. Messages preserve boundaries, without guaranteed delivery.
+UMEM|A registered memory region that holds AF_XDP frames.
+Uprobe|An instrumentation point in user-space code.
+User space|The environment where ordinary applications execute with limited privileges.
+Verifier|Kernel analysis that tracks possible program states and checks safety constraints before loading.
+veth|A paired virtual Ethernet device used to connect network environments.
+Virtual address|An address interpreted in an address space, translated through mappings.
+VM|Virtual machine. A full system VM can boot a separate guest kernel for lab work.
+XDP|eXpress Data Path. An early receive hook. Native mode runs in a supported driver, generic mode uses an skb, and offload requires compatible hardware.
+XDP_ABORTED|An exceptional action, usually indicating a program error. The frame is discarded.
+XDP_DROP|Discard this incoming frame at XDP.
+XDP_PASS|Continue into the normal network stack. Eventual application delivery depends on subsequent processing.
+XDP_REDIRECT|Use a redirect helper’s decision to send the frame to a selected supported destination.
+XDP_TX|Transmit back out the same port. This action alone does not rewrite addresses or make a valid reply.
+Zero-copy|A data path that avoids a particular buffer copy. Check actual mode and hardware support.`.split('\n').map(x=>x.split('|'));
+function codex(){
+ main.innerHTML=title('Field guide · '+terms.length+' entries','Kernel codex','Search the vocabulary, experiment with bounds or consult the technical references for each sector.')+
+ `<div class="stack"><div class="wrap"><button class="secondary" onclick="bench()">${icon('cpu')}Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button><button class="secondary" onclick="sources()">${icon('codex')}Sources</button></div>
+ <input type="search" aria-label="Search terms" placeholder="Search for XDP, maps, sockets…" oninput="findTerms(this.value)"><div id="terms" class="stack"></div></div>`;findTerms('')
+}
+function findTerms(s){$('#terms').innerHTML=terms.filter(r=>r.join(' ').toLowerCase().includes(s.trim().toLowerCase())).map(t=>'<details '+(s?'open':'')+'><summary>'+esc(t[0])+'</summary><p>'+esc(t[1])+'</p></details>').join('')||'<p>No matches. Try a shorter term.</p>'}
+function sources(){dialog('Technical references',levels.map((l,i)=>'<div><strong>'+l[0]+'</strong><p>'+links(i)+'</p></div>').join(''))}
+document.addEventListener('keydown',e=>{
+ if(modal.open||screen!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName)||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(/^[1-5]$/.test(e.key)){let b=main.querySelectorAll('.choice')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
+ if(e.key==='Enter'&&$('#next')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();advance()}
+});
+go('play');
+</script></body></html>
