@@ -1459,4 +1459,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Python live queue shows UDP message boundaries, escaped bytes and the difference between drained streams and EOF.')
  }
 
+
+ {
+  let t=labConsole(0),run=cmd=>terminalRun(t,cmd);
+  t.launchNote=t.note='Original challenge';
+  run('import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("localhost",9000));s.sendto(b"HELLO",s.getsockname())');
+  assert.ok(t.note.includes('9000')&&!t.note.includes('8000')&&t.note.includes('5 bytes'));
+  run('s.sendto(b"X",("localhost",8000))');assert.ok(t.note.includes('8000')&&t.note.includes('No listener'));
+  run('s.recvfrom(3)');assert.ok(t.note.includes('discarded 2'));
+  run('exit()');assert.equal(t.note,'Original challenge');
+  run('import socket;a,b=socket.socketpair();a.sendall(b"KERNEL")');assert.ok(t.note.includes('6 bytes'));
+  run('a.close()');assert.ok(t.note.includes('Drain'));run('b.recv(8)');assert.ok(t.note.includes('one more read'));
+  run('reset');assert.equal(t.note,'Original challenge');assert.equal(t.python,null);
+  console.log('Custom socket scripts replace the starting scenario with actual port and stream feedback. Exit and reset recover the challenge.')
+ }
+
 `);

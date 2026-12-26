@@ -3500,11 +3500,17 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let call=l.match(/^(\w+)\.(\w+)\((.*)\)$/);
    if(!call)fail('Practice Python supports the socket example. Insert the sample to see syntax.');
    let [,name,op,args]=call,s=lookup(name),value=null;args=args.trim();
-   if(op==='close'){s.closed=true;if(s.port)py.ports.delete(s.port)}
-   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args))s.shut=true;
+   if(op==='close'){
+    s.closed=true;if(s.port)py.ports.delete(s.port);
+    if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
+   }
+   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp)ctx.note=s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.'}
    else if(op==='settimeout'&&/^\d+(\.\d+)?$/.test(args))s.timeout=Number(args);
    else if(op==='getsockname'&&s.udp)value=s.port?addr(s):"('0.0.0.0', 0)";
-   else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/)))assign(s,+m[1]);
+   else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))){
+    assign(s,+m[1]);py.watch=s;
+    if(interactive)ctx.note='Listening on loopback port '+s.port+'. Which port will you send to?'
+   }
    else if(['sendto','sendall','send'].includes(op)&&(m=args.match(/^b(["'])([\x20-\x7e]*?)\1\s*(?:,\s*(.+))?$/))){
     let payload=m[2],to=m[3];
     if(payload.includes('\\'))fail('Practice input uses plain ASCII bytes without escapes.');
@@ -3515,10 +3521,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
      if(!s.port)assign(s,0);
      if(py.ports.has(p))py.watch=py.ports.get(p);
+     if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
      py.ports.get(p)?.queue.push([payload,addr(s)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
-     py.watch=s.peer;s.peer.buf+=payload;log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
+     py.watch=s.peer;s.peer.buf+=payload;
+     if(interactive)ctx.note='The receiver has '+s.peer.buf.length+' bytes available. Read part of the stream.';log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
     }
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&/^\d+$/.test(args)){
@@ -3999,12 +4007,12 @@ function terminalLine(t,line){
 function terminalRun(t,input){
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
+ if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
-  if(raw==='exit()'||raw==='quit()'){t.python=null;return ''}
+  if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
   if(t.python.fd>128){t.python=null;return 'Socket limit reached. Start python3 again.'}
   return socketPython(t,raw,false,true)
  }
@@ -4124,6 +4132,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
  let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ t.launchNote=t.note;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
@@ -4155,8 +4164,7 @@ function socketGuide(t,raw,out){
   if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
   if(t.i===0&&t.steps[t.step].startsWith("t.sendto(")){
    t.retrySend=line.trim();
-   let s=t.python.names.get('s');
-   if(s?.port&&raw.trim()===line.trim())t.note=s.queue.length?'A message is waiting on port '+s.port+'. Read it to inspect the bytes.':'The send returned a byte count. Did anything reach port '+s.port+'? Try the receive.'
+
   }
   t.step++
  }
