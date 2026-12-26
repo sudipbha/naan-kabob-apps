@@ -67,7 +67,29 @@ focusMode();puzzleStart();matchFX(true);matchFX(true);matchFX(true);bridgeFX();r
 assert.equal(JSON.stringify(storage),stored);assert.equal(JSON.stringify(state),snapshot);assert.equal($('#breather').innerHTML,'');
 console.log('Closed door, truncation, no recovery without resend, and transient break passed.');
 
-
+for(let i=1;i<12;i++)for(let t=0;t<2;t++){
+ let path=solutions[i][t];
+ for(let j=0;j<=path.length;j++){
+ let z=labEngine(i,t,path.slice(0,j)),pic=plotLab(i,t,z,'scan');
+ assert.ok(!/NaN|undefined/.test(pic),'scene '+i+' stage '+t+' action '+j);
+ }}
+console.log('All foundation solution paths rendered.');
+let figureCount=0;
+for(let i=0;i<24;i++)for(let b=0;b<2;b++){
+ let z=rig(i,b);for(let x=0;x<z.opts.length;x++)for(let y=0;y<z.alts.length;y++){
+ let pic=plotRig(i,rig(i,b,x,y),x,y,b);figureCount++;assert.ok(!/NaN|undefined/.test(pic),'research '+i);
+ }}
+console.log(figureCount+' research figures checked.');
+let oldScore=xp(),oldQuest=state.quests,oldPos=JSON.stringify(state.resume);
+for(let w=0;w<52;w++){
+ let data=weekData(w);assert.equal(data.jobs.length,5);openYear(w);
+ assert.ok(!main.innerHTML.includes("undefined"));for(let job of data.jobs)new Function(job[1]);
+}
+finishDay(3,2);finishDay(3,2);assert.ok(yearDone(3,2));openYear();assert.ok(main.innerHTML.includes('Week 04'));assert.equal(JSON.stringify(state.resume),oldPos);validSave(capture());
+let planA=capture();finishDay(5,3);let planB=capture();delete planB.quests[yearKey(3,2)];
+let planC=reconcile(planA,planB);assert.ok(planC.quests[yearKey(3,2)]&&planC.quests[yearKey(5,3)]);
+state.quests=oldQuest;assert.equal(xp(),oldScore);
+console.log('52 weeks, 260 actions, session position, synced ticks and XP integrity checked.');
 assert.equal(rig(0).name,'Prove a safe read');
 const strategies=['21 12','22 31','11 12','12 22','21 32','01 10','12 33','31 32','11 12','11 23','01 21','01 12','22 31','22 33','11 22','11 32','11 21','21 32','11 22','11 12','11 21','21 11','11 21','20 21'];
 let countComb=0;

@@ -298,6 +298,18 @@ nav .focusNav{color:#cbb6ff}
 @media(prefers-reduced-motion:reduce){.scopeFX *{animation:none!important}}
 
 #modal>.stack>.between:first-child{position:sticky;top:0;z-index:6;background:#131623;flex-wrap:wrap;gap:4px}#modal>.stack>.between:first-child h2{flex:1;min-width:105px;font-size:20px;overflow-wrap:anywhere}.sceneDeck .wordFX{line-height:1.35}.sceneDeck .scopeFX{max-height:230px}
+.moving .transitFX{animation:transferFX .46s cubic-bezier(.22,.61,.36,1) both}@keyframes transferFX{from{transform:translate(var(--sx),var(--sy));opacity:.25}to{transform:translate(0,0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.moving *{animation:none!important}}
+#rigLive .rBench{gap:9px}#rigLive .rGoal{margin:0;font-size:15px}#rigLive .sceneBrief{margin:0;font-size:15px}
+#rigLive .scopeFX{max-height:167px}#rigLive .rControl button,#labActive button,.teachFX button{min-height:44px;touch-action:manipulation}
+@media(min-width:900px){#labActive.labShell,#rigLive.labShell{max-width:1070px;width:100%}#labActive .sceneDeck{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:center;gap:13px 24px}#labActive .sceneDeck>*{grid-column:2}#labActive .sceneDeck>:first-child{grid-column:1/-1}#labActive #sceneBoard{grid-column:1;grid-row:2/8;align-self:start;position:sticky;top:18px}#labActive .sceneDeck .lessonFX{grid-column:1/-1}}
+
+#yearFX select{background:#14213b;border:1px solid #728abc;color:white;padding:10px;font-size:16px;width:100%;min-width:0;max-width:100%;border-radius:12px;min-height:46px}
+#yearFX .deck{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.weekRow{display:grid;grid-template-columns:minmax(0,1fr) 69px;gap:9px}.weekRow button:first-child{text-align:left;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere}.weekRow button{min-height:48px}.tickWeek{border:1px solid #6080a7;border-radius:13px}.tickWeek:disabled{color:#5affc5;opacity:1;background:#073631}#yearFX small{line-height:1.55;color:#c7d1eb}
+#fixtures .scopeFX,#report .scopeFX{max-height:215px;margin-bottom:10px}
+:focus-visible{outline:3px solid #ffdb8e;outline-offset:2px}
+@media(min-width:900px){#rigLive .activeRig{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 25px;align-content:start}#rigLive .activeRig>*{grid-column:2}#rigLive .activeRig :is(h1,.sceneBrief,.rGoal,#sceneBoard,.rInstrument){grid-column:1}#rigLive .activeRig>.between{grid-column:1/-1}#rigLive .activeRig h1{grid-row:2}#rigLive .activeRig .rSteps{grid-row:2}#rigLive .activeRig .sceneBrief{grid-row:3}#rigLive .activeRig .rGoal{grid-row:4}#rigLive .activeRig #sceneBoard{grid-row:5}#rigLive .activeRig .rInstrument{grid-row:6}#rigLive .activeRig>.rControl:first-of-type{grid-row:3}#rigLive .activeRig .rControl{align-self:center}#rigLive .activeRig .wordFX{line-height:1.5}#rigLive .activeRig{grid-auto-flow:row dense}}
+@media(max-width:600px){#yearFX .deck{padding:14px}.teachFX textarea{font-size:16px}#rigLive .rTrace{overflow-wrap:anywhere}#rigLive .rControl button{padding-inline:3px;overflow-wrap:anywhere}#rigLive .rInstrument{min-width:0}#rigLive .rBench>*{min-width:0}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -636,12 +648,12 @@ function landscape(canvas,sector,kind){
  for(let j=0;j<3;j++)box(x-17-j*5,y-6+j*6,4,2,color);
  for(let j=0;j<3;j++)box(x-3+j,y-19+j,7-j*2,1,color);
  txt(kind==='finish'?'GG!':'YOU',x,y-23,'#ffffff');
- if(!paused&&state.motion)raf=requestAnimationFrame(loop);
+ if(!paused&&!document.hidden&&state.motion)raf=requestAnimationFrame(loop);
  }
  let last=0;function loop(ms){if(ms-last<32){raf=requestAnimationFrame(loop);return}phase+=Math.min(50,ms-last);last=ms;paint()}
  redraw=()=>{cancelAnimationFrame(raf);build();paint()};redraw()
 }
-window.addEventListener('resize',()=>redraw?.());
+let pendingResize;window.addEventListener('resize',()=>{clearTimeout(pendingResize);pendingResize=setTimeout(()=>{if(!document.hidden&&!inPause())redraw?.()},125)});
 
 const $=s=>document.querySelector(s), main=$('main'), modal=$('#modal');
 const icons={play:'M6 5h12l2 3 2 10-2 2-5-4H9l-5 4-2-2L4 8z M6 10h5m-2.5-2.5v5M15 11h.1M18 9h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',labs:'M9 3h6M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',codex:'M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15',sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',settings:'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3M11 4h4v4h-4zM6 10h4v4H6zM13 16h4v4h-4z',bolt:'M14 2 4 14h7l-1 8 10-13h-7z',pause:'M8 5v14m8-14v14',resume:'M6 4l13 8-13 8z',target:'M20 12a8 8 0 1 1-8-8m5 8a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4',hint:'M8 16c0-3-3-3-3-8a7 7 0 0 1 14 0c0 5-3 5-3 8zM9 19h6m-5 3h4',nic:'M2 4h20v16H2z M5 8h14v7h-4v2H9v-2H5zM8 8v3m3-3v3m3-3v3m3-3v3',cpu:'M5 5h14v14H5z M9 9h6v6H9z M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3',app:'M2 4h20v16H2z M2 9h20M5 6.5h.1m3 0h.1M6 13h7M6 16h10',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',close:'M5 5l14 14M19 5 5 19',check:'M4 12l5 5L20 6',back:'M9 5 3 11l6 6M3 11h12q6 0 6 7',diamond:'M12 2 2 12l10 10 10-10zM12 8l-4 4 4 4 4-4z',focus:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',shuffle:'M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q3 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',bookmark:'M5 3h14v18l-7-5-7 5z',flame:'M13 2Q15 8 8 11Q6 9 6 7Q-2 19 12 22Q27 19 13 2zM12 21q-4-2 0-7 4 5 0 7',gear:'M10 2h4l1 3 3 1 2-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'};
@@ -820,7 +832,7 @@ function dialog(title,body){
  if(!modal.open)modal.showModal();modal.scrollTop=0
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
-modal.onclose=()=>{if(!modal.open){clearInterval(focusTimer);paused=false;redraw?.()}};
+modal.onclose=()=>{if(!modal.open&&!inPause()){paused=false;redraw?.()}};
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Campaign map</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
@@ -887,8 +899,8 @@ function routeCheck(button){
  let rows=fixtures(routeIndex,bound,matchAction,otherAction),ok=rows.every(r=>r.ok);
  recordPlay('checks');save();let seen=state.routes||[];if(ok&&!seen.includes(routeIndex)){state.routes=[...seen,routeIndex];save();$('#routeprogress').textContent=state.routes.length;$('.rack').children[routeIndex].textContent='✓ '+(routeIndex+1)}
  let tip=ok?routes[routeIndex][5]:rows.some(r=>r.got==='OOB')?'OOB means an out-of-bounds read. Your guard lets a short frame reach the marker. Increase the guard.':o&&bound>o+1?'Your guard rejects an exact fit. Lower it so the marker can be read.':'Check the action in the mismatched rows. Compare set and clear markers where shown.';
- sound(ok?'win':'fail');if(ok)particles(button);
- report.innerHTML='<div class="info stack '+(ok?'good':'bad')+'"><h3>'+rows.filter(r=>r.ok).length+' / '+rows.length+' tests passed</h3><div><div class="traceRow"><b>Input</b><b>Expected</b><b>Actual</b></div>'+rows.map(r=>'<div class="traceRow '+(r.ok?'':'bad')+'"><span>'+r.name+'</span><span>'+r.expected+'</span><span>'+(r.ok?'✓ ':'× ')+r.got+'</span></div>').join('')+'</div><p>'+tip+'</p>'+(ok?(routeIndex<5?'<button class="primary" onclick="routeLab('+(routeIndex+1)+')">Next challenge</button>':'<button class="primary" onclick="go(\'labs\')">Return to labs</button>'):'<button class="secondary" onclick="document.querySelector(\'.labboard\').scrollIntoView()">Edit decision</button>')+'</div>';
+ playCue(ok?'delivered':'fail',ok);if(ok)particles(button);
+ report.innerHTML=fixtureArt(rows)+'<div class="info stack '+(ok?'good':'bad')+'"><h3>'+rows.filter(r=>r.ok).length+' / '+rows.length+' tests passed</h3><div><div class="traceRow"><b>Input</b><b>Expected</b><b>Actual</b></div>'+rows.map(r=>'<div class="traceRow '+(r.ok?'':'bad')+'"><span>'+r.name+'</span><span>'+r.expected+'</span><span>'+(r.ok?'✓ ':'× ')+r.got+'</span></div>').join('')+'</div><p>'+tip+'</p>'+(ok?teachBlock('Trace one frame through your decision. Why does that outcome fit?',tip,routeIndex<5?'routeLab('+(routeIndex+1)+')':"go('labs')",routeIndex<5?'Next challenge':'Return to labs'):'<button class="secondary" onclick="document.querySelector(\'.labboard\').scrollIntoView()">Edit decision</button>')+'</div>';
  report.scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
 }
 function shortRun(){
@@ -953,7 +965,7 @@ function labEngine(i,stage,taps){
     let mismatch=read.some((x,j)=>x!==want[j]);say('recv(fd, '+length+') = '+part.length+' · '+(part||'EOF')+(mismatch?' · Undo to restore the requested split.':''),mismatch)}
   ok=read.length===want.length&&read.every((x,j)=>x===want[j]);
   view=chips('KERNEL'.split(''),Array.from({length:6-source.length},(_,k)=>k))+lineBox('Queued   '+(source||'empty'),'Reads    '+(read.map(x=>x||'EOF').join(' / ')||'none'),'Peer     sending side closed');
-  choose(['recv(1)','recv(2)','recv(3)','recv(6)']);break
+  model={source,read};choose(['recv(1)','recv(2)','recv(3)','recv(6)']);break
  }
  case 2:{
   title=b?'Translate the second page':'Straddle the boundary';
@@ -968,7 +980,7 @@ function labEngine(i,stage,taps){
   view=lineBox('Page 0 → frame 5   ·   Page 1 → frame '+frame,'Virtual start '+off+'   ·   4 bytes')+chips([4092,4093,4094,4095,'0','1','2'].map((n,k)=>(k>=4?'P1·':'P0·')+n),physical.map((_,k)=>off-4092+k))+(measured?lineBox('Physical addresses',physical.join('  ')):'');
   ok=measured&&count===2&&(!b||physical[2]===12288);
   if(measured)say('Split '+count+' + '+(4-count)+'. Third byte at '+physical[2]+'.'+(!ok?(b?' Check frame × page size.':' Move the starting offset.') :''),!ok);
-  choose([...(b?['Frame 2','Frame 3','Frame 8']:['4092','4094','4095']),'Read 4 bytes'],b?[2,3,8].indexOf(frame):[4092,4094,4095].indexOf(off));break
+  model={off,physical,frame};choose([...(b?['Frame 2','Frame 3','Frame 8']:['4092','4094','4095']),'Read 4 bytes'],b?[2,3,8].indexOf(frame):[4092,4094,4095].indexOf(off));break
  }
  case 3:{
   title=b?'Follow the VLAN tag':'Find the EtherType';
@@ -981,7 +993,7 @@ function labEngine(i,stage,taps){
   ok=last===4&&value===(b?0x86DD:0x0800);
   view=lineBox('Index · byte     '+n+' B available')+chips(Array.from(data.slice(10),(x,j)=>(j+10)+'·'+(j+10<n?digits(x):'––')),[off-10,off-9],n===13?[3]:[])+lineBox('read16('+off+', '+(little?'little':'big')+')');
   if(last===4)say(value===null?'Short input. The byte at index 13 is missing. Extend the header.':'0x'+digits(value,4)+' · '+(ok?(b?'IPv6':'IPv4'):value===0x8100?'Outer VLAN tag. Go four bytes further.':'Check byte order and offset.'),!ok);
-  choose([...(b?['Offset 12','Offset 16']:['13 bytes','14 bytes']),'Big-endian','Little-endian','Decode']);actions[b?+(off===16):+(n===14)][1]=true;actions[little?3:2][1]=true;break
+  model={data,n,off,little,value};choose([...(b?['Offset 12','Offset 16']:['13 bytes','14 bytes']),'Big-endian','Little-endian','Decode']);actions[b?+(off===16):+(n===14)][1]=true;actions[little?3:2][1]=true;break
  }
  case 4:{
   title=b?'Fix the return code':'Load and execute';
@@ -996,7 +1008,7 @@ function labEngine(i,stage,taps){
     runs=[33,34,35].map(n=>({n,action:miniRun([['mov',loaded],['exit']],new Uint8Array(n))}));say('Three frames returned '+testActions[runs[0].action]+(loaded===2?'.':' · expected PASS. Edit R0 and reload.'),loaded!==2)}
   }
   view=rail(['Edit','Load','Test'],runs.length?2:loaded!==null?1:0)+lineBox('0    '+(imm===null?'(no write to R0)':'r0 = '+imm+'   // XDP_'+testActions[imm]),'1    exit',loaded===null?'No loaded version':'Program loaded')+chips(runs.map(r=>r.n+' B · '+testActions[r.action]),runs.flatMap((r,j)=>r.action===2?[j]:[]),runs.flatMap((r,j)=>r.action!==2?[j]:[]));
-  ok=runs.length===3&&runs.every(r=>r.action===2);choose(['R0 = 1','R0 = 2','Load','Test run'],imm===null?-1:imm-1);break
+  ok=runs.length===3&&runs.every(r=>r.action===2);model={imm,loaded,runs};choose(['R0 = 1','R0 = 2','Load','Test run'],imm===null?-1:imm-1);break
  }
  case 5:{
   title=b?'Find the equality bug':'Protect byte 33';
@@ -1013,7 +1025,7 @@ function labEngine(i,stage,taps){
   ok=last===2&&out.every(t=>t.pass);
   view=lineBox('if (p + '+bound+' '+(eq?'>=':'>')+' end) return PASS;','return p[33] == 7 ? DROP : PASS;')+(last===2?lineBox(...out.map(t=>(t.pass?'✓ ':'× ')+t.n+' B   '+(t.n>33?'value '+t.v:'no byte')+'   '+t.actual)):chips(['33 B','34 B','35 B','34 B · 8']));
   if(last===2)say(ok?'All four fixtures pass.':eq?'The exact-fit frame was passed instead of dropped. Check equality.':'Length 33 would allow a read past the end. Increase the minimum length.',!ok);
-  choose([...(b?['Use >=','Use >']:['Length 33','Length 34']),'Run tests'],b?+!eq:bound-33);break
+  model={eq,bound,out,tested:last===2};choose([...(b?['Use >=','Use >']:['Length 33','Length 34']),'Run tests'],b?+!eq:bound-33);break
  }
 
 
@@ -1033,7 +1045,7 @@ function labEngine(i,stage,taps){
   }
   ok=b?last===2&&slots[0]===2&&slots[1]===3:wrote.every(Boolean)&&shared===11;
   view=b?bargraph(['CPU 0','CPU 1'],slots,Math.max(...slots,3))+lineBox('Target     2 + 3 events'):lineBox('Shared count   '+shared,...reg.map((x,j)=>'CPU '+j+'   '+(x===null?'waiting':'read '+x)+(wrote[j]?' · wrote '+(x+1):'')));
-  choose(b?['CPU 0 +1','CPU 1 +1','Sum slots']:['Read 0','Read 1','Write 0','Write 1']);break
+  model={reg,slots,shared,wrote};choose(b?['CPU 0 +1','CPU 1 +1','Sum slots']:['Read 0','Read 1','Write 0','Write 1']);break
  }
  case 7:{
   title=b?'Tune the event reader':'Save the burst';
@@ -1049,7 +1061,7 @@ function labEngine(i,stage,taps){
   ok=last===4&&choice===best;
   view=lineBox('Ring '+r.cap+'   ·   Read budget '+r.budget,'Bursts   '+bursts.join(' / '))+(last===4?bargraph(['Read','Queued','Lost'],[r.read,r.queued,r.lost],bursts.reduce((a,b)=>a+b))+lineBox('Queue after each read',r.series.join(' / ')):'');
   if(last===4)say(ok?'No drops with the smallest available setting.':r.lost?r.lost+' events lost. Increase the '+(b?'budget.':'capacity.'):'Zero loss. Try the next smaller setting.',!ok);
-  choose([...options.map(x=>x+(b?' / read':' slots')),'Run bursts'],choice);break
+  model={r,bursts};choose([...options.map(x=>x+(b?' / read':' slots')),'Run bursts'],choice);break
  }
  case 8:{
   title=b?'Relocate on two builds':'Locate a field';
@@ -1062,7 +1074,7 @@ function labEngine(i,stage,taps){
   view=layouts.map((layout,j)=>lineBox('Build '+(j?'B':'A')+' · 32-bit fields')+chips(layout.map((x,k)=>k*4+' '+x),[values[j][0]/4])).join('')+(last===4?lineBox(...values.map(([o,v],j)=>(j?'B':'A')+' · offset '+o+' · value '+v)):'');
   ok=last===4&&values.every(x=>x[1]===42);
   if(last===4)say(ok?'All selected layouts returned 42.':b?'A fixed byte offset follows position. Track the field name.':'You read a different field. Find count in the layout.',!ok);
-  choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
+  model={layouts,values};choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
  }
  case 9:{
   title=b?'Link two isolated peers':'Wake up loopback';
@@ -1079,7 +1091,7 @@ function labEngine(i,stage,taps){
   }
   ok=last===3&&left&&(b?right:guest);
   view=b?rail(['A',pair?'veth':'No link','B'],!left?-1:!right?1:2)+lineBox('A · 10.0.0.1   '+(left?'UP':'DOWN'),'B · 10.0.0.2   '+(right?'UP':'DOWN')):lineBox('Host   lo UP · eth0 UP','Guest  lo '+(left?'UP':'DOWN'),'Selected   '+(guest?'guest':'host'));
-  choose(b?['Create pair','Enable A','Enable B','Test A to B']:['Host','Guest','lo up','Test local'],b?-1:+guest);break
+  model={pair,left,right,guest};choose(b?['Create pair','Enable A','Enable B','Test A to B']:['Host','Guest','lo up','Test local'],b?-1:+guest);break
  }
  case 10:{
   title=b?'Switch frames safely':'Complete one cycle';
@@ -1099,7 +1111,7 @@ function labEngine(i,stage,taps){
   }
   ok=completed&&(!b||observed)&&positions[0]===0;
   view=chips(steps.slice(0,6),[positions[frame]])+lineBox('A · '+steps[positions[0]]+(b?'       B · '+steps[positions[1]]:''),b?(observed?'Parallel handoff observed':'Waiting for A at TX and B at RX'):'One frame · one owner');
-  choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
+  model={positions,frame};choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
  }
  case 11:{
   title=b?'Report the typical difference':'Balance the run order';
@@ -1114,13 +1126,13 @@ function labEngine(i,stage,taps){
    view=lineBox('Synthetic time · nanoseconds','Order     A      B    B − A',...rows.map(([x,y],j)=>(orders[j]?'B/A':'A/B')+'     '+x+'    '+y+'     '+(y-x)),...(rows.length?[]:['Waiting for pair 1 of 4']));
    ok=last===2&&orders.join('')==='0101';
    if(last===2)say(orders.length<4?'Collect all four pairs first.':'Mean difference '+rows.reduce((sum,[x,y])=>sum+y-x,0)/4+' ns. '+(ok?'Balanced order.':'Alternate A/B and B/A starting with A.'),!ok);
-   choose(['Run A/B','Run B/A','Compare'])
+   model={orders,rows};choose(['Run A/B','Run B/A','Compare'])
   }else{
    let aa=[100,120,90,111,105],bb=[104,125,93,151,109],delta=bb.map((x,j)=>x-aa[j]),sorted=[...delta].sort((a,b)=>a-b),metric=median?sorted[2]:delta.reduce((a,b)=>a+b,0)/delta.length;
    view=lineBox('A     '+aa.join('   '),'B     '+bb.join('   '),...(paired?['B−A   '+delta.join('   '),'Sorted   '+sorted.join('   ')]:[]));
    ok=last===3&&paired&&median;
    if(last===3)say(!paired?'Compute each paired difference first.':(median?'Median ':'Mean ')+metric+' ns. '+(median?'Middle value of the sorted differences.':'One large value distorts the mean. Find the middle.'),!ok);
-   choose(['Pair times','Mean','Median','Report'],median?2:1)
+   model={paired,sorted,delta,median,metric};choose(['Pair times','Mean','Median','Report'],median?2:1)
   }break
  }
  }
@@ -1193,7 +1205,7 @@ function labEvent(i,r,a){
 
 
 const incidentFX=[
- ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Increasing the screen brightness']
+ ['Missing scans','The loading dock scanner sends a signal to the dispatch app on the same computer. Trucks are waiting because the app never gets it.','The scanner now sends HELLO. Dispatch only sees HEL. Recover the missing letters so loading can resume.','lo is the route back to this computer. A port is a numbered door. The app’s socket listens at door 9000. Its buffer holds the bytes it reads.','The read buffer is the space the app gives one receive. Each box holds a byte, one letter here. UDP delivers separate messages.','Why can a message disappear even when both apps are on the same computer?','Why can’t a larger buffer recover the last two bytes of the original HELLO?','The message stayed on the host, but no socket was listening on port 8000. Port 9000 reached the app.','The first read consumed one UDP message and discarded LO. Make space for all five bytes, then send a new message.','What gets data to a local listening socket in this model?','Matching the destination port','Matching only the IP address']
 ];
 function bridgeTask(){
  let card=incidentFX[$('#labActive')?currentLab:0]||incidentFX[0];
@@ -1246,6 +1258,305 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
 }
 
 
+incidentFX.push(
+ ['Torn labels','The label printer splits KERNEL across two reads. Reassemble the job in order.','The printer stops too early. Drain all remaining letters before treating the connection as finished.','A stream is a line of bytes. recv asks for up to the number shown.','EOF means end of file. Here, a zero-byte result on a positive-size read signals an orderly end.','Why did NEL stay available after the first read?','What tells you the last letter has arrived?','A stream keeps unread bytes for later reads. It does not preserve the sender’s message boundaries.','After orderly shutdown, receive returns zero once queued bytes are drained. A short read by itself does not prove EOF.','What happens to unread stream bytes?','They wait for another read','The first short read discards them'],
+ ['Split memory','A scan spans two memory pages. Trace which bytes land on each side before the packing service copies them.','A label looks continuous to the app but lives in two places in RAM. Locate the third byte.','A page is a fixed-size block of virtual memory. An offset counts bytes from its start.','A frame is the physical block backing a page. The page table maps one to the other.','Which starting offset gives a 2 + 2 split? Why?','Why does the third byte land at 12288?','Starting at 4094 leaves two bytes through 4095. The next two start on page 1.','The third byte has offset zero on page 1. Frame 3 starts at 3 × 4096 = 12288.','Where does byte 4096 sit on 4 KiB pages?','Start of page 1','End of page 0'],
+ ['Misrouted labels','The sorter confuses package labels because the network header was clipped. Recover the protocol number.','A warehouse switch added a tag. Follow the extra four bytes so the sorter sees IPv6.','EtherType is a two-byte protocol identifier. Network order puts the high byte first.','A VLAN tag identifies a virtual network. Its four bytes shift the inner type.','Why did the first capture fail to reveal IPv4?','Which field moved and how far?','Both bytes at 12 and 13 must exist. Reading 08 00 in wire order gives 0x0800.','The outer 81 00 marks a VLAN tag. The inner type starts at 16 instead of 12.','How many bytes hold the EtherType?','Two','One'],
+ ['Gate offline','The sorter’s packet program has no exit decision. Give it one before trying to load it.','A valid program is still discarding scanner traffic. Change its decision and test it.','R0 is the register holding the program result. Loading checks the instructions.','XDP is an early packet hook. PASS continues processing and DROP discards the packet.','What did loading check in this model?','Why did a program that loaded still break dispatch?','R0 must have a defined value on exit. Loading is separate from running packets.','DROP is a legal action but incorrect for this workload. Testing revealed the policy error.','Does successful loading prove the right policy?','No, run tests too','Yes, for every frame'],
+ ['One byte short','A damaged label ends just before the marker. Keep the scanner from reading a byte that is absent.','An exact-fit parcel is slipping through the wrong gate. Repair the boundary comparison.','A guard checks the bytes available before a read. The first byte has index 0.','end points one past the last byte. Equality with the required end is an exact fit.','How many bytes are needed for index 33?','Why does ≥ reject one legal size?','A 34-byte input ends after index 33. A 33-byte input has no such byte.','At length 34, the required end equals the actual end. Only a greater required end is too far.','Is byte 33 present in 33 bytes?','No, the last index is 32','Yes, index 33 is the last one'],
+ ['One carton missing','Two scanner workers update the same total. Recreate the moment when two scans count as one.','Give each worker a separate counter. Reconcile five scans before dispatch.','A CPU is a processor. Each worker first reads a local copy and later writes the incremented value.','Per-CPU storage gives each processor its own slot. A reader adds the slots together.','Why did two increments leave the total at 11?','What did separate slots change?','Both workers read 10. Each wrote 11, overwriting the other increment.','The slots avoid this shared write. Summing 2 and 3 gives 5, though live reads can span different times.','What can happen when both workers read 10 first?','They both write 11','They always produce 12'],
+ ['Burst at midnight','Five trailers arrive in waves. Events pile up faster than the dashboard empties its queue.','Buying a bigger queue is off the table. Tune how many events the dashboard drains per turn.','A ring buffer holds events until a consumer reads them. Full slots can cause loss.','The read budget is the most the reader takes per turn. Incoming events arrive first.','Why does a small queue lose records even with a reader?','When does increasing drain speed help?','An arriving burst can exceed the remaining free slots before the reader runs.','Draining more in earlier turns creates room for the next burst. It cannot recover records that were already lost.','When is the reader scheduled in this model?','After each burst','Before each event'],
+ ['Upgrade mismatch','A new kernel build changed where a field lives. The dashboard still needs the parcel count.','The same offset gives flags on one host and a count on another. Find a portable strategy.','An offset counts bytes from the structure’s start. Each field in this example takes four bytes.','BTF describes types and fields. CO-RE uses target metadata to adapt supported accesses.','Why does count start at offset 4 on A?','What can field lookup by name repair?','The first field uses bytes 0 through 3. The next starts at byte 4.','The loader can resolve count at 4 on A and 8 on B. It cannot guarantee equivalent meanings.','Does a field name imply a fixed offset?','No, layouts can change','Yes, on every build'],
+ ['The silent container','The dispatch service works on the host but cannot reach itself in its new container.','Two isolated services need to exchange labels. Build a private network connection.','A network namespace has its own interfaces. Each lo is a route back to that namespace.','A veth pair is a virtual cable with an endpoint in each namespace. Both ends must be up here.','Why did host loopback success mislead us?','Why was creating a pair insufficient?','The guest has its own network devices and needs its own loopback enabled.','Each endpoint must be enabled. These two addresses are already configured in the exercise.','Can one namespace’s loopback reach the other?','No, use a link','Yes, enable the host alone'],
+ ['Frame traffic jam','A fast scanner needs an empty frame for its next label. Track one memory slot until it can be reused.','A second label arrives while the first is in flight. Keep owners separate.','AF_XDP shares packet memory with an app. FILL offers a free frame. RX hands received data to the app.','TX submits a frame. Completion returns it for safe reuse.','When can a transmitted frame be recycled?','Why keep A and B separate?','Submitting TX gives up ownership. Wait for completion before reusing the address.','B can be receiving while A is transmitting. Reusing A too soon would risk changing in-flight bytes.','Which event permits reuse after TX?','Completion','Submission'],
+ ['The release decision','The repairs look faster. Before trucks roll, check whether running first gave one version an advantage.','One timing run is unusually slow. Compare typical paired differences without hiding the outlier.','A benchmark compares measured performance. A pair runs both versions under comparable conditions.','The median is the middle value after sorting. A positive B − A means B took longer.','Why alternate the order of runs?','Why report both the median and the raw measurements?','AB and BA give both variants a turn going first. This can balance a constant second-run penalty.','The median describes the middle pair. The full set still shows the slow case. This simulation is not production evidence.','Which comparison preserves matching?','Subtract A from B in each pair','Sort each column separately']
+);
+
+
+function moverFX(body,dx=0,dy=0,delay=0){
+ return `<g class="transitFX" style="--sx:${dx}px;--sy:${dy}px;animation-delay:${delay}ms">${body}</g>`
+}
+function pathFX(nodes,y=77){
+ let dist=300/nodes.length,s='';
+ nodes.forEach(([txt,c],j)=>{let x=30+dist*(j+.5);if(j)s+=lineFX(x-dist,y,x,y,c,'stroke-dasharray="4 5"');s+=boxFX(x-dist*.45,y-17,dist*.9,34,c)+labelFX(x,y+5,txt,c,13)});return s
+}
+function plotLab(i,t,r,event){
+ let m=r.model,p=mintFX,c=iceFX,e=badFX,g=goldFX,h=paleFX,F=labelFX,B=boxFX,L=lineFX,T=tileFX,M=moverFX,a=r.ok?p:r.problem?e:c;
+ let body='',armed=event!=='idle',note='';
+ const at=(x,y,v,col=h)=>{body+=F(x,y,v,col)},row=(arr,y,hot=-1,w=48)=>arr.forEach((v,k)=>{body+=T((360-arr.length*w)/2+k*w,y,w-4,v,hot===k?g:c)});
+ switch(i){
+ case 1:{
+  let n=6-m.source.length,prev=n-(m.read.at(-1)||'').length;
+  at(180,21,'STREAM  ·  '+m.source.length+' still queued',c);
+  for(let j=0;j<6;j++){
+   let x=26+j*52;body+=B(x,34,46,29,'#3e5273')+L(x+23,69,x+23,89,'#476b84','stroke-dasharray="3 4"');
+   body+=M(T(x,j<n?94:35,46,'KERNEL'[j],j<n?p:g),0,armed&&j>=prev&&j<n?-59:0)
+  }
+  at(180,144,m.read.length?'App  ·  '+m.read.slice(-5).map(q=>q||'EOF').join(' / '):'App waiting',a);break
+ }
+ case 2:{
+  at(180,21,'Virtual address  ·  two pages',c);
+  for(let j=0;j<4;j++){
+   let left=m.off+j<4096,x=36+j*74,dest=left?25+j*68:335-(4-j)*68;
+   body+=L(x+34,56,dest+32,100,left?c:g)+T(x,30,66,m.off+j,left?c:g)+M(T(dest,99,64,m.physical[j],left?c:g),x-dest,armed?-46:0,j*60)
+  }
+  at(90,147,'RAM frame 5',c);at(267,147,'RAM frame '+m.frame,g);break
+ }
+ case 3:{
+  at(180,20,'Header bytes  ·  high byte first',c);
+  Array.from(m.data.slice(10)).forEach((v,j)=>{
+   let x=10+43*j;at(x+19,42,10+j);body+=T(x,49,39,j+10>=m.n?'×':digits(v),10+j>=m.n?e:Math.floor((10+j-m.off)/2)===0?g:h)
+  });
+  let x=29+(m.off-10)*43;
+  for(let j=0;j<2;j++)body+=L(x+j*43,77,154+(m.little?1-j:j)*52,106,a);
+  body+=M(B(118,107,124,31,a)+F(180,128,m.value===null?'Too short':'0x'+digits(m.value,4),a,17),0,-22);break
+ }
+ case 4:{
+  at(180,20,'Instruction → verifier → test',c);
+  body+=pathFX([['R0 '+(m.imm??'?'),g],[m.loaded==null?'Not loaded':'Loaded',m.loaded==null?e:p],['3 frames',c]],49);
+  for(let j=0;j<3;j++){
+   let act=m.runs[j]?.action;
+   body+=M(T(26+107*j,95,94,act==null?(33+j)+' B':testActions[act],act===1?e:act===2?p:c),armed?-24:0,armed?-20:0,j*95)
+  }
+  at(180,144,m.runs.length?'Three exit decisions':'Awaiting test run',a);break
+ }
+ case 5:{
+  at(180,19,'Guard  ·  p + '+m.bound+' '+(m.eq?'≥':'>')+' end',g);
+  m.out.forEach((z,j)=>{
+   let y=38+28*j,fit=z.n>=34;
+   body+=F(33,y+8,z.n+' B')+B(65,y-5,121+(z.n-33)*18,17,h,'#142d43',3)+B(189,y-5,15,17,fit?g:e,'#182036',2)+F(196,y+8,fit?z.v:'×',fit?g:e,12)+M(F(282,y+8,m.tested?z.actual:'?',m.tested?z.pass?p:e:h),-24,0,65*j)
+  });break
+ }
+ case 6:{
+  for(let j=0;j<2;j++){
+   let x=80+200*j,v=t?m.slots[j]:m.reg[j],write=t||m.wrote[j];
+   body+=B(x-58,13,116,51,v==null?h:c)+F(x,32,'CPU '+j,c)+F(x,54,v==null?'—':t?v:write?v+' + 1':v,g,17)+L(x,65,180,112,v==null?h:write?p:g);
+   if(v!=null)body+=M(`<circle cx="180" cy="108" r="6" fill="${write?p:g}"/>`,x-180,-44)
+  }
+  body+=T(107,111,146,t?'Sum '+(m.slots[0]+m.slots[1]):'Shared '+m.shared,a);break
+ }
+ case 7:{
+  let z=m.r,ceil=Math.max(z.cap,1);
+  at(180,20,'After each read · capacity '+z.cap,c);
+  z.series.forEach((v,j)=>{let x=20+j*66,n=60*v/ceil;body+=B(x,35,48,64,'#415472')+M(B(x+2,97-n,44,Math.max(n,1),p,'#19675e',3),0,-14,j*85)+F(x+24,74,v,'#fff',16)+F(x+24,117,'+'+m.bursts[j],g)});
+  at(180,142,`Read ${z.read}  ·  Queued ${z.queued}  ·  Lost ${z.lost}`,z.lost?e:p);break
+ }
+ case 8:{
+  at(180,18,'Field layout · offset in bytes',c);m.layouts.forEach((ls,j)=>{
+   let y=37+j*59;at(24,y+21,j?'B':'A',g);
+   ls.forEach((name,k)=>{let x=42+k*101,sel=k*4===m.values[j][0];body+=T(x,y,94,k*4+' '+name,sel?name==='count'?p:e:h);if(sel)body+=M(F(x+47,y+42,'↑ '+m.values[j][1],g),0,12)})
+  });break
+ }
+ case 9:{
+  at(180,20,t?'Virtual Ethernet cable':'Separate local routes',c);
+  for(let k=0;k<2;k++){
+   let x=65+230*k,up=t?k?m.right:m.left:k?m.left:true;
+   body+=B(x-50,39,100,72,up?p:e)+F(x,63,t?k?'B':'A':k?'Guest':'Host',h,16)+F(x,90,(t?'Link':'lo')+(up?' UP':' DOWN'),up?p:e);
+   if(!t)body+=`<path d="M${x-28} 113q28 56 56 0" stroke="${up?p:e}" fill="none" stroke-width="3"/>`
+  }
+  if(t)body+=L(116,76,244,76,m.pair?p:e,m.pair?'':'stroke-dasharray="5 7"')+F(180,57,m.pair?'veth':'No link',m.pair?p:e)+M(T(r.ok?268:118,73,53,'A→B',a),r.ok?-215:0,0);
+  else at(180,142,m.guest?'Guest selected':'Host selected',g);
+  break
+ }
+ case 10:{
+  let points=[[47,44],[180,44],[313,44],[313,112],[180,112],[47,112]];
+  for(let j=0;j<6;j++)body+=L(...points[j],...points[(j+1)%6],c,'stroke-dasharray="5 5"');
+  points.forEach(([x,y],j)=>{body+=T(x-40,y-12,80,['Free','FILL','RX','App','TX','Done'][j],c)});
+  m.positions.slice(0,t?2:1).forEach((pos,j)=>{let [x,y]=points[pos],from=points[(pos+5)%6],a=x+22*(j?1:-1);body+=M(T(a-12,y<80?3:128,24,j?'B':'A',j===m.frame?g:h),j===m.frame&&armed&&!r.problem?from[0]-x:0,j===m.frame&&armed&&!r.problem?from[1]-y:0)});
+  at(180,84,'Focus · '+(m.frame?'B':'A'),g);break
+ }
+ case 11:{
+  if(!t){
+   at(180,19,'Order     A       B      Δ ns',c);
+   m.rows.forEach(([v,w],j)=>{let y=30+31*j;body+=M(T(27,y,63,m.orders[j]?'B/A':'A/B',g)+T(109,y,63,v,c)+T(190,y,63,w,p)+T(270,y,60,w-v,h),-14,0,45*j)});
+   if(!m.rows.length)at(180,88,'Run a pair to start',g)
+  }else{
+   at(180,18,'Paired differences · ns',c);
+   let arr=m.paired?m.sorted:m.delta;arr.forEach((v,j)=>{let x=j*63+38;body+=M(B(x,103-v*1.6,35,v*1.6,j===2&&m.median?g:c,'#27547b',2)+F(x+17,95-v*1.6,v,g),0,19,j*50)});
+   at(180,136,m.paired?(m.median?'Median ':'Mean ')+m.metric+' ns':'Pair A with B to sort',p)
+  }break
+ }
+ }
+ return panelFX(body,r.title+' · '+(r.trace.at(-1)||r.goal),158)
+}
+
+
+const rigBrief=[
+ ['The sorter reads past its last barcode. Fit the records exactly.','A stride is the gap between starts. The exclusive end is the first byte outside a record.'],
+ ['A flag can select the wrong lane. Find every value the chip can produce.','AND keeps selected bits. OR forces ones. A question mark marks a bit that can vary.'],
+ ['Some scanners have no entry. Keep the dashboard from reading missing data.','NULL means no pointer. Zero can be a real value. A slot is an indexed position.'],
+ ['A reserved alert never goes out. Close every reservation so later alerts can move.','Submit publishes a record. Discard releases a reservation without a message.'],
+ ['A delivery rush clogs the receiver. Clear the work without hogging the processor.','NAPI is Linux’s network polling mechanism. A budget caps work per poll in this model.'],
+ ['One processor is overloaded while another waits. Reassign flows to queues.','RSS uses a hash to steer incoming flows. A bucket maps a group of flows to a receive queue.'],
+ ['Scanners stop when every packet frame is in use. Leave a reserve.','UMEM is memory shared with AF_XDP. Each frame needs a single owner.'],
+ ['Size the dock link for a rush of tiny messages. Include the time between frames.','Mpps is millions of packets per second. A byte-time is the time to transmit eight bits.'],
+ ['A reader still uses yesterday’s routing table. Release it only after readers finish.','RCU separates publishing a change from reclaiming old memory. A grace period covers pre-existing readers.'],
+ ['A dashboard misreads per-processor totals. Lay out the slots with their padding.','Padding fills space between values. Stride includes this space.'],
+ ['The second alarm is ready before the first. Decide what the consumer can see.','A committed record is complete. A busy earlier reservation can block delivery.'],
+ ['Stock moves between counters as you read them. Can you trust the total?','An atomic snapshot captures all counters at one instant. Separate reads can span an update.'],
+ ['A kernel update moved the count. Recover it from the new layout.','Relocation adapts field access to the target layout. Width is the number of bytes read.'],
+ ['The alarm stream loses its first burst and keeps falling behind. Fix both causes.','Capacity limits a burst. Drift is arrivals minus service per turn while busy.'],
+ ['Dispatch wants a delay bound. Show which bucket holds the target scan.','Rank counts from one in sorted order. Cumulative counts include everything up to an edge.'],
+ ['A periodic fault escapes every sample. Cover every phase of the cycle.','Aliasing occurs when the sample schedule hides a pattern. Phase means position in the cycle.'],
+ ['A warm machine favours the second run. Test both orders before picking a winner.','AB runs A first. An estimator summarizes the paired differences.'],
+ ['Reading the clock costs more than a scan. Separate setup cost from work.','The harness is the timing setup. A batch spreads fixed overhead over many items.'],
+ ['One lane gets mostly tiny parcels. Compare both lanes with the same mix.','A weighted mean depends on the share of each parcel size.'],
+ ['The dashboard leaves out stalled requests. Bring them back into the tail.','p99 refers to the 99th percentile. Here the rank rounds up to a whole observation.'],
+ ['Hundreds of scans came from a few hosts. Count independent machines.','Standard error describes uncertainty in a mean. Packets from one host may be correlated.'],
+ ['A small speed gain may be noise. Put an interval around the paired difference.','SD measures sample spread. A critical value scales the standard error to form an interval.'],
+ ['Could swapping A and B explain the result? Count equally likely sign patterns.','Under the exchangeable null each pair can flip sign. A two-sided test includes both tails.'],
+ ['Decide whether the new build meets the slowdown limit before rollout.','The margin is the maximum accepted slowdown. Compare the whole uncertainty interval to it.']
+];
+function extraRecall(){
+ if(!$('#rigLive')||typeof ri!=='number')return;
+ let r=rig(ri,rb===1?1:0,rx,ry);return [r.question,r.choices[0],r.choices[1],r.why]
+}
+function plotRig(i,r,x,y,b=rb===1){
+ const [a,d,f]=r.readings.map(q=>q[1]),u=r.opts[x],v=r.alts[y],p=mintFX,c=iceFX,g=goldFX,e=badFX,h=paleFX;
+ let s='',title='',N=fmtR;
+ function line(x,y,X,Y,col=h){s+=lineFX(x,y,X,Y,col)}
+ function txt(X,Y,t,col=h){s+=labelFX(X,Y,t,col,13)}
+ function bar(X,Y,w,col,ht=13){if(w>0)s+=moverFX(boxFX(X,Y,w,ht,col,col+'54',3),-7,0)}
+ function cells(arr,col,Y=40){let w=322/arr.length;arr.forEach((q,j)=>s+=moverFX(tileFX(20+w*j,Y,w-4,q,col(j,q)),0,-13,j*30))}
+ function stripe(n,total,Y,col){bar(24,Y,310,c,3);bar(24,Y-5,310*n/total,col)}
+ function dot(X,Y,col){s+=moverFX(`<circle cx="${X}" cy="${Y}" r="6" fill="${col}" stroke="#091325"/>`,-12,0)}
+ function bars(pairs){let scale=Math.max(...pairs.map(q=>Math.abs(q[1])),1);pairs.forEach(([name,n],j)=>{let z=47+32*j;txt(63,z,name);bar(115,z-12,Math.abs(n)*153/scale,j?p:c);txt(304,z,N(n),j?p:c)})}
+ const seq=(n,fn)=>Array.from({length:n},(_,j)=>fn(j));
+ switch(i){
+ case 0:{
+  let k=306/Math.max(d,a),w=b?8:4;title='Read spans · stop at '+d+' B';
+  bar(24,41,k*d,h,5);line(24+k*d,30,24+k*d,94,g);
+  for(let j=0;j<f;j++)bar(24+k*v*j,53+j%2*19,k*w-1,j*v+w>d?e:v<w?g:p);
+  break
+ }
+ case 1:title='Possible outputs · binary';cells([...r.trace.split('→ ').pop()],(_,q)=>q==='?'?g:p);txt(180,90,a+' to '+d+' · '+f+' values');break;
+ case 2:title='Lookup path · four arrivals';cells(['NULL',b?5:3,b?6:4,'NULL'],()=>h,29);cells(r.trace.split('  ·  ').map(q=>q.split(' → ').pop()),(_,q)=>q==='fault'?e:q==='read'?p:g,65);break;
+ case 3:title='Reservations · in order';cells(seq(4,j=>j<u||y===1?'Sent':y===2?'Void':'Open'),(_,q)=>q==='Open'?e:q==='Void'?g:p);txt(180,91,d+' still open',d?e:p);break;
+ case 4:title='Received '+(a+d)+' · processed '+a;cells(seq(v,j=>Math.max(0,Math.min(u,a-j*u))),()=>c,31);stripe(a,a+d,81,p);break;
+ case 5:{
+  title='Steering · packets by bucket';let q=[0,x,y,1];
+  q.forEach((n,j)=>line(58+80*j,50,n?264:96,76,n?g:c));
+  cells((b?[6,5,1,4]:[7,2,3,4]).map((n,j)=>'ABCD'[j]+' · '+n),j=>q[j]?g:c,25);cells(['Q0 · '+a,'Q1 · '+d],j=>j?g:c,71);break
+ }
+ case 6:title='Rings / app / free frames';for(let j=0;j<(b?48:32);j++)bar(28+j%16*19,31+20*Math.floor(j/16),14,j<a?c:j<a+d?g:p);if(f<0)txt(180,98,'Short by '+(-f),e);break;
+ case 7:title='Millions of packets / second';bars([['Wire',a],['Workers',d]]);break;
+ case 8:title='Reader vs reclaim · ticks';bar(30,39,d*29,c);line(30+a*29,31,30+a*29,65,g);dot(30+f*29,45,f<=d?e:p);txt(180,85,'Publish '+a+' · end '+d+' · free '+f);break;
+ case 9:title='Space in bytes · '+v+' slots';bars([['Reserved',a],['Need',d]]);break;
+ case 10:title='Record state · tick '+f;cells([f>=(b?8:5)?'A ready':'A busy',f>=(b?6:3)?'B ready':'B busy'],(_,q)=>q.endsWith('busy')?g:c);txt(180,90,v+' → '+d+' visible',p);break;
+ case 11:title='Move at tick '+(b?5:3)+' · total '+(b?60:40);cells(['A@'+u+' = '+a,'B@'+v+' = '+d],()=>c);txt(180,90,'Observed '+f,f===(b?60:40)?p:e);break;
+ case 12:{
+  title='Field spans · highlighted read';let pos=0;
+  (b?[8,8,4]:[4,4,8]).forEach((n,j)=>{let X=25+pos*12;bar(X,33,n*12-2,j===2?p:c,23);txt(X+n*6,49,(b?['flags','id','count']:['id','flags','count'])[j]);pos+=n});
+  bar(25+a*12,65,(d-a)*12,d>f?e:g);txt(180,96,'['+a+', '+d+') bytes');break
+ }
+ case 13:title='Burst · accepted vs lost';bars([['Accepted',a],['Lost',d]]);break;
+ case 14:title='Sorted delays · rank '+f;cells((b?[2,3,4,5,7,9,11,16,23,49]:[1,2,2,3,4,7,8,9,14,21]),(j,q)=>j+1===f?g:q>u&&q<=v?p:h);txt(180,90,'Bucket ('+u+', '+v+'] ms');break;
+ case 15:title='Sampled phases in order';cells(seq(f,j=>(v+j*u)%f),(j,q)=>seq(j,k=>(v+k*u)%f).includes(q)?e:p);txt(180,90,d+' missed phases',d?e:p);break;
+ case 16:title='Pair order · '+v+' Δ '+N(f)+' ns';cells(seq(a+d,j=>j<a?'AB':'BA'),j=>j<a?p:g);break;
+ case 17:title='Batch · total '+a+' ns';bar(24,42,310,c);bar(24,42,310*d*u/a,g);txt(180,86,'Setup '+d*u+' · removed '+v+' ns');break;
+ case 18:title='Share of small parcels · %';bars([['A small',u],['B small',v]]);break;
+ case 19:title='Rank '+d+' of '+a+' probes';bar(24,43,310,c);if(x){let k=(b?3:6)*310/a;bar(334-k,43,k,e)}dot(24+310*d/a,50,g);txt(180,88,u+' · '+v+' = '+f+' ms');break;
+ case 20:title='400 packets grouped by host';cells(seq(b?8:4,j=>'H'+(j+1)),()=>c);txt(180,88,v+' · assumed '+d+' units',g);break;
+ case 21:case 23:{
+  let lo=i===21?a:b?-3.1:-1.2,hi=i===21?f:b?2.3:2.4,cut=i===21?0:d,mid=i===21?d:a;
+  title=i===21?'Paired interval · zero in amber':'Decision interval · limit in amber';
+  let min=Math.min(lo,cut)-.5,scale=295/(Math.max(hi,cut)+.5-min),X=n=>32+(n-min)*scale;
+  line(X(cut),31,X(cut),72,g);bar(X(lo),45,X(hi)-X(lo),c);dot(X(mid),52,p);
+  txt(180,90,N(lo)+' to '+N(hi)+' ns');break
+ }
+ case 22:title='Extreme assignments · '+v+' / '+u;for(let j=0;j<u;j++)bar(29+j%16*19,29+Math.floor(j/16)*18,13,j<v?g:c,12);break
+ }
+ return panelFX(labelFX(180,18,title,c)+s,r.name+' · '+r.trace,104)
+}
+
+
+const projectsFX=[
+ ['Trace loss',0,13,'Predict the first lost scan under a burst. Distinguish a full queue from a closed port.','Keep capacity fixed and double the service budget. Which evidence would distinguish delay from loss?'],
+ ['Define a record',1,3,'Compare a stream split with a reserved event. Draw the boundary a reader can trust.','Invent a producer that skips publication. Which consumer observation would prove you wrong?'],
+ ['Prove the boundary',2,0,'Locate a read across a page edge. Then bound the index of the last record.','Show why a virtual page crossing and an out-of-range access are different.'],
+ ['Audit a parser',3,12,'Relocate a field, then shorten the object by one byte. Predict the first unsafe read.','Separate byte order, offset and width. Give one counterexample for each.'],
+ ['Validate a return',4,1,'List every return value allowed by a mask. Check which exits still need validation.','Find two inputs with the same masked output. Can a test run prove safety for every input?'],
+ ['Prove a guard',5,2,'Combine a nullable result with an exact-fit field. Draw a safe branch for each failure.','Explain why checking the length alone cannot prove a pointer exists.'],
+ ['Test a counter',6,11,'Predict a lost increment. Separate it from an inconsistent snapshot.','Design an update schedule where a sum is wrong despite two correct individual reads.'],
+ ['Find a bottleneck',7,10,'Hold the first record busy. Predict how a bigger buffer changes throughput and latency.','What would a faster producer change while the consumer is blocked?'],
+ ['Port a collector',8,9,'Move a count between layouts. Compute the space for a padded slot per processor.','Give a layout on which fixed offsets fail. Name a second assumption to verify after relocation.'],
+ ['Localize overload',9,5,'Compare an isolated local route with a hot receive queue. Predict what each would look like.','How would you distinguish a disabled interface from unequal work distribution?'],
+ ['Budget frames',10,6,'Draw a frame lifetime. Reserve enough free frames when the app stalls.','Which observation would distinguish an ownership leak from a temporary shortage?'],
+ ['Challenge a speedup',11,18,'Reverse the order of a benchmark, then rebalance its workload mix.','Explain how a change in case mix can reverse a result even when each class is faster.'],
+ ['Design a replication',11,20,'Choose a claim, independent unit, practical margin and a result that would refute it.','Name two plausible confounders. Lock the plan in the studio before seeing results.'],
+ ['Estimate uncertainty',11,21,'Predict the sign of B minus A. Run the first comparison and interpret the interval.','Explain what a wide interval leaves unresolved. Report units and sample size.'],
+ ['Try to falsify',11,22,'Test a second workload and enumerate sign changes. Check the assumptions for paired swaps.','Name an exchangeability failure. Explain what you would conclude if replication disagreed.'],
+ ['Defend the report',11,23,'Use the upper bound to check your margin. Separate the simulated claim from Linux performance.','Present the claim, counterevidence, limitations and next experiment. Export your report for critique.']
+];
+const yearKey=(w,j)=>'w'+(w*5+j);
+const yearDone=(w,j)=>!!state.quests?.[yearKey(w,j)];
+const weekCount=w=>[0,1,2,3,4].filter(j=>yearDone(w,j)).length;
+function currentWeek(){for(let w=0;w<52;w++)if(weekCount(w)<5)return w;return 51}
+function weekData(w){
+ let early=w<12,regular=w<36,study=w>=48,pr=projectsFX[w-36],k=early?w:regular?w-12:pr[2],lab=early?w:regular?Math.floor(k/2):pr[1];
+ let r=rig(k),card=incidentFX[lab],previous=w>=40?12+projectsFX[w-40][2]:Math.max(0,w-4);
+ let review=previous<12?['Replay from memory · '+incidentFX[previous][0],`visitLab(${previous},1)`]:['Recall · '+rig(previous-12).name,`openRig(${previous-12},0)`];
+ let jobs=early?[
+ ['Predict what breaks · 5 cards',`start(${5*w},[${Array.from({length:5},(_,j)=>w*5+j)}])`],
+ ['Repair · '+card[0],`visitLab(${w},0)`],
+ ['Change one condition',`visitLab(${w},1)`],
+ ['Defend · '+defenses[w][0],`defend(${w})`],
+ w?review:['Recall the packet path','visitLab(0,0)']
+ ]:regular?[
+ ['Warm up · '+card[0],`visitLab(${lab},1)`],
+ ['Predict and run · '+r.name,`openRig(${k},0)`],
+ ['Replicate with new inputs',`openRig(${k},Math.min(1,stageOf(${k})))`],
+ ['Defend against a rival claim',`openRig(${k},Math.min(2,stageOf(${k})))`],review
+ ]:[
+ ['Rebuild the baseline · '+card[0],`visitLab(${lab},1)`],
+ ['Change one factor · '+r.name,`openRig(${k},0)`],
+ ['Check your prediction on run two',`openRig(${k},Math.min(1,stageOf(${k})))`],
+ study?['Continue the replication study','project()']:['Challenge the evidence · '+defenses[lab][0],`defend(${lab})`],
+ review
+ ];
+ return {name:early?modules[w][0]:regular?r.name:pr[0],why:early?card[1]:regular?rigBrief[k][0]:pr[3],prompt:early?card[6]:regular?r.question:pr[4],answer:early?card[8]:regular?r.choices[0]+' '+r.why:'Check your answer against this model. '+r.why+' State one limit before generalizing.',jobs}
+}
+let viewedWeek;
+function openYear(w=viewedWeek??currentWeek(),savePlace=false){
+ if(!Number.isInteger(w)||w<0||w>51)return;
+ leave();screen='map';head();let data=weekData(w),count=weekCount(w),total=0;
+ viewedWeek=w;if(savePlace&&!restoring)save()
+ let options=Array.from({length:52},(_,n)=>{let d=weekCount(n);total+=d;return `<option value="${n}" ${w===n?'selected':''}>${d===5?'✓ ':''}${num(n+1)} · ${esc(n<12?modules[n][0]:n<36?rig(n-12).name:projectsFX[n-36][0])}</option>`}).join('');
+ main.innerHTML=`<section class="labShell stack" id="yearFX"><div class="between"><button onclick="go('map')">‹ Map</button><span class="label">Year path · ${total} / 260</span><button onclick="syncPanel()">Sync</button></div>
+ <div class="deck stack"><div class="between"><span class="label">Week ${num(w+1)} · ${w<12?'Foundations':w<36?'Research League':w<48?'Cross-checks':'Capstone'}</span><span class="gold">${'◆'.repeat(count)}${'◇'.repeat(5-count)}</span></div>
+ <h1>${esc(data.name)}</h1><p>${esc(data.why)}</p>
+ <select aria-label="Choose week" onchange="openYear(Number(this.value))">${options}</select>
+ <small>One session at a time. Return via Map → Year path and tick what you practised. Repeat any week. No deadlines.</small>
+ ${data.jobs.map(([label,action],j)=>`<div class="weekRow"><button class="secondary" onclick="${action}">${j+1} · ${esc(label)} ↗</button><button class="tickWeek" aria-label="Mark session ${j+1} practised" ${yearDone(w,j)?'disabled':''} onclick="finishDay(${w},${j})">${yearDone(w,j)?'✓':'Done'}</button></div>`).join('')}
+ <strong>${count===5?'Week complete · take a break':'End-of-week defence'}</strong>
+ ${teachBlock(data.prompt,data.answer,w===51?'project()':`openYear(${w+1})`,w===51?'Replication report':'Next week')}
+ <details class="lessonFX"><summary>How to use this path</summary><p>Predict, test, explain, then return after a gap. Ticks are your practice log. Earn XP by solving challenges. All experiments use simplified models. An independent research claim also needs primary literature, real measurements, reproducibility and review by other researchers.</p></details></div></section>`
+}
+function finishDay(w,j){
+ if(yearDone(w,j))return;
+ state.quests??={};state.quests[yearKey(w,j)]=true;
+ openYear(w,true);playCue(weekCount(w)===5?'finish':'win');
+ let el=$('#yearFX .gold');if(el&&weekCount(w)===5)particles(el)
+}
+function yearDoor(){
+ let w=viewedWeek??currentWeek();
+ return `<button class="leagueDoor" onclick="openYear(${w})"><span>Year path · 52 weeks</span><strong>Week ${num(w+1)} →</strong></button>`
+}
+
+
+function fixtureArt(rows){
+ let s='';
+ rows.forEach((r,j)=>{
+ let y=6+j*34,k=r.ok?mintFX:badFX;
+ s+=labelFX(10,y+17,r.name,paleFX,12,'start')+lineFX(135,y+12,233,y+12,k)+moverFX(tileFX(215,y,86,r.got,k),-72,0,60*j)+labelFX(325,y+18,r.ok?'✓':'×',k,17)
+ });
+ return panelFX(s,rows.map(q=>q.name+' '+q.got).join(', '),rows.length*34+6)
+}
+function guardArt(n,min){
+ let k=296/Math.max(n,min,1);
+ return panelFX(labelFX(180,19,'Need '+n+' bytes · accept from '+min)+boxFX(30,32,n*k,17,iceFX)+moverFX(boxFX(30,59,min*k,17,n===min?mintFX:badFX),-23,0)+lineFX(30+n*k,28,30+n*k,84,goldFX),'Needed '+n+' bytes, accepted at '+min,90)
+}
+
 function openLab(i,st,explicit){
  if(!Number.isInteger(i)||i<0||i>11)return;
  leave();screen='labs';head();currentLab=i;
@@ -1264,23 +1575,8 @@ function renderField(initial=false,wonNow=false){
  if(!restoring){
  state.labSteps[k]={taps:labTaps.slice(),time:Date.now()};markPlace({kind:'lab',i,t});save();
  }
- if(incidentFX[i])return drawSceneLab(i,t,r,initial,wonNow,earn);
- const prompt=`<div class="between"><span class="tag">Lab ${num(i+1)} · ${t+1}/2</span><span class="row stat">${icon('bolt')}${xp()} XP</span></div>
- <h1>${r.title}</h1><p class="missionGoal">${r.goal}</p>`;
- let board=`<div class="instrument">${r.view}</div>
- <div class="traceLine ${r.problem?'pink':r.ok?'mint':''}" role="status">${esc(r.trace.at(-1)||'Choose a control below to begin.')}</div>`;
- let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],a)=>'<button class="secondary" aria-pressed="'+on+'" onclick="labAct('+a+')">'+esc(name)+'</button>').join('')}</div>
- <div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>${icon('back')}Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">${icon('hint')}Hint</button></div>`;
- let win=`<div class="clearbox stack" id="labWin" role="status"><div class="between"><span class="gold">★ ${earn?'+50 XP':'Cleared'}</span><span class="label">${labCount(i)===2?'Badge earned':'First star'}</span></div><h3>${labCount(i)===2?modules[i][0]+' complete':'Challenge cleared'}</h3><p>${r.why}</p>
- ${labCount(i)===2?ringReceipt(i):''}${Number.isInteger(r.loot)?'<button class="secondary" onclick="equip('+r.loot+');this.textContent=\'Equipped\'">Equip '+skins[r.loot][0]+' packet</button>':''}
- <button class="primary" onclick="${labCount(i)===2?(i===11?"go('labs')":'openLab('+(i+1)+')'):'openLab('+i+','+(1-t)+')'}">${labCount(i)===2?(i===11?'See all badges':'Next lab'):'Next challenge'}</button>
- <div class="between"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div></div>`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">${icon('labs')}All labs</button><span class="mono gold">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
- <div class="deck stack bright">${prompt}${board}${r.ok?win:controls}</div>
- <div class="between labBottom"><span>Interactive model</span><button onclick="openLab(${i},${1-t})">${t?'Practice first challenge':'View second challenge'}</button></div></section>`;
- if(wonNow&&r.ok){sound(earn?'finish':'win');particles($('#labWin'));$('#labWin').scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})}
- else if(!initial){sound(r.problem?'fail':'tap')}
- if(state.narrate&&state.audio&&(initial||r.ok))speak(r.ok?r.why:r.title+'. '+r.goal)
+ return drawSceneLab(i,t,r,initial,wonNow,earn);
+
 }
 function labAct(a){
  if(fieldResult.ok||!fieldResult.actions[a])return;
@@ -1318,7 +1614,7 @@ function clearRide(){
  if(blitzLive&&until&&breakSince)until+=Date.now()-breakSince;
  breakSince=0;gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
-function closeRide(){let d=$('#breather');if(!d?.open)return;d.close();clearRide()}
+function closeRide(){let d=$('#breather');if(!d?.open)return;d.close();clearRide();if(room&&dirty)scheduleSync()}
 function beginRide(seconds){
  clearInterval(focusTimer);intervalStart=Date.now();gateFlip=0;
  let waves=Array.from({length:7},(_,j)=>`<path class="swell" style="animation-delay:-${j*.64}s" d="M-90 ${70+j*7} Q-45 ${12+j*8} 0 ${70+j*7} T90 ${70+j*7} T180 ${70+j*7} T270 ${70+j*7} T360 ${70+j*7} T450 ${70+j*7}" fill="none" stroke="${j%2?iceFX:mintFX}" opacity="${.93-j*.095}" stroke-width="2"/>`).join('');
@@ -1380,9 +1676,10 @@ function setupPause(){
  const d=$('#breather');if(!d?.addEventListener)return;
  d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
  window.addEventListener('pagehide',()=>{closeRide();stopFX()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(inPause())parkFX();stopFX()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);if(inPause())parkFX();stopFX()}else if(!paused&&!inPause())redraw?.()});
  document.addEventListener('click',()=>{if(!inPause()&&state.audio)wakeAudio()},true);
- const float=()=>{$('#rideButton').hidden=$('nav').getBoundingClientRect().bottom>10};
+ const button=$('#rideButton'),menu=$('nav');
+ const float=()=>{let off=menu.getBoundingClientRect().bottom>10;if(button.hidden!==off)button.hidden=off};
  window.addEventListener('scroll',float,{passive:true});float()
 }
 
@@ -1407,7 +1704,7 @@ function ringShelf(){
 function trophyRoom(){
  hold();let total=Object.keys(state.labStars).length,counts=[Object.keys(state.passed).length,total,(state.routes||[]).length,(state.guards||[]).length,Math.min(5,state.bestChain||0)],max=[60,24,6,6,5];
  dialog('Trophy room',`<div class="between"><span class="tag">${rank()}</span><span class="stat">${xp()} XP</span></div>
- ${leagueDoor()}${ringShelf()}<strong>Lab badges</strong><div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
+ ${leagueDoor()}${yearDoor()}${ringShelf()}<strong>Lab badges</strong><div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
  <p>${medals()} / 12 lab badges. Earn both stars in each lab. Every second badge unlocks a surprise packet skin while supplies last and bonuses are enabled.</p>
  ${['Campaign missions','Lab stars','Packet routes','Verifier guards','Five correct in a row'].map((n,j)=>'<div><div class="between sub"><strong>'+n+'</strong><span class="mono mint">'+counts[j]+' / '+max[j]+'</span></div><div class="track"><i style="width:'+Math.min(100,counts[j]*100/max[j])+'%"></i></div></div>').join('')}
  <button class="secondary" onclick="defenseHub()">Research track · ${Object.keys(state.defended).length}/12</button>${sessionBoard()}${sessionHistory()}<div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
@@ -1653,6 +1950,7 @@ function initResume(){
  if(typeof location==='undefined')return;
  let args=new URLSearchParams(location.search),mode=args.get('mode');
  if(mode==='labs')go('labs');
+ if(mode==='year')openYear(currentWeek(),false);
  if(mode==='incident')visitLab(0,0);
  if(mode==='research')defenseHub();
  if(mode==='league')league();
@@ -1696,7 +1994,7 @@ function defend(j,reset=false){
  if(reset)delete state.defenseDraft[j];
  let [name,story,prompt,expected,hint,ask,opts,why]=defenses[j];
  let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
- function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'<button class="primary" onclick="defenseHub()">Research track</button></div>'}
+ function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'</div>'+teachBlock('Explain how you got '+expected+' and what it does not tell you.',hint+'. '+why,'defenseHub()','Research track')}
  main.innerHTML=`<div class="labShell stack"><div class="between"><button onclick="defenseHub()">All cases</button><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
  <strong>${prompt}</strong>
  ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
@@ -1770,7 +2068,7 @@ const title=(label,h,p)=>`<div class="top"><div class="label">${label}</div><h1>
 function mapView(){
  let due=Object.values(state.due).filter(r=>r.at<=Date.now()).length;
  main.innerHTML=title('Campaign · '+xp()+' XP','Sector map','Pick a sector or return to your last mission. Each run has five challenges. The lab notebook tracks hands-on work separately.')+
- `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="shortRun()">3-card sprint</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="plan()">Project plan</button></div>
+ `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="shortRun()">3-card sprint</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="openYear()">Year path</button><button class="secondary" onclick="plan()">Project plan</button></div>
  <div class="grid">${levels.map((l,i)=>`<button class="tile" onclick="selectSector(${i})"><div class="between"><span class="label">Sector ${num(i+1)}</span><span class="mono soft">${done(i)}/5</span></div><h3>${l[0]}</h3><p>${l[1]}</p><div class="progress"><i style="width:${done(i)*20}%"></i></div></button>`).join('')}</div>
  <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs shuffle up to five cards. You never lose XP for a mistake.</p></details></div>`
 }
@@ -1829,8 +2127,8 @@ function checkExpr(){
  let fails=[],pass=k=>r[2]==='>'?+r[1]<=k:+r[1]<k;
  for(let k=0;k<=128;k++)if(pass(k)!==(k>=n))fails.push(k);
  let ok=!fails.length;let samples=[...new Set([n-1,n,n+1,...fails.slice(0,1)])].sort((a,b)=>a-b);
- el.innerHTML='<div class="stack"><strong>'+(129-fails.length)+' / 129 lengths correct</strong><div class="info mono">'+samples.map(k=>'<div class="between"><span>'+k+' bytes</span><span>'+(pass(k)?'Read':'Return')+'</span><span style="color:'+(fails.includes(k)?'#ff97b9':'#5affc5')+'">'+(fails.includes(k)?'Fail':'OK')+'</span></div>').join('')+'</div><p>'+(ok?'Correct. You proved exactly the range you need.':pass(fails[0])?'At length '+fails[0]+', your code reads past the end. Strengthen the guard.':'At length '+fails[0]+', the entire field fits. Your guard rejects too much.')+'</p></div>';
- if(ok){sound('win');state.guards=[...new Set([...(state.guards||[]),round])];save();el.innerHTML+='<button class="primary note" onclick="'+(round===5?'modal.close()':'trial('+(round+1)+')')+'">'+(round===5?'Finish workshop':'Next field')+'</button>'}else sound('fail')
+ el.innerHTML=guardArt(n,+r[1]+Number(r[2]==='>='))+'<div class="stack"><strong>'+(129-fails.length)+' / 129 lengths correct</strong><div class="info mono">'+samples.map(k=>'<div class="between"><span>'+k+' bytes</span><span>'+(pass(k)?'Read':'Return')+'</span><span style="color:'+(fails.includes(k)?'#ff97b9':'#5affc5')+'">'+(fails.includes(k)?'Fail':'OK')+'</span></div>').join('')+'</div><p>'+(ok?'Correct. You proved exactly the range you need.':pass(fails[0])?'At length '+fails[0]+', your code reads past the end. Strengthen the guard.':'At length '+fails[0]+', the entire field fits. Your guard rejects too much.')+'</p></div>';
+ if(ok){sound('win');state.guards=[...new Set([...(state.guards||[]),round])];save();el.innerHTML+=teachBlock('What is the shortest safe input and why?',o+' bytes of offset plus '+w+' bytes of data fit at exactly '+n+' bytes. Only shorter inputs must return early.',round===5?'modal.close()':'trial('+(round+1)+')',round===5?'Finish workshop':'Next field')}else sound('fail')
 }
 
 const terms=`AF_XDP|A Linux socket family for exchanging packet buffers with user space through rings and a registered memory region.
@@ -2090,7 +2388,7 @@ function stashRig(win=false){
 }
 function rigChoice(g,v){
  if(g)ry=v;else rx=v;
- rFeedback='';stashRig();sound();drawRig(g+'-'+v)
+ rFeedback='';stashRig();drawRig(g+'-'+v);playCue('scan')
 }
 function assessRig(choice){
  let r=rig(ri,rb===1?1:0,rx,ry),right=rb<2?r.ok:choice===0;
@@ -2098,7 +2396,7 @@ function assessRig(choice){
  recordPlay('checks');
  if(!right){
   rWrong=choice;rFeedback=rb===2?'That claim goes beyond the model. Review both runs and try again.':r.tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ');
-  stashRig();sound('fail');drawRig();$('#rIssue')?.scrollIntoView({block:'nearest'});return
+  stashRig();drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
  }
  let fresh=stageOf(ri)===rb,k=Math.floor(ri/4);
  stashRig(true);
@@ -2106,7 +2404,7 @@ function assessRig(choice){
  if(unlock&&!state.skins.includes(8+k)){state.skins.push(8+k);save()}
  rb++;rWrong=-1;[rx,ry]=state.research[ri]['v'+rb]||[0,0];stashRig();
  rFeedback=fresh?`+${rb===3?50:25} XP · ◆ ${rb}/3${unlock?' · '+fields[k][4]+' skin earned':''}`:'Replay complete';
- sound(unlock?'bonus':rb===3?'finish':'win');drawRig();window.scrollTo(0,0);if(fresh)particles($('#rResult'))
+ drawRig();playCue(unlock?'bonus':rb===3?'finish':'win');window.scrollTo(0,0);if(fresh)particles($('#rResult'))
 }
 function rigRef(ref){
  const url=ref<11?kernelDocs[ref]:inferenceDocs[ref-11];
@@ -2122,7 +2420,7 @@ function drawRig(focus){
  const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${fmtR(v)}</strong><small>${name}</small></div>`).join('')}</div>`;
  if(active){
 
-  body=`<p class="rGoal">${r.goal}</p><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div></div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}`;
+  body=`<p class="sceneBrief">${rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div></div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
   if(feedback&&!feedback.startsWith('+')&&feedback!=='Replay complete'){advice=`<div id="rIssue" class="rError" role="status"><b>Check these constraints</b><br>${esc(feedback)}</div>`;feedback=''}
   body+=advice+`<div class="rButtons"><button class="primary" onclick="assessRig()">Test settings</button><button class="secondary" onclick="rigGuide()">Guide</button></div>`
  }else{
@@ -2131,11 +2429,11 @@ function drawRig(focus){
    body+=rOrder.map((j)=>`<button class="rAnswer" onclick="assessRig(${j})" ${rWrong===j?'disabled':''}>${r.choices[j]}</button>`).join('');
    if(rWrong>=0){body+=`<div id="rIssue" class="rError" role="status">${feedback}</div>`;feedback=''}
   }else{
-   body+=`<div class="clearbox stack"><strong>✓ ${r.choices[0]}</strong><p>${r.why}</p>${earnedField(k)===12?`<button onclick="equip(${k+8});this.textContent='Equipped'">Equip ${meta[4]}</button>`:''}</div><div class="rButtons"><button class="primary" onclick="${i===23?'project()':'openRig('+(i+1)+')'}">${i===23?'Thesis studio':'Next lab'}</button><button class="secondary" onclick="league()">Finish</button></div>`
+   body+=`<div class="clearbox stack"><strong>✓ ${r.choices[0]}</strong><p>${r.why}</p>${earnedField(k)===12?`<button onclick="equip(${k+8});this.textContent='Equipped'">Equip ${meta[4]}</button>`:''}</div>${teachBlock('Explain what changed in the replication and why. '+r.question,r.choices[0]+' '+r.why,i===23?'project()':'openRig('+(i+1)+')',i===23?'Thesis studio':'Next lab')}<div><button class="secondary" onclick="league()">Finish</button></div>`
   }
   body+=`<h3>Lab notebook</h3>`+[0,1].map(j=>{let [a,b]=ds['v'+j]||[0,0],z=rig(i,j,a,b);return `<div class="rInstrument"><strong>${j?'Replication':'First run'} · ${z.one} ${z.opts[a]} · ${z.two} ${z.alts[b]}</strong>${measure(z)}<div class="rTrace">${esc(z.trace)}</div></div>`}).join('')+rigRef(r.ref)
  }
- main.innerHTML=`<div class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="league()">‹ League</button><span class="gold mono">${xp()} XP</span><button onclick="rigGuide()">Lab guide</button></div><section class="deck rBench"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><div class="rSteps">${['Run','Replicate','Defend'].map((txt,j)=>`<button onclick="openRig(${i},${j})" ${j>stageOf(i)?'disabled':''} aria-pressed="${j===rb}">${txt}${stageOf(i)>j?' ✓':''}</button>`).join('')}</div>${feedback?`<strong id="rResult" class="gold" role="status">${feedback}</strong>`:''}${body}</section><div class="between wrap"><small>Simulated · no VM</small><button onclick="syncPanel()">Device sync</button></div></div>`;
+ main.innerHTML=`<div id="rigLive" class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="league()">‹ League</button><span class="gold mono">${xp()} XP</span><button onclick="rigGuide()">Lab guide</button></div><section class="deck rBench ${active?'activeRig':''}"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><div class="rSteps">${['Run','Replicate','Defend'].map((txt,j)=>`<button onclick="openRig(${i},${j})" ${j>stageOf(i)?'disabled':''} aria-pressed="${j===rb}">${txt}${stageOf(i)>j?' ✓':''}</button>`).join('')}</div>${feedback?`<strong id="rResult" class="gold" role="status">${feedback}</strong>`:''}${body}</section><div class="between wrap"><small>Simulated · no VM</small><button onclick="syncPanel()">Device sync</button></div></div>`;
  if(focus)$('#rc'+focus)?.focus({preventScroll:true})
 }
 

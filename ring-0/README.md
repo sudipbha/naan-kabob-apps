@@ -56,3 +56,9 @@ Run node smoke.cjs from this folder. It exercises all mission flows and all 594 
 ## Dock 7
 
 [Open incident 01](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=incident). A fictional dispatch outage runs on deterministic browser fixtures. Audio starts with interaction. Settings include reduced motion, background effects and optional vibration. Focus opens a temporary signal break on top of the current activity. The break, its reward and the explanation boxes are never written to storage. A comparison prompt provides a model answer for self-assessment. It does not grade prose.
+
+### Dock 7 and research pathway
+
+All 12 incident labs and 24 research experiments now use parameter-driven SVG scenes, a mission briefing, terms and a self-explanation step. The packet fixtures and guard workshop include diagrams for test outcomes. The research models run on synthetic inputs. Any conclusion about Linux itself needs separate empirical validation.
+
+[Year path](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=year) offers five sessions per week. Weeks 1–12 cover foundations, 13–36 cover model replication, 37–48 connect related experiments, and 49–52 lead to the thesis studio. Practice ticks use the existing quests collection. Opening the roadmap leaves the active game checkpoint alone. The selected week stays in memory during a visit. New visits start at the first incomplete week. Session ticks do not award XP.
