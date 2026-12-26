@@ -3913,7 +3913,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
  let py=sample.match(/(?:strace .*? )?python3 - <<'PY'[\s\S]*?\nPY/);
  let prompts=advanced?[sample,'./experiment --help','./experiment 0 0']:report?['./compare','./compare 2']:[
   ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1'],
-  [py?.[0],'python3','ss -lun'],
+  [py?.[0],'python3','ss -xan'],
   ['getconf PAGESIZE',py?.[0]],
   [py?.[0],'ip -s link show lo'],
   ['cat gate.c','sudo ./run','llvm-objdump -d gate.o',sample],
@@ -4138,9 +4138,28 @@ function frameReplay(t,cmd){
 
 
 
+
+function streamListing(t,cmd){
+ const rows=cmd.includes('H')?[]:['Netid State Recv-Q Local ID Peer ID'];
+ let count=0,buffered=0,ended=false,eof=false;
+ for(let s of t.python?.names.values()||[]){
+  if(s.closed||!s.peer)continue;
+  let waiting=s.buf.length;
+  count++;buffered+=waiting;ended||=s.peer.closed||s.peer.shut;eof||=!!s.eof;
+  rows.push('u_str ESTAB '+String(waiting).padEnd(7)+String(10000+s.fd).padEnd(9)+(s.peer.closed?'*':10000+s.peer.fd))
+ }
+ t.note=(!count?'No local stream pair is open. Start python3 and create a socketpair first.':
+  buffered?'Recv-Q counts unread stream bytes here. Compare the queue before and after recv().':
+  eof?'The queue is empty and a read has already confirmed EOF.':
+  ended?'The sender stopped. A zero queue alone cannot confirm EOF. Make a positive-size read.':
+  'The queue is empty but the sender is open. A blocking read would wait.')+' Selected columns · simulated IDs.';
+ return rows.join('\n')
+}
+
 function socketListing(t,cmd){
+ if(/^ss(?:\s+-[axnH]+)+$/.test(cmd)&&cmd.includes('x'))return streamListing(t,cmd);
  let match=cmd.match(/^ss\s+((?:-[4alunH]+\s*)+?)(?:\s+['"]?sport\s*=\s*:(\d{1,5})['"]?)?$/);
- if(!match||!match[1].includes('u')||!/[la]/.test(match[1]))return 'Practice ss: try ss -lun or ss -uan sport = :9000';
+ if(!match||!match[1].includes('u')||!/[la]/.test(match[1]))return 'Practice ss: try ss -lun, ss -uan sport = :9000 or ss -xan';
  let rows=match[1].includes('H')?[]:['State   Recv-Q Send-Q Local Address:Port Peer Address:Port'];
  let shown=0,queued=false;
  for(let [port,s] of t.python?.ports||[]){
@@ -4231,7 +4250,7 @@ function interfaceReport(t,cmd){
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(cmd==='pwd')return '/home/student/ring0';
@@ -4320,7 +4339,7 @@ function terminalRun(t,input){
  if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&inspectSockets(raw))return socketListing(t,raw);
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Use ss -lun here to inspect UDP from a simulated second shell.';
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
@@ -4492,6 +4511,7 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
+ if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
  return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }

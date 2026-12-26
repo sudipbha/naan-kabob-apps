@@ -1754,4 +1754,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Second-shell UDP inspection follows bind, ephemeral ports, queued data and close without consuming bytes, drafts or progress.')
  }
 
+
+ {
+  for(let part of [0,1]){
+   openTerminal(1,'lab',part);let t=activeTerm,run=line=>terminalRun(t,line);
+   assert.ok(t.prompts.includes('ss -xan'));run('import socket;a,b=socket.socketpair()');
+   assert.ok(shellGuide(t).includes('ss -xan')&&!shellGuide(t).includes('ss -lun'));
+   assert.equal(run('ss -Hxan').split('u_str').length,3);assert.ok(t.note.includes('would wait'));
+   run('a.sendall(b"KERNEL")');assert.ok(run('ss -xan').includes('ESTAB 6'));
+   run('a.close()');let step=t.step;assert.equal(run('ss -x -a -n').split('u_str').length,2);
+   run('b.recv(2)');shellSubmit('ss -xan');assert.ok($('#shellLog').textContent.includes('ESTAB 4'));assert.equal(step,t.step);
+   assert.equal(run('b.recv(6)'),"b'RNEL'");assert.ok(run('ss -xan').includes('ESTAB 0')&&t.note.includes('positive-size'));
+   assert.equal(run('b.recv(1)'),"b''");run('ss -xan');assert.ok(t.note.includes('confirmed EOF'));
+   run('b.close()');assert.equal(run('ss -Hxan'),'');assert.ok(!shellGuide(t).includes('ss -xan'));closeTerminal()
+  }
+  console.log('Unix stream inspection shows six, four and zero queued bytes without treating an empty queue as proof of EOF.')
+ }
+
 `);
