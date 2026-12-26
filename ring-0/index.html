@@ -3708,13 +3708,36 @@ function socketPython(ctx,source,trace=false,interactive=false){
   fail('[simulation] '+msg)
  };
  const assign=(s,p)=>{
-  if(s.port)fail('OSError: [Errno 22] Invalid argument');
+  if(s.port){
+   ctx.note='This socket is already bound to port '+s.port+'. Use a new socket to bind another port.';
+   fail('OSError: [Errno 22] Invalid argument')
+  }
   if(!p){while(py.ports.has(py.port))py.port++;p=py.port++}
   if(p>65535)fail('OverflowError: port must be 0-65535');
-  if(py.ports.has(p))fail('OSError: [Errno 98] Address already in use');
+  if(py.ports.has(p)){
+   let owner=Array.from(py.names).find(([,v])=>v===py.ports.get(p))?.[0];
+   ctx.note=owner+' already uses port '+p+'. Choose a different port or close '+owner+' first.';
+   fail('OSError: [Errno 98] Address already in use')
+  }
   s.port=p;py.ports.set(p,s);if(!py.watch)py.watch=s
  };
- const create=(name,udp=false)=>{let s={fd:py.fd++,queue:[],buf:'',udp};py.names.set(name,s);return s};
+
+ const release=s=>{
+  if(s.closed)return;
+  s.closed=true;
+  if(s.port&&py.ports.get(s.port)===s)py.ports.delete(s.port);
+  s.queue.length=0;s.buf='';s.resend=null;
+  if(py.watch===s)py.watch=s.peer&&!s.peer.closed?s.peer:null
+ };
+ const create=(name,udp=false)=>{
+  let old=py.names.get(name);
+  if(old){
+   release(old);
+   if(interactive)ctx.note='Replaced '+name+'. Its old socket is closed. '+(udp?'Bind the new socket before listening.':'The new pair starts with empty queues.')
+  }
+  let s={fd:py.fd++,queue:[],buf:'',udp};py.names.set(name,s);return s
+ };
+
  try{
   for(let raw of source.split(/[\n;]/)){
    let l=raw.trim(),m;
@@ -3730,9 +3753,11 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(m=l.match(/^(\w+)\.getsockname\(\)\s*,\s*(.+)$/)){prefix=addr(lookup(m[1]))+' ';l=m[2]}
    let call=l.match(/^(\w+)\.(\w+)\((.*)\)$/);
    if(!call)fail('Practice Python supports the socket example. Insert the sample to see syntax.');
-   let [,name,op,args]=call,s=lookup(name),value=null;args=args.trim();
+   let [,name,op,args]=call,value=null;args=args.trim();
+   if(op==='close'&&!args&&py.names.get(name)?.closed){if(print)out.push('None');continue}
+   let s=lookup(name);
    if(op==='close'){
-    s.closed=true;if(s.port)py.ports.delete(s.port);
+    release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
    }
    else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp)ctx.note=s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.'}
@@ -4811,6 +4836,8 @@ function socketGuide(t,raw,out){
  if(!t.steps.length||inspectSockets(raw))return;
  let py=t.python;
  for(let line of py.guideLines||[]){
+  if(t.step>1&&followsExample(line,t.steps[1])){t.step=1;t.retrySend=null}
+  if(t.i===0&&t.step>4&&followsExample(line,t.steps[4])){t.step=4;t.retrySend=null}
   if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
   if(t.i===0&&t.steps[t.step].startsWith("t.sendto("))t.retrySend=line.trim();
   t.step++

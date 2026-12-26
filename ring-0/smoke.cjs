@@ -2143,4 +2143,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Editing either personal workload refreshes the chart and clears the old verdict before grading.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(0,'lab',0);let t=activeTerm,run=c=>shellSubmit(c);
+ run('python3');t.steps.slice(0,6).forEach(c=>run(c));
+ let old=t.python.names.get('s');assert.equal(old.queue.length,1);
+ run(t.steps[1]);assert.ok(old.closed);assert.equal(old.queue.length,0);
+ assert.equal(t.step,2);assert.ok(!terminalRun(t,'ss -lun').includes(':9000'));
+ run(t.steps[2]);assert.equal(t.step,3);assert.equal(t.python.ports.get(9000),t.python.names.get('s'));
+ run('t.bind(("127.0.0.1", 9000))');assert.ok(t.note.includes('already bound'));
+ run('r = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)');run('r.bind(("127.0.0.1", 9000))');
+ assert.ok(t.note.includes('s already uses port 9000'));
+ run('s.close()');assert.equal(terminalRun(t,'s.close()'),'');
+ assert.equal(terminalRun(t,'r.bind(("127.0.0.1", 9000))'),'');
+ run('s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)');
+ assert.equal(t.python.ports.get(9000),t.python.names.get('r'));closeTerminal();
+ openTerminal(1,'lab',1);t=activeTerm;run('python3');t.steps.slice(0,5).forEach(c=>run(c));
+ run(t.steps[1]);assert.equal(t.step,2);assert.equal(t.python.names.get('b').buf.length,0);
+ run('a.sendall(b"KE")');run('a = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)');
+ assert.equal(terminalRun(t,'b.recv(6)'),"b'KE'");assert.equal(terminalRun(t,'b.recv(6)'),"b''");
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Recreating socket variables releases old ports, restarts the guide and preserves peer data through EOF.')
+ }
+
 `);
