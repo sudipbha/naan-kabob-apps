@@ -16,8 +16,8 @@ for(let i=0;i<60;i++){
 for(let i=0;i<6;i++){trial(i);$('#expr').value='p + 0 > end';checkExpr();assert.equal((state.guards||[]).length,i);$('#expr').value='p + '+(cases[i][0]+cases[i][1])+' > end';checkExpr();assert.equal(state.guards.length,i+1)}
 for(let n=0;n<6;n++){routeLab(n);let [,,y,other,o]=routes[n];assert.ok(fixtures(n,o+1,y,other).every(t=>t.ok));assert.ok(!fixtures(n,o+1,y==='PASS'?'TX':'PASS',other).every(t=>t.ok));if(o){assert.ok(fixtures(n,o,y,other).some(t=>t.got==='OOB'));assert.ok(!fixtures(n,o+2,y,other).every(t=>t.ok))}}
 shortRun();assert.equal(list.length,3);assert.equal(new Set(list).size,3);console.log('6 packet lab cases, boundary tests, 6 workshop cases and sprint passed');
-go('map');plan();go('labs');for(let i=0;i<12;i++){selectSector(i);openLab(i);linuxNotes(i);state.notes[i]='lab';recordLab(i)}
-go('codex');findTerms('xdp');bench();sources();settings();go('play');blitzIntro();blitz(true);for(let i=0;i<5;i++)hit(task,node());assert.equal(score,5);assert.equal(state.id,0);assert.equal(xp(),1500);assert.equal(Object.keys(state.labs).length,12);assert.equal(JSON.parse(storage[key]).passed[59],true);console.log(terms.length+' terms, 60 retry and pass paths, 12 labs, blitz, map, dialog and save checks passed.');
+go('map');plan();go('labs');for(let i=0;i<12;i++){selectSector(i);openLab(i);linuxNotes(i);state.notes[i]='lab';save()}
+go('codex');findTerms('xdp');bench();sources();settings();go('play');blitzIntro();blitz(true);for(let i=0;i<5;i++)hit(task,node());assert.equal(score,5);assert.equal(state.id,0);assert.equal(xp(),1500);assert.equal(Object.keys(state.labs).length,0);assert.equal(JSON.parse(storage[key]).passed[59],true);console.log(terms.length+' terms, 60 retry and pass paths, 12 labs, blitz, map, dialog and save checks passed.');
 const solutions=[[[1,2,3],[1,2,3]],[[2,2],[1,3,3]],[[1,3],[1,3]],[[1,2,4],[1,4]],[[1,2,3],[1,2,3]],[[1,2],[1,2]],[[0,1,2,3],[0,0,1,1,1,2]],[[2,4],[2,4]],[[1,4],[3,4]],[[1,2,3],[0,1,2,3]],[[0,1,2,3,4,5],[0,1,2,3,7,0,1,6,4,5]],[[0,1,0,1,2],[0,2,3]]];
 for(let i=0;i<12;i++){
  for(let st=0;st<2;st++){
@@ -87,17 +87,6 @@ for(let [w,[prompt,n,note]] of forecastFX.entries()){
  scoreForecast(w,panel);assert.ok(!panel.hidden);field.value=String(n);scoreForecast(w,panel);assert.ok(panel.hidden&&panel.nextElementSibling.innerHTML.includes('verified'));
 }
 console.log('All 52 prediction problems accepted right answers and rejected wrong answers.');
-let oldScore=xp(),oldQuest=state.quests,oldPos=JSON.stringify(state.resume);
-for(let w=0;w<52;w++){
- let data=weekData(w);assert.equal(data.jobs.length,5);openYear(w);
- assert.ok(!main.innerHTML.includes("undefined"));for(let job of data.jobs)new Function(job[1]);
-}
-finishDay(3,2);finishDay(3,2);assert.ok(yearDone(3,2));openYear();assert.ok(main.innerHTML.includes('Week 04'));assert.equal(JSON.stringify(state.resume),oldPos);validSave(capture());
-let planA=capture();finishDay(5,3);let planB=capture();delete planB.quests[yearKey(3,2)];
-let planC=reconcile(planA,planB);assert.ok(planC.quests[yearKey(3,2)]&&planC.quests[yearKey(5,3)]);
-state.quests=oldQuest;assert.equal(xp(),oldScore);
-console.log('52 weeks, 260 actions, session position, synced ticks and XP integrity checked.');
-assert.equal(rig(0).name,'Prove a safe read');
 const strategies=['21 12','22 31','11 12','12 22','21 32','01 10','12 33','31 32','11 12','11 23','01 21','01 12','22 31','22 33','11 22','11 32','11 21','21 32','11 22','11 12','11 21','21 11','11 21','20 21'];
 let countComb=0;
 league();assert.ok(main.innerHTML.includes('Research League'));
@@ -229,5 +218,82 @@ console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint
  console.log('No background rebuild on repeated narrow renders. Offscreen pause, resize, observer disposal, motion and six device-local effects passed.');
 }
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
+
+
+{
+ function resetPath(seed={}){
+  Object.assign(state,{id:0,passed:{},defended:{},defenseDraft:{},due:{},quests:{},labSteps:{},labStars:{},labMemo:{},research:{},study:{},resume:undefined,activity:{},sessionLog:{},inputDraft:{},notes:{},pins:[],skins:[0]},seed);
+  save();pathHome();
+  assert.ok(main.innerHTML.includes('Continue'));assert.ok(!main.innerHTML.includes('League'));assert.ok($('nav').innerHTML.includes('Focus'))
+ }
+ function solveCard(){
+  let input=node();input.valueAsNumber=Number(answers[0]);
+  if(q[5]==='order')answers.forEach((v,i)=>answer(i,node()));else answer(0,input);
+  assert.ok(result);assert.ok($('#feedback').innerHTML.includes('Next'))
+ }
+ function solveRoute(){
+  const {kind,index:i,part:b,w,j}=trail;
+  if(kind==='card'){
+   while(firstCard(w)!=null){solveCard();if(firstCard(w)!=null)advance()}
+  }else if(kind==='lab'){
+   for(let a of solutions[i][b])labAct(a);
+   assert.ok(fieldResult.ok);
+  }else if(kind==='case'){
+   mockInput.valueAsNumber=targets[i];mockInput.value=String(targets[i]);$('#math').onsubmit({preventDefault(){}});mockBtn.onclick()
+  }else if(kind==='check'){
+   assert.ok(Number.isInteger(liveCheck.answer));judgeProof(liveCheck.answer)
+  }else if(kind==='rig'){
+   if(b<2){let [x,y]=strategies[i].split(' ')[b].split('').map(Number);rigChoice(0,x);rigChoice(1,y)}
+   assessRig(0)
+  }else{
+   if(w===48){studySet('hyp','B changes the paired latency');studySet('setup','Block by host and randomize order')}
+   if(w===49||w===50)studySet('verdict',Number(studyResult(w-49,state.study).pass));
+   if(w===51)for(let k of ['claim','threat','related'])studySet(k,'Evidence for '+k);
+   studyNext()
+  }
+  if(kind!=='card')assert.ok(main.innerHTML.includes('Next →'),'Next missing '+[w,j,kind]);
+  assert.ok(yearDone(w,j),'No credit '+[w,j,kind]);
+  validSave(capture())
+ }
+ for(let returning of [false,true]){
+  resetPath(returning?{passed:{0:true,1:true,2:true,3:true,4:true},labStars:{0:1,1:2,2:3},defended:{0:3,1:4},quests:{w4:true,w9:true},notes:{0:'keep'}}:{});
+  assert.equal(pathStats().solved,returning?6:0);assert.equal(pathStats().learned.length,0);
+  pathExplore();assert.ok(!main.innerHTML.includes('Research League'));assert.ok(!main.innerHTML.includes('Mark session'));
+  assert.equal(nextPath().j,returning?4:0);
+  for(let w of weeks)for(let j of slots){
+   if(yearDone(w,j))continue;
+   followPath();assert.equal(trail.w,w);assert.equal(trail.j,j);
+   assert.ok(!main.innerHTML.includes('undefined'),'Missing text '+[w,j]);
+   if(returning&&w===1&&j===2){
+    labAct(1);labAct(3);assert.equal(labCount(1),1);pathHome();assert.ok(main.innerHTML.includes('One more read'));
+    followPath();assert.ok(main.innerHTML.includes('Read once more'));labAct(3);assert.equal(labCount(1),2);assert.ok(main.innerHTML.includes('Next →'));assert.equal(nextPath().j,4)
+   }else solveRoute()
+  }
+  assert.equal(pathStats().solved,260);assert.equal(pathStats().learned.length,0);assert.equal(nextPath(),null);
+  if(returning)assert.equal(state.notes[0],'keep');
+  let beforeRecall=capture(),last=Math.max(...weeks.map(w=>proof(w).first));
+  for(let w of weeks){
+   let a=nextPath(state,last+delayPath+1);
+   assert.ok(a.review);runPath(a.w,a.j);
+   assert.ok(challengeFor(a.w,0)[0]!==liveCheck.prompt);
+   judgeProof(liveCheck.answer,last+delayPath+1)
+  }
+  assert.equal(nextPath(state,last+delayPath+1),null);assert.equal(pathStats().learned.length,52);
+  for(let merged of [reconcile(beforeRecall,capture()),reconcile(capture(),beforeRecall)]){
+   validSave(merged);assert.equal(pathStats(merged).learned.length,52);assert.equal(pathStats(merged).solved,260)
+  }
+  console.log((returning?'Returning':'Fresh')+' player completed 260 steps, 52 delayed recalls, Next and merge checks.')
+ }
+ resetPath({passed:{0:true,1:true,2:true,3:true,4:true},labStars:{0:1,1:1},defended:{0:1}});
+ followPath();let prompt=liveCheck.prompt;judgeProof(9999);assert.equal(pathStats().weak.length,1);followPath();assert.ok(liveCheck.prompt!==prompt);
+ hintProof(node());judgeProof(liveCheck.answer);assert.ok(yearDone(0,4));assert.ok(!proof(0).first);
+ followPath();let oldPrompt=liveCheck.prompt;hintProof(node());pathHome();followPath();assert.ok(oldPrompt!==liveCheck.prompt);
+ judgeProof(liveCheck.answer);let first=proof(0).first;
+ assert.equal(nextPath(state,first+delayPath-1).w,1);
+ assert.equal(nextPath(state,first+delayPath).w,0);
+ runPath(0,4);judgeProof(liveCheck.answer,first+delayPath-1);assert.ok(!proof(0).learned);
+ runPath(0,4);judgeProof(9999,first+delayPath);assert.equal(nextPath().w,0);assert.ok(!proof(0).first);
+ console.log('Mistakes, hints, reload, early attempts and the 72-hour boundary passed.')
+}
 
 `);

@@ -82,3 +82,7 @@ Local saves compare the last observed snapshot before writing and merge a change
 ## Device controls and rendering
 
 Settings includes device-local effects volume and six event previews. Speech uses the browser voice and its own switch. The motion toggle respects the system reduced motion setting. The campaign canvas caches its background at the current pixel dimensions, stops its animation outside the viewport where IntersectionObserver is available, and releases observers on navigation. Effects volume does not enter a paired save.
+
+## Guided path
+
+Keep one chronological route. Integrate all future teaching and reviews into it. Derive progress from solved activities. Old manual calendar ticks are retained for compatibility but never count. New proofs live inside the synced quests field. A topic needs an unassisted solution and a different unassisted recall at least 72 hours later. Use `?practice=1&profile=trial` with a fresh tag for isolated browser QA.

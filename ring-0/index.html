@@ -370,9 +370,32 @@ html[data-still="yes"] *{transition:none!important;scroll-behavior:auto!importan
 .mixPanel small,#motionStatus{color:#c5d7ed;line-height:1.5}#motionStatus:empty{display:none}
 #modal label.between:has(input[type="checkbox"]){min-height:44px;cursor:pointer}
 @media(max-width:380px){.mixKeys{grid-template-columns:1fr 1fr}.mixPanel{padding:10px}}
+
+header .bar{height:auto;min-height:56px;flex-wrap:nowrap;justify-content:space-between;padding-block:5px}
+header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-height:44px;flex:0 0 auto;padding:6px 10px}
+#utilities:empty,#waypoint:empty{display:none}
+#waypoint,.journey{width:min(100%,640px);margin:auto}
+#waypoint{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 12px;color:#a6b9dc;font:600 13px/1.45 var(--mono)}
+#waypoint button,.wayMore{min-height:44px;color:#c6d6f2}
+.journey.deck{padding:clamp(16px,4vw,32px);border-radius:24px;overflow-wrap:anywhere;background:radial-gradient(ellipse at 80% -15%,#1d4754,transparent 57%),linear-gradient(160deg,#171f37,#10162a);border:1px solid #334161;box-shadow:0 20px 58px #0003}
+.journey h1{font-size:clamp(23px,4.8vw,32px);line-height:1.18;letter-spacing:-.03em;margin:0}
+.wayBody,.wayNext{display:grid;text-align:center;gap:13px}
+.wayBody p,.journey p{color:#c5cee3;font-size:16px;line-height:1.5;margin:0}
+.wayArt{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;background:linear-gradient(#405374,#405374) center/96% 2px no-repeat;margin:clamp(28px,6vh,62px) 4%}
+.wayArt i{width:clamp(32px,9vw,44px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#18243d;color:#a0afcc;font:bold 15px var(--mono);border:2px solid #405374}
+.wayArt .won{background:#17483e;color:var(--mint);border-color:#529e8a}
+.wayArt .here{background:var(--mint);color:#092021;box-shadow:0 0 0 6px #60ffca27,0 0 26px #5affc566;border-color:var(--mint)}
+.journey button.carry,.wayNext .primary{min-height:57px;width:100%;justify-content:center;font-size:20px;margin-top:6px}
+.wayMore{justify-self:center;font-size:15px;gap:7px}
+.wayInfo{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 15px;font-size:14px;color:#d1dcf2}
+.journey small,.wayNext small{font-size:14px;color:#adc0de;line-height:1.4}
+.journey select,.journey input{font-size:16px;max-width:100%;min-width:0;width:100%;min-height:50px;padding:12px;background:#10162a;border:1px solid #445476;color:white;border-radius:10px}
+.wayRow{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:50px;border-bottom:1px solid #32425f;padding:10px 0}
+.wayRow:disabled{opacity:.6}
+.wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
-<main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
+<div id="waypoint"></div><main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
 'use strict';
 
@@ -752,7 +775,8 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const num=n=>('0'+n).slice(-2),mix=a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const skins=[['Mint','#5affc5'],['Solar','#ffcf62'],['Orchid','#da9cff'],['Ice','#68dcff'],['Ember','#ff8268'],['Rose','#ff95b3'],['Cloud','#e9f3ff'],['Lime','#cdf95c'],['Jade','#65f2c2'],['Lagoon','#61d5ff'],['Amethyst','#be98ff'],['Copper','#ffaf78'],['Quartz','#fb8fc4'],['Aurora','#ffe384']];
 const testing=typeof location!=='undefined' && new URLSearchParams(location.search).get('practice')==='1';
-const key=testing?'ring0.sandbox.2':'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
+const practiceTag=testing&&new URLSearchParams(location.search).get('profile');
+const key=testing?'ring0.sandbox.2'+(practiceTag&&/^[a-z0-9]{1,14}$/.test(practiceTag)?'.'+practiceTag:''):'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
 
 let saved=true,lastLocal=null;
 try{lastLocal=localStorage.getItem(key);Object.assign(state,JSON.parse(lastLocal||'{}'))}catch{saved=false}
@@ -892,13 +916,10 @@ function particles(target){
 const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50+Object.keys(state.defended||{}).length*75+Object.values(state.research||{}).reduce((n,d)=>n+([0,25,50,100][d.level]||0),0), done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
 const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee','Trace Explorer','Kernel Analyst','Lab Specialist','Experiment Lead','Research Fellow','Principal Investigator','Ring Keeper','Lab Navigator','Trace Lead','Data Steward','Methods Lead','Protocol Designer','Replication Lead','Systems Researcher','League Champion'][Math.min(20,Math.floor(xp()/300))];
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
-function head(){
- $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Focus</button>';
- $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
-}
+
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
 function leave(){detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
-function go(n){checkAfter=false;leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
+function go(n){pathHome()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
 }
@@ -920,7 +941,8 @@ function question(n){
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
- <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Signal break</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div><button id="syncFooter" class="sub" style="display:block;margin:4px auto;min-height:44px;font-size:14px;line-height:1.4" onclick="syncPanel()">${esc(syncHint())}</button>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
+
+${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
 function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
@@ -941,15 +963,20 @@ function answer(a,el){
  boost=phase;if(!motionOK())redraw?.();sound('win');particles(el)
  }else{sound('fail');state.due[id]={step:-1,at:Date.now()+60000}}
  state.dueTime??={};state.dueTime[id]=Date.now();
+ if(ok&&trail?.kind==='card'&&done(lev)===5&&!state['won'+lev]){
+  state['won'+lev]=true;
+  let skin=mix(skins.slice(0,8).map((_,i)=>i).filter(i=>!state.skins.includes(i)))[0];
+  if(skin!=null&&state.bonus&&(lev===0||Math.random()<.58)){state.skins.push(skin);reward+=' · '+skins[skin][0]+' unlocked'}
+ }
  if(ok&&!checkAfter)logWin('cards');state.chain=ok?(state.chain||0)+1:0;state.bestChain=Math.max(state.chain,state.bestChain||0);
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
- $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?(list?pos===list.length-1:id%5===4)?'Finish run':'Continue':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
+ $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?'Next →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
-function advance(){if(!verdict)return;if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
+function advance(){if(!verdict)return;if(trail?.kind==='card')return result?followPath():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
 function finish(){
  
  leave();let bonus='',full=done(lev)===5;
@@ -978,7 +1005,7 @@ function dialog(title,body){
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
 modal.onclose=()=>{waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.()}};
-function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Campaign map</button>')}
+function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Home</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
 
@@ -1594,7 +1621,8 @@ function bridgeTask(){
  if(blitzLive)return ['Which XDP action sends a frame out through its incoming interface?','XDP_TX','XDP_PASS','TX uses the receiving interface. PASS continues into the Linux stack.'];
  if(screen==='shift'&&shift)return ['A message reaches the right UDP socket. A short read discards two bytes. What restores them?','Resend with enough room','Read the same message again','A UDP read consumes one message. Increase the buffer and send a fresh copy.'];
  let sector=screen==='play'&&Number.isInteger(lev)?lev:Math.floor((state.id||0)/5);
- if($('#yearFX')&&Number.isInteger(viewedWeek)){
+ let viewedWeek=trail?.w??nextPath()?.w;
+ if(Number.isInteger(viewedWeek)){
   if(viewedWeek<12)sector=viewedWeek;
   else{let z=rig(viewedWeek<36?viewedWeek-12:projectsFX[viewedWeek-36][2]);return [z.question,z.choices[0],z.choices[1],z.why]}
  }
@@ -1603,6 +1631,7 @@ function bridgeTask(){
  return [...card.slice(9,12),card[7]]
 }
 function teachBlock(q,answer,go,label){
+ if(trail)return `<section class="teachFX"><span class="label">Explain it back</span><strong>${esc(q)}</strong><textarea aria-label="Your explanation" autocomplete="off" autocorrect="off" spellcheck="false" rows="2" maxlength="600" placeholder="Explain aloud or type here. This text disappears when you leave."></textarea><button class="secondary" onclick="revealLesson(this)">Compare explanation</button><div hidden><p>${esc(answer)}</p></div></section>${wayNext()}`;
  return `<section class="teachFX"><span class="label">Your turn · explain it</span><strong>${esc(q)}</strong>
  <textarea aria-label="Your explanation" autocomplete="off" spellcheck="false" autocorrect="off" rows="2" maxlength="600" placeholder="Type here or explain aloud. Text disappears when you leave."></textarea>
  <button class="secondary" onclick="revealLesson(this)">Compare my explanation</button>
@@ -1630,19 +1659,25 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
- let next=t===0?`visitLab(${i},1)`:i===11?'league()':`visitLab(${i+1},0)`;
- let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p>${Number.isInteger(r.loot)?`<button class="secondary" onclick="equip(${r.loot});this.textContent='Equipped'">Equip ${skins[r.loot][0]}</button>`:''}</div>
- ${i===0&&t===1?shiftDoor():''}${teachBlock(card[5+t],card[7+t],next,t?(i===11?'Research League':'Next incident'):'Next challenge')}
- <div class="between toolsLab"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div>`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">‹ All labs</button><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
- <div class="deck stack sceneDeck"><div class="between"><span class="label">Dock 7 · ${num(i+1)} / ${t+1}</span><span class="stat">${xp()} XP</span></div>
+ if(i===1&&t===1&&!r.ok){
+  if(eofReady(r)){
+   msg='KE + RNEL · 6/6 bytes · 2/3 reads. One more read left.';
+   objective='The sender has closed its side. Read again. Zero bytes confirms end of file (EOF) and earns the second star.';
+   controls='<button class="primary" onclick="labAct(3)">Read once more · check EOF</button>'
+  }else if(r.problem){msg='That split missed the target. Undo or restart to get KE first.'}
+  else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
+ }
+ let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
+ <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
  ${r.ok?'':`<p class="missionGoal">${esc(objective)}</p>`}
  ${r.ok?win:controls}
  ${i===0?'':`<div class="wordFX">${card[t+3]}</div>`}
  ${i===0?'':`<details class="lessonFX"><summary>Inspect the exact values</summary>${r.view}</details>`}
- </div><div class="between labBottom"><span>Simulation</span><button onclick="visitLab(${i},${1-t})">${t?'First challenge':'Second challenge'}</button></div></section>`;
+ </div>
+</section>`;
  if(wonNow){playCue(event,r.ok);if(r.ok)particles($('#labWin'))}
  if(state.narrate&&state.audio&&(initial||r.ok))speak(r.ok?r.why:brief+' '+objective)
 }
@@ -1946,72 +1981,230 @@ const projectsFX=[
  ['Try to falsify',11,22,'Test a second workload and enumerate sign changes. Check the assumptions for paired swaps.','Name an exchangeability failure. Explain what you would conclude if replication disagreed.'],
  ['Defend the report',11,23,'Use the upper bound to check your margin. Separate the simulated claim from Linux performance.','Present the claim, counterevidence, limitations and next experiment. Export your report for critique.']
 ];
-const yearKey=(w,j)=>'w'+(w*5+j);
-const yearDone=(w,j)=>!!state.quests?.[yearKey(w,j)];
-const weekCount=w=>[0,1,2,3,4].filter(j=>yearDone(w,j)).length;
-function currentWeek(){for(let w=0;w<52;w++)if(weekCount(w)<5)return w;return 51}
-function weekData(w){
- let early=w<12,regular=w<36,study=w>=48,pr=projectsFX[w-36],k=early?w:regular?w-12:pr[2],lab=early?w:regular?Math.floor(k/2):pr[1];
- let r=rig(k),card=incidentFX[lab],previous=w>=40?12+projectsFX[w-40][2]:Math.max(0,w-4);
- let review=previous<12?['Replay from memory · '+incidentFX[previous][0],`visitLab(${previous},1)`]:['Recall · '+rig(previous-12).name,`openRig(${previous-12},0)`];
- let jobs=early?[
- ['Predict what breaks · 5 cards',`start(${5*w},[${Array.from({length:5},(_,j)=>w*5+j)}])`],
- ['Repair · '+card[0],`visitLab(${w},0)`],
- ['Change one condition',`visitLab(${w},1)`],
- ['Defend · '+defenses[w][0],`defend(${w})`],
- w?review:['Recall the packet path','visitLab(0,0)']
- ]:regular?[
- ['Warm up · '+card[0],`visitLab(${lab},1)`],
- ['Predict and run · '+r.name,`openRig(${k},0)`],
- ['Replicate with new inputs',`openRig(${k},Math.min(1,stageOf(${k})))`],
- ['Defend against a rival claim',`openRig(${k},Math.min(2,stageOf(${k})))`],review
- ]:[
- ['Rebuild the baseline · '+card[0],`visitLab(${lab},1)`],
- ['Change one factor · '+r.name,`openRig(${k},0)`],
- ['Check your prediction on run two',`openRig(${k},Math.min(1,stageOf(${k})))`],
- study?['Continue the replication study','project()']:['Challenge the evidence · '+defenses[lab][0],`defend(${lab})`],
- review
- ];
- return {name:early?modules[w][0]:regular?r.name:pr[0],why:early?card[1]:regular?rigBrief[k][0]:pr[3],prompt:early?card[6]:regular?r.question:pr[4],answer:early?card[8]:regular?r.choices[0]+' '+r.why:'Check your answer against this model. '+r.why+' State one limit before generalizing.',jobs}
-}
-let viewedWeek;
-function openYear(w=viewedWeek??currentWeek()){
- if(!Number.isInteger(w)||w<0||w>51)return;
- leave();screen='map';head();let data=weekData(w),count=weekCount(w),total=0;
- viewedWeek=w;
- let options=Array.from({length:52},(_,n)=>{let d=weekCount(n);total+=d;return `<option value="${n}" ${w===n?'selected':''}>${d===5?'✓ ':''}${num(n+1)} · ${esc(n<12?modules[n][0]:n<36?rig(n-12).name:projectsFX[n-36][0])}</option>`}).join('');
- main.innerHTML=`<section class="labShell stack" id="yearFX"><div class="between"><button onclick="go('map')">‹ Map</button><span class="label">Year path · ${total} / 260</span><button onclick="syncPanel()">Sync</button></div>
- <div class="deck stack"><div class="between"><span class="label">Week ${num(w+1)} · ${w<12?'Foundations':w<36?'Research League':w<48?'Cross-checks':'Capstone'}</span><span class="gold">${'◆'.repeat(count)}${'◇'.repeat(5-count)}</span></div>
- <h1>${esc(data.name)}</h1><p>${esc(data.why)}</p>
- <select aria-label="Choose week" onchange="openYear(Number(this.value))">${options}</select>
- <small>One session at a time. Return via Map → Year path and tick what you practised. Repeat any week. No deadlines.</small>
- ${data.jobs.map(([label,action],j)=>`<div class="weekRow"><button class="secondary" onclick="${action}">${j+1} · ${esc(label)} ↗</button><button class="tickWeek" aria-label="Mark session ${j+1} practised" ${yearDone(w,j)?'disabled':''} onclick="finishDay(${w},${j})">${yearDone(w,j)?'✓':'Done'}</button></div>`).join('')}
- ${forecastPanel(w)}<strong id="weekEnd">${count===5?'Week complete · take a break':'End-of-week defence'}</strong>
- ${teachBlock(data.prompt,data.answer,w===51?'project()':`openYear(${w+1})`,w===51?'Replication report':'Next week')}
- <details class="lessonFX"><summary>How to use this path</summary><p>Predict, test, explain, then return after a gap. Ticks are your practice log. Earn XP by solving challenges. All experiments use simplified models. An independent research claim also needs primary literature, real measurements, reproducibility and review by other researchers.</p></details></div></section>`
-}
-function finishDay(w,j){
- if(yearDone(w,j))return;
- state.quests??={};state.quests[yearKey(w,j)]=true;
- save();
- let buttons=main.querySelectorAll('.tickWeek');
- if(buttons.length===5){
-  buttons.forEach((button,n)=>{if(yearDone(w,n)){button.disabled=true;button.textContent='✓'}});
-  $('#yearFX .gold').textContent='◆'.repeat(weekCount(w))+'◇'.repeat(5-weekCount(w));
-  $('#yearFX .label').textContent='Year path · '+Array.from({length:52},(_,n)=>weekCount(n)).reduce((a,b)=>a+b,0)+' / 260';
-  if(weekCount(w)===5){
-   let opt=$('#yearFX select').selectedOptions[0];opt.textContent='✓ '+opt.textContent;
-   $('#weekEnd').textContent='Week complete · take a break'
-  }
- }else openYear(w);
- playCue(weekCount(w)===5?'finish':'win');
- let el=$('#yearFX .gold');if(el&&weekCount(w)===5)particles(el)
-}
-function yearDoor(){
- let w=viewedWeek??currentWeek();
- return `<button class="leagueDoor" onclick="openYear(${w})"><span>Year path · 52 weeks</span><strong>Week ${num(w+1)} →</strong></button>`
-}
 
+let trail=null,viewedWeek=null,liveCheck=null;
+const delayPath=72*3600000,slots=[0,1,2,3,4],weeks=Array.from({length:52},(_,i)=>i);
+const proofKey=(w,j=4)=>'proof'+(w*5+j);
+const proof=(w,j=4,data=state)=>data.quests?.[proofKey(w,j)]||{};
+const receipt=(w,j)=>'step'+(w*5+j);
+const firstCard=(w,data=state)=>slots.map(j=>5*w+j).find(i=>!data.passed?.[i]);
+function yearDone(w,j,data=state){
+ if(j===4)return proof(w,j,data).solved===true;
+ if(w<12)return j===0?firstCard(w,data)==null:j===3?!!data.defended?.[w]:!!data.labStars?.[w*2+j-1];
+ if(j===0)return proof(w,j,data).solved===true;
+ if(w<36)return (data.research?.[w-12]?.level||0)>=j;
+ if(w>=48&&j===3)return (data.study?.phase||0)>=w-47;
+ return data.quests?.[receipt(w,j)]===true
+}
+function nextPath(data=state,now=Date.now()){
+ let first=null,review=null;
+ for(let w of weeks){
+  let p=proof(w,4,data);
+  for(let j of slots)if(!first&&!yearDone(w,j,data))first={w,j};
+  if(p.solved&&!p.learned&&(!p.first||now>=p.first+delayPath)&&(!review||p.first<proof(review.w,4,data).first))review={w,j:4,review:true};
+  if(first)break
+ }
+ return review||first
+}
+function pathStats(data=state){
+ let solved=0,learned=[],weak=[],pending=[],due=Infinity;
+ for(let w of weeks){
+  for(let j of slots)if(yearDone(w,j,data))solved++;
+  let p=proof(w,4,data);
+  if(p.learned)learned.push(w);
+  else if(p.missed||p.hinted||proof(w,0,data).missed||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
+  else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
+ }
+ return {solved,learned,weak,pending,due}
+}
+function pathJob(w,j,data=state){
+ let i=w<12?w:w<36?w-12:projectsFX[w-36][2],topic=w<12?levels[w][0]:w<36?rig(i).name:projectsFX[w-36][0];
+ let why=w<12?incidentFX[w][1]:w<36?rigBrief[i][0]:projectsFX[w-36][3];
+ let job=(kind,name,reason=why,index=i,part=0)=>({w,j,kind,name,why:reason,topic,index,part});
+ if(j===4)return job('check',topic+' · memory check','Apply the idea to a different example. Solve unaided now and again after three days to learn it.');
+ if(w<12){
+  if(!j){let n=firstCard(w,data)??5*w;return job('card',levels[w][3+n%5][0],why,n)}
+  if(j===3)return job('case','Case '+num(w+1)+' · '+defenses[w][0],'Use the evidence to decide which explanation holds up.');
+  return job('lab','Lab '+num(w+1)+' · Challenge '+j+' · '+labEngine(w,j-1,[]).title,incidentFX[w][j],w,j-1)
+ }
+ if(j===0)return job('check','Predict · '+topic);
+ if(w>=48&&j===3)return job('study',topic);
+ if(w>=36&&w<48&&j===1)return job('lab','Rebuild · '+incidentFX[projectsFX[w-36][1]][0],why,projectsFX[w-36][1],0);
+ let b=j-1-(w>=36&&w<48?1:0);
+ return job('rig',['Run','Replicate','Defend'][b]+' · '+rig(i).name,why,i,b)
+}
+function noteStep(kind,i,part){
+ if(trail?.kind!==kind||trail.index!==i||trail.part!==part||trail.w<36)return;
+ (state.quests??={})[receipt(trail.w,trail.j)]=true
+}
+function combineProofs(a,b,c){
+ for(let [key,d] of Object.entries(b.quests||{}))if(/^draftstep[0-9]+$/.test(key)&&d?.time>a.quests?.[key]?.time)c.quests[key]=d;
+ for(let w of weeks)for(let j of [0,4]){
+  let k=proofKey(w,j),x=a.quests?.[k],y=b.quests?.[k];
+  if(!x||!y)continue;
+  let newer=x.time>y.time||x.time===y.time&&JSON.stringify(x)>JSON.stringify(y)?x:y;
+  let best=x.learned?x:y.learned?y:newer;
+  c.quests[k]={...best,solved:!!(x.solved||y.solved),n:Math.max(x.n||0,y.n||0)}
+ }
+}
+function pathPosition({w,j,review}){return `Week ${w+1} of 52 · Step ${j+1} of 5${review?' · Recall':''}`}
+function head(){
+ $('nav').innerHTML=(screen==='home'?'':'<button onclick="pathHome()">Home</button>')+'<button class="focusNav" onclick="focusMode()">'+icon('focus')+'Focus</button>';
+ $('#utilities').innerHTML='';
+ $('#waypoint').innerHTML=trail?`<span>${pathPosition(trail)}</span><button onclick="pathExplore()">Explore</button>`:''
+}
+let recallAlarm;
+function refreshPath(){
+ if(screen==='home'&&!modal.open&&!inPause())pathHome()
+}
+function pathHome(){
+ clearTimeout(recallAlarm);
+ leave();trail=liveCheck=null;screen='home';checkAfter=false;list=null;head();
+ let a=nextPath(),s=pathStats(),job=a&&pathJob(a.w,a.j);
+ if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
+ let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+ let why=job?.why;
+ if(a?.review)why=proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
+ if(job?.kind==='lab'&&job.index===1&&job.part===1&&eofReady(labEngine(1,1,state.labSteps[3]?.taps||[])))why='You read KE and RNEL. One more read confirms the end of the stream.';
+ main.innerHTML=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
+ <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>
+ <div class="wayBody"><strong class="mint">${a?pathPosition(a):'52 weeks complete'}</strong>
+ <h1>${esc(job?.name||(time?'Rest before recall':'All topics learned'))}</h1>
+ <p>${job?esc(why):time?'Your next memory check opens '+time+'.':'You solved every step and passed every delayed check.'}</p>
+ ${job?`<button class="primary carry" onclick="followPath()">Continue ${icon('resume')}</button>`:''}
+ <div class="wayInfo"><span>${s.learned.length} learned</span><span>${s.weak.length} weak</span><span>${s.pending.length} awaiting recall</span></div>
+ ${s.weak.length?`<small>Practise again · ${esc(pathJob(s.weak[0],4).topic)}</small>`:time&&a?`<small>Next recall · ${time}</small>`:''}
+ <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`
+}
+function pathExplore(w){
+ leave();trail=liveCheck=null;screen='explore';head();
+ let a=nextPath(),s=pathStats(),max=a?.w??51;
+ if(a?.review)while(max<51&&slots.every(j=>yearDone(max,j)))max++;
+ w=Math.min(w??(a?.w??51),max);
+ let names=arr=>arr.map(n=>esc(pathJob(n,4).topic)).join(' · ')||'None yet';
+ main.innerHTML=`<section class="journey deck stack"><div class="between"><h1>Explore</h1><button class="secondary" onclick="pathHome()">Back home</button></div>
+ <select aria-label="Choose week" onchange="pathExplore(+this.value)">${weeks.slice(0,max+1).map(n=>`<option value="${n}" ${n===w?'selected':''}>Week ${n+1} · ${esc(pathJob(n,4).topic)}</option>`).join('')}</select>
+ ${slots.map(j=>{let job=pathJob(w,j),ok=yearDone(w,j),current=a?.w===w&&a.j===j;return `<button class="wayRow ${current?'mint':''}" ${ok||current?'':'disabled'} onclick="runPath(${w},${j})"><b>${j+1}</b><span>${esc(job.name)}</span><small>${current?'Next':ok?'✓':'Later'}</small></button>`}).join('')}
+ <p>Learned · ${names(s.learned)}</p><p>Weak · ${names(s.weak)}</p><p>Awaiting recall · ${names(s.pending)}</p>
+ <div class="wrap"><button class="secondary" onclick="settings()">Settings</button><button class="secondary" onclick="syncPanel()">Device sync</button>${s.solved>=1?'<button class="secondary" onclick="codex()">Glossary</button>':''}${state.study?.phase===4?'<button onclick="project()">Report</button>':''}</div></section>`
+}
+function followPath(){
+ let a=nextPath();if(!a)return pathHome();
+ runPath(a.w,a.j)
+}
+function runPath(w,j){
+ let a=nextPath(),now=a?.w===w&&a.j===j;
+ if(!now&&!yearDone(w,j))return pathHome();
+ trail={...pathJob(w,j),review:!!(now&&a?.review)};liveCheck=null;
+ let {kind,index:i,part:b}=trail,p=state.resume;
+ switch(kind){
+ case 'card':if(p?.kind==='quiz'&&!p.seq&&p.id===i&&p.orderCount)return restorePlace();return start(i);
+ case 'case':return defend(i);
+ case 'lab':return visitLab(i,b);
+ case 'rig':return openRig(i,b);
+ case 'study':return (state.study?.phase||0)>w-48?wayResult('Study checkpoint passed',projectsFX[w-36][4]):project();
+ case 'check':return openProof()
+ }
+}
+function wayNext(){
+ let a=nextPath();
+ return `<div class="wayNext"><button class="primary" onclick="followPath()">Next →</button><small>${a?esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
+}
+function wayResult(title,explain){
+ leave();screen='outcome';head();
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Checkpoint</span><h1>${esc(title)}</h1><p>${esc(explain)}</p>${wayNext()}</section>`
+}
+function yearDoor(){return ''}
+function openYear(w){pathExplore(w)}
+function eofReady(r){return r.model?.read?.join('|')==='KE|RNEL'&&!r.ok}
+
+// Each line is a small independent fixture. Quantities are local to this simulation.
+function challengeFor(w,n){
+ let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
+ switch(w){
+ case 0:return [`One UDP message contains ${c} bytes. A single receive has ${a} slots. How many bytes of this message are discarded?`,b,'Subtract the space available from the message length. A second receive cannot recover the tail.'];
+ case 1:return [`A closed sender left ${c} stream bytes queued. A read returns ${b}. How many bytes are still readable before EOF?`,a,'Subtract only bytes actually returned. Zero indicates EOF once the stream is drained.'];
+ case 2:return [`A ${c}-byte read begins ${a} bytes before the end of a mapped page. How many bytes need the next page?`,b,'The first page covers only the bytes before its end.'];
+ case 3:return [`Two network-order bytes have decimal values ${b} then ${a}. What unsigned 16-bit value do they encode?`,256*b+a,'Multiply the first byte by 256 and add the second.'];
+ case 4:return [`A simulated program runs once per frame. ${a} batches each contain ${b} frames. How many runs?`,a*b,'Count all frames, including the ones the program drops.'];
+ case 5:return [`A packet has ${c} bytes. What is the last safe zero-based starting offset for a ${b}-byte read?`,a,'The start plus width must be at most the packet length.'];
+ case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.'];
+ case 7:case 25:case 36:return [`A queue holds ${a} of ${c} records. ${c+b} arrive before service resumes. How many overflow?`,c,'Subtract free slots from arrivals.'];
+ case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.'];
+ case 9:return [`Two isolated network namespaces have only loopback. A sends ${a} messages to its local listener. B sends ${b} to its own. Assuming delivery, how many arrive at A?`,a,'Each loopback stays in its namespace.'];
+ case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.'];
+ case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.'];
+ case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.'];
+ case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.'];
+ case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.'];
+ case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.'];
+ case 16:return [`A poll processes up to ${b} packets. A backlog of ${a*b+1} receives no new packets. How many polls move all the packets?`,a+1,'Divide the backlog by the budget and round up.'];
+ case 17:case 45:return [`Two receive queues get ${a} and ${2*c} frames. Each can handle ${c} this round. How many frames remain queued in total?`,c,'Spare capacity on one queue cannot drain the other here.'];
+ case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.'];
+ case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.'];
+ case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.'];
+ case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.'];
+ case 23:case 42:return [`Read A as ${c}. Then ${b} move from A to an empty B. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.'];
+ case 26:return [`Use nearest rank for p95 on ${a*20} sorted observations. What one-based rank is selected?`,a*19,'Round 0.95 times the sample count upward.'];
+ case 27:return [`A pattern repeats every ${c} events. A sampler takes the same phase every ${c} events. How many phases are never sampled?`,c-1,'Only the starting phase is observed.'];
+ case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.'];
+ case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.'];
+ case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.'];
+ case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.'];
+ case 32:case 48:return [`${a} independent hosts each produce ${b} paired measurements. If host is the experimental unit, how many independent units are there?`,a,'Repeats on the same host are clustered.'];
+ case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.'];
+ case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.'];
+ case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.']
+ }
+}
+function proofTask(w,j,n){
+ return j===0&&!n?forecastFX[w]:challengeFor(w,n+(j===0?5:0))
+}
+function writeProof(w,j,value){
+ let old=proof(w,j);
+ (state.quests??={})[proofKey(w,j)]={...value,time:Math.max(Date.now(),(old.time||0)+1)};
+ save()
+}
+function openProof(){
+ let {w,j}=trail,p=proof(w,j),n=p.n||0;
+ leave();screen='proof';head();
+ if(j===4&&p.first&&p.sample!=null&&challengeFor(w,p.sample)[0]===challengeFor(w,n)[0]){
+  n++;writeProof(w,j,{...p,n})
+ }
+ let [prompt,answer,hint]=proofTask(w,j,n);
+ liveCheck={w,j,n,prompt,answer,hint};
+ main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':trail.review?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
+ <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
+ <input aria-label="Your answer" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
+ <button class="primary">Check answer</button></form>
+ <button class="secondary" onclick="hintProof(this)">Hint${j===4?' · practice only':''}</button><p id="wayHint" role="status"></p>
+ <small>${j===0?esc(trail.why):'A hint helps you practise. To learn this topic, solve a fresh example without help and pass a different one at least 72 hours later.'}</small></section>`
+}
+function hintProof(button){
+ if(!liveCheck)return;
+ let {w,j,n,hint}=liveCheck,p=proof(w,j);
+ if((p.n||0)!==n)return openProof();
+ liveCheck.help=true;
+ writeProof(w,j,{...p,n:n+1,hinted:true});
+ button.disabled=true;$('#wayHint').textContent=hint
+}
+function judgeProof(value,now=Date.now()){
+ if(!liveCheck||!Number.isInteger(value))return;
+ let {w,j,n,answer,hint,help}=liveCheck,p=proof(w,j);
+ if((p.n||0)!==n+Number(!!help))return openProof();
+ let ok=value===answer,first=p.first||0,learned=!!p.learned;
+ if(j===4&&!learned){
+  if(!ok||help)first=0;
+  else if(!first)first=now;
+  else if(now-first>=delayPath)learned=true
+ }
+ recordPlay('checks');
+ writeProof(w,j,{solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
+ liveCheck=null;
+ let title=!ok?'Try another example':!j?'Prediction verified':learned?'Topic learned':help?'Solved with help':'Solved from memory';
+ let message=`${answer} · ${hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
+ wayResult(title,message);playCue(ok?learned?'finish':'win':'fail')
+}
 
 function fixtureArt(rows){
  let s='';
@@ -2037,6 +2230,7 @@ function openLab(i,st,explicit){
 function renderField(initial=false,wonNow=false){
  let i=currentLab,t=currentTrial,k=2*i+t,r=labEngine(i,t,labTaps);fieldResult=r;
  let stamped=state.labStars[k],earn=wonNow&&r.ok&&!stamped;
+ if(wonNow&&r.ok)noteStep('lab',i,t);
  if(earn){
   logWin('labs');state.labStars[k]=Date.now();state.labMemo[k]=r.title+" · "+(r.trace.slice(-1)[0]||r.why);
   if(labCount(i)===2&&state.bonus){let available=skins.slice(0,8).map((_,n)=>n).filter(n=>!state.skins.includes(n));if(available.length&&medals()%2===0){let n=mix(available)[0];state.skins.push(n);r.loot=n}}
@@ -2241,6 +2435,15 @@ function validSave(s){
    let v=d['v'+b];if(d.level>b&&(!v||!rig(Number(key),b,...v).ok))throw Error('Missing experiment.')
   }
  }
+ for(let [k,v] of Object.entries(s.quests||{})){
+  if(/^draftstep[0-9]+$/.test(k)){
+   let step=Number(k.slice(9)),w=Math.floor(step/5),j=step%5;
+   if(w<36||w>=52||!Array.isArray(v?.values)||v.values.length!==2)throw Error('Invalid experiment draft.');
+   let job=pathJob(w,j),r=rig(job.index,job.part);
+   if(job.kind!=='rig'||!index(v.values[0],r.opts.length)||!index(v.values[1],r.alts.length))throw Error('Invalid experiment setting.')
+  }
+  if(/^proof[0-9]+$/.test(k)&&(!Number.isSafeInteger(v?.n)||v.n<0||!Number.isSafeInteger(v.time)||v.first!=null&&!Number.isSafeInteger(v.first)))throw Error('Invalid recall checkpoint.')
+ }
  if(s.study!=null){
   let o=s.study;
   if(typeof o!=='object'||Array.isArray(o)||!index(o.phase??0,5)||![4,8,16].includes(o.batch??4)||![2,5,10].includes(o.margin??2)||!index(o.real??0,2))throw Error('Invalid study.');
@@ -2272,6 +2475,7 @@ function reconcile(local,remote){
  if(!remote)return local;
  let newer=(remote.cursorTime||0)>(local.cursorTime||0),combined={...(newer?remote:local)};
  for(let name of ['defended','passed','labs','labStars','labMemo','quests','sessionLog'])combined[name]={...remote[name],...local[name]};
+ combineProofs(local,remote,combined);
  for(let [k,v] of Object.entries(remote.sessionLog||{}))if(v?.last>local.sessionLog?.[k]?.last)combined.sessionLog[k]=v;
  for(let name of ['routes','guards','skins'])combined[name]=[...new Set([...(local[name]||[]),...(remote[name]||[])])];
  for(let name of ['blitz','bestChain'])combined[name]=Math.max(local[name]||0,remote[name]||0);
@@ -2327,14 +2531,12 @@ async function syncNow(force=false){
  try{
   let c=await credentials(room),from=await cloudRead(c);if(room!==savedToken)return;
   if(!from)throw Error('Save unavailable. Check your pairing code.');
-  let local=capture(),merged=reconcile(local,from.data),changed=(merged.cursorTime||0)>(local.cursorTime||0);
+  let local=capture(),merged=reconcile(local,from.data),changed=JSON.stringify(local)!==JSON.stringify(merged);
   if(JSON.stringify(from.data)!==JSON.stringify(merged))await cloudWrite(c,merged,from.stamp);
   if(room!==savedToken)return;
   if(!dirty&&!inPause()){
    Object.assign(state,merged);storeState();
-   if(changed&&!modal.open&&screen==='play'&&!blitzLive&&!checkAfter)restorePlace();
-   else if(force||changed&&screen==='labs'&&!modal.open&&!$('#math')&&document.activeElement?.tagName!=='TEXTAREA'){modal.close();restorePlace()}
-   else if(changed&&!modal.open&&screen==='labs'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))restorePlace();
+   if(force&&!inPause()){modal.close();pathHome()}else if(changed)refreshPath();
    if($('#xp'))$('#xp').textContent=xp()+' XP';
    if(screen==='shift'&&shift?.phase==='predict'&&!shift.log.length&&shiftSaved(shift.i)&&shiftCount()<3)beginShift();
   }
@@ -2356,7 +2558,7 @@ async function pair(link){
   if(!confirmed)throw Error('Could not read the new save.');
   if(link){merged=reconcile(capture(),confirmed.data);await cloudWrite(c,merged,confirmed.stamp)}
   localStorage.setItem(roomKey,token);room=token;Object.assign(state,merged);storeState();
-  syncLabel('Connected · save verified');if(link){modal.close();restorePlace()}else syncPanel()
+  syncLabel('Connected · save verified');if(link){modal.close();pathHome()}else syncPanel()
  }catch(e){syncLabel(e.name==='AbortError'||e instanceof TypeError?'Connection unavailable. Your local save is safe.':e.message,true)}
  finally{processing=false}
 }
@@ -2420,25 +2622,14 @@ function importCheckpoint(){
  }
 }
 function initResume(){
- importCheckpoint();restorePlace();syncReady=true;
+ importCheckpoint();syncReady=true;pathHome();
  if(typeof location==='undefined')return;
- let args=new URLSearchParams(location.search),mode=args.get('mode');
- if(mode==='labs')go('labs');
- if(mode==='year')openYear(currentWeek());
- if(mode==='incident')visitLab(0,0);
- if(mode==='shift')beginShift();
- if(mode==='research')defenseHub();
- if(mode==='league')league();
- if(mode==='studio')project(true);
+ let mode=new URLSearchParams(location.search).get('mode');
  if(mode==='reset')focusMode();
- if(mode==='lab')routeLab();
- if(mode==='quick')shortRun();
- if(mode==='review')go('map');
- if(mode==='blitz')blitzIntro();
  if(mode==='sync')syncPanel();
- if(room)syncNow().then(()=>{if(mode==='studio'&&!modal.open&&!['TEXTAREA','INPUT'].includes(document.activeElement?.tagName)&&!dirty)project(true)});
+ if(room)syncNow();
  window.addEventListener('online',()=>syncNow());
- window.addEventListener('focus',()=>{if(room&&!modal.open)syncNow()});
+ window.addEventListener('focus',()=>{refreshPath();if(room&&!modal.open)syncNow()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(dirty)syncNow()}else if(!modal.open)syncNow()});
  setInterval(()=>{if(room&&!document.hidden&&!modal.open&&!processing)syncNow()},30000)
 }
@@ -2471,11 +2662,11 @@ function defend(j,reset=false){
  let [name,story,prompt,expected,hint,ask,opts,why]=defenses[j];
  let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
  function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'</div>'+teachBlock('Explain how you got '+expected+' and what it does not tell you.',hint+'. '+why,'defenseHub()','Research track')}
- main.innerHTML=`<div class="labShell stack"><div class="between"><button onclick="defenseHub()">All cases</button><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
+ main.innerHTML=`<div class="labShell stack"><div class="between"><span>Evidence check</span><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
  <strong>${prompt}</strong>
  ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
  ${part?(state.defended[j]?outcome():'<strong>'+ask+'</strong>'+mix([0,1,2]).map(x=>'<button class="choice" data-response="'+x+'">'+opts[x]+'</button>').join('')):''}
- <div id="mathFeedback" role="status"></div></div><button class="secondary" onclick="openLab(${j})">Review the related simulation</button></div>`;
+ <div id="mathFeedback" role="status"></div></div></div>`;
  function stash(value,correct=false){state.defenseDraft[j]={value,correct,time:Date.now()};markPlace({kind:'defense',i:j});save()}
  if(!restoring)stash(draft.value||'',!!part);
  if(!part){
@@ -2520,7 +2711,7 @@ function settings(){
  <h3>Packet skins · ${state.skins.length}/${skins.length}</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
  <p class="sub">First clears earn 25 XP per mission. Skins change appearance only. A missed day costs nothing. Read-aloud depends on browser speech support.</p>
- <button class="primary" onclick="modal.close()">Done</button>`)
+ <button class="primary" onclick="modal.close()">Close</button>`)
 }
 
 
@@ -2642,9 +2833,11 @@ function linuxNotes(i){
  <div class="tile"><h3>Evidence to collect</h3><p>${l[4]}</p><details><summary>Expected result and interpretation</summary><p>${l[5]}</p></details>
  <label for="notes">Your prediction, observations and explanation</label><textarea id="notes" rows="6" placeholder="Record the kernel version, what you expected, what happened and why. Leave out sensitive details." oninput="updateJournal(${i},this.value);document.getElementById('storage').textContent=saved?'Saved on this browser':'Temporary · export your notes'">${esc(state.notes[i]||'')}</textarea>
  <span class="soft sub" id="storage">${saved?'Local notes · self-assessed':'Temporary · export your notes'}</span>
- <div class="wrap"><button class="primary" id="labdone" onclick="recordLab(${i})">${state.labs[i]?'Undo completion':'Mark lab complete'}</button><button class="secondary" onclick="exportNotes()">Export notes</button></div></div><div class="info">Further reading · ${links(i)}</div></div>`
+ <div class="wrap">
+<button class="secondary" onclick="exportNotes()">Export notes</button></div></div><div class="info">Further reading · ${links(i)}</div></div>`
 }
-function recordLab(i){if(!state.labs[i]&&!state.notes[i]?.trim()){ $('#storage').textContent='Add an observation before recording completion.';$('#notes').focus();return}state.labs[i]=!state.labs[i];save();$('#labdone').textContent=state.labs[i]?'Undo completion':'Mark lab complete';sound('win')}
+
+
 function exportNotes(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([labs.map((l,i)=>num(i+1)+' · '+l[0]+(state.labs[i]?' [self-assessed complete]':'')+'\n'+(state.notes[i]||'')).join('\n\n')],{type:'text/plain'}));a.download='ring0-lab-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function bench(){dialog('Packet sandbox',`<p>Experiment with a simplified bounds check. A read is safe only if every byte fits. This models a linear byte buffer.</p>
 ${[['Length',14,32],['Offset',12,31],['Width',2,8]].map(([s,v,m],i)=>`<label>${s} · <b class="mint" id="v${i}"></b> bytes<input style="padding:0;accent-color:var(--mint)" type="range" id="r${i}" min="${i===2?1:0}" max="${m}" value="${v}" oninput="simulate()"></label>`).join('')}
@@ -2760,8 +2953,7 @@ XDP_REDIRECT|Use a redirect helper’s decision to send the frame to a selected 
 XDP_TX|Transmit back out the same port. This action alone does not rewrite addresses or make a valid reply.
 Zero-copy|A data path that avoids a particular buffer copy. Check actual mode and hardware support.`.split('\n').map(x=>x.split('|'));
 function codex(){
- main.innerHTML=title('Field guide · '+terms.length+' entries','Kernel codex','Search the vocabulary, experiment with bounds or consult the technical references for each sector.')+
- `<div class="stack"><div class="wrap"><button class="secondary" onclick="bench()">${icon('cpu')}Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button><button class="secondary" onclick="sources()">${icon('codex')}Sources</button></div>
+ main.innerHTML='<button class="secondary" onclick="pathExplore()">Back to Explore</button><h1>Glossary</h1>'+`<div class="stack">
  <input type="search" aria-label="Search terms" placeholder="Search for XDP, maps, sockets…" oninput="findTerms(this.value)"><div id="terms" class="stack"></div></div>`;findTerms('')
 }
 function findTerms(s){$('#terms').innerHTML=terms.filter(r=>r.join(' ').toLowerCase().includes(s.trim().toLowerCase())).map(t=>'<details '+(s?'open':'')+'><summary>'+esc(t[0])+'</summary><p>'+esc(t[1])+'</p></details>').join('')||'<p>No matches. Try a shorter term.</p>'}
@@ -2926,12 +3118,15 @@ function openRig(i,view){
  leave();screen='labs';head();ri=i;
  let d=state.research[i]||{},st=stageOf(i);
  rb=view??(restoring&&state.resume?.kind==='rig'?state.resume.view:Math.min(st,3));
- [rx,ry]=d['draft'+rb]||d['v'+rb]||[0,0];rFeedback='';rWrong=-1;rOrder=mix([0,1,2]);
+ let freshRun=trail?.kind==='rig'&&trail.w>=36&&!yearDone(trail.w,trail.j);
+ [rx,ry]=freshRun?(state.quests?.['draft'+receipt(trail.w,trail.j)]?.values||[0,0]):d['draft'+rb]||d['v'+rb]||[0,0];rFeedback='';rWrong=-1;rOrder=mix([0,1,2]);
  if(!restoring)stashRig();drawRig()
 }
 function stashRig(win=false){
  let d=state.research[ri]??={level:0};
- if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
+ if(rb<2&&trail?.kind==='rig'&&trail.w>=36){
+  (state.quests??={})['draft'+receipt(trail.w,trail.j)]={time:Date.now(),values:[rx,ry]}
+ }else if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
  if(win)d.level=Math.max(d.level,rb+1);
  d.time=Date.now();markPlace({kind:'rig',i:ri,view:rb});save()
 }
@@ -2948,9 +3143,13 @@ function assessRig(choice){
   stashRig();drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
  }
  let fresh=stageOf(ri)===rb,k=Math.floor(ri/4);
- stashRig(true);
+ noteStep('rig',ri,rb);stashRig(true);
  let unlock=fresh&&earnedField(k)===12;
  if(unlock&&!state.skins.includes(8+k)){state.skins.push(8+k);save()}
+ if(trail?.kind==='rig'){
+  let title=['Run verified','Replication verified','Claim defended'][rb];
+  wayResult(title,rb===2?r.choices[0]+' '+r.why:r.trace);playCue(rb===2?'finish':'win');return
+ }
  rb++;rWrong=-1;[rx,ry]=state.research[ri]['v'+rb]||[0,0];stashRig();
  rFeedback=fresh?`+${rb===3?50:25} XP · ◆ ${rb}/3${unlock?' · '+fields[k][4]+' skin earned':''}`:'Replay complete';
  drawRig();playCue(unlock?'bonus':rb===3?'finish':'win');window.scrollTo(0,0);if(fresh)particles($('#rResult'))
@@ -2982,7 +3181,8 @@ function drawRig(focus){
   }
   body+=`<h3>Lab notebook</h3>`+[0,1].map(j=>{let [a,b]=ds['v'+j]||[0,0],z=rig(i,j,a,b);return `<div class="rInstrument"><strong>${j?'Replication':'First run'} · ${z.one} ${z.opts[a]} · ${z.two} ${z.alts[b]}</strong>${measure(z)}<div class="rTrace">${esc(z.trace)}</div></div>`}).join('')+rigRef(r.ref)
  }
- main.innerHTML=`<div id="rigLive" class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="league()">‹ League</button><span class="gold mono">${xp()} XP</span><button onclick="rigGuide()">Lab guide</button></div><section class="deck rBench ${active?'activeRig':''}"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><div class="rSteps">${['Run','Replicate','Defend'].map((txt,j)=>`<button onclick="openRig(${i},${j})" ${j>stageOf(i)?'disabled':''} aria-pressed="${j===rb}">${txt}${stageOf(i)>j?' ✓':''}</button>`).join('')}</div>${feedback?`<strong id="rResult" class="gold" role="status">${feedback}</strong>`:''}${body}</section><div class="between wrap"><small>Simulated · no VM</small><button onclick="syncPanel()">Device sync</button></div></div>`;
+ main.innerHTML=`<div id="rigLive" class="labShell research" style="--rc:${meta[3]}"><div class="between"><button onclick="pathExplore()">‹ Explore</button><span class="gold mono">${xp()} XP</span><button onclick="rigGuide()">Lab guide</button></div><section class="deck rBench ${active?'activeRig':''}"><div class="between"><span class="label">Lab ${num(i+1)} · ${meta[0]}</span><span class="gold">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></div><h1>${r.name}</h1><strong>${['Run','Replicate','Defend','Report'][rb]}</strong>
+${feedback?`<strong id="rResult" class="gold" role="status">${feedback}</strong>`:''}${body}</section><div class="between wrap"><small>Simulated · no VM</small><button onclick="syncPanel()">Device sync</button></div></div>`;
  if(focus)$('#rc'+focus)?.focus({preventScroll:true})
 }
 
@@ -3023,7 +3223,7 @@ function studyNext(){
  }
  if(p===3&&(!d.claim?.trim()||!d.threat?.trim()||!d.related?.trim()))return notice('Complete the three review prompts before preparing your report.');
  if(p>=4)return;
- d.phase=p+1;if(!p)d.locked=new Date().toISOString();recordPlay('checks');storeStudy();project();sound(p===3?'finish':'win')
+ d.phase=p+1;if(!p)d.locked=new Date().toISOString();recordPlay('checks');storeStudy();if(trail?.kind==='study')wayResult(['Study plan locked','Comparison verified','Replication checked','Report ready'][p],projectsFX[trail.w-36][4]);else project();sound(p===3?'finish':'win')
 }
 function studyReport(d){
  return {version:1,source:d.real?'User-supplied measurements (unverified)':'Synthetic fixtures, not Linux measurements',hypothesis:d.hyp,controls:d.setup,locked:d.locked,metric:'latency ns, paired B minus A',design:d.real?'Two data sets, eight matched pairs each':'A batch 1 vs B batch '+d.batch+'. Common base + 16/batch + contention × (batch − 1) + fixture noise. Contention is 0.3 then 2.4 ns. A has no added noise.',rule:'On BOTH sets upper endpoint of paired 95% t interval < −'+d.margin+' ns. Eight pairs per set. No exclusions. No optional stopping.',analysis:'Sample SD of paired differences. Half-width = 2.365 × SD / sqrt(8). Model interval assumes independent approximately normal differences. A deterministic simulation cannot establish real-world coverage.',initial:studyResult(0,d),replication:studyResult(1,d),claim:d.claim,alternative:d.threat,furtherWork:d.related}
@@ -3035,7 +3235,7 @@ function reportText(){
  return ['RING-0 · Replication report',doc.source,'Plan locked '+doc.locked,'Hypothesis',doc.hypothesis,'Controls',doc.controls,doc.design,doc.rule,experiment(doc.initial,'Experiment 1'),experiment(doc.replication,'Replication'),doc.analysis,'Interpretation',doc.claim,'Alternative explanation',doc.alternative,'Next study',doc.furtherWork].join('\n\n')
 }
 function showReport(){
- dialog('Read or copy report',`<p>The text includes both sets of raw pairs. Save a copy before replacing the study.</p><textarea readonly id="reportCopy" aria-label="Report text" style="width:100%;min-height:38vh;font:16px/1.5 var(--mono);padding:12px">${esc(reportText())}</textarea><button class="primary" onclick="copyStudy(this)">Copy report</button><button class="secondary" onclick="modal.close()">Done</button>`)
+ dialog('Read or copy report',`<p>The text includes both sets of raw pairs. Save a copy before replacing the study.</p><textarea readonly id="reportCopy" aria-label="Report text" style="width:100%;min-height:38vh;font:16px/1.5 var(--mono);padding:12px">${esc(reportText())}</textarea><button class="primary" onclick="copyStudy(this)">Copy report</button><button class="secondary" onclick="modal.close()">Close</button>`)
 }
 async function copyStudy(btn){
  let area=$('#reportCopy');
@@ -3071,7 +3271,7 @@ function project(initial=false){
   let report=studyReport(d);
   content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p><p>${esc(d.setup)}</p>${studyTable(0,d)}${studyTable(1,d)}<strong>${report.initial.pass&&report.replication.pass?'Both sets meet the rule':'Evidence falls short of the joint rule'}</strong>${p===3?entry('claim')+entry('threat')+entry('related'):`<p>${esc(d.claim)}</p><p>${esc(d.threat)}</p><p>${esc(d.related)}</p><p class="info">Report prepared. Novelty, interpretation and reproducibility still need independent review. Share the exported data and ask someone to recompute the intervals.</p><button class="primary" onclick="showReport()">Read or copy report</button><button class="secondary" onclick="downloadStudy()">Export JSON report</button><button class="secondary" onclick="state.study.phase=3;project()">Revise discussion</button>`}`
  }
- main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="league()">‹ League</button><strong>Thesis studio</strong></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div>${p?'<button class="sub" onclick="newStudy()">Start over</button>':''}</div></section>`
+ main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="pathExplore()">‹ Explore</button><strong>Thesis studio</strong></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div></div></section>`
 }
 
 reflectMotion();setupPause();initResume();
