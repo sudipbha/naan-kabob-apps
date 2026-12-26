@@ -97,7 +97,7 @@ for(let real of [0,1]){
   studySet('verdict',Number(z.pass));studyNext();assert.equal(state.study.phase,n+2);restorePlace()
  }
  studyNext();assert.equal(state.study.phase,3);for(let k of ['claim','threat','related'])studySet(k,'<draft>');studyNext();assert.equal(state.study.phase,4);assert.ok(main.innerHTML.includes('&lt;draft&gt;'));
- const report=studyReport(state.study);assert.equal(report.initial.pass,true);assert.equal(report.replication.pass,!real);validSave(capture());assert.ok(main.innerHTML.includes('Export JSON'));
+ const report=studyReport(state.study);assert.equal(report.initial.pass,true);assert.equal(report.replication.pass,!real);validSave(capture());assert.ok(main.innerHTML.includes('Export JSON'));assert.ok(reportText().includes('Pair, A (ns)'));showReport();assert.ok(modal.innerHTML.includes('&lt;draft&gt;'));
 }
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 

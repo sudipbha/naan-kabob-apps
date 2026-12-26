@@ -1366,15 +1366,15 @@ async function testConnection(){
  const target=$('#testReport');target.textContent='Testing with two independent sample saves…';
  try{
  let token=newCode(),c=await credentials(token),d=await credentials(token);
- let a={passed:{1:true},labSteps:{0:{time:11,taps:[1,2]}},cursorTime:11,resume:{kind:'lab',i:0,t:0}},b={passed:{4:true},cursorTime:1};
+ let a={passed:{1:true},labSteps:{0:{time:11,taps:[1,2]}},research:{0:{time:11,level:1,v0:[2,1],draft1:[1,0]}},study:{hyp:'Test fixture',time:10,phase:1},cursorTime:11,resume:{kind:'rig',i:0,view:1}},b={passed:{4:true},research:{1:{time:10,level:0,draft0:[2,0]}},cursorTime:1};
  let stamp=await cloudWrite(c,a,null);
  let copy=await cloudRead(d);
  if(copy?.data?.labSteps?.[0]?.taps.join()!=='1,2')throw Error('Initial read failed.');
  let m=reconcile(b,copy.data);m.labSteps[0]={time:12,taps:[1,2,3]};
  await cloudWrite(d,m,copy.stamp);
  let again=await cloudRead(c);
- if(again?.data.labSteps[0].taps.length!==3||!again.data.passed[1]||!again.data.passed[4])throw Error('Merge test failed.');
- target.textContent='Passed · encrypted write, read, change, merge and return to the first device.'
+ if(again?.data.research?.[0]?.level!==1||again?.data.research?.[1]?.draft0[0]!==2||again?.data.study?.hyp!=='Test fixture'||again?.data.resume?.view!==1||again?.data.labSteps[0].taps.length!==3||!again.data.passed[1]||!again.data.passed[4])throw Error('Merge test failed.');
+ target.textContent='Passed · encrypted league progress, study draft and lab moves merged across two test clients.'
  }catch(e){target.textContent='Test unavailable · '+e.message}
 }
 function markPlace(resume){if(!restoring){state.resume=resume;state.cursorTime=Math.max(Date.now(),(state.cursorTime||0)+1)}}
@@ -1412,13 +1412,13 @@ function initResume(){
  if(mode==='labs')go('labs');
  if(mode==='research')defenseHub();
  if(mode==='league')league();
- if(mode==='studio')project();
+ if(mode==='studio')project(true);
  if(mode==='reset')focusMode();
  if(mode==='lab')routeLab();
  if(mode==='quick')shortRun();
  if(mode==='blitz')blitzIntro();
  if(mode==='sync')syncPanel();
- if(room)syncNow();
+ if(room)syncNow().then(()=>{if(mode==='studio'&&!modal.open&&!['TEXTAREA','INPUT'].includes(document.activeElement?.tagName)&&!dirty)project(true)});
  window.addEventListener('online',()=>syncNow());
  window.addEventListener('focus',()=>{if(room&&!modal.open)syncNow()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(dirty)syncNow()}else if(!modal.open)syncNow()});
@@ -1937,6 +1937,21 @@ function studyNext(){
 function studyReport(d){
  return {version:1,source:d.real?'User-supplied measurements (unverified)':'Synthetic fixtures, not Linux measurements',hypothesis:d.hyp,controls:d.setup,locked:d.locked,metric:'latency ns, paired B minus A',design:d.real?'Two data sets, eight matched pairs each':'A batch 1 vs B batch '+d.batch+'. Common base + 16/batch + contention × (batch − 1) + fixture noise. Contention is 0.3 then 2.4 ns. A has no added noise.',rule:'On BOTH sets upper endpoint of paired 95% t interval < −'+d.margin+' ns. Eight pairs per set. No exclusions. No optional stopping.',analysis:'Sample SD of paired differences. Half-width = 2.365 × SD / sqrt(8). Model interval assumes independent approximately normal differences. A deterministic simulation cannot establish real-world coverage.',initial:studyResult(0,d),replication:studyResult(1,d),claim:d.claim,alternative:d.threat,furtherWork:d.related}
 }
+
+function reportText(){
+ const d=state.study,doc=studyReport(d);
+ const experiment=(z,title)=>[title,'Pair, A (ns), B (ns), B minus A (ns)',...z.rows.map(([a,b],j)=>[j+1,a,b,fmtR(z.delta[j])].join(', ')),`Mean ${fmtR(z.stats.mean)} ns, 95% interval [${fmtR(z.stats.lo)}, ${fmtR(z.stats.hi)}] ns. ${z.pass?'Meets rule.':'Falls short.'}`].join('\n');
+ return ['RING-0 · Replication report',doc.source,'Plan locked '+doc.locked,'Hypothesis',doc.hypothesis,'Controls',doc.controls,doc.design,doc.rule,experiment(doc.initial,'Experiment 1'),experiment(doc.replication,'Replication'),doc.analysis,'Interpretation',doc.claim,'Alternative explanation',doc.alternative,'Next study',doc.furtherWork].join('\n\n')
+}
+function showReport(){
+ dialog('Read or copy report',`<p>The text includes both sets of raw pairs. Save a copy before replacing the study.</p><textarea readonly id="reportCopy" aria-label="Report text" style="width:100%;min-height:38vh;font:16px/1.5 var(--mono);padding:12px">${esc(reportText())}</textarea><button class="primary" onclick="copyStudy(this)">Copy report</button><button class="secondary" onclick="modal.close()">Done</button>`)
+}
+async function copyStudy(btn){
+ let area=$('#reportCopy');
+ try{await navigator.clipboard.writeText(area.value);btn.textContent='Report copied'}
+ catch{area.focus();area.select();area.setSelectionRange(0,area.value.length);btn.textContent='Text selected · use Copy'}
+}
+
 function downloadStudy(){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(studyReport(state.study),null,2)],{type:'application/json'}));a.download='ring0-replication.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
@@ -1948,10 +1963,10 @@ function studyTable(n,d){
  const s=r.stats,peak=Math.max(.1,...r.delta.map(Math.abs));
  return `<div class="rInstrument"><strong>${n?'Replication':'First experiment'} · B − A in ns</strong><div class="forest">${r.delta.map((v,j)=>`<div><span>${j+1}</span><div><i style="left:${50+Math.min(0,v)*50/peak}%;width:${50*Math.abs(v)/peak}%;background:${v>0?'#ffad83':'#63f4cd'}"></i></div><span>${fmtR(v)}</span></div>`).join('')}</div><div class="rNumbers">${[['Low',s.lo],['Mean',s.mean],['High',s.hi]].map(([l,v])=>`<div><strong>${fmtR(v)}</strong><small>${l}</small></div>`).join('')}</div><details><summary>Raw pairs and method</summary>${lineBox('A / B in ns',...r.rows.map(([a,b],j)=>(j+1)+' · '+a+' / '+b))}<p>Mean ± 2.365 × sample SD / √8. Sample SD is ${fmtR(s.sd)} ns. Upper endpoint ${s.hi.toPrecision(7)} ns. This 95% paired t interval assumes independent pairs with approximately normal differences. Synthetic runs illustrate the calculation only.</p></details></div>`
 }
-function project(){
+function project(initial=false){
  leave();screen='labs';head();
  let d=state.study,p=d.phase||0;d.batch??=4;d.margin??=2;d.real??=0;
- if(!restoring)storeStudy();
+ if(!restoring&&!initial)storeStudy();
  const entry=(key,label=studyPrompts[key])=>`<label>${label}<textarea maxlength="600" rows="3" oninput="studySet('${key}',this.value)">${esc(d[key]||'')}</textarea></label>`;
  const choices=(k,txt,options,values)=>`<div class="rControl"><strong>${txt}</strong><div style="--cols:${options.length}">${options.map((l,j)=>`<button aria-pressed="${d[k]===values[j]}" onclick="studySet('${k}',${values[j]},true)">${l}</button>`).join('')}</div></div>`;
  const rule=`Require the upper endpoint of the 95% paired interval for B − A to fall below −${d.margin} ns in both sets. Eight pairs per set, no exclusions. Lower latency wins.`;
@@ -1963,7 +1978,7 @@ function project(){
  }
  if(p===3||p===4){
   let report=studyReport(d);
-  content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p><p>${esc(d.setup)}</p>${studyTable(0,d)}${studyTable(1,d)}<strong>${report.initial.pass&&report.replication.pass?'Both sets meet the rule':'Evidence falls short of the joint rule'}</strong>${p===3?entry('claim')+entry('threat')+entry('related'):`<p>${esc(d.claim)}</p><p>${esc(d.threat)}</p><p>${esc(d.related)}</p><p class="info">Report prepared. Novelty, interpretation and reproducibility still need independent review. Share the exported data and ask someone to recompute the intervals.</p><button class="primary" onclick="downloadStudy()">Export JSON report</button><button class="secondary" onclick="state.study.phase=3;project()">Revise discussion</button>`}`
+  content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p><p>${esc(d.setup)}</p>${studyTable(0,d)}${studyTable(1,d)}<strong>${report.initial.pass&&report.replication.pass?'Both sets meet the rule':'Evidence falls short of the joint rule'}</strong>${p===3?entry('claim')+entry('threat')+entry('related'):`<p>${esc(d.claim)}</p><p>${esc(d.threat)}</p><p>${esc(d.related)}</p><p class="info">Report prepared. Novelty, interpretation and reproducibility still need independent review. Share the exported data and ask someone to recompute the intervals.</p><button class="primary" onclick="showReport()">Read or copy report</button><button class="secondary" onclick="downloadStudy()">Export JSON report</button><button class="secondary" onclick="state.study.phase=3;project()">Revise discussion</button>`}`
  }
  main.innerHTML=`<section class="labShell research"><div class="between"><button onclick="league()">‹ League</button><strong>Thesis studio</strong></div><div class="rBench deck"><span class="label">${d.real?'Personal dataset':'Simulation'} · ${p+1}/5</span><h1>${['Design the study','Run the comparison','Try a second workload','Defend your claim','Replication report'][p]}</h1>${content}<div class="pink" role="status" id="studyWarn"></div>${p<4?`<button class="primary" onclick="studyNext()">${['Lock plan','Check and replicate','Check and review','Prepare report'][p]}</button>`:''}<div class="between wrap">${rigRef(11)}<button onclick="syncPanel()">Device sync</button></div>${p?'<button class="sub" onclick="newStudy()">Start over</button>':''}</div></section>`
 }
