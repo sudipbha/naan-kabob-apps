@@ -618,4 +618,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Restored refusal, queued destination, read-time capacity, static replay and successful UDP resend passed.')
 }
 
+
+{
+ let history=JSON.stringify(storage),prior=JSON.stringify(state),cursor=null,focusCount=0,prev=modal.contains;
+ function editor(){return {tagName:'TEXTAREA',isConnected:true,selectionStart:4,selectionEnd:8,selectionDirection:'backward',scrollTop:110,scrollLeft:8,focus(){focusCount++},setSelectionRange(...v){cursor=v.join(',')},get value(){throw Error('Break read editor text')}}}
+ modal.close();let box=editor();
+ rememberEditor(box);focusMode();assert.ok(!pendingEditor&&pausedEditor?.el===box);box.scrollTop=0;box.scrollLeft=0;
+ puzzleStart();parkFX();closeRide();assert.equal(cursor,'4,8,backward');assert.equal(box.scrollTop,110);assert.equal(box.scrollLeft,8);assert.equal(focusCount,1);
+ assert.ok(!pendingEditor&&!pausedEditor);
+ rememberEditor(box);focusMode();box.isConnected=false;closeRide();assert.equal(focusCount,1);
+ box=editor();modal.contains=x=>x===box;modal.showModal();rememberEditor(box);focusMode();closeRide();assert.equal(focusCount,2);assert.ok(modal.open);
+ rememberEditor(box);focusMode();closeRide(false);assert.equal(focusCount,2);
+ modal.close();modal.contains=prev;
+ rememberEditor({tagName:'INPUT',type:'password',isConnected:true});assert.ok(!pendingEditor);
+ rememberEditor({tagName:'INPUT',type:'number',isConnected:true,focus(){focusCount++}});focusMode();closeRide();assert.equal(focusCount,3);
+ assert.equal(JSON.stringify(storage),history);assert.equal(JSON.stringify(state),prior);
+ console.log('Focus preserved selection, scroll, nested editor and number input without reading text, changing storage or reviving removed controls.')
+}
+
 `);

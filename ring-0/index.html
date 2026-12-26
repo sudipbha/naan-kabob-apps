@@ -933,7 +933,7 @@ const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pi
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
-function leave(){detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
+function leave(){pendingEditor=null;detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
 function go(n){pathHome()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -2907,8 +2907,29 @@ function exportJournal(){let a=document.createElement('a');a.href=URL.createObje
 // Independent transient overlay. No entry in history, metrics, save data or game score.
 let checkAfter=false,focusTimer,wasPaused=false,intervalStart=0,gateFlip=0;
 function inPause(){return !!$('#breather')?.open}
+
+let pendingEditor=null,pausedEditor=null;
+function rememberEditor(el){
+ if(inPause())return;
+ pendingEditor=null;
+ if(!el?.isConnected||el.readOnly||el.disabled||!(el.tagName==='TEXTAREA'||el.tagName==='INPUT'&&el.type==='number'))return;
+ pendingEditor={el,at:Date.now(),top:el.scrollTop,left:el.scrollLeft};
+ if(el.tagName==='TEXTAREA')Object.assign(pendingEditor,{start:el.selectionStart,end:el.selectionEnd,direction:el.selectionDirection})
+}
+function resumeEditor(restore){
+ const held=pausedEditor;pausedEditor=pendingEditor=null;
+ if(!restore||!held||document.hidden)return;
+ const {el,start,end,direction,top,left}=held;
+ if(!el.isConnected||el.disabled||el.readOnly||modal.open&&!modal.contains(el))return;
+ el.focus({preventScroll:true});
+ if(Number.isInteger(start))el.setSelectionRange(start,end,direction);
+ el.scrollTop=top;el.scrollLeft=left
+}
+
 function focusMode(){
  const dlg=$('#breather');if(!dlg||dlg.open)return;
+ if(!pendingEditor||Date.now()-pendingEditor.at>1800)rememberEditor(document.activeElement);
+ pausedEditor=pendingEditor;pendingEditor=null;
  wasPaused=paused;hold();stopFX();dlg.showModal();waveClock();beginRide(45)
 }
 function breatheView(inner){
@@ -2918,7 +2939,7 @@ function clearRide(){
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
  waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
-function closeRide(){let d=$('#breather');if(!d?.open)return;d.close();clearRide();if(room&&dirty)scheduleSync()}
+function closeRide(restore=true){let d=$('#breather');if(!d?.open)return;d.close();clearRide();resumeEditor(restore);if(room&&dirty)scheduleSync()}
 function beginRide(seconds){
  clearInterval(focusTimer);intervalStart=Date.now();gateFlip=0;
  let waves=Array.from({length:7},(_,j)=>`<path class="swell" style="animation-delay:-${j*.64}s" d="M-90 ${70+j*7} Q-45 ${12+j*8} 0 ${70+j*7} T90 ${70+j*7} T180 ${70+j*7} T270 ${70+j*7} T360 ${70+j*7} T450 ${70+j*7}" fill="none" stroke="${j%2?iceFX:mintFX}" opacity="${.93-j*.095}" stroke-width="2"/>`).join('');
@@ -2979,7 +3000,15 @@ function parkFX(){
 function setupPause(){
  const d=$('#breather');if(!d?.addEventListener)return;
  d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
- window.addEventListener('pagehide',()=>{closeRide();stopFX()});
+ const isBreakButton=el=>el?.closest?.('#rideButton,.focusNav,.focusDlg');
+ document.addEventListener('pointerdown',e=>{
+  if(!inPause())rememberEditor(isBreakButton(e.target)?document.activeElement:null)
+ },true);
+ document.addEventListener('focusin',e=>{
+  if(!inPause()&&isBreakButton(e.target)&&e.relatedTarget)rememberEditor(e.relatedTarget)
+ },true);
+ document.addEventListener('pointercancel',()=>{pendingEditor=null},true);
+ window.addEventListener('pagehide',()=>{pendingEditor=null;closeRide(false);stopFX()});
  document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&blitzLive&&until&&waveRemainder!==null&&!modal.open&&!inPause())pauseWave();
  waveClock();if(document.hidden){cancelAnimationFrame(raf);if(inPause())parkFX();stopFX()}else if(!paused&&!inPause())redraw?.()});
