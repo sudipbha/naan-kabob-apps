@@ -1731,4 +1731,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   closeTerminal();console.log('Timeout advice distinguishes a finished script from a live interpreter and shows actual UDP ports.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());openTerminal(0,'lab',0,9000,4);
+  let t=activeTerm,run=s=>terminalRun(t,s);
+  assert.ok(!run('ss -lun').includes('UNCONN'));
+  shellSubmit('python3');shellSubmit('import socket');shellSubmit('s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');shellSubmit('s.bind(("localhost",9000))');
+  let step=t.step,py=t.python;assert.ok(shellGuide(t).includes('Second shell'));
+  let box=$('#shellBox');box.value='s.recv(3)';shellSubmit('ss -lun');
+  assert.equal(box.value,'s.recv(3)');assert.equal(t.step,step);assert.equal(t.python,py);
+  assert.ok($('#shellLog').textContent.includes('[second shell] $ ss -lun'));assert.equal($('#shellPS').textContent,'>>>');
+  assert.ok(run('ss -uln').includes('127.0.0.1:9000'));
+  run('t=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);t.sendto(b"HELLO",s.getsockname())');
+  assert.ok(run('t.getsockname()').includes('0.0.0.0'));assert.ok(run('s.recvfrom(5, socket.MSG_PEEK)').includes('127.0.0.1'));
+  let report=run('ss -u -a -n');
+  assert.ok(report.includes('960')&&report.includes('0.0.0.0:41000'));
+  assert.ok(!run('ss -lun sport = :9000').includes('41000'));
+  assert.equal(run('ss -Hlun sport = :8000'),'');
+  assert.equal(run('s.recv(3)'),"b'HEL'");assert.ok(!run('ss -lun').includes('960'));
+  run('s.close()');assert.ok(!run('ss -lun').includes(':9000'));run('exit()');assert.ok(!run('ss -lun').includes('UNCONN'));
+  closeTerminal();assert.equal(JSON.stringify(capture()),before);
+  console.log('Second-shell UDP inspection follows bind, ephemeral ports, queued data and close without consuming bytes, drafts or progress.')
+ }
+
 `);

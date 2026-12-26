@@ -3662,7 +3662,7 @@ function socketQueue(t){
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
- const addr=s=>`('127.0.0.1', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
+ const addr=(s,source=false)=>`('${s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
   if(s.timeout===0){
@@ -3726,11 +3726,11 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(target=to?.match(/^(\w+)\.getsockname\(\)$/))p=lookup(target[1]).port;
      else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
-     if(!s.port)assign(s,0);
+     if(!s.port){assign(s,0);s.auto=true}
      py.lastPort=p;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
-     py.ports.get(p)?.queue.push([payload,addr(s)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
+     py.ports.get(p)?.queue.push([payload,addr(s,true)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
      py.watch=s.peer;s.peer.buf+=payload;
@@ -4137,6 +4137,26 @@ function frameReplay(t,cmd){
 
 
 
+
+function socketListing(t,cmd){
+ let match=cmd.match(/^ss\s+((?:-[4alunH]+\s*)+?)(?:\s+['"]?sport\s*=\s*:(\d{1,5})['"]?)?$/);
+ if(!match||!match[1].includes('u')||!/[la]/.test(match[1]))return 'Practice ss: try ss -lun or ss -uan sport = :9000';
+ let rows=match[1].includes('H')?[]:['State   Recv-Q Send-Q Local Address:Port Peer Address:Port'];
+ let shown=0,queued=false;
+ for(let [port,s] of t.python?.ports||[]){
+  if(s.closed||match[2]&&+match[2]!==port)continue;
+  // A teaching estimate, not the kernel's platform-dependent skb allocation.
+  let charge=s.queue.reduce((n,[bytes])=>n+960+Math.floor(bytes.length/256)*256,0);
+  queued||=charge>0;
+  rows.push('UNCONN  '+String(charge).padEnd(7)+'0      '+((s.auto?'0.0.0.0':'127.0.0.1')+':'+port).padEnd(19)+'0.0.0.0:*');
+  shown++
+ }
+ let prefix=t.python?'Second shell · Python stays open. ':'';
+ t.note=prefix+(!shown?(t.python?'No matching UDP socket. Check the port or bind a socket first.':'No UDP sockets here. Start python3 and bind a socket before checking again.'):queued?'Recv-Q estimates queued memory including overhead. The byte tiles show the actual message.':'UNCONN means UDP has no fixed peer. Check the local port. An empty queue can still accept a message.');
+ return rows.join('\n')
+}
+function inspectSockets(raw){return /^ss(?:[ \t]|$)/.test(raw.trim())&&!/[\r\n]/.test(raw.trim())}
+
 function localPing(t,cmd){
  let m=cmd.match(/^ping(?: -4)?(?: -c ?([1-5]))?(?: -s ?(\d{1,4}))? (127\.0\.0\.1|localhost)$/);
  if(!m||Number(m[2])>1400)return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -c 2 -s 32 localhost (1–5 requests, 0–1400 payload bytes).';
@@ -4211,7 +4231,7 @@ function interfaceReport(t,cmd){
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(cmd==='pwd')return '/home/student/ring0';
@@ -4232,7 +4252,7 @@ function terminalLine(t,line){
   if(result!==undefined)return result;
   return 'Practice ip: try ip -br addr, ip addr show dev lo, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
  }
- if(cmd==='ss -lun')return 'State   Recv-Q Send-Q Local Address:Port Peer Address:Port';
+ if(inspectSockets(cmd))return socketListing(t,cmd);
  if(cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}
  if(m=cmd.match(/^python3 -c (['"])(.*)\1$/))return pythonFixture(t,m[2],false);
  if(cmd==='python3 -V'||cmd==='python3 --version')return 'Python 3.12.3';
@@ -4299,7 +4319,8 @@ function terminalRun(t,input){
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
  if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout().';
+ if(t.python&&inspectSockets(raw))return socketListing(t,raw);
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Use ss -lun here to inspect UDP from a simulated second shell.';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
@@ -4440,7 +4461,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 
 function socketGuide(t,raw,out){
  if(!t.python){t.step=0;t.retrySend=null;return}
- if(!t.steps.length)return;
+ if(!t.steps.length||inspectSockets(raw))return;
  if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&/TimeoutError:|Waiting for a datagram/.test(out)){
   let target=t.python.names.get('s')?.port;
   if(target&&t.retrySend){
@@ -4470,8 +4491,9 @@ function peekExample(t){
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return t.shellMenu;
+ let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
- return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
@@ -4526,13 +4548,14 @@ function shellSubmit(command){
   t.edits.clear();t.cursor=t.history.length;
   shellRestore(box,draft||{text:''})
  }
+ let prompt=t.python&&inspectSockets(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
  if(raw.trim()==='reset'){t.edits.clear();t.cursor=0}
  socketGuide(t,raw,output);
  let choices=$('#shellChoices'),menu=shellGuide(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
- else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
+ else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;showShellWork();
