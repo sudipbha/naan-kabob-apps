@@ -1403,4 +1403,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Older tabs cannot grade a stale prediction, hint or recall over a newer save. Unrelated progress merges without cancelling the current answer.')
  }
 
+
+ {
+  for(let j=0;j<12;j++){
+   let draft={value:'99',attempt:0,correct:false,time:900},verified={value:'1',attempt:0,correct:true,time:200},retry={value:'',attempt:1,correct:false,time:100};
+   for(let [a,b,want,won] of [[draft,verified,verified,false],[verified,retry,retry,false],[verified,retry,verified,true]]){
+    let x={defenseDraft:{[j]:a},defended:won?{[j]:100}:{}},y={defenseDraft:{[j]:b}};
+    for(let m of [reconcile(x,y),reconcile(y,x)])assert.equal(JSON.stringify(m.defenseDraft[j]),JSON.stringify(want))
+   }
+   state.defended={};state.defenseDraft={};save();trail=pathJob(j,3);defend(j);
+   let incoming=JSON.parse(storage[key]);incoming.defenseDraft[j]=retry;storage[key]=JSON.stringify(incoming);
+   mockInput.value='8';mockInput.oninput();assert.equal(state.defenseDraft[j].attempt,1);assert.equal(state.defenseDraft[j].value,'');
+   assert.ok(main.innerHTML.includes('Newer case')&&main.innerHTML.includes('Next'));
+   defend(j);mockInput.valueAsNumber=caseEvidence(j,1)[3];mockInput.value=String(mockInput.valueAsNumber);mockInput.oninput();$('#math').onsubmit({preventDefault(){}});
+   assert.ok(state.defenseDraft[j].correct);
+   let other=JSON.parse(storage[key]);other.defenseDraft[j]={...retry,attempt:2};storage[key]=JSON.stringify(other);
+   mockBtn.onclick();assert.ok(!state.defended[j]);assert.equal(state.defenseDraft[j].attempt,2)
+  }
+  console.log('All 12 guided cases keep verified calculations and newer retries across stale input, stale claims, clock differences and both sync directions.')
+ }
+
 `);

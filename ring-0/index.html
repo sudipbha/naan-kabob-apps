@@ -4486,7 +4486,7 @@ function reconcile(local,remote){
  for(let k=0;k<6;k++)if([0,1,2,3].every(j=>combined.research[4*k+j]?.level===3)&&!combined.skins.includes(k+8))combined.skins.push(k+8)
 
  combined.defenseDraft={};combined.activity={};
- for(let k=0;k<12;k++){let a=local.defenseDraft?.[k],b=remote.defenseDraft?.[k];if(a||b)combined.defenseDraft[k]=(b?.time||0)>(a?.time||0)?b:a}
+ for(let k=0;k<12;k++){let a=local.defenseDraft?.[k],b=remote.defenseDraft?.[k];if(a||b)combined.defenseDraft[k]=mergeCaseDraft(a,b,local.defended?.[k],remote.defended?.[k])}
  for(let day of new Set([...Object.keys(local.activity||{}),...Object.keys(remote.activity||{})])){
  let x=combined.activity[day]={};for(let kind of ['cards','labs','cases'])x[kind]=Math.max(local.activity?.[day]?.[kind]||0,remote.activity?.[day]?.[kind]||0)
  }
@@ -4657,10 +4657,34 @@ function caseEvidence(j,attempt){
  }
 }
 
+
+function mergeCaseDraft(a,b,wonA,wonB){
+ if(!a||!b)return a||b;
+ if(!!wonA!==!!wonB)return wonA?a:b;
+ let attempt=d=>Number.isSafeInteger(d.attempt)?d.attempt:0;
+ if(attempt(a)!==attempt(b))return attempt(a)>attempt(b)?a:b;
+ if(!!a.correct!==!!b.correct)return a.correct?a:b;
+ if((a.time||0)!==(b.time||0))return (a.time||0)>(b.time||0)?a:b;
+ return JSON.stringify(a)>=JSON.stringify(b)?a:b
+}
+function caseVersion(j){
+ let d=state.defenseDraft[j]||{};
+ return JSON.stringify([state.defended[j],d.attempt,d.correct,d.time,d.value])
+}
+
 function defend(j,reset=false){
+ refreshCheckpoint();
  leave();screen='labs';head();
  if(reset)delete state.defenseDraft[j];
  let guided=trail?.kind==='case'&&trail.index===j;
+ let version=caseVersion(j);
+ function changed(){
+  if(!guided)return false;
+  refreshCheckpoint();
+  if(version===caseVersion(j))return false;
+  wayResult('Newer case progress restored','Another session updated this case. Next continues from your latest checkpoint.');
+  return true
+ }
  let attempt=guided&&Number.isSafeInteger(state.defenseDraft[j]?.attempt)?Math.max(0,state.defenseDraft[j].attempt):0;
  let [name,story,prompt,expected,hint,ask,opts,why]=caseEvidence(j,attempt);
  let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
@@ -4672,7 +4696,7 @@ function defend(j,reset=false){
  <div id="mathFeedback" role="status"></div></div></div>`;
  function stash(value,correct=false,n=attempt){
   state.defenseDraft[j]={value,correct,attempt:n,time:Math.max(Date.now(),(state.defenseDraft[j]?.time||0)+1)};
-  markPlace({kind:'defense',i:j});save()
+  markPlace({kind:'defense',i:j});save();version=caseVersion(j)
  }
  function retryCase(reason){
   stash('',false,attempt+1);
@@ -4681,10 +4705,11 @@ function defend(j,reset=false){
  if(!restoring){markPlace({kind:'defense',i:j});save()}
  if(!part){
   const form=$('#math'),input=form.querySelector('input');input.value=draft.value||'';
-  input.oninput=()=>stash(input.value);
-  $('#clue').onclick=()=>$('#mathFeedback').textContent=hint;
-  form.onsubmit=e=>{e.preventDefault();recordPlay('checks');save();if(input.valueAsNumber!==expected){if(guided)return retryCase(story+' '+prompt+' '+expected+' · '+hint);sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
+  input.oninput=()=>{if(!changed())stash(input.value)};
+  $('#clue').onclick=()=>{if(!changed())$('#mathFeedback').textContent=hint};
+  form.onsubmit=e=>{e.preventDefault();if(changed())return;recordPlay('checks');save();if(input.valueAsNumber!==expected){if(guided)return retryCase(story+' '+prompt+' '+expected+' · '+hint);sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
  }else for(let button of main.querySelectorAll('[data-response]'))button.onclick=()=>{
+  if(changed())return;
   if(Number(button.dataset.response)!==0){if(guided)return retryCase(opts[0]+'. '+why);sound('fail');button.disabled=true;button.classList.add('bad');$('#mathFeedback').textContent='That claim goes beyond the evidence. Check the assumptions and try again.';return}
   state.defended[j]=Date.now();logWin('cases');save();sound('finish');defend(j);particles($('.clearbox'))
  }
