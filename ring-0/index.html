@@ -4104,14 +4104,33 @@ function checkBounds(t,cmd){
  return ['Boundary model · p + '+m[1]+(ge?' >= ':' > ')+'end',...r.model.out.map(v=>(v.pass?'[ok] ':'[miss] ')+v.n+' B · '+(v.n===33?'no marker':'marker '+v.v)+' → '+v.actual),r.model.out.filter(v=>v.pass).length+'/4 passed'].join('\n')
 }
 
+
+function registerRun(t,code,origin){
+ let action=code===1?'DROP':code===2?'PASS':'No test';
+ t.program={code,origin,action};
+ t.note=(!code?'Exit needs a value in R0. The verifier stops this load before a packet runs.':
+  code===1?'The verifier accepted the program. Every test frame stops at this hook.':'The verifier accepted the program. Every test frame continues into Linux. Delivery is still a separate question.')+
+  (origin==='Helper'?' This test leaves gate.o unchanged.':' This run uses the compiled gate.o.')
+}
+function programTiles(t){
+ if(!t.program)return '';
+ let {code,origin,action}=t.program;
+ return `<span class="wireDecode"><span class="${code?'present':'missing'}">${origin}<strong>R0 ${code||'unset'}</strong></span><span class="${code?'present':'missing'}">Load<strong>${code?'OK':'Rejected'}</strong></span><span class="${code===1?'missing':'present'}">Frames<strong>${code?'3 × ':''}${action}</strong></span></span>`
+}
+function programCompare(t){
+ if(!t.program)return '';
+ let code=t.program.code===2?1:2;
+ return `<button onclick="shellWrite('./check-r0 ${code}')">Compare · ./check-r0 ${code}</button>`
+}
+
 function checkReturn(t,arg){
  if(!['unset','1','2'].includes(arg))return 'usage: ./check-r0 unset|1|2';
  if(arg==='unset'){
-  t.note='The exit instruction needs a result in R0. Try ./check-r0 1 or ./check-r0 2. This helper tests a separate instruction pair.';
+  registerRun(t,0,'Helper');
   return '0: (95) exit\nR0 !read_ok\nLoad rejected · no frames tested'
  }
  let code=Number(arg),model=labEngine(4,0,[code-1,2,3]).model;
- t.note='The load succeeded. '+(code===1?'Action 1 drops every frame. Try 2 for PASS.':'Action 2 passes each frame.')+' This helper leaves gate.o unchanged.';
+ registerRun(t,code,'Helper');
  return ['0: (b7) r0 = '+code,'1: (95) exit','Load accepted',...model.runs.map(r=>r.n+' bytes: action '+r.action)].join('\n')
 }
 
@@ -4377,7 +4396,9 @@ function terminalLine(t,line){
    if(t.bound===33){t.note='The model cannot prove byte 33 is inside every packet. Change 33 to 34 in Build + run.';return 'Load rejected · packet access at offset 33 requires 34 bytes. No tests ran.'}
    let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&t.marker===7&&n>=(t.exact?34:35)?1:t.action}, duration ${82+n+(t.counter?10:0)} ns`);
    if(t.counter)out.push('calls: '+3*t.repeat);
-   t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';return out.join('\n')
+   t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';
+   if(t.i===4){registerRun(t,t.action,'gate.o');t.note+=' Times are simulated.'}
+   return out.join('\n')
   }
   if(cmd==='llvm-objdump -d gate.o')return 'gate.o: file format elf64-bpf\nDisassembly of section xdp:\n0000000000000000 <gate>:\n'+(t.guard?'  ... (excerpt, PASS path) ...\n':'')+'  b7 00 00 00 0'+t.action+' 00 00 00   r0 = '+t.action+'\n  95 00 00 00 00 00 00 00   exit';
   if(cmd==='llvm-readelf -S gate.o | grep BTF')return '[12] .BTF       PROGBITS  0000000000000000 00031c\n[14] .BTF.ext   PROGBITS  0000000000000000 000608';
@@ -4388,7 +4409,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.program=null;
  t.decoded=null;
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
@@ -4583,7 +4605,7 @@ function peekExample(t){
 }
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- if(!t.python)return t.shellMenu;
+ if(!t.python)return programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
@@ -4661,7 +4683,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

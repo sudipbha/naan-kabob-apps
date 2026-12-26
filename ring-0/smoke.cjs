@@ -1895,4 +1895,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Successive runs reveal fresh diagrams in full and keyboard layouts while editing retains its own scroll position.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  for(let code of [0,1,2]){
+   openTerminal(4,'lab',0,code);let t=activeTerm;
+   shellSubmit('./check-r0 '+(code||'unset'));
+   let html=$('#shellNote').innerHTML;
+   assert.ok(html.includes(code===0?'Rejected':code===1?'3 × DROP':'3 × PASS'));
+   assert.ok(html.includes(code?'R0 '+code:'R0 unset'));
+   assert.ok(shellGuide(t).includes('./check-r0 '+(code===2?1:2)));
+   let original=t.action;terminalRun(t,'./check-r0 '+(original===1?2:1));
+   assert.equal(t.action,original);shellSubmit('sudo ./run');
+   assert.ok(programTiles(t).includes('gate.o')&&programTiles(t).includes('R0 '+original));
+   shellSubmit('cat gate.c');assert.equal(programTiles(t),'');
+   shellSubmit(t.sample.replace('return XDP_PASS','return XDP_DROP'));assert.ok(programTiles(t).includes('3 × DROP'));
+   closeTerminal()
+  }
+  assert.equal(before,JSON.stringify(capture()));
+  console.log('Lab 05 distinguishes missing R0, accepted DROP and accepted PASS. Helper comparisons never modify the compiled object.')
+ }
+
 `);
