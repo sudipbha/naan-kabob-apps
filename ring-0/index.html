@@ -430,6 +430,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memRead>span+span{background:#26213e;color:#d8c6ff}
 .memBytes{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0}
 .memBytes b{background:#050b18;padding:2px 4px;border-radius:4px;font:13px var(--mono)}
+.wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
+.readSplit .missing strong{text-decoration:line-through}
 .queuePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;margin-bottom:5px}
 .queuePanel .receiveQ{margin-bottom:0}
 .queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
@@ -3677,6 +3680,18 @@ function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="pri
 // A small, local command interpreter. It never evaluates input as JavaScript or sends it to a shell.
 function freshSockets(){return {names:new Map(),ports:new Map(),fd:3,port:41000}}
 
+
+function readSplit(udp,chunk,rest){
+ const group=data=>({length:data.length,preview:data.slice(0,6)});
+ return {udp,chunk:group(chunk),rest:group(rest)}
+}
+function splitTiles(t){
+ let r=t.readSplit;
+ if(!r)return '';
+ let part=(key,group,lost)=>`<span class="${lost?'missing':'present'}">${key} · ${group.length} B<strong>${esc(byteLiteral(group.preview).slice(1,-1))}${group.length>6?'…':''}</strong></span>`;
+ return '<span class="wireDecode readSplit">'+part('Read',r.chunk,false)+part(r.udp?'Discarded':'Left to read',r.rest,r.udp)+'</span>'
+}
+
 function socketQueue(t){
  const py=t.python,s=py?.watch;
  if(!s||s.closed)return '';
@@ -3902,6 +3917,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
+     ctx.readSplit=!peek&&n<packet.length?readSplit(true,chunk,packet.slice(n)):null;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length){
       const delivery=fd===s.fd?'One socket sent to itself on port '+s.port+'.':'Source port '+sourcePort+' → destination port '+s.port+'.';
@@ -3911,6 +3927,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
+     ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
@@ -3935,7 +3952,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){if(interactive){
+ }catch(e){ctx.readSplit=null;if(interactive){
    py.guideLines.pop();
    if(e.message.startsWith('Practice input'))ctx.note='Check the bytes literal. Each hex escape represents one byte.';
    else if(e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
@@ -4766,6 +4783,7 @@ function terminalLine(t,line){
 
 function terminalRun(t,input){
  if(t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.readSplit=null;
  t.repair=null;
  t.showNet=false;
  t.layoutView=null;
@@ -5129,7 +5147,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

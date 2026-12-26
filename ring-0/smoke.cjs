@@ -2327,4 +2327,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Peek preserves typed drafts, selection and scroll across inspection and cancellation, and discards them on reset.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let lab of [0,1]){
+  openTerminal(lab,'lab',0);let t=activeTerm;
+  let setup=lab?'import socket;a,b=socket.socketpair();a.sendall(b"HELLO");a.close()':t.steps.slice(0,5).join(';')+';t.sendto(b"HELLO",s.getsockname())';
+  let read=lab?'b.recv':'s.recvfrom';
+  for(let size=1;size<=6;size++){
+   shellSubmit('reset');shellSubmit(setup);shellSubmit(read+'(1, socket.MSG_PEEK)');assert.equal(splitTiles(t),'');
+   shellSubmit(read+'('+size+')');let view=$('#shellNote').innerHTML;
+   if(size<5){
+    assert.ok(view.includes((lab?'Left to read':'Discarded')+' · '+(5-size)+' B'));
+    assert.equal(t.readSplit.chunk.preview,'HELLO'.slice(0,size));
+    assert.equal(t.readSplit.rest.preview,'HELLO'.slice(size));
+    assert.equal(!!peekPrompt(t),!!lab)
+   }else assert.equal(splitTiles(t),'');
+   shellSubmit('help');assert.equal(splitTiles(t),'')
+  }
+  closeTerminal()
+ }
+ let view=splitTiles({readSplit:readSplit(true,'<x>','<script>')});
+ assert.ok(!view.includes('<x>')&&!view.includes('<script>')&&view.includes('…'));
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Partial reads show actual returned and discarded or remaining bytes across both protocols without altering queues or progress.')
+ }
+
 `);
