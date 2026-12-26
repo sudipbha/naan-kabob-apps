@@ -15,3 +15,11 @@ Open the campaign in Safari and choose Share, Add to Home Screen, then Add. Home
 ## Development
 
 Serve this folder over localhost or HTTPS. The service worker is scoped to this directory. Increment its cache version when changing offline assets. Use the query parameter `practice=1` for a separate test save. Run `node smoke.cjs` from this directory to exercise the JavaScript using simulated DOM and canvas APIs. The smoke tests do not execute VM commands or confirm device compatibility.
+
+## Research and sync
+
+[Research track](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=research) includes 12 numerical cases, each paired with an interpretation challenge. The synthetic values are for learning. Real replication, independent work and expert review remain necessary for research proficiency.
+
+Open Device sync on the first device. Create a save once, copy the code and paste it in Link device on the others. The sync service receives an encrypted snapshot for this save. Only share the code with devices you trust. No account recovery. Local browser storage holds a copy of the code and the unencrypted game state. Use nonsensitive notes. Don't put private material in this public project's code. If you use a Safari Home Screen installation, link from that installation.
+
+Progress combines completed work across devices. Newer timestamps select the active challenge and conflicting notes. Use one active device at a time and wait for Synced when handing off. Live timers and private reset choices do not transfer. Disconnecting stops this device's sync without deleting the remote copy. Practice mode has separate local storage.

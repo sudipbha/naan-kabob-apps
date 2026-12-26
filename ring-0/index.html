@@ -205,6 +205,9 @@ nav .focusNav{color:#cbb6ff}
 @media(max-width:440px){nav button{font-size:13px;gap:4px}nav button svg{width:15px;height:15px}}
 @media(max-width:399px){nav button svg{display:none}}
 @media(max-height:530px) and (orientation:landscape){.bar nav button{font-size:13px;padding:5px}.bar .brand svg{display:none}.bar .brand{font-size:18px}.bar .ico{width:36px}.bar{flex-wrap:wrap}}
+.researchEntry{width:100%;margin-top:15px;border:1px solid #564780;background:linear-gradient(105deg,#231e42,#342450);color:#e5dafe;min-height:58px;justify-content:space-between;padding:14px 16px}.researchEntry span{display:flex;gap:9px;align-items:center}.researchEntry strong{color:#d8c3ff;font:700 14px var(--mono)}
+@media(max-width:400px){.researchEntry{font-size:14px;padding:12px}.researchEntry strong{font-size:13px}.researchEntry svg{display:none}}
+@media(max-width:740px){#math .wrap button{width:auto;flex:1;margin:0}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><dialog id="modal"></dialog>
@@ -575,11 +578,11 @@ function particles(target){
  if(!state.motion)return;let r=target.getBoundingClientRect();
  for(let i=0;i<30;i++){let el=document.createElement('i');el.className='particle';el.style.cssText='top:'+(r.top+r.height/2)+'px;left:'+(r.left+r.width/2)+'px;background:'+mix(skins)[0][1]+';--x:'+(Math.random()-.5)*330+'px;--y:'+(Math.random()*235-165)+'px';document.body.append(el);setTimeout(()=>el.remove(),820)}
 }
-const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
+const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50+Object.keys(state.defended||{}).length*75, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
 const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee'][Math.min(5,Math.floor(xp()/300))];
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 function head(){
- $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Reset</button>';
+ $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Focus</button>';
  $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
 }
 function toggleAudio(){state.audio=!state.audio;if(!state.audio)quiet();save();head();sound()}
@@ -594,7 +597,7 @@ function question(n){
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
  let order=id===0?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
- let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
+ let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="if(!checkAfter){state.inputDraft??={};state.inputDraft[id]=this.value;recordQuestion(id);save()}" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
  `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
  main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?(list.quick?'Sprint':'Review'):'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
  <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
@@ -619,6 +622,7 @@ function answer(a,el){
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];
  if(ok){
+ if(state.inputDraft)delete state.inputDraft[id];
  if((!list || list.quick&&state.id===id) && id%5!==4)state.id=id+1;
  if(fresh){state.passed[id]=true;reward=' +25 XP';$('#xp').textContent=xp()+' XP'}
  if(state.due[id] && state.due[id].at<=Date.now()){let st=state.due[id].step+1;if(st>=3)delete state.due[id];else state.due[id]={step:st,at:Date.now()+[1,3,7][st]*86400000}}
@@ -626,7 +630,7 @@ function answer(a,el){
  boost=phase;if(!state.motion)redraw?.();sound('win');particles(el)
  }else{sound('fail');state.due[id]={step:-1,at:Date.now()+60000}}
  state.dueTime??={};state.dueTime[id]=Date.now();
- state.chain=ok?(state.chain||0)+1:0;state.bestChain=Math.max(state.chain,state.bestChain||0);
+ if(ok&&!checkAfter)logWin('cards');state.chain=ok?(state.chain||0)+1:0;state.bestChain=Math.max(state.chain,state.bestChain||0);
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
@@ -986,7 +990,7 @@ function labsHome(){
  <div class="between"><span class="tag">${medals()} / 12 badges</span><span class="gold mono">${stars} / 24 stars</span></div>
  <div class="orbit">${modules.map((m,i)=>'<button aria-label="Lab '+num(i+1)+' · '+m[0]+'" onclick="openLab('+i+')" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'">'+icon(m[2])+'</button>').join('')}</div>
  <div class="between wrap"><div><h3>${modules[resume][0]}</h3><p class="sub">Two challenges per lab · Simulated on your device</p></div><button class="primary" onclick="openLab(${resume})">${stars?'Resume':'Start'} lab ${num(resume+1)}</button></div></div>
- <div class="grid hall">${modules.map(([name,desc,img],i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="gold" aria-label="${labCount(i)} of 2 stars">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span></div><h3>${name}</h3><p>${desc}</p></button>`).join('')}</div>
+ <button class="researchEntry" onclick="defenseHub()"><span>${icon('target')} Research track</span><strong>${Object.keys(state.defended).length} / 12 cases</strong></button><div class="grid hall">${modules.map(([name,desc,img],i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="gold" aria-label="${labCount(i)} of 2 stars">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span></div><h3>${name}</h3><p>${desc}</p></button>`).join('')}</div>
  <div class="stack note"><h3>Extra practice</h3><div class="wrap"><button class="secondary" onclick="routeLab()">Packet lab · ${(state.routes||[]).length}/6</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop · ${(state.guards||[]).length}/6</button><button class="secondary" onclick="journal()">Lab journal</button></div>
  <p>All 24 challenges run in the browser. Each models a specific Linux behavior. The optional Linux notes include commands for checking the same ideas on a real kernel.</p></div>`
 }
@@ -1001,7 +1005,7 @@ function renderField(initial=false,wonNow=false){
  let i=currentLab,t=currentTrial,k=2*i+t,r=labEngine(i,t,labTaps);fieldResult=r;
  let stamped=state.labStars[k],earn=wonNow&&r.ok&&!stamped;
  if(earn){
-  state.labStars[k]=Date.now();state.labMemo[k]=r.title+" · "+(r.trace.slice(-1)[0]||r.why);
+  logWin('labs');state.labStars[k]=Date.now();state.labMemo[k]=r.title+" · "+(r.trace.slice(-1)[0]||r.why);
   if(labCount(i)===2&&state.bonus){let available=skins.map((_,n)=>n).filter(n=>!state.skins.includes(n));if(available.length&&medals()%2===0){let n=mix(available)[0];state.skins.push(n);r.loot=n}}
  }
  if(!restoring){
@@ -1012,7 +1016,7 @@ function renderField(initial=false,wonNow=false){
  let board=`<div class="instrument">${r.view}</div>
  <div class="traceLine ${r.problem?'pink':r.ok?'mint':''}" role="status">${esc(r.trace.at(-1)||'Choose a control below to begin.')}</div>`;
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],a)=>'<button class="secondary" aria-pressed="'+on+'" onclick="labAct('+a+')">'+esc(name)+'</button>').join('')}</div>
- <div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>${icon('back')}Undo</button><button onclick="labReset()">Reset</button><button onclick="labGuide()">${icon('hint')}Hint</button></div>`;
+ <div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>${icon('back')}Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">${icon('hint')}Hint</button></div>`;
  let win=`<div class="clearbox stack" id="labWin" role="status"><div class="between"><span class="gold">★ ${earn?'+50 XP':'Cleared'}</span><span class="label">${labCount(i)===2?'Badge earned':'First star'}</span></div><h3>${labCount(i)===2?modules[i][0]+' complete':'Challenge cleared'}</h3><p>${r.why}</p>
  ${Number.isInteger(r.loot)?'<button class="secondary" onclick="equip('+r.loot+');this.textContent=\'Equipped\'">Equip '+skins[r.loot][0]+' packet</button>':''}
  <button class="primary" onclick="${labCount(i)===2?(i===11?"go('labs')":'openLab('+(i+1)+')'):'openLab('+i+','+(1-t)+')'}">${labCount(i)===2?(i===11?'See all badges':'Next lab'):'Next challenge'}</button>
@@ -1097,7 +1101,7 @@ function trophyRoom(){
  <div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
  <p>${medals()} / 12 lab badges. Earn both stars in each lab. Every second badge unlocks a surprise packet skin while supplies last and bonuses are enabled.</p>
  ${['Campaign missions','Lab stars','Packet routes','Verifier guards','Five correct in a row'].map((n,j)=>'<div><div class="between sub"><strong>'+n+'</strong><span class="mono mint">'+counts[j]+' / '+max[j]+'</span></div><div class="track"><i style="width:'+Math.min(100,counts[j]*100/max[j])+'%"></i></div></div>').join('')}
- <div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
+ <button class="secondary" onclick="defenseHub()">Research track · ${Object.keys(state.defended).length}/12</button>${sessionBoard()}<div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
 }
 
 
@@ -1105,7 +1109,7 @@ function trophyRoom(){
 const backend='https://wtocvytzakfzetxvoduj.supabase.co/rest/v1/app_state',publishable='sb_publishable_d8MDw2wnT_uigdaztsGnuw_rKyilUlz';
 const roomKey=key+'.link',bytes64=arr=>btoa(String.fromCharCode(...arr)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''),
  from64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
-let room='',syncStatus='This device',syncId=0,processing=false,dirty=false,restoring=false,syncReady=false,connectionTest='',lastCloud='',syncProblem=false;
+let room='',syncStatus='Local save only',syncId=0,processing=false,dirty=false,restoring=false,syncReady=false,connectionTest='',lastCloud='',syncProblem=false;
 try{room=localStorage.getItem(roomKey)||''}catch{}
 const newCode=()=>bytes64(crypto.getRandomValues(new Uint8Array(16)));
 async function credentials(token){
@@ -1133,9 +1137,31 @@ async function db(path,method='GET',data){
   return await response.json()
  }finally{clearTimeout(timeout)}
 }
+function validSave(s){
+ const index=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
+ if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!payloadKeys.includes(k)))throw Error('Unsupported save format.');
+ if(s.id!=null&&!index(s.id,60))throw Error('Invalid campaign position.');
+ for(let [key,limit] of [['pins',60],['routes',6],['guards',6],['skins',skins.length]]){
+ const a=s[key];if(a&&(!Array.isArray(a)||a.length>limit||!a.every(n=>index(n,limit))))throw Error('Invalid saved collection.')
+ }
+ if(s.skin!=null&&!index(s.skin,skins.length))throw Error('Invalid skin.');
+ for(let k of ['blitz','chain','bestChain','cursorTime'])if(s[k]!=null&&(!Number.isSafeInteger(s[k])||s[k]<0))throw Error('Invalid score.');
+ for(let [k,n] of [['passed',60],['due',60],['labSteps',24],['labStars',24],['labMemo',24],['labs',12],['notes',12],['defended',12],['defenseDraft',12]]){
+ if(!s[k])continue;
+ if(typeof s[k]!=='object'||Object.keys(s[k]).some(z=>!index(Number(z),n)||String(Number(z))!==z))throw Error('Invalid save slot.')
+ }
+ for(let d of Object.values(s.labSteps||{})){if(!Array.isArray(d?.taps)||d.taps.length>80||d.taps.some(x=>!index(x,8)))throw Error('Invalid lab history.')}
+ let p=s.resume;
+ if(p){
+ let bad=p.kind==='lab'?!index(p.i,12)||!index(p.t,2):p.kind==='defense'?!index(p.i,12):p.kind==='guard'?!index(p.i,6):p.kind==='route'?!index(p.n,6)||!index(p.bound,65)||![p.matchAction,p.otherAction].every(m=>m===''||modes.includes(m)):p.kind==='quiz'?!index(p.id,60)||p.seq&&(!Array.isArray(p.seq)||!p.seq.every(x=>index(x,60))||p.seq.length>5||!index(p.pos,p.seq.length)):true;
+ if(bad)throw Error('Invalid saved checkpoint.')
+ }
+ return s
+}
+
 async function cloudRead(c){
  let r=await db('?id=eq.'+encodeURIComponent(c.id)+'&select=data,updated_at');
- return r.length?{data:await unseal(r[0].data,c.secret),stamp:r[0].updated_at}:null
+ return r.length?{data:validSave(await unseal(r[0].data,c.secret)),stamp:r[0].updated_at}:null
 }
 async function cloudWrite(c,data,stamp){
  let obj={data:await seal(data,c.secret),updated_at:new Date().toISOString()};
@@ -1143,12 +1169,12 @@ async function cloudWrite(c,data,stamp){
  if(res.length!==1)throw Error('Save changed on another device. Sync again.');
  return res[0].updated_at
 }
-const payloadKeys=['id','passed','due','dueTime','labs','notes','noteTimes','pins','pinTime','skin','skins','blitz','guards','routes','labStars','labMemo','labSteps','resume','cursorTime','attempts','sessionLog','routeDraft','guardDraft','bestChain','chain','quests','prefsTime',...Array.from({length:12},(_,n)=>'won'+n)];
+const payloadKeys=['id','passed','due','dueTime','defended','defenseDraft','activity','inputDraft','guardTextValue','labs','notes','noteTimes','pins','pinTime','skin','skins','blitz','guards','routes','labStars','labMemo','labSteps','resume','cursorTime','attempts','sessionLog','routeDraft','guardDraft','bestChain','chain','quests','prefsTime',...Array.from({length:12},(_,n)=>'won'+n)];
 const capture=()=>JSON.parse(JSON.stringify(Object.fromEntries(payloadKeys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]))));
 function reconcile(local,remote){
  if(!remote)return local;
  let newer=(remote.cursorTime||0)>(local.cursorTime||0),combined={...(newer?remote:local)};
- for(let name of ['passed','labs','labStars','labMemo','quests','sessionLog'])combined[name]={...remote[name],...local[name]};
+ for(let name of ['defended','passed','labs','labStars','labMemo','quests','sessionLog'])combined[name]={...remote[name],...local[name]};
  for(let name of ['routes','guards','skins'])combined[name]=[...new Set([...(local[name]||[]),...(remote[name]||[])])];
  for(let name of ['blitz','bestChain'])combined[name]=Math.max(local[name]||0,remote[name]||0);
  for(let i=0;i<12;i++)if(local['won'+i]||remote['won'+i])combined['won'+i]=true;
@@ -1168,6 +1194,11 @@ function reconcile(local,remote){
  }
  combined.labSteps={};
  for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=(b?.time||0)>(a?.time||0)?b:a}
+ combined.defenseDraft={};combined.activity={};
+ for(let k=0;k<12;k++){let a=local.defenseDraft?.[k],b=remote.defenseDraft?.[k];if(a||b)combined.defenseDraft[k]=(b?.time||0)>(a?.time||0)?b:a}
+ for(let day of new Set([...Object.keys(local.activity||{}),...Object.keys(remote.activity||{})])){
+ let x=combined.activity[day]={};for(let kind of ['cards','labs','cases'])x[kind]=Math.max(local.activity?.[day]?.[kind]||0,remote.activity?.[day]?.[kind]||0)
+ }
  return combined
 }
 function syncLabel(value,error=false){
@@ -1177,7 +1208,7 @@ function syncLabel(value,error=false){
 }
 function scheduleSync(){
  if(!syncReady||!room||restoring)return;
- dirty=true;clearTimeout(syncId);syncId=setTimeout(()=>syncNow(),550)
+ dirty=true;syncLabel('Saving…');clearTimeout(syncId);syncId=setTimeout(()=>syncNow(),550)
 }
 async function syncNow(force=false){
  if(!room||processing||!syncReady)return;
@@ -1190,12 +1221,12 @@ async function syncNow(force=false){
   if(room!==savedToken)return;
   if(!dirty){
    Object.assign(state,merged);storeState();
-   if(changed&&!modal.open&&screen==='play'&&!blitzLive)restorePlace();
-   else if(changed&&force){modal.close();restorePlace()}
-   else if(changed&&!modal.open&&screen==='labs'&&$('#labActive'))restorePlace();
+   if(changed&&!modal.open&&screen==='play'&&!blitzLive&&!checkAfter)restorePlace();
+   else if(force||changed&&screen==='labs'&&!modal.open&&!$('#math')){modal.close();restorePlace()}
+   else if(changed&&!modal.open&&screen==='labs'&&document.activeElement?.tagName!=='INPUT')restorePlace();
    if($('#xp'))$('#xp').textContent=xp()+' XP';
   }
-  syncLabel('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
+  if(!dirty)syncLabel('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
  }catch(e){syncLabel((e.name==='AbortError'||e instanceof TypeError?'Offline. Local progress retained.':e.message)+' Retry sync when ready.',true)}
  finally{processing=false;if(dirty)scheduleSync()}
 }
@@ -1208,7 +1239,7 @@ async function pair(link){
   if(link&&!entry)throw Error('No save found. Check your code.');
   if(!link&&entry)throw Error('Please try creating a new code.');
   let merged=reconcile(capture(),entry?.data);
-  if(!link)await cloudWrite(c,merged,null);
+  if(!link)await cloudWrite(c,validSave(merged),null);
   let confirmed=await cloudRead(c);
   if(!confirmed)throw Error('Could not read the new save.');
   if(link){merged=reconcile(capture(),confirmed.data);await cloudWrite(c,merged,confirmed.stamp)}
@@ -1221,7 +1252,7 @@ function syncPanel(){
  hold();dialog('Device sync',`<div class="info" id="syncLabel" role="status">${esc(syncStatus)}</div>
  ${room?`<p>On another device, open the game and choose Device sync. Paste your code and tap Link device. Anyone with the code can read and change this save.</p>
  <button class="primary" onclick="copyPair(this)">Copy pairing code</button><button class="secondary" onclick="revealPair(this)">Show code privately</button>
- <button class="secondary" onclick="syncNow(true)">Sync now</button>
+ <button class="secondary" onclick="syncNow(true)">Sync and resume</button>
  <button onclick="disconnectRoom()">Disconnect this device</button>`:`<p>On your first device, create a private save. On each other device, paste the same code once. Keep the code private.</p>
  <button class="primary" onclick="pair(false)">Create synced save</button>
  <label for="pairCode">Already playing on another device?</label>
@@ -1248,10 +1279,12 @@ async function testConnection(){
  target.textContent='Passed · encrypted write, read, change, merge and return to the first device.'
  }catch(e){target.textContent='Test unavailable · '+e.message}
 }
-function markPlace(resume){if(!restoring){state.resume=resume;state.cursorTime=Date.now()}}
+function markPlace(resume){if(!restoring){state.resume=resume;state.cursorTime=Math.max(Date.now(),(state.cursorTime||0)+1)}}
 function restorePlace(){
  const p=state.resume;restoring=true;
  try{
+ if(p?.kind==='defense'&&Number.isInteger(p.i)&&p.i>=0&&p.i<12){defend(p.i);return}
+ if(p?.kind==='guard'&&Number.isInteger(p.i)&&p.i>=0&&p.i<6){go('labs');trial(p.i);return}
  if(p?.kind==='lab'&&Number.isInteger(p.i)&&p.i>=0&&p.i<12){openLab(p.i,p.t===1?1:0);return}
  if(p?.kind==='route'){routeLab(p.n);return}
  if(p?.kind==='quiz'&&Number.isInteger(p.id)&&p.id>=0&&p.id<60){
@@ -1271,6 +1304,7 @@ function initResume(){
  if(typeof location==='undefined')return;
  let args=new URLSearchParams(location.search),mode=args.get('mode');
  if(mode==='labs')go('labs');
+ if(mode==='research')defenseHub();
  if(mode==='reset')focusMode();
  if(mode==='lab')routeLab();
  if(mode==='quick')shortRun();
@@ -1283,8 +1317,62 @@ function initResume(){
  setInterval(()=>{if(room&&!document.hidden&&!modal.open&&!processing)syncNow()},30000)
 }
 
+
+// A calculation unlocks an evidence question. All figures are practice data.
+const defenses=[
+ ['Missing datagrams','The sender logged 120 successful sends. The reader got 112 distinct datagrams. Three more are queued. Assume no other backlog or duplicates.','How many messages remain unaccounted for?',5,'120 − delivered − queued','What would localize the missing messages?',['Correlate sequence IDs and drop counters at each boundary','Blame the sender because send succeeded','Count queued frames as lost'],'A successful send does not prove delivery. Instrument the sender, ingress and socket queue over the same window.'],
+ ['Partial reads','A TCP sender makes four writes of 12 bytes. A reader gets 7, 21 and 8 bytes so far. Assume no initial data.','How many sent bytes have yet to be read?',12,'4 × 12 minus three reads','What can you infer about the outstanding bytes?',['They could be in transit or buffered','Exactly one whole write was lost','The TCP stack discarded twelve bytes'],'Byte totals do not identify the position or cause of a delay. Add timestamps and a controlled end-of-stream observation.'],
+ ['How many mappings?','A buffer begins at byte 4090 of a 4096-byte page and spans 8200 bytes. It may map to nonconsecutive physical frames.','How many virtual pages does the buffer touch?',4,'Count the 6 bytes in the first page, then full pages and the tail.','Which claim does this establish?',['Only the count of touched virtual pages','Exactly four page faults occurred','Four consecutive physical frames were allocated'],'6 + 4096 + 4096 + 2 = 8200. Residency and translation cache state require separate observations.'],
+ ['Parser at the edge','The Ethernet II header is 14 bytes. Each of two visible VLAN tags adds 4 bytes. The IPv4 header length is 6 words of 4 bytes. Assume a full unfragmented UDP datagram.','Minimum bytes needed to read the two-byte UDP source port?',48,'14 + two tags + IPv4 header + the width of the port','What makes this parser safe on other frames?',['Validate types, fragment state, lengths and bounds on every path','Assume every IPv4 header is 24 bytes','Trust the observed packet size alone'],'The arithmetic only fits the stated fixture. A parser must also handle missing tags, variable header lengths, fragments and truncation.'],
+ ['A fast wrong program','A PASS-only candidate loads and returns PASS on every input. The required policy passes 72 frames and drops 28 of 100.','How many fixtures fail?',28,'Count the expected drops.','What does the successful load establish?',['Load checks accepted the code under this kernel’s rules','The program meets the stated policy','The compiler tested all the packet contents'],'Verification, functional testing and performance measurement answer different questions. Require action checks before benchmarking.'],
+ ['A weak test suite','The intended guard is p + 34 > end. A candidate uses >= instead. Test frame lengths 33, 34, 35 and 64, once with marker 7 and once with marker 8. The program passes short frames and drops only marker 7.','How many of these eight actions actually differ?',1,'Only an exact fit changes the branch. Then check which marker changes the action.','What improves this test suite?',['Check branch coverage and exact-fit fixtures with both markers','Test only a long frame with marker 7','Count passing actions and ignore branch paths'],'The equality bug is masked at marker 8 because both branches return PASS. An output match alone may hide missing work.'],
+ ['A misleading speedup','A shared counter reports 920,000 events after one million calls. A per-CPU version reports one million. Assume every call should add exactly one.','Percentage missing in the shared version?',8,'Use the expected total as denominator.','What is a fair next comparison?',['Use a correct atomic baseline under the same load','Compare the fastest run of each version','Assume fewer counts prove fewer calls'],'A broken baseline can change both performance and correctness. Confirm equal counts and matched workloads before reporting speedup.'],
+ ['Telemetry under stress','A producer attempted 5,000 events. The reader consumed 4,780. After stopping the producer, another 120 were drained. Assume no duplicates or outstanding events.','What percentage was lost?',2,'Subtract both reads from attempts, then divide by 5,000.','If large events fail more often, what can you conclude?',['Observed records may underrepresent large events','The sample is automatically unbiased','The observed tail must match the real tail'],'Nonrandom loss can distort percentiles. Count attempts and losses by class and document any sampling.'],
+ ['Portability matrix','A build is tested across 4 kernels, 3 architectures and 2 configurations each. Five combinations lack the required helper. Three other combinations fail the fixture tests.','How many combinations pass?',16,'Multiply the dimensions, then subtract both disjoint failure classes.','Which result is defensible?',['Report unsupported, failed and passing cases separately','Count unsupported targets as successful','Conclude CO-RE guarantees compatibility'],'Type relocation can address layout drift. It cannot supply missing features or remove the need for per-target tests.'],
+ ['False replication','You test four namespaces per host on three independent hosts. Your claim concerns host-to-host variation.','How many independent host units were sampled?',3,'Several namespaces can share the same host kernel.','How should you report the uncertainty?',['Group measurements by host and disclose the small sample','Treat twelve namespaces as twelve independent machines','Treat every packet as a new host'],'Shared host conditions can correlate results. Keep nested observations distinct from independent units.'],
+ ['Frame conservation','Start with 256 UMEM frames. A stopped test shows 100 free, 50 on FILL, 24 on RX, 20 with the application, 46 on TX and 10 on completion. Assume these buckets are exclusive and all kernel work is quiescent.','How many frames are unaccounted for?',6,'Sum the six counts and subtract from 256.','Which check would also expose duplicate ownership?',['Audit the set of unique frame IDs across all states','Check only the grand total','Increase the queue depth until the symptom disappears'],'A duplicate ID and a missing ID can cancel in a count. Test both conservation and disjoint ownership.'],
+ ['Defend the result','Paired candidate minus baseline times, in ns, are 4, 6, 3, 75, 7, 5, 4. Every pair used the same fixture and CPU placement.','What is the median paired difference in ns?',5,'Sort the seven values and take the fourth.','Which conclusion would you publish?',['Typical overhead was 5 ns in these paired tests','All machines will be exactly 5 ns slower','Drop 75 ns solely because it is inconvenient'],'Report all pairs, variability and exclusions. Separate a test-run microbenchmark from end-to-end traffic and replicate on different equipment.']
+];
+state.defended??={};state.defenseDraft??={};state.activity??={};
+function defenseHub(){
+ leave();screen='labs';head();let won=Object.keys(state.defended).length;
+ main.innerHTML=title('Research track · '+won+'/12','Defend the result','Use synthetic data to calculate an answer, then decide what the evidence supports. Each first clear earns 75 XP.')+
+ '<div class="grid">'+defenses.map((d,j)=>'<button class="tile" onclick="defend('+j+')"><span class="label">'+(state.defended[j]?'✓ Defended':'Case '+num(j+1))+'</span><h3>'+d[0]+'</h3><p>'+modules[j][0]+'</p></button>').join('')+'</div><div class="info note stack"><h3>Independent research project</h3><p>Pick one claim. Write a falsifiable hypothesis and define your experimental unit, baseline, metric, stopping rule and exclusions before looking at results. Replicate it on a second setup. Include raw data, code, uncertainty and at least one limitation. Ask another person to reproduce or challenge your result.</p><button class="secondary" onclick="journal()">Write in the journal</button></div>'
+}
+function defend(j,reset=false){
+ leave();screen='labs';head();
+ if(reset)delete state.defenseDraft[j];
+ let [name,story,prompt,expected,hint,ask,opts,why]=defenses[j];
+ let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
+ function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p><button class="primary" onclick="defenseHub()">Research track</button></div>'}
+ main.innerHTML=`<div class="labShell stack"><div class="between"><button onclick="defenseHub()">All cases</button><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
+ <strong>${prompt}</strong>
+ ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
+ ${part?(state.defended[j]?outcome():'<strong>'+ask+'</strong>'+mix([0,1,2]).map(x=>'<button class="choice" data-response="'+x+'">'+opts[x]+'</button>').join('')):''}
+ <div id="mathFeedback" role="status"></div></div><button class="secondary" onclick="openLab(${j})">Review the related simulation</button></div>`;
+ function stash(value,correct=false){state.defenseDraft[j]={value,correct,time:Date.now()};markPlace({kind:'defense',i:j});save()}
+ if(!restoring)stash(draft.value||'',!!part);
+ if(!part){
+  const form=$('#math'),input=form.querySelector('input');input.value=draft.value||'';
+  input.oninput=()=>stash(input.value);
+  $('#clue').onclick=()=>$('#mathFeedback').textContent=hint;
+  form.onsubmit=e=>{e.preventDefault();if(input.valueAsNumber!==expected){sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
+ }else for(let button of main.querySelectorAll('[data-response]'))button.onclick=()=>{
+  if(Number(button.dataset.response)!==0){sound('fail');button.disabled=true;button.classList.add('bad');$('#mathFeedback').textContent='That claim goes beyond the evidence. Check the assumptions and try again.';return}
+  state.defended[j]=Date.now();logWin('cases');save();sound('finish');defend(j);particles($('.clearbox'))
+ }
+}
+function logWin(kind){
+ let d=new Date(),day=[d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-');
+ state.activity??={};let stats=state.activity[day]??={};stats[kind]=(stats[kind]||0)+1
+}
+function sessionBoard(){
+ let stamps=Object.entries(state.activity||{}).sort(([a],[b])=>b.localeCompare(a));
+ return '<div class="info"><strong>Practice history</strong>'+(stamps.length?stamps.slice(0,7).map(([d,v])=>'<div class="sub note">'+esc(d)+' · '+Number(v.cards||0)+' cards · '+Number(v.labs||0)+' stars · '+Number(v.cases||0)+' cases</div>').join(''):'<p>Your first clear starts the log.</p>')+'</div>'
+}
+
 function settings(){
- hold();dialog('Settings',`<p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
+ hold();dialog('Settings',`<button class="secondary" onclick="syncPanel()">${icon('shuffle')}Device sync · ${esc(syncStatus)}</button><p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
  ${[['audio','Sound effects'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();head();sound()"></label>`).join('')}
  <h3>Packet skins · ${state.skins.length}/8</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
@@ -1355,11 +1443,12 @@ function simulate(){let [n,o,w]=[0,1,2].map(j=>Number($('#v'+j).textContent=$('#
 const cases=[[12,2,'EtherType'],[0,1,'first byte'],[14,1,'first byte after an untagged Ethernet II header'],[23,1,'IPv4 protocol byte after an untagged Ethernet II header'],[26,4,'IPv4 source address after an untagged Ethernet II header'],[34,2,'UDP source port after Ethernet II and a 20-byte IPv4 header']];
 let round=0;
 function trial(i=0){
+ if(!restoring){markPlace({kind:'guard',i});state.guardTextValue='';save()}
  round=i;let [o,w,name]=cases[i];dialog('Guard workshop',`
  <span class="label">Case ${i+1} / 6 · ${(state.guards||[]).length} cleared</span>
  <p>Read the <strong>${name}</strong> at offset <strong>${o}</strong> with width <strong>${w}</strong>. Let an exact fit through. Return early for every short buffer.</p>
  <div class="info"><code>__u8 *p = data;<br>if (</code>
- <input id="expr" aria-label="Guard expression" class="mono" value="p + ${o} > end" spellcheck="false" onkeydown="if(event.key==='Enter')checkExpr()">
+ <input id="expr" oninput="state.guardTextValue=this.value;markPlace({kind:'guard',i:round});save()" aria-label="Guard expression" class="mono" value="${restoring&&state.guardTextValue?esc(state.guardTextValue):'p + '+o+' > end'}" spellcheck="false" onkeydown="if(event.key==='Enter')checkExpr()">
  <code>) return XDP_PASS;<br>/* read bytes ${o} to ${o+w-1} */</code></div>
  <div class="wrap"><button class="primary" onclick="checkExpr()">Run fixtures</button><button class="secondary" onclick="$('#assist').hidden=false">Hint</button></div>
  <p hidden id="assist">Use p + N &gt; end. N is the first offset beyond the field. Add the offset and width.</p>

@@ -37,5 +37,15 @@ for(let i=0;i<12;i++){
 assert.equal(medals(),12);assert.equal(xp(),2700);
 let merged=reconcile({cursorTime:3,passed:{1:true},labStars:{0:22},notes:{1:'A'},pins:[1]}, {cursorTime:4,passed:{2:true},labStars:{1:34},notes:{2:'B'},resume:{kind:'lab',i:2,t:1}});
 assert.ok(merged.passed[1]&&merged.passed[2]);assert.equal(merged.resume.i,2);assert.equal(merged.notes[1],'A');assert.equal(merged.notes[2],'B');
+assert.equal(defenses.length,12);
+const targets=[120-112-3,48-7-21-8,Math.ceil((4090+8200)/4096),14+8+24+2,28,1,8,2,24-5-3,3,256-100-50-24-20-46-10,5];
+let mockInput=node();let mockBtn=node();mockBtn.dataset={response:'0'};
+$('#math').querySelector=()=>mockInput;
+main.querySelectorAll=sel=>sel==='[data-response]'?[mockBtn]:[];
+for(let j=0;j<12;j++){
+ assert.equal(defenses[j][3],targets[j]);defend(j);mockInput.valueAsNumber=-1;$('#math').onsubmit({preventDefault(){}});assert.ok(!state.defended[j]);mockInput.valueAsNumber=targets[j];mockInput.value=String(targets[j]);$('#math').onsubmit({preventDefault(){}});mockBtn.onclick();assert.ok(state.defended[j]);assert.equal(xp(),2775+j*75);
+}
+validSave(capture());assert.equal(xp(),3600);
+console.log('12 numeric and evidence defenses passed.');
 console.log('24 challenges solved, replay XP, mid-lab reloads, random traces and merge passed.');
 `);
