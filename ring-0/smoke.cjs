@@ -1612,4 +1612,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('All 60 solved cards rotate on replay. Misses resume on a new example without losing completed steps or changing legacy routing.')
  }
 
+
+ {
+  delete storage[key];lastLocal=null;state.quests={};state.passed={};state.due={};state.dueTime={};state.labStars={};state.labSteps={};state.defended={};save();pathHome();
+  let push=data=>{let raw=JSON.stringify(data);storage[key]=raw;receiveDeviceEvent({key,newValue:raw});assert.equal(storage[key],raw)};
+  let next=JSON.parse(storage[key]);for(let i=0;i<5;i++)next.passed[i]=true;
+  push(next);assert.ok(main.innerHTML.includes('Step 2 of 5'));
+  let before=main.innerHTML;$('#breather').open=true;next.labStars[0]=100;push(next);assert.equal(main.innerHTML,before);
+  $('#breather').open=false;refreshPath();assert.ok(main.innerHTML.includes('Step 3 of 5'));
+  followPath();before=main.innerHTML;next.labStars[1]=200;push(next);assert.equal(main.innerHTML,before);
+  pathHome();assert.ok(main.innerHTML.includes('Step 4 of 5'));
+  console.log('Home follows newer steps without writing back or displacing the active lab or private break.')
+ }
+
 `);

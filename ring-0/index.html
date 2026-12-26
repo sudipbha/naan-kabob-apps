@@ -897,7 +897,7 @@ function receiveDeviceSettings(other){
 function receiveDeviceEvent(event){
  if(event.key!==key||!event.newValue)return;
  try{
-  if(event.newValue===localStorage.getItem(key))receiveDeviceSettings(JSON.parse(event.newValue))
+  if(event.newValue===localStorage.getItem(key)){receiveDeviceSettings(JSON.parse(event.newValue));refreshPath()}
  }catch{}
 }
 window.addEventListener('storage',receiveDeviceEvent);
@@ -1167,7 +1167,7 @@ function dialog(title,body){
  if(!modal.open)modal.showModal();cancelAnimationFrame(raf);modal.scrollTop=0;waveClock()
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
-modal.onclose=()=>{closeTerminal();waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.()}};
+modal.onclose=()=>{closeTerminal();waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.();refreshPath()}};
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Home</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
@@ -2278,8 +2278,28 @@ function head(){
  $('#waypoint').innerHTML=trail?`<span>${pathPosition(trail)}</span><button onclick="pathExplore()">Explore</button>`:''
 }
 let recallAlarm;
+
+let lastHomeMarkup='';
+function readHomeCheckpoint(){
+ if(inPause())return;
+ try{
+  let raw=localStorage.getItem(key);
+  if(!raw||raw===lastLocal)return;
+  let other=JSON.parse(raw);
+  let data=Object.fromEntries(payloadKeys.filter(k=>Object.hasOwn(other,k)).map(k=>[k,other[k]]));
+  Object.assign(state,reconcile(capture(),validSave(data)));
+  receiveDeviceSettings(other);
+  lastLocal=raw
+ }catch{}
+}
 function refreshPath(){
- if(screen==='home'&&!modal.open&&!inPause())pathHome()
+ if(screen==='home'&&!modal.open&&!inPause()){
+  readHomeCheckpoint();drawPathHome()
+ }
+}
+function pathHome(){
+ leave();trail=liveCheck=null;screen='home';checkAfter=false;list=null;head();
+ lastHomeMarkup='';readHomeCheckpoint();drawPathHome()
 }
 
 function labResumeLine(i,t,taps){
@@ -2367,9 +2387,8 @@ function resumeReason(job,data=state){
  return job.why
 }
 
-function pathHome(){
+function drawPathHome(){
  clearTimeout(recallAlarm);
- leave();trail=liveCheck=null;screen='home';checkAfter=false;list=null;head();
  let a=nextPath(),s=pathStats(),job=a&&pathJob(a.w,a.j);
  if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
  let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -2377,7 +2396,7 @@ function pathHome(){
  if(a?.review&&a.j===0)why='Your earlier solve is safe. Try a different example of card '+(job.index%5+1)+' to get back to your path.';
  else if(a?.review)why=needsRepair(proof(a.w))?'Your earlier solve is safe. Try one fresh example without hints to clear this miss.':proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
 
- main.innerHTML=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
+ let html=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
  <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>
  <div class="wayBody"><strong class="mint">${a?pathPosition(a):'52 weeks complete'}</strong>
  <h1>${esc(job?.name||(time?'Rest before recall':'All topics learned'))}</h1>
@@ -2385,7 +2404,11 @@ function pathHome(){
  ${job?`<button class="primary carry" onclick="followPath()">Continue ${icon('resume')}</button>`:''}
  <div class="wayInfo"><span>${s.learned.length} learned</span><span>${s.weak.length} weak</span><span>${s.pending.length} awaiting recall</span></div>
  ${s.weak.length?`<small>Practise again · ${esc(pathJob(s.weak[0],4).topic)}</small>`:time&&a?`<small>Next recall · ${time}</small>`:''}
- <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`
+ <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`;
+ if(lastHomeMarkup===html)return;
+ let target=document.activeElement?.matches?.(".carry")?".carry":document.activeElement?.matches?.(".wayMore")?".wayMore":null;
+ main.innerHTML=html;lastHomeMarkup=html;
+ if(target)(main.querySelector?.(target)||main.querySelector?.(".wayMore"))?.focus?.({preventScroll:true})
 }
 function pathExplore(w){
  leave();trail=liveCheck=null;screen='explore';head();
@@ -4403,7 +4426,7 @@ function clearRide(){
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
  waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
-function closeRide(restore=true){let d=$('#breather');if(!d?.open)return;d.close();clearRide();resumeEditor(restore);activeTerm?.fitShell?.();if(room&&dirty)scheduleSync()}
+function closeRide(restore=true){let d=$('#breather');if(!d?.open)return;d.close();clearRide();resumeEditor(restore);if(restore)refreshPath();activeTerm?.fitShell?.();if(room&&dirty)scheduleSync()}
 function beginRide(seconds){
  clearInterval(focusTimer);intervalStart=Date.now();gateFlip=0;
  let waves=Array.from({length:7},(_,j)=>`<path class="swell" style="animation-delay:-${j*.64}s" d="M-90 ${70+j*7} Q-45 ${12+j*8} 0 ${70+j*7} T90 ${70+j*7} T180 ${70+j*7} T270 ${70+j*7} T360 ${70+j*7} T450 ${70+j*7}" fill="none" stroke="${j%2?iceFX:mintFX}" opacity="${.93-j*.095}" stroke-width="2"/>`).join('');
