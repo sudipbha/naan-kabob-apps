@@ -1638,4 +1638,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('All 60 original cards have distinct short reasons on Continue. Alternate examples retain their own scenario.')
  }
 
+
+ {
+  delete storage[key];lastLocal=null;state.quests={};state.defended={};state.research={};state.study={};state.due={};state.dueTime={};state.labStars={};state.passed={};save();
+  for(let w=0;w<12;w++)for(let mask=0;mask<32;mask++){
+   let d={passed:{}},count=0;
+   for(let j=0;j<5;j++)if(mask&(1<<j)){d.passed[5*w+j]=true;count++}
+   assert.ok(cardProgress(w,d).startsWith(count?count+' of 5 cards':'Solve 5'));
+   assert.equal(yearDone(w,0,d),count===5)
+  }
+  pathHome();assert.ok(main.innerHTML.includes('Solve 5 cards'));
+  for(let i=0;i<5;i++){
+   followPath();let entry=node();entry.valueAsNumber=Number(answers[0]);
+   if(q[5]==='order')answers.forEach((v,j)=>answer(j,node()));else answer(0,entry);
+   assert.ok($('#feedback').innerHTML.includes((i+1)+' of 5 cards solved'));
+   pathHome();assert.ok(main.innerHTML.includes(i===4?'1 / 260 steps':(i+1)+' of 5 cards solved'));
+   if(i<4){pathExplore();assert.ok(main.innerHTML.includes((i+1)+' of 5 cards solved'))}
+  }
+  assert.equal(nextPath().j,1);
+  console.log('Partial card credit reflects all 384 sector save patterns. Only five solved cards count as a completed path step.')
+ }
+
 `);
