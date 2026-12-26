@@ -2167,4 +2167,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Recreating socket variables releases old ports, restarts the guide and preserves peer data through EOF.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0,'lab',0);
+ let t=activeTerm,run=c=>shellSubmit(c);run('python3');t.steps.slice(0,6).forEach(c=>run(c));
+ for(let typo of ['recfrom','recvfrrom','recvfrm','recvform','recvfroM']){
+  run('print(s.'+typo+'(2))');assert.equal(t.repair.code,'print(s.recvfrom(2))');assert.ok(t.note.includes('recvfrom'));
+  assert.equal(t.python.names.get('s').queue.length,1);assert.equal(t.step,6)
+ }
+ shellWrite(t.repair.code);assert.equal($('#shellBox').value,'print(s.recvfrom(2))');
+ run(t.repair.code);assert.equal(t.python.names.get('s').queue.length,0);assert.ok(!t.repair);
+ run('x.recv(3)');assert.ok(t.note.includes('Open sockets'));assert.ok(!t.repair);
+ run('t.sento(b"<tag>", s.getsockname())');assert.ok(!shellGuide(t).includes('<tag>'));run('exit()');assert.ok(!t.repair);closeTerminal();
+ openTerminal(1,'lab',1);t=activeTerm;run('import socket;a,b=socket.socketpair();a.sendall(b"KE");b.revc(2)');
+ assert.equal(t.repair.code,'b.recv(2)');assert.equal(t.python.names.get('b').buf,'KE');
+ run(t.repair.code);assert.equal(t.python.names.get('b').buf,'');
+ assert.equal(nearMethod('ettimeout',true),'');assert.equal(nearMethod('recv',true),'');
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Socket typo hints repair one statement without execution, duplicate sends or queue loss and skip ambiguous guesses.')
+ }
+
 `);

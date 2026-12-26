@@ -3687,6 +3687,24 @@ function socketQueue(t){
  return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+'</span>'
 }
 
+
+function nearMethod(op,udp){
+ let list=['close','shutdown','setblocking','getblocking','settimeout','gettimeout','recv','recvfrom',...(udp?['getsockname','bind','sendto']:['send','sendall'])];
+ if(op.length>13||list.includes(op))return '';
+ function near(word){
+  let a=op,b=word;
+  if(a.length<b.length)[a,b]=[b,a];
+  if(a.length-b.length>1)return false;
+  for(let i=0;i<a.length;i++){
+   if(a.slice(0,i)+a.slice(i+1)===b)return true;
+   if(a[i]!==b[i]&&(a.slice(0,i)+b[i]+a.slice(i+1)===b||a.slice(0,i)+a[i+1]+a[i]+a.slice(i+2)===b))return true
+  }
+  return false
+ }
+ let matches=list.filter(near);
+ return matches.length===1?matches[0]:''
+}
+
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
@@ -3756,6 +3774,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let [,name,op,args]=call,value=null;args=args.trim();
    if(op==='close'&&!args&&py.names.get(name)?.closed){if(print)out.push('None');continue}
    let s=lookup(name);
+   if(interactive){
+    let method=nearMethod(op,s.udp);
+    if(method){
+     ctx.repair={method,code:raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(')};
+     ctx.note='Did you mean '+method+'()? Insert the corrected line, check it, then tap Run.';
+     fail("AttributeError: 'socket' object has no attribute '"+op+"'")
+    }
+   }
    if(op==='close'){
     release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
@@ -3823,7 +3849,13 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){if(interactive)py.guideLines.pop();out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
+ }catch(e){if(interactive){
+   py.guideLines.pop();
+   if(e.message.startsWith('NameError')){
+    let names=Array.from(py.names).filter(([,s])=>!s.closed).map(([name])=>name);
+    ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
+   }else if(e.message.startsWith('Practice Python'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
+  }out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
  return out.join('\n')
 }
 
@@ -4645,7 +4677,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.repair=null;
  t.showNet=false;
  t.layoutView=null;
  t.replay=null;
@@ -4878,7 +4911,8 @@ function shellGuide(t){
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
- return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ let repair=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
