@@ -1272,4 +1272,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 workload and latency variants cover both winners, ties and all three sides of the p95 boundary.')
  }
 
+
+ {
+  for(let w of [32,33])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,val,h,t]=fn(w,n),art=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   if(w===32){
+    assert.equal(val,nums[0]/nums[1]);assert.ok(art.includes((t.doubled?2:1)*nums[0]+' observations'))
+   }else if(t.kind==='stderr')assert.equal(val,nums[1]/Math.sqrt(nums[0]));
+   else assert.equal(val,nums[0]+nums[1]*nums[2])
+  }
+  assert.ok(readReplay(initialTrace(32)).includes('400 observations'));
+  assert.ok(readReplay(initialTrace(33)).includes('6 ÷ 3 = 2 ns'));
+  console.log('476 replication and uncertainty cases verified for independent units, repeated measurements, standard errors and upper endpoints.')
+ }
+
 `);

@@ -2061,7 +2061,7 @@ const forecastFX=[
  ['A batch of eight takes 200 ns including 120 ns of overhead. What is the net ns per item?',10,'Subtract the overhead once, then divide 80 by eight.'],
  ['A takes 20 ns on small frames and 100 ns on large ones. One quarter are small. What is the weighted mean in ns?',80,'0.25 × 20 + 0.75 × 100 = 80.'],
  ['94 probes take 1 ms and 6 take 20 ms. What is nearest-rank p95 in ms across all 100?',20,'The 95th probe is the first delayed observation.'],
- ['400 packet times come from four independent hosts. Treatment is assigned per host. How many independent units?',4,'Packets on one host share the treatment assignment.'],
+ ['400 packet times come equally from four independent hosts. Treatment is assigned per host. How many independent units?',4,'Packets on one host share the treatment assignment.'],
  ['The sample SD is 6 ns for nine independent paired differences. What is the standard error in ns?',2,'Divide 6 by the square root of 9.'],
  ['Four pairs allow independent sign flips. How many assignments are possible?',16,'Two choices per pair give 2 to the fourth power.'],
  ['A slowdown limit is 3 ns and the upper interval endpoint is 2 ns. How much headroom remains in ns?',1,'Subtract the upper endpoint from the allowed limit.'],
@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 32:return {kind:'hosts',hosts:4,reps:100};
+  case 33:return {kind:'stderr',root:3,sd:6};
   case 30:return {kind:'mix',small:20,large:100,raw:true};
   case 31:return {kind:'tail',total:100,slow:6,high:20};
   case 28:return {kind:'runOrder',base:-3,penalty:6};
@@ -2885,7 +2887,39 @@ function mixReplay(t){
  return panelFX(s,`${total} observations. ${fast} fast, ${slow} slow. Rank ${rank}. ${eq}`,164)
 }
 
+
+function unitReplay(t){
+ if(t.kind==='hosts'){
+  let {hosts,reps,doubled}=t,cols=Math.min(5,hosts),rows=Math.ceil(hosts/cols),u=318/cols;
+  let s=labelFX(180,22,'One box per independent host',paleFX,15);
+  for(let i=0;i<hosts;i++){
+   let x=21+(i%cols)*u,y=37+Math.floor(i/cols)*32;
+   let label=doubled?`${reps}→${2*reps}`:`×${reps}`;
+   s+=moverFX(boxFX(x,y,u-4,28,iceFX,iceFX+'22')+labelFX(x+u/2-2,y+19,label,mintFX,14),0,-9,i*15)
+  }
+  let count=hosts*reps*(doubled?2:1),eq=`${count} observations · ${hosts} units`;
+  return panelFX(s+labelFX(180,60+rows*32,eq,mintFX,15),`${hosts} hosts with ${reps*(doubled?2:1)} measurements each. ${eq}.`,78+rows*32)
+ }
+ if(t.kind==='stderr'){
+  let {root,sd}=t,u=91/root,s=labelFX(180,20,'Independent pairs',paleFX,15);
+  for(let i=0;i<root*root;i++)s+=moverFX(boxFX(30+i%root*u,36+Math.floor(i/root)*u,u-3,u-3,iceFX,iceFX+'33'),0,-6,i*10);
+  let eq=`${sd} ÷ ${root} = ${sd/root} ns`;
+  s+=labelFX(236,56,`√${root*root} = ${root}`,iceFX,17)+labelFX(236,85,`SD = ${sd} ns`,paleFX,15)+labelFX(236,113,eq,mintFX,17);
+  return panelFX(s,`${root*root} pairs form a ${root} by ${root} square. Standard error: ${eq}`,144)
+ }
+ let {center,se,mult}=t,lo=center-mult*se,hi=center+mult*se;
+ let s=labelFX(180,20,`Estimate ± ${mult} × standard error`,paleFX,14);
+ s+=lineFX(48,62,312,62,iceFX);
+ for(let [x,v,word] of [[48,lo,'Lower'],[180,center,'Estimate'],[312,hi,'Upper']]){
+  let k=x===312?mintFX:iceFX;
+  s+=lineFX(x,53,x,71,k)+labelFX(x,45,word,k,13)+labelFX(x,94,v,k,16)
+ }
+ let eq=`${center} + ${mult} × ${se} = ${hi} ns`;
+ return panelFX(s+moverFX(labelFX(180,127,eq,mintFX,18),0,-8),`Lower ${lo}. Estimate ${center}. Upper ${eq}`,145)
+}
+
 function readReplay(trace){
+ if(['hosts','stderr','interval'].includes(trace?.kind))return unitReplay(trace);
  if(trace?.kind==='mix'||trace?.kind==='tail')return mixReplay(trace);
  if(trace?.kind==='runOrder'||trace?.kind==='harness')return benchReplay(trace);
  if(trace?.kind==='rank')return rankArt(trace);
@@ -2960,8 +2994,8 @@ function challengeFor(w,n){
  case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.',{kind:'harness',fixed:c,items:b,net:a*b}];
  case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
- case 32:case 48:return [`${a} independent hosts each produce ${b} paired measurements. If host is the experimental unit, how many independent units are there?`,a,'Repeats on the same host are clustered.'];
- case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.'];
+ case 32:case 48:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
+ case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
  case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.'];
  case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.']
  }
@@ -3007,8 +3041,8 @@ function transferCheck(w,n){
  case 29:{let fixed=a*b+1+n%b;return [`Each batch has ${fixed} ns of fixed overhead. How many items per batch are needed to bring the overhead per item to at most ${b} ns? Give the smallest whole batch.`,Math.ceil(fixed/b),'Divide the fixed cost by the allowed per-item cost, then round up to a whole item.',{kind:'harness',fixed,limit:b}]}
  case 30:return [`One quarter of requests are small. B saves ${4*c} ns per small request but costs ${4*b} ns extra per large request. For a group of one small and three large, what is the absolute difference between the mean times in ns?`,Math.abs(c-3*b),'Subtract the three penalties from the one saving. Divide by four and report the magnitude. Keep track of the sign separately to know which version won.',{kind:'mix',small:4*c,large:-4*b,absolute:true}];
  case 31:return tailQuestion(a,b,n);
- case 32:return [`You have ${a} independently randomized hosts with ${b} trials per host. You double the trial count on each host. How many independent hosts contribute to the new estimate?`,a,'Repeating the workload adds within-host observations. The number of independently randomized units stays fixed.'];
- case 33:return [`A paired experiment estimates B minus A at ${c} ns. Standard error is ${b} ns. Use a supplied critical multiplier of 2 for this exercise. What is the upper interval endpoint in ns?`,c+2*b,'The upper endpoint equals the estimate plus the multiplier times the standard error. This multiplier is given for practice.'];
+ case 32:return [`You start with ${a*b} trials, exactly ${b} per independently randomized host. You double the trial count on each host. How many independent hosts contribute to the new estimate?`,a,'Repeating the workload adds within-host observations. The number of independently randomized units stays fixed.',{kind:'hosts',hosts:a,reps:b,doubled:true}];
+ case 33:return [`A paired experiment estimates B minus A at ${c} ns. Standard error is ${b} ns. Use a supplied critical multiplier of 2 for this exercise. What is the upper interval endpoint in ns?`,c+2*b,'The upper endpoint equals the estimate plus the multiplier times the standard error. This multiplier is given for practice.',{kind:'interval',center:c,se:b,mult:2}];
  case 34:{
   let pairs=3+n%5,zeros=1+n%3;
   return [`There are ${pairs} positive paired differences and ${zeros} zero differences. Independently flip each sign. Counting assignments separately, how many achieve the largest possible absolute sum?`,2**(zeros+1),'All nonzero differences must point the same way. Count both directions, then double for every zero whose sign changes nothing.']
