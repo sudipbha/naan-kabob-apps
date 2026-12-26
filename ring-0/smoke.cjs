@@ -341,7 +341,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    assert.ok(!reply.includes('unsupported')&&!reply.includes('undefined')&&!reply.includes('Practice Python')&&!reply.includes('Practice build')&&!fresh.pending,'Sample failed '+i+' '+reply)
   }
   openTerminal(i);assert.ok(modal.innerHTML.includes('Terminal command'));assert.ok(modal.innerHTML.includes('Focus'));
-  shellInsert(i<3?1:0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
+  shellInsert(activeTerm.prompts.indexOf(t.prompts[0]));shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
   shellSubmit('clear');assert.equal($('#shellLog').textContent,'');modal.close();closeTerminal();assert.equal(activeTerm,null)
  }
  let paired=labConsole(11);
@@ -721,6 +721,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   assert.equal(snapshot,JSON.stringify([state,storage]));
   console.log('Six Lab 03 memory configurations match every byte in Python, including edits and bounds.')
+ }
+
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let j of [0,1])for(let tap of [0,1])for(let order of [2,3]){
+   let m=labEngine(3,j,[tap,order]).model;
+   openTerminal(3,'lab',j,j?m.off:m.n,+m.little);
+   let t=activeTerm,cmd=t.prompts[0],out=terminalRun(t,cmd);
+   assert.equal(out,m.value==null?'short 13 need 14':'0x'+m.value.toString(16));
+   if(j)assert.equal(terminalRun(t,cmd.replace('offset = 12','offset = 16').replace('<H','!H')),'0x86dd');
+   else assert.equal(terminalRun(t,cmd.replace('[:13]','[:14]').replace('<H','!H')),'0x800');
+   assert.equal(terminalRun(t,cmd.replace(/offset = [0-9]+/,'offset = 63')),'short '+m.n+' need 65');
+   assert.ok(terminalRun(t,t.prompts[1]).includes('12 short'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Eight Lab 04 captures matched Python, including clipped frames, VLAN offsets, endian swaps and out-of-bounds slices.')
  }
 
 `);
