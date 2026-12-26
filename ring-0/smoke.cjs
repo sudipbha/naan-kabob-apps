@@ -2273,4 +2273,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Hex and length reads preserve peeked queues, distinguish the address tuple and observe stream EOF without credit.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let lab of [0,1])for(let payload of ['A','PING','0123456789']){
+  openTerminal(lab,'lab',0);let t=activeTerm;
+  shellSubmit(lab?'import socket;a,b=socket.socketpair();a.sendall(b"'+payload+'")':t.steps.slice(0,5).join(';')+';t.sendto(b"'+payload+'",s.getsockname())');
+  let step=t.step,q=socketQueue(t);
+  for(let label of ['Peek without removing','Peek · show hex','Peek · count bytes']){
+   let [name,code]=peekPrompt(t);assert.equal(name,label);assert.ok(shellGuide(t).includes(name));
+   shellWrite(code);assert.ok($('#shellBox').value.includes('MSG_PEEK'));
+   shellSubmit(code);assert.equal(t.step,step);assert.equal(socketQueue(t),q);
+   if(label.includes('count'))assert.ok(t.note.includes(Math.min(2,payload.length)+' of '+payload.length))
+  }
+  assert.ok($('#shellLog').textContent.endsWith(String(Math.min(2,payload.length))));
+  shellSubmit(lab?'b.recv(16)':'s.recvfrom(16)');assert.equal(peekPrompt(t),null);closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Byte, hex and length peek prompts leave UDP and stream queues and guide positions unchanged.')
+ }
+
 `);

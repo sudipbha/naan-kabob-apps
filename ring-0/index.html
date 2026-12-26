@@ -3916,6 +3916,11 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
      else ctx.note=`${chunk.length} ${chunk.length===1?'byte':'bytes'} read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
+    s.peekView=peek?(view?.mode||'bytes'):null;
+    if(peek&&view?.mode==='length'&&(s.udp||s.buf.length)){
+     let total=s.udp?s.queue[0][0].length:s.buf.length;
+     ctx.note='Peek counted '+chunk.length+' of '+total+' bytes '+(s.udp?'in the first datagram':'in the stream')+'. The queue is unchanged.'
+    }
     if(view?.mode==='hex'){
      let hex=Array.from(chunk,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
      value=print?hex:"'"+hex+"'";
@@ -4996,6 +5001,16 @@ function peekExample(t){
  let name=Array.from(t.python.names).find(([,item])=>item===s)?.[0];
  return name?name+(s.udp?'.recvfrom':'.recv')+'(2, socket.MSG_PEEK)':''
 }
+
+function peekPrompt(t){
+ let base=peekExample(t);
+ if(!base)return null;
+ let s=t.python.watch,read=base+(s.udp?'[0]':'');
+ if(s.peekView==='bytes')return ['Peek · show hex',read+'.hex()'];
+ if(s.peekView==='hex')return ['Peek · count bytes','len('+read+')'];
+ return ['Peek without removing',base]
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
@@ -5004,7 +5019,8 @@ function shellGuide(t){
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
- let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
+ let line=shellExample(t),offer=peekPrompt(t);
+ let peek=offer?`<button onclick="shellWrite(peekPrompt(activeTerm)[1])">${offer[0]}</button>`:'';
  let repair=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
