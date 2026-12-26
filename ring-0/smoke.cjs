@@ -1878,4 +1878,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('285 capture, offset and byte order combinations show the correct wire bytes and never label an unrelated field as a protocol.')
  }
 
+
+ {
+  let old=modal.dataset;
+  for(let mode of ['full','short']){
+   openTerminal(3,'lab',0);let t=activeTerm;
+   modal.dataset={shellFit:mode};modal.scrollTop=215;
+   shellWrite(t.prompts[0]);assert.equal(modal.scrollTop,mode==='full'?215:0);
+   modal.scrollTop=240;shellSubmit();assert.equal(modal.scrollTop,0);
+   assert.ok($('#shellNote').innerHTML.includes('Read stopped'));
+   modal.scrollTop=140;shellWrite(t.prompts[0].replace('[:13]','[:14]').replace('<H','!H'));shellSubmit();
+   assert.equal(modal.scrollTop,0);assert.ok($('#shellNote').innerHTML.includes('0x0800'));
+   closeTerminal()
+  }
+  modal.dataset=old;
+  console.log('Successive runs reveal fresh diagrams in full and keyboard layouts while editing retains its own scroll position.')
+ }
+
 `);

@@ -436,6 +436,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short] .shellKeys{grid-row:2;gap:4px}
 #modal[data-shell-fit=short] .shellKeys button{padding-inline:8px}
 #modal[data-shell-fit=short] #shellNote{grid-row:3;font-size:14px}
+@media(max-height:740px){#modal[data-shell-fit=full] #shellLog{max-height:22dvh}}
 #modal[data-shell-fit=short] #shellLog{max-height:var(--shell-log);min-height:42px;line-height:1.36}
 #modal[data-shell-fit=short] #shellBox{max-height:var(--shell-editor);padding:5px}
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
@@ -4479,8 +4480,8 @@ function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
  };
  fit()
 }
-function showShellWork(){
- if(modal.dataset?.shellFit==='short')modal.scrollTop=0
+function showShellWork(result=false){
+ if(result||modal.dataset?.shellFit==='short')modal.scrollTop=0
 }
 
 function closeTerminal(){
@@ -4661,8 +4662,9 @@ function shellSubmit(command){
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
- t.followLog=true;log.scrollTop=log.scrollHeight;showShellWork();
- if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus()
+ t.followLog=true;log.scrollTop=log.scrollHeight;
+ if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
+ showShellWork(true)
 }
 
 function labDetail(){
