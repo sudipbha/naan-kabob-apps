@@ -3758,7 +3758,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
      else if(peek)ctx.note='MSG_PEEK left all '+s.buf.length+' bytes queued. Read again without the flag and compare.';
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
-     else ctx.note=`${chunk.length} bytes read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
+     else ctx.note=`${chunk.length} ${chunk.length===1?'byte':'bytes'} read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
     value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
    }else fail('Practice Python supports bind, sendto, sendall, recv, recvfrom, close and the lab examples.');
@@ -4482,6 +4482,15 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 
 
 
+
+function guideStreamRead(t){
+ if(t.kind!=='lab'||t.i!==1||t.step<=4||!t.python)return;
+ const b=t.python.names.get('b');
+ if(!b?.peer||b.closed||!(b.peer.closed||b.peer.shut))return;
+ let end=t.steps.length,check=end-Number(t.part===1);
+ t.step=b.buf.length?check-1:b.eof?end:check
+}
+
 function socketGuide(t,raw,out){
  if(!t.python){t.step=0;t.retrySend=null;return}
  if(!t.steps.length||inspectSockets(raw))return;
@@ -4492,6 +4501,7 @@ function socketGuide(t,raw,out){
   t.step++
  }
  py.guideLines=[];
+ guideStreamRead(t);
  if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&py.emptyRead){
   let target=py.names.get('s')?.port;
   if(target&&t.retrySend){
@@ -4513,6 +4523,8 @@ function shellGuide(t){
  if(!t.python)return t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
+ let b=t.python.names.get('b');
+ if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
  return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }

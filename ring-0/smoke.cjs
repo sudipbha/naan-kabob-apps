@@ -1787,4 +1787,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   closeTerminal();console.log('Guided Python tracks successful pasted lines, localhost aliases and direct reads while ignoring peeks and zero-size stream reads.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  for(let part of [0,1])for(let size of [1,2,3,4,5,6,10]){
+   openTerminal(1,'lab',part);let t=activeTerm;
+   shellSubmit('python3');for(let line of t.steps.slice(0,4))shellSubmit(line);
+   let reader=t.python.names.get('b'),reads=0;
+   while(reader.buf.length&&reads++<8){
+    assert.ok(shellExample(t).includes('recv('));
+    shellSubmit('b.recv('+size+')');
+    if(reader.buf.length){assert.equal(t.step,5);assert.ok(shellGuide(t).includes('Insert 6/'))}
+   }
+   assert.equal(reader.buf,'');assert.equal(t.step,6);assert.ok(!reader.eof);
+   shellSubmit('b.recv(0)');assert.equal(t.step,6);assert.ok(!reader.eof);
+   if(part)assert.ok(shellGuide(t).includes('Insert 7/7'));else assert.ok(shellGuide(t).includes('Check EOF'));
+   shellSubmit('b.recv(1)');assert.equal(t.step,t.steps.length);assert.ok(reader.eof);
+   assert.ok(!shellGuide(t).includes('Check EOF'));closeTerminal()
+  }
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('Both stream guides follow bytes left after custom reads, including one-byte reads, and require positive-size EOF confirmation when prompted.')
+ }
+
 `);
