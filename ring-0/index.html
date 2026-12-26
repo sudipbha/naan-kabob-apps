@@ -2263,6 +2263,31 @@ function writeProof(w,j,value){
 function transferCheck(w,n){
  const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
  switch(w){
+ case 12:{
+  let width=[2,4,8][n%3];
+  return [`A ${a*width+width-1}-byte buffer contains packed ${width}-byte records. What is the largest safe zero-based index for a complete record?`,a-1,`${a} complete records fit. The partial tail cannot hold another. Subtract one for the last index.`]
+ }
+ case 13:{
+  let mask=[3,5,6,9,10,12,7,11][n%8],force=[8,4,2,1][Math.floor(n/2)%4],bits=x=>x.toString(2).padStart(4,'0');
+  return [`A four-bit input x becomes (x AND ${bits(mask)}) OR ${bits(force)}. What is the maximum output in decimal?`,mask|force,`Set every retained bit to one and include the forced bits. Binary ${bits(mask|force)} is ${mask|force} in decimal.`]
+ }
+ case 14:{
+  let list=[null,b,b+1,0,a,null,c,n%4];
+  return [`A map returns ${list.map(x=>x??'NULL').join(', ')}. Only non-null pointers to slots 0 through ${b} inclusive may be read. How many reads must be skipped?`,list.filter(x=>x===null||x>b).length,'Skip each NULL and each slot above the cap. Slot zero is valid.']
+ }
+ case 15:return [`A producer attempts ${c+b} reservations and ${b} fail. It submits ${a} valid records. How many successful reservations must be discarded to leave none open?`,b,`Only ${c} attempts acquired records. Each needs exactly one submit or discard.`];
+ case 16:return [`An RX queue has ${c*b+a} packets. Each poll takes at most ${b}. After ${c} full polls without new arrivals, how many remain?`,a,`The polls serviced ${c*b} packets. Subtract those from the initial backlog.`];
+ case 17:return [`Queue 0 holds RSS buckets of ${c} and ${a} frames. Queue 1 holds ${b+1}. Move the ${a}-frame bucket to queue 1. What is the larger queue load after the move?`,c+1,`Queue 0 retains ${c}. Queue 1 gets ${b+1} + ${a}. RSS moves the entire bucket.`];
+ case 18:return [`A pool holds ${a+2*b+5} frames. The app owns ${a}. Keep four or more spare and offer equal whole batches to FILL and TX. What is the largest batch per ring?`,b,`Split ${2*b+1} available frames between the rings. Round down and leave the odd frame free.`];
+ case 19:{
+  let speed=[10,25,40,100][n%4],width=[64,128,256,512][Math.floor(n/2)%4];
+  return [`At ${speed} Gb/s each ${width}-byte frame includes FCS. Add 8 bytes of preamble and 12 byte-times of gap. Each worker handles ${b} million frames/s. With ideal scaling, how many whole workers sustain line rate?`,Math.ceil(speed*1000/(8*(width+20)*b)),`Divide ${speed*1000} million bits/s by ${8*(width+20)} wire bits per frame. Divide by ${b} Mpps and round up at the end.`]
+ }
+ case 20:return [`Publish at tick ${b}. One old reader stays active through tick ${c}, another through tick ${c+2}. New readers see only the replacement. What is the first safe integer tick to reclaim in this model?`,c+3,`The last old reader still holds the object at tick ${c+2}. Wait until the next tick.`];
+ case 21:return [`A map has ${c} possible CPUs and ${a} online. Each ${8*b+1}-byte value rounds up to an eight-byte multiple. How many bytes short is a buffer sized only for online CPUs?`,b*(8*b+8),`The stride is ${8*b+8} bytes. The lookup needs space for ${b} more possible CPUs.`];
+ case 22:return [`A reserves before B. B commits at tick ${b}, A at tick ${c}. A consumer reads in reservation order without extra delay. How many ticks must B wait after committing?`,a,'Subtract the commit time of B from the time A releases the head. A completed record can still be blocked.'];
+ case 23:return [`A starts at ${c}, B at 0. Read B, transfer ${a} units atomically from A to B, then read A. What sum do the two reads report?`,b,`The first read returned zero. The second sees ${b} left in A. This order misses the transfer even though the true total is ${c}.`]
+ 
  case 0:return [`Two UDP datagrams arrive in order, ${c} bytes then ${b} bytes. The first receive has only ${a} slots. The next has 64. How many bytes does the second receive return?`,b,'A short UDP receive discards the rest of that datagram. The next receive reads the second message.'];
  case 1:if(n%2===0)return [`A sender queues ${c} bytes and closes its sending side. You read ${b}. The next receive asks for 32 bytes and takes all available data. How many bytes does it return?`,a,'The remaining bytes come before EOF. A closed peer does not erase queued data.'];
  return [`A sender queues ${c} bytes and closes its sending side. You read ${a} bytes, then ${b}. You request another 8. How many bytes does this last stream read return?`,0,'The first two reads drain the queue. With the sender closed, a positive-size receive now returns zero for EOF.'];
@@ -2287,7 +2312,7 @@ function openProof(now=Date.now()){
   n++;writeProof(w,j,{...p,n})
  }
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
- let [prompt,answer,hint]=delayed&&w<12?transferCheck(w,n):proofTask(w,j,n);
+ let [prompt,answer,hint]=delayed&&w<24?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed};
  main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
  <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">

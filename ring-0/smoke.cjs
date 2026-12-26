@@ -446,4 +446,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('360 transfer examples, early open, late submit, revealed hint, relaunch and fresh delayed recall passed.')
 }
 
+
+{
+ for(let w=12;w<24;w++)for(let n=0;n<56;n++){
+  let a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
+  let [q,value,why]=transferCheck(w,n);
+  assert.ok(q!==transferCheck(w,n+1)[0]&&q!==challengeFor(w,n)[0]&&!q.includes('undefined')&&why.length>20);
+  let stride=[2,4,8][n%3],rate=[10,25,40,100][n%4],bytes=[64,128,256,512][Math.floor(n/2)%4];
+  let and=[3,5,6,9,10,12,7,11][n%8],or=[8,4,2,1][Math.floor(n/2)%4];
+  let expected=[Math.floor(((a+1)*stride-1)/stride)-1,Math.max(...Array.from({length:16},(_,x)=>(x&and)|or)),8-[b,b+1,0,a,c,n%4].filter(v=>v<=b).length,c+b-b-a,c*b+a-c*b,Math.max(c,a+b+1),Math.floor((a+2*b+5-a-4)/2),Math.ceil(rate*1e9/(bytes+20)/8/(b*1e6)),Math.max(c,c+2)+1,(c-a)*8*Math.ceil((8*b+1)/8),c-b,c-a];
+  assert.equal(value,expected[w-12],'Recall '+[w,n]);
+ }
+ for(let x=0;x<4;x++)for(let y=0;y<4;y++){
+  let z=rig(1,0,x,y);assert.equal(z.readings[1][1],parseInt(z.opts[x],2)|parseInt(z.alts[y],2));
+  let rate=rig(7,0,3,y);assert.equal(rate.readings[0][1],10000/(8*84))
+ }
+ console.log('672 advanced recall fixtures, four-bit enumeration, line-rate and mask model comparisons passed.')
+}
+
 `);
