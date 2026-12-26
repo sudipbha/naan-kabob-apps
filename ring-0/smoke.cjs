@@ -505,7 +505,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(question!==transferCheck(w,n+1)[0]&&!question.includes('undefined')&&reason.length>20);
   let outputs=Array.from({length:256},(_,x)=>x&((1<<(2+n%5))-1));
   let small=0;while(small*b<(c-small)*a)small++;
-  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-(a+1+n%b),c+1+n%b-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(a*c-a*b)/a,1+c-a,(Math.ceil((8*b+1)/8)*8-8*b)*a,c+a-c,a+b-(a-1),small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
+  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-(a+1+n%b),c+1+n%b-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(n%2?a+1+n%5:1+n%(a-1)),1+c-a,(Math.ceil((8*b+1)/8)*8-8*b)*a,c+a-c,a+b-(a-1),small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
   assert.equal(answer,expected[w-36],'Project '+[w,n])
  }
  console.log('896 project recall cases checked including byte masks, overlapping failures and break-even workloads.')
@@ -1322,6 +1322,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   assert.ok(cross.has(0)&&cross.size>2);assert.equal(fit.size,2);
   console.log('476 project reads checked for unexplained loss, complete stream events, page crossings and moved fields.')
+ }
+
+
+ {
+  for(let w=40;w<44;w++)for(let n=0;n<119;n++){
+   let [q,v,h,t]=transferCheck(w,n),svg=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(svg.includes('role="img"')&&!svg.includes('NaN')&&!svg.includes('undefined'));
+   if(w===40)assert.equal(v,Array.from({length:256},(_,i)=>i%(2**nums[0])).filter(x=>x===2).length);
+   if(w===41)assert.equal(v,nums[0]-nums[1]-nums[2]+nums[3]);
+   if(w===42){assert.equal(v,(nums[0]-nums[1])/nums[2]);assert.ok(v!==nums[2])}
+   if(w===43)assert.equal(v,1+nums[0]-nums[1])
+  }
+  for(let [w,word] of [[40,'1 free bit'],[41,'2 safe'],[42,'True total 15'],[43,'2 lost']])assert.ok(readReplay(initialTrace(w)).includes(word));
+  console.log('476 audit examples checked across 8-bit inputs, overlapping failures, average counter loss and ring draining.')
  }
 
 `);

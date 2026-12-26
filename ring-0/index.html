@@ -2070,7 +2070,7 @@ const forecastFX=[
  ['Read three 4-byte records starting at page offset 4090. How many bytes cross a 4096-byte boundary?',6,'Twelve bytes are requested. Six fit before the boundary.'],
  ['An updated header moves a two-byte tag from offset 12 to 16. How many bytes must now be accessible?',18,'The updated range ends at 16 + 2.'],
  ['For (x AND 0011) OR 0010, how many of the four input bits can still affect the answer?',1,'The high two bits are cleared and bit one is forced. Only the lowest bit can change.'],
- ['Five lookups produce two misses and three hits. Of the hits, only two have the required size. How many dereferences are justified by both checks?',2,'Require both a non-null result and a valid range.'],
+ ['Five lookups produce two misses and three hits. Only one packet is too short, and it is a hit. How many dereferences are justified by both checks?',2,'Require both a non-null result and a valid range.'],
  ['A read sees 12 on A before a transfer of 7, then 10 on B after it. What was the actual total if nothing else changed?',15,'B originally held 3. Adding 12 and 10 would count seven twice.'],
  ['An eight-slot ring holds one busy head and six ready records. No draining occurs. Three reservation requests arrive. How many fail?',2,'One slot remains. Later ready records are blocked by the head.'],
  ['A new layout grows a per-CPU value from 8 to 9 bytes. With eight-byte alignment and four slots, how many extra bytes are needed?',32,'The stride grows by eight for each of four slots.'],
@@ -2430,7 +2430,7 @@ function flowReplay(t){
   }
   let eq=`${burst} in − ${free} fit = ${lost} lost`;
   s+=labelFX(180,139,eq,lost?goldFX:mintFX,16);
-  return panelFX(s,`${held} occupied. ${drained} removed. ${free} slots free. ${eq}`,157)
+  return panelFX(s,`${held} occupied. ${drained} removed. ${free} ${free===1?"slot":"slots"} free. ${eq}`,157)
  }
  let {a,b,last}=t;
  if(last==null){
@@ -2534,6 +2534,10 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 40:return {kind:'bits',mode:'free',mask:3,force:2};
+  case 41:return {kind:'joint',all:5,miss:2,short:1,both:0};
+  case 42:return {kind:'snapshot',total:15,moved:7,initialB:3};
+  case 43:return {kind:'queue',held:7,cap:8,drained:0,burst:3};
   case 36:return {kind:'queue',held:10,cap:12,drained:3,burst:9};
   case 37:return {kind:'ordered'};
   case 38:return {kind:'pages',a:6,b:6};
@@ -2593,7 +2597,7 @@ function verifierReplay(t){
    s+=moverFX(boxFX(x,y,u-5,26,k,k+'25')+labelFX(x+(u-5)/2,y+18,v,k,16),0,-7,j*100)
   }
  }
- let explanation=mode==='max'?`Set each ? to 1 → max ${mask|force}`:`? can vary → ${outputs.size} outputs`;
+ let explanation=mode==='free'?'1 free bit · lowest position':mode==='max'?`Set each ? to 1 → max ${mask|force}`:`? can vary → ${outputs.size} outputs`;
  s+=labelFX(180,139,explanation,mintFX,16);
  return panelFX(s,`Question marks can be either bit. ${explanation}.`,156)
 }
@@ -2747,9 +2751,9 @@ function orderReplay(t){
   let eq=ready?`${total} − ${ready} − 1 = ${blocked} held`:'A busy → B waits · 0 readable';
   return panelFX(s+labelFX(180,129,eq,paleFX,16),`${ready} readable. One busy record blocks ${blocked} later ${blocked===1?'record':'records'}. ${eq}`,148)
  }
- let {total,moved,reverse}=t,first=reverse?0:total,last=reverse?total-moved:moved;
+ let {total,moved,reverse,initialB=0}=t,initialA=total-initialB,first=reverse?initialB:initialA,last=reverse?initialA-moved:initialB+moved;
  let s=labelFX(180,21,`Transfer ${moved} from A to B`,paleFX,15);
- for(let [i,row] of [[0,[total,0]],[1,[total-moved,moved]]]){
+ for(let [i,row] of [[0,[initialA,initialB]],[1,[initialA-moved,initialB+moved]]]){
   let y=34+i*42;
   s+=labelFX(50,y+21,i?'After':'Before',paleFX,14);
   row.forEach((val,j)=>{
@@ -2996,7 +3000,49 @@ function projectReplay(t){
  return panelFX(s+labelFX(180,122,note,paleFX,15)+labelFX(180,149,eq,mintFX,16),`${start} prefix bytes. ${note}. ${eq}`,165)
 }
 
+
+function auditReplay(t){
+ if(t.kind==='inputs'){
+  let free=8-t.bits,s=labelFX(180,22,'Input · 8 bits',paleFX,15);
+  for(let i=0;i<8;i++){
+   let k=i<free?mintFX:iceFX,v=i<free?'?':i===6?1:0,x=25+i*39;
+   s+=moverFX(boxFX(x,36,36,34,k,k+'33')+labelFX(x+18,59,v,k,17),0,-12,i*35)
+  }
+  let eq=`2^${free} = ${2**free} possible inputs`;
+  s+=labelFX(180,96,`${free} free · ${t.bits} fixed to return 2`,paleFX,15)+labelFX(180,128,eq,mintFX,16);
+  return panelFX(s,`Low ${t.bits} bits fixed. ${free} discarded bits vary. ${eq}`,145)
+ }
+ if(t.kind==='joint'){
+  let {all,miss,short,both}=t,ok=all-miss-short+both;
+  let s=labelFX(176,21,'Short',paleFX,14)+labelFX(285,21,'Fits',paleFX,14);
+  for(let [j,v] of [both,miss-both,short-both,ok].entries()){
+   let y=j<2?34:82,x=j%2?240:131,k=j===3?mintFX:goldFX;
+   if(j%2===0)s+=labelFX(58,y+23,j?'Present':'Missing',paleFX,14);
+   s+=moverFX(boxFX(x,y,90,36,k,k+'22')+labelFX(x+45,y+24,v,k,17),0,-8,j*60)
+  }
+  let eq=`${all} − ${miss} − ${short} + ${both} = ${ok} safe`;
+  return panelFX(s+labelFX(180,148,eq,mintFX,16),`${both} fail both. ${miss-both} missing only. ${short-both} short only. ${eq}`,166)
+ }
+ if(t.kind==='workers'){
+  let {expected,actual,workers}=t,gap=expected-actual,u=302/expected;
+  let s=labelFX(180,22,`${expected} reference updates`,paleFX,15);
+  s+=boxFX(29,39,actual*u-2,23,iceFX,iceFX+'55')+boxFX(29+actual*u,39,gap*u-2,23,goldFX,goldFX+'44');
+  s+=labelFX(95,85,`${actual} counted`,iceFX,14)+labelFX(267,85,`${gap} missing`,goldFX,14);
+  for(let i=0;i<workers;i++)s+=moverFX(boxFX(29+i*302/workers,100,302/workers-3,19,goldFX,goldFX+'33'),0,-9,i*20);
+  let eq=`${gap} ÷ ${workers} = ${gap/workers} on average`;
+  return panelFX(s+labelFX(180,147,eq,paleFX,16),`${expected} expected. ${actual} counted. ${eq}. Individual losses are unknown.`,164)
+ }
+ let {total,taken}=t,u=304/total,s=labelFX(180,23,'Busy head · later records ready',paleFX,15);
+ for(let i=0;i<total;i++){
+  let x=29+i*u,k=i?iceFX:goldFX,col=i<taken?'#697a92':mintFX;
+  s+=boxFX(x,37,u-3,24,k,k+'44',2)+moverFX(boxFX(x,80,u-3,24,col,i<taken?'#101c34':col+'55',2),0,-43,30*i)
+ }
+ let eq=`${total} − ${taken} taken = ${total-taken} left`;
+ return panelFX(s+labelFX(180,134,eq,mintFX,16),`The busy record commits. ${eq}`,152)
+}
+
 function readReplay(trace){
+ if(['inputs','joint','workers','drain'].includes(trace?.kind))return auditReplay(trace);
  if(['loss','ordered','splitField','moved'].includes(trace?.kind))return projectReplay(trace);
  if(trace?.kind==='signs'||trace?.kind==='decision')return decisionReplay(trace);
  if(['hosts','stderr','interval'].includes(trace?.kind))return unitReplay(trace);
@@ -3099,11 +3145,11 @@ function transferCheck(w,n){
  case 39:return movedField(a,b,n);
  case 40:{
   let bits=2+n%5;
-  return [`A program keeps the lowest ${bits} bits of an arbitrary unsigned 8-bit input and clears the rest. How many different inputs produce the return value 2?`,2**(8-bits),'The retained bits must match 2. Every discarded bit doubles the number of inputs that give the same return value.']
+  return [`A program keeps the lowest ${bits} bits of an arbitrary unsigned 8-bit input and clears the rest. How many different inputs produce the return value 2?`,2**(8-bits),'The retained bits must match 2. Every discarded bit doubles the number of inputs that give the same return value.',{kind:'inputs',bits}]
  }
- case 41:return [`In ${c+b} trials, ${b} have a missing pointer and ${a} have short packets. Exactly ${Math.min(a,b)-1} fail both tests. How many pass both required checks?`,b+Math.min(a,b)-1,'Subtract failures from all trials. Add the overlap back once because those trials were subtracted twice.'];
- case 42:return [`An atomic reference counts ${a*c} updates. A test counter reports ${a*b} after every writer stops. How many increments are missing per worker on average across ${a} workers?`,a,'Subtract the observed count from the reference and divide by workers. This quantifies the gap but cannot by itself identify the cause.'];
- case 43:return [`A ring has one busy first record and ${c} committed records behind it. The consumer cannot skip the head. After it commits, the consumer takes ${a} records including the head. How many remain?`,b+1,'Include the formerly busy head in the initial total, then subtract the consumed records.'];
+ case 41:return [`In ${c+b} trials, ${b} have a missing pointer and ${a} have short packets. Exactly ${Math.min(a,b)-1} fail both tests. How many pass both required checks?`,b+Math.min(a,b)-1,'Subtract failures from all trials. Add the overlap back once because those trials were subtracted twice.',{kind:'joint',all:c+b,miss:b,short:a,both:Math.min(a,b)-1}];
+ case 42:{let gap=(n%2?a+1+n%5:1+n%(a-1)),expected=a*(b+gap);return [`An atomic reference counts ${expected} updates. A test counter reports ${a*b} after every writer stops. How many increments are missing per worker on average across ${a} workers?`,gap,'Subtract the observed count from the reference and divide by workers. The average cannot identify which worker lost updates.',{kind:'workers',expected,actual:a*b,workers:a}]}
+ case 43:return [`A ring has one busy first record and ${c} committed records behind it. The consumer cannot skip the head. After it commits, the consumer takes ${a} records including the head. How many remain?`,b+1,'Include the formerly busy head in the initial total, then subtract the consumed records.',{kind:'drain',total:1+c,taken:a}];
  case 44:return [`A per-CPU value grows from ${8*b} to ${8*b+1} bytes. Round each slot up to a multiple of 8. Across ${a} possible CPUs, how many more bytes does the reader need?`,8*a,'One byte of growth crosses an alignment boundary and adds eight bytes to each padded slot.'];
  case 45:return [`Two RX queues can each service ${c} frames. They receive ${c+a} and ${b}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,a,'Move the excess from the hot queue. The other queue has exactly that much spare capacity. Real RSS buckets may limit such moves.'];
  case 46:return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${a-1} frames to FILL. How many frames are still free?`,b+1,'Add reclaimed completions, then subtract frames newly owned by the kernel.'];
