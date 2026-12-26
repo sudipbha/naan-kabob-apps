@@ -673,4 +673,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Optional recall stays separate from active questions in 260 steps and clears on return.')
  }
 
+
+ {
+  for(let n=0;n<91;n++)for(let w of [0,1])for(let fn of [challengeFor,transferCheck]){
+   let [q,a,h,t]=fn(w,n),art=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(!art.includes('NaN')&&art.includes('role="img"'));assert.equal(nums[0],t[1]+t[2]);
+   if(!w&&fn===transferCheck){assert.equal(a,nums[1]);assert.ok(a!==nums[0]-nums[2]);assert.ok(art.includes('Datagram 2'))}
+   else if(w&&a===0)assert.ok(art.includes('EOF'));
+   else assert.equal(a,t[2])
+  }
+  assert.equal(readReplay(undefined),'');
+  trail=pathJob(0,4);openProof();assert.ok(!main.innerHTML.includes('Datagram 1'));judgeProof(-1);assert.ok(main.innerHTML.includes('Datagram 1')&&main.innerHTML.includes('You entered -1')&&main.innerHTML.includes('Next'));
+  console.log('364 byte replays checked for accurate counts, distinct datagrams, queued stream data and EOF.')
+ }
+
 `);
