@@ -408,6 +408,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padding-inline:4px}
 #rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
 
+#shellChoices button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -2780,7 +2781,7 @@ function terminalLine(t,line){
 function terminalRun(t,input){
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y));t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
+ if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
  if(!t.pending&&/^(import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
@@ -2848,6 +2849,8 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift(current)
  }
  let names=p=>kind==='lab'&&i<2&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
+ t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
  <small>Simulated Linux · local practice · closes without saving</small>
  <p id="shellNote">${esc(t.note)}</p>
@@ -2855,13 +2858,34 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
  <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
- <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks">${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button></div>
+ <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
  t.cursor=0
 }
-function shellInsert(i){
- let box=$('#shellBox');box.value=activeTerm.prompts[i];box.rows=Math.min(8,box.value.split('\n').length+1);box.focus();box.setSelectionRange?.(0,0);box.scrollTop=0
+
+function shellGuide(t){
+ if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
+ if(!t.python)return t.shellMenu;
+ let line=t.steps[t.step];
+ return (line?`<button onclick="shellWrite(activeTerm.steps[activeTerm.step])">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
+function shellCancel(){
+ if(!activeTerm?.pending||inPause())return;
+ activeTerm.pending=null;
+ shellSubmit('# ^C')
+}
+function shellInsert(i){
+ shellWrite(activeTerm.prompts[i],true)
+}
+function shellWrite(code,start=false){
+ let box=$('#shellBox');box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0
+}
+
+function followsExample(line,example){
+ let shape=s=>s.trim().replace(/\s+/g,'').replaceAll("'",'"').replace(/\d+/g,'#').replace(/b"[^"]*"/g,'b""');
+ return shape(line)===shape(example)
+}
+
 function shellHistory(delta){
  let t=activeTerm,box=$('#shellBox');
  if(t.cursor===t.history.length)t.draft=box.value;
@@ -2870,6 +2894,7 @@ function shellHistory(delta){
 }
 function shellKey(e){
  if(e.isComposing||e.shiftKey)return;
+ if(activeTerm?.pending&&e.ctrlKey&&e.key==='c'&&e.target.selectionStart===e.target.selectionEnd){e.preventDefault();shellCancel();return}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||!matchMedia('(pointer: coarse)').matches)){e.preventDefault();shellSubmit()}
  else if(['ArrowUp','ArrowDown'].includes(e.key)&&!e.target.value.includes('\n')){e.preventDefault();shellHistory(e.key==='ArrowUp'?-1:1)}
 }
@@ -2882,7 +2907,11 @@ function shellSubmit(command){
   box.value='';box.rows=2
  }
  t.draft='';t.cursor=t.history.length;
- let output=terminalRun(t,raw);
+ let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
+ if(!t.python)t.step=0;
+ else if(t.steps[t.step]&&followsExample(raw,t.steps[t.step])&&!/Error:|Practice |would block|Waiting for/.test(output))t.step++;
+ let choices=$('#shellChoices'),menu=shellGuide(t);
+ if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';

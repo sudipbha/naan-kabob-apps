@@ -636,4 +636,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Focus preserved selection, scroll, nested editor and number input without reading text, changing storage or reviving removed controls.')
 }
 
+
+ {
+  assert.ok(followsExample('print(b.recv(2))','print(b.recv(6))'));assert.ok(!followsExample('a.close()','b.close()'));let before=JSON.stringify([state,storage]);
+  for(let i=0;i<12;i++){
+   openTerminal(i,'lab',1);
+   let t=activeTerm,run=s=>{$('#shellBox').value=s;shellSubmit()};
+   run('python3');assert.ok(shellGuide(t).includes('Exit Python'));
+   for(let line of t.steps){assert.ok(shellGuide(t).includes('Insert '));shellWrite(line);shellSubmit()}
+   assert.equal(t.step,t.steps.length);
+   if(i===0)assert.ok($('#shellLog').textContent.includes("b'HEL'"));
+   if(i===1)assert.ok(t.note.includes('EOF'));
+   shellSubmit('exit()');assert.equal(t.python,null);assert.equal(shellGuide(t),t.shellMenu);
+   run("python3 - <<'PY'");assert.ok(shellGuide(t).includes('Cancel block'));shellSubmit('help');assert.equal(t.pending.body,'');
+   shellCancel();assert.equal(t.pending,null);run('ip -br addr');assert.ok($('#shellLog').textContent.includes('127.0.0.1'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Python prompt, editable guided lines, block cancellation and shell return passed in all 12 labs.')
+ }
+
 `);
