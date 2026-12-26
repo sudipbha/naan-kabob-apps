@@ -409,6 +409,17 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
 
 #shellChoices button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px}
+
+#modal[data-shell-fit]{position:fixed;top:var(--shell-center);bottom:auto;transform:translateY(-50%);margin-block:0;max-height:var(--shell-limit)}
+#modal[data-shell-fit=short]{padding:6px 10px}
+#modal[data-shell-fit=short]>.stack,#modal[data-shell-fit=short] .shellUI{gap:6px}
+#modal[data-shell-fit=short] .consolePane{grid-row:1;padding:6px;gap:3px}
+#modal[data-shell-fit=short] .shellKeys{grid-row:2;gap:4px}
+#modal[data-shell-fit=short] .shellKeys button{padding-inline:8px}
+#modal[data-shell-fit=short] #shellNote{grid-row:3;font-size:14px}
+#modal[data-shell-fit=short] #shellLog{max-height:var(--shell-log);min-height:42px;line-height:1.36}
+#modal[data-shell-fit=short] #shellBox{max-height:var(--shell-editor);padding:5px}
+#modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -3159,10 +3170,45 @@ function terminalRun(t,input){
  return out.filter(Boolean).join('\n')
 }
 let activeTerm=null;
+
+function shellBounds(height,offset=0){
+ let h=Math.max(1,Math.floor(height));
+ return {center:Math.round(offset+h/2),limit:Math.floor(h*.96),compact:h<610,log:Math.max(45,Math.floor(h*.18)),editor:Math.max(58,Math.floor(h*.24))}
+}
+function watchShell(t,host=modal,view=window.visualViewport){
+ if(!host.style?.setProperty)return;
+ let target=view||window;
+ function fit(){
+  if(activeTerm!==t||!host.open||inPause()||view?.scale>1.01)return;
+  let b=shellBounds(view?.height||window.innerHeight,view?.offsetTop||0);
+  host.dataset.shellFit=b.compact?'short':'full';
+  for(let k of ['center','limit','log','editor'])host.style.setProperty('--shell-'+k,b[k]+'px');
+  if(b.compact&&document.activeElement===$('#shellBox'))host.scrollTop=0
+ }
+ let queued=0;
+ function refresh(){
+  if(!queued)queued=requestAnimationFrame(()=>{queued=0;fit()})
+ }
+ target.addEventListener('resize',refresh);
+ if(view)view.addEventListener('scroll',refresh);
+ t.stopFit=()=>{
+  target.removeEventListener('resize',refresh);
+  if(view)view.removeEventListener('scroll',refresh);
+  cancelAnimationFrame(queued);
+  delete host.dataset.shellFit;
+  for(let k of ['center','limit','log','editor'])host.style.removeProperty('--shell-'+k)
+ };
+ fit()
+}
+function showShellWork(){
+ if(modal.dataset?.shellFit==='short')modal.scrollTop=0
+}
+
 function closeTerminal(){
- if(activeTerm&&!modal.open){activeTerm=null;modal.innerHTML=''}
+ if(activeTerm&&!modal.open){activeTerm.stopFit?.();activeTerm=null;modal.innerHTML=''}
 }
 function openTerminal(i,kind='lab',part=0,x=0,y=0){
+ activeTerm?.stopFit?.();
  let t=activeTerm=labConsole(i,kind,part,x,y);
  if(kind==='lab'&&i<2){
   let current;
@@ -3197,14 +3243,14 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
  <small>Simulated Linux · local practice · closes without saving</small>
- <p id="shellNote">${esc(t.note)}</p>
+ <p id="shellNote" role="status">${esc(t.note)}</p>
  <div class="consolePane"><pre id="shellLog" tabindex="0" aria-label="Terminal output" role="log" aria-live="polite">Linux 6.8.0-ring0 · type help for commands</pre>
  <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
  <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
- t.cursor=0
+ t.cursor=0;watchShell(t)
 }
 
 
@@ -3247,7 +3293,7 @@ function shellInsert(i){
  shellWrite(activeTerm.prompts[i],true)
 }
 function shellWrite(code,start=false){
- let box=$('#shellBox');box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0
+ let box=$('#shellBox');box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
 }
 
 function followsExample(line,example){
@@ -3259,7 +3305,7 @@ function shellHistory(delta){
  let t=activeTerm,box=$('#shellBox');
  if(t.cursor===t.history.length)t.draft=box.value;
  t.cursor=Math.min(t.history.length,Math.max(0,t.cursor+delta));
- box.value=t.history[t.cursor]??t.draft??'';box.rows=Math.min(8,box.value.split('\n').length+1);box.focus()
+ box.value=t.history[t.cursor]??t.draft??'';box.rows=Math.min(8,box.value.split('\n').length+1);box.focus();showShellWork()
 }
 function shellKey(e){
  if(e.isComposing||e.shiftKey)return;
@@ -3284,7 +3330,7 @@ function shellSubmit(command){
  else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').textContent=t.pending?'Continue the block. Finish with '+t.pending.end+' on a line by itself.':t.note;
- log.scrollTop=log.scrollHeight;
+ log.scrollTop=log.scrollHeight;showShellWork();
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus()
 }
 

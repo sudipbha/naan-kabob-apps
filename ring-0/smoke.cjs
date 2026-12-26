@@ -920,4 +920,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('All 24 rendered terminal buttons passed their challenge data and ran the first sample without changing progress.')
  }
 
+
+ {
+  for(let height of [320,375,460,568,610,844,1024]){
+   let b=shellBounds(height,94);assert.ok(b.center-b.limit/2>=94&&b.center+b.limit/2<=94+height);
+   if(b.compact)assert.ok(b.log+b.editor+170<=b.limit)
+  }
+  openTerminal(0);
+  let t=activeTerm,props={},handlers={},host={open:true,dataset:{},style:{setProperty:(k,v)=>props[k]=v,removeProperty:k=>delete props[k]}},v={height:460,offsetTop:100,scale:1,addEventListener:(k,f)=>handlers[k]=f,removeEventListener:k=>delete handlers[k]};
+  watchShell(t,host,v);assert.equal(host.dataset.shellFit,'short');assert.equal(props['--shell-center'],'330px');
+  assert.equal(Object.keys(handlers).length,2);modal.close();closeTerminal();
+  assert.equal(Object.keys(handlers).length,0);assert.equal(Object.keys(props).length,0);assert.equal(host.dataset.shellFit,undefined);
+  console.log('Terminal viewport fit, keyboard offset, compact control budget and listener cleanup passed.')
+ }
+
 `);
