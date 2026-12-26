@@ -1474,4 +1474,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Custom socket scripts replace the starting scenario with actual port and stream feedback. Exit and reset recover the challenge.')
  }
 
+
+ {
+  for(let udp of [true,false]){
+   let t=labConsole(+!udp),run=line=>terminalRun(t,line);
+   run('import socket');run(udp?'b=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);b.bind(("localhost",9000))':'a,b=socket.socketpair()');
+   assert.equal(run('b.gettimeout()'),'None');
+   for(let cmd of ['b.settimeout(0)','b.setblocking(False)']){
+    run(cmd);assert.equal(run('b.getblocking()'),'False');assert.equal(run('b.gettimeout()'),'0.0');
+    assert.ok(run('b.recv(5)').includes('BlockingIOError'));assert.ok(t.note.includes('EAGAIN'));
+    run('b.settimeout(.2)');assert.equal(run('b.getblocking()'),'True');assert.ok(run('b.recv(5)').includes('TimeoutError'));
+    run('b.setblocking(True)');assert.ok(run('b.recv(5)').includes('[simulation]'));
+   }
+   run('b.setblocking(False)');run(udp?'b.sendto(b"Z",b.getsockname())':'a.sendall(b"Z");a.shutdown(socket.SHUT_WR)');
+   assert.equal(run('b.recv(5)'),"b'Z'");
+   if(udp)assert.ok(run('b.recv(5)').includes('BlockingIOError'));else assert.equal(run('b.recv(5)'),"b''");
+   assert.ok(run('b.settimeout(-1)').includes('ValueError'));assert.equal(run('b.getblocking()'),'False')
+  }
+  console.log('UDP and stream reads distinguish EAGAIN, timeout, waiting, available data and EOF.')
+ }
+
 `);

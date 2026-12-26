@@ -3477,6 +3477,15 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=s=>`('127.0.0.1', ${s.port})`,bytes=s=>"b'"+s.replaceAll("'","\\'")+"'";
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
+ const unavailable=(s,msg)=>{
+  if(s.timeout===0){
+   ctx.note='EAGAIN means no data is ready yet. Send a message and retry the read.';
+   fail('BlockingIOError: [Errno 11] Resource temporarily unavailable')
+  }
+  if(s.timeout){ctx.note='The read timed out. The socket is still open. Check the sender and try again.';fail('TimeoutError: timed out')}
+  ctx.note=s.udp?'No datagram reached the listener. Compare the destination port with the bound port.':'No bytes yet. The sender is still open. Send bytes or close the sending end.';
+  fail('[simulation] '+msg)
+ };
  const assign=(s,p)=>{
   if(s.port)fail('OSError: [Errno 22] Invalid argument');
   if(!p){while(py.ports.has(py.port))py.port++;p=py.port++}
@@ -3505,7 +3514,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
    }
    else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp)ctx.note=s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.'}
-   else if(op==='settimeout'&&/^\d+(\.\d+)?$/.test(args))s.timeout=Number(args);
+   else if((op==='setblocking'&&/^(True|False|1|0)$/.test(args))||(op==='settimeout'&&/^(None|-?(?:\d+\.?\d*|\.\d+))$/.test(args))){
+    let timeout=op==='setblocking'?(['True','1'].includes(args)?null:0):args==='None'?null:Number(args);
+    if(timeout!==null&&(timeout<0||!Number.isFinite(timeout)))fail('ValueError: Timeout value out of range');
+    s.timeout=timeout;
+    if(interactive)ctx.note=timeout===0?'Nonblocking mode. Try reading before anything arrives.':timeout===null?'Blocking mode. A read with no data or EOF would wait.':'Timeout mode. The simulation skips the wait of '+timeout+' seconds.'
+   }
+   else if(op==='getblocking'&&!args)value=s.timeout===0?'False':'True';
+   else if(op==='gettimeout'&&!args)value=s.timeout==null?'None':Number.isInteger(s.timeout)?s.timeout.toFixed(1):String(s.timeout);
    else if(op==='getsockname'&&s.udp)value=s.port?addr(s):"('0.0.0.0', 0)";
    else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))){
     assign(s,+m[1]);py.watch=s;
@@ -3533,12 +3549,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
     py.watch=s;let n=+args,chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
-     if(!s.queue.length){ctx.note='No datagram reached the listener. Compare the destination port with the bound port.';fail(s.timeout?'TimeoutError: timed out':'[simulation] Waiting for a datagram. Check the destination port.')}
+     if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
      let [packet,peer]=s.queue.shift();chunk=packet.slice(0,n);from=peer;
      if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
     }else{
-     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)fail(s.timeout?'TimeoutError: timed out':'[simulation] Read would block. The sending side is still open.');
+     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);s.buf=s.buf.slice(n);
      log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, 0, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)s.eof=true;
@@ -4009,7 +4025,7 @@ function terminalRun(t,input){
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
  if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout().';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
