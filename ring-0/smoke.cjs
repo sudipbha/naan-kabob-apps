@@ -2122,4 +2122,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Study terminals honor plan stages, batch and margin in 45 scenarios with synthetic-only practice and no save mutation.')
  }
 
+
+ {
+ let original=state.study;
+ for(let n of [0,1]){
+  let key=n?'externalB':'externalA',data=Array(8).fill('100 90').join(' ');
+  let d=state.study={phase:n+1,real:1,batch:4,margin:5,[key]:data,verdict:1};
+  project();assert.ok(main.innerHTML.includes('studyEvidence'));
+  studySet(key,data);assert.equal(d.verdict,1);
+  studySet(key,'100 90');assert.equal(d.verdict,undefined);
+  assert.ok($('#studyEvidence').innerHTML.includes('disabled'));
+  studySet(key,Array(8).fill('100 101').join(' '));
+  assert.ok(!$('#studyEvidence').innerHTML.includes('disabled'));assert.ok($('#studyEvidence').innerHTML.includes('Upper endpoint 1.000000'));
+  studyNext();assert.equal(d.phase,n+1);assert.ok($('#studyWarn').textContent.includes('Choose'));
+  studySet('verdict',0);studySet(key,data);assert.equal(d.verdict,undefined);
+  assert.ok($('#studyEvidence').innerHTML.includes('Upper endpoint -10.00000'));
+  studyNext();assert.equal(d.phase,n+1)
+ }
+ state.study=original;save();
+ console.log('Editing either personal workload refreshes the chart and clears the old verdict before grading.')
+ }
+
 `);

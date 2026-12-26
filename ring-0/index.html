@@ -6036,9 +6036,24 @@ function studyResult(work,d){
 function storeStudy(){
  let d=state.study;d.time=Date.now();markPlace({kind:'study'});save()
 }
+
+function studyEvidence(n,d){
+ let valid=!!pairedData(n,d);
+ let buttons=['Yes','No'].map((label,j)=>`<button ${valid?'':'disabled'} aria-pressed="${d.verdict===1-j}" onclick="studySet('verdict',${1-j},true)">${label}</button>`).join('');
+ return studyTable(n,d)+`<div class="rControl"><strong>Does this set meet the rule?</strong><div style="--cols:2">${buttons}</div></div>`
+}
+
 function studySet(key,v,redraw=false){
  let d=state.study;if(d.phase&&['margin','real','setup','hyp','batch'].includes(key))return;
- d[key]=v;storeStudy();if(redraw)project()
+ let changed=(key==='externalA'||key==='externalB')&&d[key]!==v;
+ d[key]=v;
+ if(changed){
+  delete d.verdict;
+  let view=$('#studyEvidence');
+  if(view)view.innerHTML=studyEvidence(d.phase-1,d);
+  let warn=$('#studyWarn');if(warn)warn.textContent=''
+ }
+ storeStudy();if(redraw)project()
 }
 function studyNext(){
  let d=state.study,p=d.phase||0,notice=msg=>{$('#studyWarn').textContent=msg};
@@ -6046,6 +6061,7 @@ function studyNext(){
  if(p===1||p===2){
   let result=studyResult(p-1,d);
   if(!result)return notice('Enter eight positive numeric A B pairs in ns. Use spaces, commas or line breaks.');
+  if(d.verdict==null)return notice('Choose Yes or No for the current measurements.');
   if(d.verdict!==Number(result.pass))return notice('Compare the upper endpoint with the negative target. An interval that touches the target misses the strict rule.');
   delete d.verdict
  }
@@ -6093,7 +6109,7 @@ function project(initial=false){
  if(!p)content=`<p>Compare latency under two workloads. Use built-in data or enter your own matched observations. Lock your plan before viewing the numbers.</p>${choices('real','Input',['Simulation','My pairs'],[0,1])}${d.real?'<p>Document the A and B treatments, run order and data provenance. Use only non-sensitive data. If you have seen the results, label the exercise exploratory.</p>':choices('batch','A uses batch 1. Choose B.',[4,8,16],[4,8,16])+'<p>Model a fixed 16 ns setup cost per batch plus a contention cost that grows with batch size. Replication increases contention.</p>'}${choices('margin','Required improvement in ns',[2,5,10],[2,5,10])}<p class="info">${rule}</p>${entry('hyp')}${entry('setup')}<small>Practice plan lock only. It is editable by starting over and has no external timestamp authority.</small>`;
  if(p===1||p===2){
   let n=p-1;
-  content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p>${d.real?entry(n?'externalB':'externalA','Enter eight A B pairs in ns, one pair per line')+'<button class="secondary" onclick="delete state.study.verdict;project()">Calculate interval</button>':''}${studyTable(n,d)}${choices('verdict','Does this set meet the rule?',['Yes','No'],[1,0])}`
+  content=`<p class="info">${rule}</p><p>${esc(d.hyp)}</p>${d.real?entry(n?'externalB':'externalA','Enter eight A B pairs in ns, one pair per line')+'<small>Updates as you type. Editing the pairs clears your answer.</small>':''}<div class="stack" id="studyEvidence">${studyEvidence(n,d)}</div>`
  }
  if(p===3||p===4){
   let report=studyReport(d);
