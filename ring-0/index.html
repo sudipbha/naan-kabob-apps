@@ -2205,6 +2205,20 @@ function nextPath(data=state,now=Date.now()){
  }
  return review||first
 }
+
+function retryRigStep(w,data=state){
+ if(w<12)return;
+ return [1,2,3].find(j=>data.quests?.['retry'+receipt(w,j)]===true&&!yearDone(w,j,data))
+}
+function rigRetryReason(job,data=state){
+ if(retryRigStep(job.w,data)!==job.j)return '';
+ if(job.part===2)return 'Check both runs again. Choose a claim supported by the measurements in both.';
+ let values=experimentDraft(job,data);
+ if(!values)return '';
+ let r=rig(job.index,job.part,...values),failed=r.tests.find(([,ok])=>!ok);
+ return failed?'Retry · '+failed[0]+'. Adjust the controls and test again.':'All constraints currently fit. Tap Test settings to verify this run.'
+}
+
 function pathStats(data=state){
  let solved=0,learned=[],weak=[],pending=[],due=Infinity;
  for(let w of weeks){
@@ -2212,7 +2226,7 @@ function pathStats(data=state){
   let p=proof(w,4,data);
   if(needsRepair(p))weak.push(w);
   else if(p.learned)learned.push(w);
-  else if(w===1&&unfinishedSplit(data)||p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
+  else if(retryRigStep(w,data)||w===1&&unfinishedSplit(data)||p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
   else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
  }
  return {solved,learned,weak,pending,due}
@@ -2331,7 +2345,7 @@ function studyResume(job,data){
 }
 
 function resumeReason(job,data=state){
- if(job.kind==='rig')return experimentResume(job,data);
+ if(job.kind==='rig')return rigRetryReason(job,data)||experimentResume(job,data);
  if(job.kind==='study')return studyResume(job,data);
  if(job.kind==='lab')return labResumeLine(job.index,job.part,data.labSteps?.[2*job.index+job.part]?.taps)||job.why;
  if(job.kind==='case'){
@@ -5290,7 +5304,10 @@ function openRig(i,view){
  let draft=trail?.kind==='rig'?experimentDraft(trail):d['draft'+rb]||d['v'+rb];
  [rx,ry]=draft||[0,0];rFeedback='';rWrong=-1;rOrder=mix([0,1,2]);
  if(!restoring){markPlace({kind:'rig',i:ri,view:rb});save()}
- if(trail?.kind==='rig') [rx,ry]=experimentDraft(trail)||[0,0];
+ if(trail?.kind==='rig'){
+  [rx,ry]=experimentDraft(trail)||[0,0];
+  if(rb<2&&retryRigStep(trail.w)===trail.j)rFeedback=rig(ri,rb,rx,ry).tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ')
+ }
  drawRig()
 }
 function newerRig(){
@@ -5322,6 +5339,7 @@ function assessRig(choice){
  if(rb>2)return;
  recordPlay('checks');
  if(!right){
+  if(trail?.kind==='rig'&&!yearDone(trail.w,trail.j))(state.quests??={})['retry'+receipt(trail.w,trail.j)]=true;
   rWrong=choice;rFeedback=rb===2?'That claim goes beyond the model. Review both runs and try again.':r.tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ');
   stashRig();drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
  }

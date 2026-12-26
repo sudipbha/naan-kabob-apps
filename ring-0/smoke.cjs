@@ -1556,4 +1556,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 02 retries keep the correct prefix and still require EOF. Scripted UDP losses do not mark the learner weak.')
  }
 
+
+ {
+  let count=0;
+  for(let w=12;w<52;w++)for(let j=1;j<=3;j++){
+   let job=pathJob(w,j);if(job.kind!=='rig')continue;
+   let {index:i,part:b}=job;
+   delete storage[key];lastLocal=null;let d={level:w>=36?3:b,time:1};for(let p=0;p<Math.min(2,d.level);p++)d['v'+p]=strategies[i].split(' ')[p].split('').map(Number);state.research={[i]:d};state.quests={};save();
+   trail=job;openRig(i,b);
+   if(b<2){
+    let r=rig(i,b),bad=r.opts.flatMap((v,x)=>r.alts.map((a,y)=>[x,y])).find(pair=>!rig(i,b,...pair).ok);
+    assert.ok(bad);rigChoice(0,bad[0]);rigChoice(1,bad[1])
+   }
+   assert.ok(!pathStats().weak.includes(w));assessRig(2);assert.ok(pathStats().weak.includes(w));
+   let savedCopy=validSave(capture());assert.equal(retryRigStep(w,savedCopy),j);
+   assert.ok(resumeReason(job,savedCopy).includes(b===2?'both runs':'Retry'));
+   openRig(i,b);
+   if(b<2){
+    assert.ok(main.innerHTML.includes('Check these constraints'));
+    let [x,y]=strategies[i].split(' ')[b].split('').map(Number);rigChoice(0,x);rigChoice(1,y);
+    assert.ok(resumeReason(job).includes('Test settings'))
+   }
+   assessRig(0);assert.ok(yearDone(w,j)&&!pathStats().weak.includes(w));
+   assert.ok(!retryRigStep(w,reconcile(savedCopy,capture())));count++
+  }
+  assert.equal(count,104);
+  console.log('All 104 advanced experiment steps flag failed tests only after submission and clear them after verification.')
+ }
+
 `);
