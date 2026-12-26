@@ -1761,7 +1761,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},${i===0?r.model.dest:0},${i===0?r.model.cap:0})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
@@ -2418,15 +2418,17 @@ function socketPython(ctx,source,trace=false,interactive=false){
     let n=+args,chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
-     if(!s.queue.length)fail(s.timeout?'TimeoutError: timed out':'[simulation] Waiting for a datagram. Check the destination port.');
+     if(!s.queue.length){ctx.note='No datagram reached the listener. Compare the destination port with the bound port.';fail(s.timeout?'TimeoutError: timed out':'[simulation] Waiting for a datagram. Check the destination port.')}
      let [packet,peer]=s.queue.shift();chunk=packet.slice(0,n);from=peer;
-     if(n<packet.length)ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
+     if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
+     else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)fail(s.timeout?'TimeoutError: timed out':'[simulation] Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);s.buf=s.buf.slice(n);
      log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, 0, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
+     else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
      else ctx.note=`${chunk.length} bytes read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
     value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
@@ -2633,7 +2635,19 @@ function closeTerminal(){
 }
 function openTerminal(i,kind='lab',part=0,x=0,y=0){
  let t=activeTerm=labConsole(i,kind,part,x,y);
- let names=p=>p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ if(kind==='lab'&&i<2){
+  let current;
+  if(i===0){
+   let port=x||9000,width=y||(part?3:4),message=part?'HELLO':'PING';
+   current=t.prompts[1].replace('0))','9000))').replace('b"hello", s.getsockname()', 'b"'+message+'", ("127.0.0.1", '+port+')').replace('recvfrom(32)','recvfrom('+width+')');
+   t.note=port!==9000?'Your sender targets 8000. The listener uses 9000. Trace the timeout, then edit the destination.':part?'Your buffer holds '+width+' bytes. Compare recvfrom(3) and recvfrom(5) on HELLO.':'Trace PING to the listener on 9000. Which port did the sender get?'
+  }else{
+   current=t.prompts[0].replace('b"kernel"','b"KERNEL"').replace('print(b.recv(3))\nprint(b.recv(3))\na.close()\nprint(b.recv(3))',part?'a.close()\nprint(b.recv(2))\nprint(b.recv(6))\nprint(b.recv(6))':'a.close()\nprint(b.recv(3))\nprint(b.recv(3))');
+   t.note=part?'Trace KE, RNEL and the last empty read. Compare the requested size with the number actually returned.':'Trace two reads of three bytes. Where does the second one start?'
+  }
+  t.prompts.unshift(current)
+ }
+ let names=p=>kind==='lab'&&i<2&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  dialog('Lab terminal',`<div class="shellUI">
  <small>Simulated Linux · local practice · closes without saving</small>
  <p id="shellNote">${esc(t.note)}</p>

@@ -341,7 +341,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    assert.ok(!reply.includes('unsupported')&&!reply.includes('undefined')&&!reply.includes('Practice Python')&&!reply.includes('Practice build')&&!fresh.pending,'Sample failed '+i+' '+reply)
   }
   openTerminal(i);assert.ok(modal.innerHTML.includes('Terminal command'));assert.ok(modal.innerHTML.includes('Focus'));
-  shellInsert(0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
+  shellInsert(i<2?1:0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
   shellSubmit('clear');assert.equal($('#shellLog').textContent,'');modal.close();closeTerminal();assert.equal(activeTerm,null)
  }
  let paired=labConsole(11);
@@ -397,6 +397,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  let advanced={study:{phase:3,time:300,locked:'plan',margin:2,batch:4,real:0}},older={study:{phase:1,time:301,locked:'plan'}};
  for(let m of [reconcile(advanced,older),reconcile(older,advanced)])assert.equal(validSave(m).study.phase,3);
  console.log('Passive reads preserved the latest lab checkpoint. Stale cloud taps, tab resets, replays and study continuity passed.')
+}
+
+
+{
+ let data=JSON.stringify(capture()),local=JSON.stringify(storage);
+ for(let [j,taps,result] of [[0,[],'timed out'],[0,[1],"b'PING'"],[1,[],"b'HEL'"],[1,[1],"b'HELLO'"]]){
+  let m=labEngine(0,j,taps).model;
+  openTerminal(0,'lab',j,m.dest,m.cap);let session=activeTerm;
+  let response=terminalRun(session,session.prompts[0]);
+  assert.ok(response.includes(result),response);assert.ok(modal.innerHTML.includes('Trace this challenge'));
+  if(!j&&!taps.length)assert.ok(terminalRun(session,session.prompts[0].replace('8000','9000')).includes("b'PING'"));
+  if(j&&!taps.length)assert.ok(session.note.includes('discarded 2'));
+  modal.close();closeTerminal()
+ }
+ for(let j of [0,1]){
+  openTerminal(1,'lab',j);let session=activeTerm,cmd=session.prompts[0],out=terminalRun(session,cmd);
+  assert.ok(out.includes(j?"b'KE'":"b'KER'"));assert.ok(out.includes(j?"b'RNEL'":"b'NEL'"));
+  assert.equal(out.includes("b''"),!!j);
+  if(j){
+   assert.ok(session.note.includes('EOF'));
+   let short=cmd.split(String.fromCharCode(10));short.splice(-2,1);
+   assert.ok(!terminalRun(session,short.join(String.fromCharCode(10))).includes("b''"));assert.ok(session.note.includes('one more read'))
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),data);assert.equal(JSON.stringify(storage),local);
+ console.log('Challenge-specific shell samples mirrored both UDP ports, both buffer widths and both stream splits without changing progress.')
 }
 
 `);
