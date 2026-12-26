@@ -923,14 +923,85 @@ function go(n){pathHome()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
 }
+
+// Contrasting examples for the same 60 objectives. No mastery from a drill.
+const secondLook=[
+ ['A delivery van sends a scan over Wi-Fi. Which part of the laptop receives its radio frame?','Wireless network adapter','Browser tab','Look for hardware.','The wireless adapter is a NIC too. It receives the frame before the browser sees data.'],
+ ['The browser is closed. Can the ordinary Linux Ethernet driver still receive frames?','Yes, the kernel runs it','No, the tab runs the driver','A driver manages a device.','Driver work continues independently of that user process.'],
+ ['The driver must send the frame back through the receiving interface. Which XDP verdict does that?','XDP_TX','XDP_PASS','The requested direction has changed.','TX sends the frame back out that interface. PASS continues into Linux.'],
+ ['A process has handle 9 for its network endpoint. What does the handle refer to?','A socket','An Ethernet cable','A handle refers to an OS object.','The process uses a descriptor to refer to a socket. The kernel handles the device.'],
+ ['Order the route for an incoming scan passed by native XDP.','Adapter receives frame|Driver runs XDP|Linux handles packet|Receiver reads socket',null,'Start outside the computer.','The adapter gets the frame. XDP runs early in the driver, then PASS lets Linux deliver it to a socket.','order'],
+ ['A photo editor asks Linux to open a file. Where does the editor’s own ordinary code run?','User space','Kernel space','The editor is an application.','The application stays unprivileged. Its request can enter the kernel.'],
+ ['A program needs Linux to read from an open file. How does it cross the privilege boundary?','Request a system call','Call a private arithmetic function','The OS must perform the read.','A system call requests a specific kernel operation.'],
+ ['The call is recv(19, buf, 64, 0). Which number limits the bytes requested?','64','19','Find the length after the buffer.','19 identifies the socket. The third argument limits this read to 64 bytes.'],
+ ['A blocking read has no data yet. Must an entire CPU sit idle waiting for the packet?','No, the scheduler can run another task','Yes, all work must stop','Separate a thread from a processor.','A waiting thread may sleep while other tasks run.'],
+ ['A stream read asks for 50 bytes and gets 8. Does that alone prove the peer has finished sending?','No, a short read still delivered data','Yes, fewer than 50 proves EOF','Compare eight with zero.','A short positive read is ordinary. A later positive-length read returning zero indicates stream EOF.'],
+ ['A process maps a new page. Which structures describe how the virtual page maps to memory?','Page tables','Receive descriptors','This is address translation.','Page tables record virtual mappings. Receive descriptors describe device buffers.'],
+ ['Two containers print the same virtual pointer. Is that enough to prove the processes share the same physical page?','No, their mappings can differ','Yes, the address proves it','Which process owns each mapping?','A virtual address alone leaves out the address space.'],
+ ['A pointer to 8-byte records advances by five records. How many bytes did it move?',40,null,'Multiply width by count.','5 × 8 = 40 bytes. The pointer counts records.','number'],
+ ['A 24-byte buffer starts at index zero. Give the index of its last byte.',23,null,'The first byte is at index zero.','The 24 valid indexes run from 0 through 23.','number'],
+ ['Pages are 4096 bytes. A four-byte field begins at offset 4095. How many bytes of the field fall on the next page?',3,null,'One byte fits on the first page.','Offset 4095 takes the first byte. The remaining three need the next page.','number'],
+ ['Frames arrive faster than the driver polls for a moment. Where can descriptors wait for processing?','Receive ring','DNS cache','Find the queue shared with the device.','The receive ring queues work up to a finite capacity. It cannot guarantee zero loss.'],
+ ['A burst triggers a lot of interrupt handling. Which change can reduce overhead?','Poll several packets per cycle','Force an interrupt per packet','Share the setup cost across packets.','Batching in a poll cycle spreads the cost of scheduling the work.'],
+ ['A trace shows an skb moving through Linux. Which structure does that abbreviation describe?','struct sk_buff','struct inode','Look for socket buffer.','An skb describes network data and its metadata as it moves through the stack.'],
+ ['The Ethernet type field contains bytes 86 DD in hexadecimal. Which protocol follows?','IPv6','IPv4','Keep the high byte first.','0x86DD indicates IPv6. The IPv4 value is 0x0800.'],
+ ['Several flows all land on one RX queue. Which setting distributes flows by hash across receive queues?','Receive Side Scaling','Transport encryption','Think about how the NIC selects a queue.','RSS uses a hash and an indirection table to select a receive queue.'],
+ ['A program is attached only to a particular tracepoint. The event never occurs. How many times does that attachment invoke it?',0,null,'An attachment waits for an event.','No event means no invocation through that attachment.','number'],
+ ['The loader expects an object containing BPF instructions. Which instruction set should the build emit?','BPF','Host x86 instructions','The loader expects portable program instructions.','The BPF target emits BPF bytecode. The kernel can translate it later.'],
+ ['An unsafe pointer path is rejected while loading the program. Who checked that path?','Kernel verifier','Network switch','The program has not run on a packet yet.','The verifier analyses possible program states during load.'],
+ ['A BPF function exits. Which register carries its return value?','R0','R10','The frame pointer serves a different purpose.','R0 holds the return value. R10 is the read-only frame pointer.'],
+ ['Arrange this loader sequence for a tracepoint counter.','Build BPF object|Open the object|Load and verify|Attach tracepoint|Trigger event',null,'A program must be accepted before attachment.','Build and open the object. The kernel checks the program on load. Attachment connects it to the event.','order'],
+ ['A packet spans offsets 0 through 19. data_end points to offset 20. Can the parser read byte 20?','No, that is the exclusive end','Yes, the end is readable','The packet contains 20 bytes.','Only offsets below the end are readable.'],
+ ['For an eight-byte read starting at byte pointer p, which condition rejects a short packet and allows an exact fit?','p + 8 > end','p + 8 >= end','Equality is the exact fit.','The last byte is p[7]. Rejecting equality would lose a valid input.'],
+ ['A four-byte field begins at byte offset 11. What minimum length in bytes proves it fits?',15,null,'Add the starting offset and width.','Offsets 11 through 14 require 15 bytes starting at zero.','number'],
+ ['A helper changed the packet layout. Is the old proof that a field fits still usable?','Reload the pointers and prove it again','Reuse the old range','The old boundaries can change.','Reload packet pointers and check against the current end after a layout change.'],
+ ['A length check runs only for blue frames. Every frame then reads byte 7. What input exposes the missing proof?','A short red frame','A blue frame of length 20','Which branch skips the check?','The red path can reach the read without proving that eight bytes exist.'],
+ ['A counter resets on each invocation. Where should its persistent value live?','A map shared across invocations','A fresh local variable','The value must outlive the stack frame.','Map data can persist between program invocations.'],
+ ['A hash lookup for an unknown key returns NULL. Can the program read through that pointer?','No, handle the miss first','Yes, it points to zero','A missing pointer has no value storage.','Handle NULL on a separate branch before dereferencing a hit.'],
+ ['Three workers all read 20, add one and each writes 21. How many increments are missing?',2,null,'Compare the final value with 23.','Three increments should reach 23. The observed 21 is two short.','number'],
+ ['Eight cores compete for the same counter. Which design moves the merging cost to the reader?','One counter per CPU','A single shared counter','Keep local writes separate.','Local counters avoid a shared write location. A reader can sum the copies.'],
+ ['Three idle CPU slots contain 17, 6 and 11. What is the total?',34,null,'Include every slot once.','17 + 6 + 11 = 34. The writers are idle during this snapshot.','number'],
+ ['You want a named scheduling event already provided by the kernel. Where would you start?','A scheduler tracepoint','A guessed instruction address','Choose a named event contract.','Tracepoints expose named events. Check the target kernel for availability.'],
+ ['A team wants to instrument a supported location inside a kernel function. Which probe fits?','kprobe','uprobe','The target is kernel code.','A kprobe targets a kernel location. A uprobe targets user-space code.'],
+ ['Several CPUs publish into a single shared event queue. Which BPF facility fits?','Ring buffer','Program array','Events must reach a consumer.','A BPF ring buffer supports multiple producers in a shared ring.'],
+ ['An event cannot reserve ring space. What should the producer do before returning?','Increment a separate loss counter','Submit a nonexistent reservation','There is no valid record to publish.','Record the failure separately so the consumer can interpret gaps.'],
+ ['A drained queue received 184 of 200 attempts. Only failed reservations can explain the gap. How many failed?',16,null,'Subtract the delivered count.','200 − 184 = 16 lost reservations.','number'],
+ ['Which metadata lets a loader inspect the target kernel’s structure layouts?','BTF','RSS','Look for type information.','BPF Type Format describes types and their members.'],
+ ['A field still exists but its offset changed. Which loader operation can adapt a compatible object?','Apply a CO-RE relocation','Assign another CPU','The object needs the target field offset.','CO-RE uses type information to adjust supported accesses at load time.'],
+ ['A Go application opens the object and attaches a program. Where does that loader execute?','User space','Inside the incoming packet','The loader is a process.','The Go process manages loading and attachment. The attached BPF program runs at its hook.'],
+ ['A collector will restart. How can it find the map again by a filesystem path?','Pin the map in bpffs','Change the C variable name','The map needs a persistent reference.','A pin holds a reference and lets the next process reopen the map.'],
+ ['A target kernel lacks a helper even though its types match. What should the loader do?','Select a supported program variant','Assume relocation adds the helper','Type layout and functionality differ.','Check available features and choose a compatible implementation.'],
+ ['A test needs to boot an alternate kernel without changing the host kernel. Which environment fits?','A virtual machine','An ordinary container','A guest has its own boot process.','A VM boots a guest kernel. Ordinary containers share the host kernel.'],
+ ['Two services need separate routing tables and interfaces on one kernel. Which boundary can provide that?','Network namespaces','Two shell windows','Routing belongs to the network stack.','Network namespaces isolate devices, routes and other network state.'],
+ ['You want a classifier on packets leaving an interface. Which direction applies?','TC egress','Native XDP ingress','The packet is outbound.','Egress sees outgoing traffic. Native XDP runs early on incoming traffic.'],
+ ['Which BPF program family can participate in Linux security module hooks on supported systems?','BPF LSM','AF_XDP','Look for the security subsystem.','BPF LSM programs attach at supported security hooks.'],
+ ['A downstream monitor misses frames dropped at XDP. What would measure those decisions directly?','Count each XDP action at the hook','Count only socket reads','Observe the decision where it happens.','Per-action counts distinguish earlier drops from later losses.'],
+ ['An AF_XDP descriptor refers to a frame in shared user-provided memory. What is that region called?','UMEM','BTF','It is the backing memory pool.','UMEM supplies memory for AF_XDP frames.'],
+ ['The app has recycled an empty frame for incoming data. Which ring offers that frame to the kernel?','FILL','TX','An empty frame is available for receive.','The FILL ring provides buffers the kernel can use for reception.'],
+ ['The app submitted a transmit descriptor. What tells it the frame is available again?','The frame returns on COMPLETION','A fixed delay elapses','Ownership must be returned.','A completion returns frame ownership. A timer cannot prove that.'],
+ ['A socket works on a second NIC. Does this guarantee zero-copy operation?','No, check the actual mode','Yes, a successful bind proves it','Copy mode can work too.','Driver support and the negotiated mode determine how the socket operates.'],
+ ['For 200 sorted latencies, which one-based rank gives p99 by nearest rank?',198,null,'Round 0.99 × 200 up.','0.99 × 200 = 198. Select the 198th observation.','number'],
+ ['Which hypothesis is testable?','At 4 CPUs, batching lowers median ns per packet versus one-at-a-time processing','Batching wins everywhere','Specify a condition and a metric.','The first claim defines an operating point, comparison, direction and measurement.'],
+ ['A trial changes both CPU count and packet size. Can it isolate the effect of CPU count?','No, hold packet size fixed','Yes, use the highest observed rate','Two factors changed together.','Control the second factor or design a study that estimates each effect.'],
+ ['The rate increases from 10 to 13 million packets per second. What is the percentage increase?',30,null,'Divide the increase by the baseline.','3 ÷ 10 × 100 = 30%.','number'],
+ ['One trial reaches a new peak while losing 3% of frames. Which report best supports a decision?','Repeated rates and loss with uncertainty','Peak rate alone','Account for frames that never arrive.','Report how the rates and losses vary, so a speed gain cannot hide missing work.'],
+ ['An experiment covers one NIC, driver and workload. How broadly can you report a speedup?','For the tested configuration','For every future driver','Limit the claim to the sampled conditions.','Independent replication under other conditions is needed to justify a broader claim.']
+];
+function drillCard(n,data=state){
+ let base=levels[Math.floor(n/5)][3+n%5];
+ if(!data.due?.[n]?.alternate)return base;
+ let [task,good,other,hint,explain,type]=secondLook[n];
+ return ['New example',task,other==null?String(good):good+'|'+other,hint,explain,type||'choice']
+}
+
 function question(n){
- leave();id=n;lev=Math.floor(n/5);q=levels[lev][3+n%5];chosen=[];verdict=false;result=null;
+ leave();id=n;lev=Math.floor(n/5);q=trail?.kind==='card'?drillCard(n):levels[lev][3+n%5];chosen=[];verdict=false;result=null;
  if(!restoring&&!checkAfter){if(!list)state.id=n;recordQuestion(n);save()}
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
- let order=id===0?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
+ let order=id===0&&q[5]==='nic cpu app'?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
  let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="if(!checkAfter){state.inputDraft??={};state.inputDraft[id]=this.value;recordQuestion(id);save()}" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
- `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
+ `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0&&q[5]==='nic cpu app'?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
  main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?(list.quick?'Sprint':'Review'):'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
  <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
  <div class="scene"><canvas aria-label="Your packet is approaching the ${levels[lev][0]} gate in a neon city."></canvas>
@@ -958,11 +1029,18 @@ function answer(a,el){
  if(state.inputDraft)delete state.inputDraft[id];
  if((!list || list.quick&&state.id===id) && id%5!==4)state.id=id+1;
  if(fresh){state.passed[id]=true;reward=' +25 XP';$('#xp').textContent=xp()+' XP'}
- if(state.due[id] && state.due[id].at<=Date.now()){let st=state.due[id].step+1;if(st>=3)delete state.due[id];else state.due[id]={step:st,at:Date.now()+[1,3,7][st]*86400000}}
+ if(trail?.kind==='card'&&state.due[id]?.step===-1)state.due[id]={step:0,at:Date.now()+86400000};
+ else if(state.due[id] && state.due[id].at<=Date.now()){let st=state.due[id].step+1;if(st>=3)delete state.due[id];else state.due[id]={step:st,at:Date.now()+[1,3,7][st]*86400000}}
  else if(fresh&&!state.due[id])state.due[id]={step:0,at:Date.now()+86400000};
  boost=phase;if(!motionOK())redraw?.();sound('win');particles(el)
- }else{sound('fail');state.due[id]={step:-1,at:Date.now()+60000}}
- state.dueTime??={};state.dueTime[id]=Date.now();
+ }else{
+  sound('fail');state.due[id]={step:-1,at:Date.now()+60000};
+  if(trail?.kind==='card'){
+   state.due[id].alternate=q===levels[lev][3+id%5];
+   if(state.inputDraft)delete state.inputDraft[id]
+  }
+ }
+ state.dueTime??={};state.dueTime[id]=Math.max(Date.now(),(state.dueTime[id]||0)+1);
  if(ok&&trail?.kind==='card'&&done(lev)===5&&!state['won'+lev]){
   state['won'+lev]=true;
   let skin=mix(skins.slice(0,8).map((_,i)=>i).filter(i=>!state.skins.includes(i)))[0];
@@ -972,7 +1050,7 @@ function answer(a,el){
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
- $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?'Next →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
+ $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
@@ -1188,8 +1266,8 @@ function waitLabel(ms){
 }
 function traceCard(k,n=0){
  if(!verdict||result||id!==k||screen!=='play'||!Number.isInteger(n)||n<0||n>2||inPause())return;
- const box=$('#traceTutor');if(!box)return;
- let steps=traceSteps[k],chart='';
+ const box=$('#traceTutor');if(!box)return;if(trail?.kind==='card'&&$('#next'))$('#next').style.display='none';
+ let steps=trail?.kind==='card'&&q!==levels[lev][3+k%5]?[q[1],q[3],q[4]]:traceSteps[k],chart='';
  for(let j=0;j<3;j++){
   let x=42+j*138,color=j<n?mintFX:j===n?goldFX:paleFX;
   if(j)chart+=lineFX(x-116,25,x-22,25,j<=n?mintFX:'#445672','stroke-dasharray="5 5"');
@@ -1198,7 +1276,7 @@ function traceCard(k,n=0){
  if(n)chart+=moverFX(`<circle cx="${42+138*n-25}" cy="25" r="5" fill="${goldFX}"/>`,-86,0);
  box.innerHTML=`<section class="tutorFX"><div class="between"><strong>Walk it through</strong><span class="label">${n+1} / 3</span></div>${panelFX(chart,'Reasoning step '+(n+1)+' of 3',50)}
  <div role="status">${steps.slice(0,n+1).map((t,j)=>`<p class="${j===n?'bright':''}">${esc(t)}</p>`).join('')}</div>
- <div class="between"><button ${n?`onclick="traceCard(${k},${n-1})"`:'disabled'}>Previous</button>${n===2?'<button class="primary" onclick="advance()">Try again</button>':`<button class="secondary" onclick="traceCard(${k},${n+1})">Next step →</button>`}</div></section>`;
+ <div class="between"><button ${n?`onclick="traceCard(${k},${n-1})"`:'disabled'}>Previous</button>${n===2?'<button class="primary" onclick="advance()">Next example →</button>':`<button class="secondary" onclick="traceCard(${k},${n+1})">Next step →</button>`}</div></section>`;
  sound(n===2?'win':'scan');box.scrollIntoView({block:'nearest'});box.querySelector?.('button:last-child')?.focus({preventScroll:true})
 }
 function finishCoach(){
@@ -2023,7 +2101,7 @@ function pathJob(w,j,data=state){
  let job=(kind,name,reason=why,index=i,part=0)=>({w,j,kind,name,why:reason,topic,index,part});
  if(j===4)return job('check',topic+' · memory check','Apply the idea to a different example. Solve unaided now and again after three days to learn it.');
  if(w<12){
-  if(!j){let n=firstCard(w,data)??5*w;return job('card',levels[w][3+n%5][0],why,n)}
+  if(!j){let n=firstCard(w,data)??5*w;return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:why,n)}
   if(j===3)return job('case','Case '+num(w+1)+' · '+defenses[w][0],'Use the evidence to decide which explanation holds up.');
   return job('lab','Lab '+num(w+1)+' · Challenge '+j+' · '+labEngine(w,j-1,[]).title,incidentFX[w][j],w,j-1)
  }

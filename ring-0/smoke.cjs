@@ -296,4 +296,35 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Mistakes, hints, reload, early attempts and the 72-hour boundary passed.')
 }
 
+
+{
+ assert.equal(secondLook.length,60);
+ for(let n=0;n<60;n++){
+  let w=Math.floor(n/5);state.passed={};state.due={};state.dueTime={};state.quests={};
+  for(let k=0;k<n;k++)state.passed[k]=true;
+  for(let k=0;k<w;k++){
+    state.labStars[2*k]=state.labStars[2*k+1]=1;state.defended[k]=1;state.quests[proofKey(k)]={solved:true,n:2,first:1,learned:true,time:1}
+  }
+  followPath();assert.equal(id,n);let basePrompt=q[1],bad=node();bad.valueAsNumber=-1;
+  assert.ok(!main.innerHTML.includes('undefined'));
+  state.inputDraft={[n]:'123'};
+  answer(1,bad);assert.equal(result,false);assert.ok(!state.inputDraft[n]);assert.ok(state.due[n].alternate);
+  assert.equal(firstCard(w),n);
+  let again=reconcile({},validSave(capture()));
+  assert.equal(drillCard(n,again)[1],secondLook[n][0]);
+  pathHome();followPath();assert.equal(id,n);assert.ok(q[1]!==basePrompt);
+  assert.ok(!main.innerHTML.includes('undefined'));assert.ok(main.innerHTML.includes(esc(q[1])));
+  if(q[5]==='number')assert.ok(Number.isInteger(Number(answers[0])));
+  else assert.ok(answers.length>=2);
+  let badAgain=node();badAgain.valueAsNumber=-1;answer(1,badAgain);assert.equal(result,false);
+  traceCard(n,2);assert.ok($('#traceTutor').innerHTML.includes(esc(q[4])));
+  advance();assert.equal(q[1],basePrompt);let third=node();third.valueAsNumber=-1;answer(1,third);advance();
+  assert.ok(q[1]!==basePrompt);
+  if(q[5]==='order')answers.forEach((v,j)=>answer(j,node()));
+  else {let entry=node();entry.valueAsNumber=Number(answers[0]);answer(0,entry)}
+  assert.equal(result,true);assert.equal(state.passed[n],true);assert.ok(!state.due[n]?.alternate);assert.ok(!proof(w).learned)
+ }
+ console.log('All 60 guided cards rotated on misses, resumed, explained and granted solve-only credit.')
+}
+
 `);

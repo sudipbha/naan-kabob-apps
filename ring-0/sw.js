@@ -1,5 +1,5 @@
 const prefix='ringzero-arcade-shell-';
-const cacheName=prefix+'18';
+const cacheName=prefix+'19';
 const root=new URL('./',self.location).href;
 const assets=['./','manifest.webmanifest','packet-180.png','packet-192.png','packet-512.png'].map(x=>new URL(x,root).href);
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{let c=await caches.open(cacheName);await c.addAll(assets);await self.skipWaiting()})()));
