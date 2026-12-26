@@ -3210,7 +3210,7 @@ function showShellWork(){
 }
 
 function closeTerminal(){
- if(activeTerm&&!modal.open){activeTerm.stopFit?.();activeTerm=null;modal.innerHTML=''}
+ if(activeTerm&&!modal.open){activeTerm.stopFit?.();activeTerm.edits.clear();activeTerm.history.length=0;activeTerm=null;modal.innerHTML=''}
 }
 function openTerminal(i,kind='lab',part=0,x=0,y=0){
  activeTerm?.stopFit?.();
@@ -3255,7 +3255,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
- t.cursor=0;watchShell(t)
+ t.cursor=0;t.edits=new Map();watchShell(t)
 }
 
 
@@ -3306,12 +3306,26 @@ function followsExample(line,example){
  return shape(line)===shape(example)
 }
 
-function shellHistory(delta){
- let t=activeTerm,box=$('#shellBox');
- if(t.cursor===t.history.length)t.draft=box.value;
- t.cursor=Math.min(t.history.length,Math.max(0,t.cursor+delta));
- box.value=t.history[t.cursor]??t.draft??'';box.rows=Math.min(8,box.value.split('\n').length+1);box.focus();showShellWork()
+
+function shellRestore(box,entry){
+ box.value=entry.text;
+ box.rows=Math.min(8,entry.text.split('\n').length+1);
+ let end=entry.end??entry.text.length;
+ box.setSelectionRange?.(entry.start??end,end,entry.direction||'none');
+ box.scrollTop=entry.top??box.scrollHeight;
+ box.scrollLeft=entry.left||0
 }
+function shellHistory(delta){
+ let t=activeTerm;if(!t||inPause())return;
+ let box=$('#shellBox'),next=Math.min(t.history.length,Math.max(0,t.cursor+delta));
+ if(next!==t.cursor){
+  t.edits.set(t.cursor,{text:box.value,start:box.selectionStart,end:box.selectionEnd,direction:box.selectionDirection,top:box.scrollTop,left:box.scrollLeft});
+  t.cursor=next;
+  shellRestore(box,t.edits.get(next)??{text:t.history[next]??''})
+ }
+ box.focus();showShellWork()
+}
+
 function shellKey(e){
  if(e.isComposing||e.shiftKey)return;
  if(activeTerm?.pending&&e.ctrlKey&&e.key==='c'&&e.target.selectionStart===e.target.selectionEnd){e.preventDefault();shellCancel();return}
@@ -3323,11 +3337,13 @@ function shellSubmit(command){
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
  if(!raw.trim())return;
  if(!command){
+  let draft=t.cursor<t.history.length&&raw.trim()!=='reset'?t.edits.get(t.history.length):null;
   t.history.push(raw);if(t.history.length>20)t.history.shift();
-  box.value='';box.rows=2
+  t.edits.clear();t.cursor=t.history.length;
+  shellRestore(box,draft||{text:''})
  }
- t.draft='';t.cursor=t.history.length;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
+ if(raw.trim()==='reset'){t.edits.clear();t.cursor=0}
  socketGuide(t,raw,output);
  let choices=$('#shellChoices'),menu=shellGuide(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}

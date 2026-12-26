@@ -948,4 +948,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Shell output follows the latest result across resizes and respects manual scrollback.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  openTerminal(1);let t=activeTerm,box=$('#shellBox'),draft='print(b.recv(6))'+String.fromCharCode(10)+'print(b.recv(';
+  box.value='ip -br addr';shellSubmit();box.value='pwd';shellSubmit();
+  box.value=draft;box.scrollTop=29;box.selectionStart=5;box.selectionEnd=7;
+  box.setSelectionRange=(a,b)=>{box.selectionStart=a;box.selectionEnd=b};
+  shellHistory(-1);assert.equal(box.value,'pwd');box.value='uname -r';shellHistory(-1);shellSubmit('help');shellSubmit('clear');
+  shellHistory(1);assert.equal(box.value,'uname -r');shellHistory(1);assert.equal(box.value,draft);
+  assert.equal(box.selectionStart,5);assert.equal(box.selectionEnd,7);assert.equal(box.scrollTop,29);
+  shellHistory(-1);shellSubmit();assert.equal(box.value,draft);assert.equal(t.history.at(-1),'uname -r');
+  box.value='reset';shellSubmit();assert.equal(t.history.length,0);assert.equal(t.cursor,0);assert.equal(t.edits.size,0);
+  for(let n=0;n<24;n++){box.value='pwd';shellSubmit()}
+  assert.equal(t.history.length,20);box.value=draft;shellHistory(-1);shellSubmit();assert.equal(box.value,draft);
+  delete box.setSelectionRange;modal.close();closeTerminal();assert.equal(t.edits.size,0);assert.equal(t.history.length,0);
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Draft, selection and scroll survive history navigation, Help, Clear and recalled runs. Reset and close discard session edits.')
+ }
+
 `);
