@@ -3175,14 +3175,18 @@ function shellBounds(height,offset=0){
  let h=Math.max(1,Math.floor(height));
  return {center:Math.round(offset+h/2),limit:Math.floor(h*.96),compact:h<610,log:Math.max(45,Math.floor(h*.18)),editor:Math.max(58,Math.floor(h*.24))}
 }
-function watchShell(t,host=modal,view=window.visualViewport){
+function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
  if(!host.style?.setProperty)return;
  let target=view||window;
+ t.followLog=true;
+ log.onscroll=()=>{t.followLog=log.scrollHeight-log.scrollTop-log.clientHeight<=3};
+ t.fitShell=fit;
  function fit(){
   if(activeTerm!==t||!host.open||inPause()||view?.scale>1.01)return;
   let b=shellBounds(view?.height||window.innerHeight,view?.offsetTop||0);
   host.dataset.shellFit=b.compact?'short':'full';
   for(let k of ['center','limit','log','editor'])host.style.setProperty('--shell-'+k,b[k]+'px');
+  if(t.followLog)log.scrollTop=log.scrollHeight;
   if(b.compact&&document.activeElement===$('#shellBox'))host.scrollTop=0
  }
  let queued=0;
@@ -3195,6 +3199,7 @@ function watchShell(t,host=modal,view=window.visualViewport){
   target.removeEventListener('resize',refresh);
   if(view)view.removeEventListener('scroll',refresh);
   cancelAnimationFrame(queued);
+  log.onscroll=null;t.fitShell=null;
   delete host.dataset.shellFit;
   for(let k of ['center','limit','log','editor'])host.style.removeProperty('--shell-'+k)
  };
@@ -3330,7 +3335,7 @@ function shellSubmit(command){
  else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').textContent=t.pending?'Continue the block. Finish with '+t.pending.end+' on a line by itself.':t.note;
- log.scrollTop=log.scrollHeight;showShellWork();
+ t.followLog=true;log.scrollTop=log.scrollHeight;showShellWork();
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus()
 }
 
@@ -3383,7 +3388,7 @@ function clearRide(){
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
  waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
 }
-function closeRide(restore=true){let d=$('#breather');if(!d?.open)return;d.close();clearRide();resumeEditor(restore);if(room&&dirty)scheduleSync()}
+function closeRide(restore=true){let d=$('#breather');if(!d?.open)return;d.close();clearRide();resumeEditor(restore);activeTerm?.fitShell?.();if(room&&dirty)scheduleSync()}
 function beginRide(seconds){
  clearInterval(focusTimer);intervalStart=Date.now();gateFlip=0;
  let waves=Array.from({length:7},(_,j)=>`<path class="swell" style="animation-delay:-${j*.64}s" d="M-90 ${70+j*7} Q-45 ${12+j*8} 0 ${70+j*7} T90 ${70+j*7} T180 ${70+j*7} T270 ${70+j*7} T360 ${70+j*7} T450 ${70+j*7}" fill="none" stroke="${j%2?iceFX:mintFX}" opacity="${.93-j*.095}" stroke-width="2"/>`).join('');

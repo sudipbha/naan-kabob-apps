@@ -934,4 +934,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Terminal viewport fit, keyboard offset, compact control budget and listener cleanup passed.')
  }
 
+
+ {
+  openTerminal(0);
+  let t=activeTerm,log={clientHeight:100,scrollTop:200,scrollHeight:300},host={open:true,dataset:{},style:{setProperty(){},removeProperty(){}}},v={height:450,offsetTop:0,scale:1,addEventListener(){},removeEventListener(){}};
+  watchShell(t,host,v,log);
+  assert.ok(t.followLog);log.scrollHeight=400;t.fitShell();assert.equal(log.scrollTop,400);
+  log.scrollTop=58;log.onscroll();assert.equal(t.followLog,false);
+  log.scrollHeight=600;t.fitShell();assert.equal(log.scrollTop,58);
+  log.scrollTop=499;log.onscroll();assert.equal(t.followLog,true);
+  log.scrollHeight=700;t.fitShell();assert.equal(log.scrollTop,700);
+  modal.close();closeTerminal();assert.equal(log.onscroll,null);
+  console.log('Shell output follows the latest result across resizes and respects manual scrollback.')
+ }
+
 `);
