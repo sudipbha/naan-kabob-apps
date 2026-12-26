@@ -1839,4 +1839,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('UDP feedback identifies self-delivery, distinct sender and receiver ports, and empty datagrams even after the sender closes.')
  }
 
+
+ {
+  let t=labConsole(2),before=JSON.stringify(capture());
+  for(let n=1;n<=8;n++)for(let start of [0,4092,4095,4096,8192-n])for(let frame of [0,5,6,8,65535]){
+   let rows=terminalRun(t,pageExample(start,frame,n)).split(String.fromCharCode(10));
+   assert.equal(rows.length,n+1);assert.equal(t.memory.length,start<4096&&start+n>4096?2:1);
+   assert.equal(t.memory.flatMap(g=>g.bytes).length,n);
+   for(let g of t.memory){
+    assert.ok(memoryTiles(t).includes('Physical '+g.first));
+    for(let b of g.bytes)assert.equal(+rows[b-start+1].split(' ')[3],g.frame*4096+b%4096)
+   }
+  }
+  openTerminal(2,'lab',1);shellSubmit(activeTerm.prompts[0]);assert.ok($('#shellNote').innerHTML.includes('Page 1 → Frame 8'));
+  shellSubmit('getconf PAGESIZE');assert.ok(!$('#shellNote').innerHTML.includes('memRead'));closeTerminal();
+  for(let n of [0,9,100])assert.ok(terminalRun(t,pageExample(0,4,n)).includes('Practice range')&&!memoryTiles(t));
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('200 page traces match byte-for-byte physical addresses for boundary splits, adjacent and shared frames, and edited read lengths.')
+ }
+
 `);
