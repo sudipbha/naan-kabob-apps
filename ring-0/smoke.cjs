@@ -805,4 +805,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 07 terminal replays partial and invalid schedules, lost and serialized increments and equal totals with different slots.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let j of [0,1])for(let tap of [0,1,2,3]){
+   let m=labEngine(7,j,[tap]).model,r=m.r;
+   openTerminal(7,'lab',j,...labTermArgs(7,j,m));
+   let t=activeTerm,cmd=t.prompts[0],out=terminalRun(t,cmd),rows=out.split(String.fromCharCode(10)).slice(1);
+   assert.equal(rows.length,5);
+   rows.forEach((row,k)=>assert.equal(+row.split(' ')[2],r.series[k]));
+   assert.ok(out.endsWith([r.read,r.queued,r.lost].join(' ')));
+   assert.ok(t.note.includes(j?'34 attempted':'42 attempted'));
+   assert.ok(terminalRun(t,cmd.replace('cap = '+r.cap,'cap = 0')).endsWith(j?'0 0 34':'0 0 42'));
+   assert.ok(terminalRun(t,cmd.replace('cap = '+r.cap,'cap = 100000')).includes('Practice Python'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 08 Python matched every queue depth in eight runs and verified event conservation with a zero-capacity edit.')
+ }
+
 `);

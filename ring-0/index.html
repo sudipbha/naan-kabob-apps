@@ -2706,7 +2706,41 @@ function frameOutput(ctx,src){
  return '0x'+v.toString(16)
 }
 
+
+function burstScript(cap,budget,bursts){
+ return `cap = ${cap}
+budget = ${budget}
+bursts = [${bursts.join(', ')}]
+used = lost = read = 0
+print("in read queued lost")
+for n in bursts:
+    accepted = min(n, cap - used)
+    lost += n - accepted
+    used += accepted
+    take = min(used, budget)
+    read += take
+    used -= take
+    print(n, read, used, lost)
+assert read + used + lost == sum(bursts)`
+}
+function burstOutput(t,code){
+ let m=code.match(/^cap\s*=\s*(\d{1,5})\s+budget\s*=\s*(\d{1,5})\s+bursts\s*=\s*\[([\d, ]{1,140})\]/);
+ let list=m?m[3].split(',').map(Number):[],clean=s=>s.replace(/\s+/g,'');
+ if(!m||list.length>20||list.some(n=>n>99999)||clean(code)!==clean(burstScript(+m[1],+m[2],list)))return 'Practice Python: change cap, budget or up to 20 bursts using whole numbers from 0 to 99999.';
+ let cap=+m[1],budget=+m[2],used=0,lost=0,read=0,first=0,rows=['in read queued lost'];
+ list.forEach((n,i)=>{
+  let accepted=Math.min(n,cap-used);
+  if(n>accepted&&!first)first=i+1;
+  used+=accepted;lost+=n-accepted;
+  let count=Math.min(used,budget);used-=count;read+=count;
+  rows.push([n,read,used,lost].join(' '))
+ });
+ t.note=(first?'First loss on burst '+first+'. ':'No events lost. ')+`${read} read + ${used} queued + ${lost} lost = ${read+used+lost} attempted. Read and lost are running totals.`;
+ return rows.join('\n')
+}
+
 function pythonFixture(ctx,src,trace){
+ if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
  if(src.includes('packet = frame['))return frameOutput(ctx,src);
  if(/^start\s*=/.test(src.trim()))return pageOutput(ctx,src.trim());
  let i=ctx.i,clean=s=>s.trim().replace(/\s+/g,' '),model=l=>labs[l][3].split("<<'PY'\n")[1]?.split('\nPY')[0]||'';
@@ -2829,6 +2863,7 @@ function labTermArgs(i,part,m,taps=[]){
   case 4:return [m.imm||0,0];
   case 5:return [m.bound,+m.eq];
   case 6:return [taps.slice(),0];
+  case 7:return [m.r.cap,m.r.budget];
   default:return [0,0]
  }
 }
@@ -2932,7 +2967,7 @@ function terminalRun(t,input){
  if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
- if(!t.pending&&/^(start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
+ if(!t.pending&&/^(cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;return ''}
   if(t.python.fd>128){t.python=null;return 'Socket limit reached. Start python3 again.'}
@@ -3008,7 +3043,12 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+frameExample(hex,n,off,little?'<':'!')+"\nPY");
   t.note='Decode two bytes at offset '+off+' in your '+n+'-byte capture. Try !H for network order or <H for little-endian.'
  }
- let names=p=>kind==='lab'&&i<7&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ if(kind==='lab'&&i===7){
+  let m=labEngine(i,part,[]).model;
+  t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
+  t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
+ }
+ let names=p=>kind==='lab'&&i<8&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
