@@ -1193,4 +1193,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 reservation ordering and split snapshot replays verified for blocked records, waits and both directions of counting error.')
  }
 
+
+ {
+  for(let w of [24,25])for(let n=0;n<119;n++){
+   let [q,val,h,t]=transferCheck(w,n),art=readReplay(t);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN'));
+   if(w===24){
+    let hits=0;for(let i=t.start-t.early;i<t.start-t.early+t.length;i++)if(i>=t.start)hits++;
+    assert.equal(val,hits)
+   }else{
+    let depth=t.burst;for(let i=0;i<t.turns;i++)depth=depth-t.drain+t.burst;assert.equal(val,depth)
+   }
+  }
+  assert.ok(readReplay(initialTrace(24)).includes('16 bytes'));
+  assert.ok(readReplay(initialTrace(25)).includes('4 lost'));
+  console.log('238 field and backlog replays verified against direct byte counts and turn-by-turn queue depth.')
+ }
+
 `);

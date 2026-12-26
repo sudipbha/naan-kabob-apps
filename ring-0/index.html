@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 24:return {kind:'records',start:8,length:8,early:0};
+  case 25:return {kind:'queue',held:0,cap:16,drained:0,burst:20};
   case 22:return {kind:'busy',total:2,ready:0};
   case 23:return {kind:'snapshot',total:40,moved:40};
   case 20:return {kind:'grace',ends:[5],inclusive:true};
@@ -2746,7 +2748,35 @@ function orderReplay(t){
  return panelFX(s,`Transfer ${moved} from A to B. Read ${reverse?'B then A':'A then B'}. ${eq}. True total ${total}.`,177)
 }
 
+
+function deskReplay(t){
+ if(t.kind==='records'){
+  let {start,length,early}=t,u=302/(start+length);
+  let s=labelFX(180,21,`Target · offsets ${start} to ${start+length-1}`,paleFX,15);
+  for(let i=0;i<start+length;i++){
+   let k=i<start?iceFX:mintFX;
+   s+=boxFX(29+i*u,36,u-2,22,k,k+'55',2);
+   if(i>=start-early&&i<start+length-early){
+    let tint=i<start?badFX:mintFX;
+    s+=moverFX(boxFX(29+i*u,75,u-2,22,tint,tint+'66',2),early*u,-39,80)
+   }
+  }
+  let eq=early?`${length} − ${early} = ${length-early} target bytes`:`${start} + ${length} = ${start+length} bytes`;
+  s+=labelFX(180,122,early?`Read starts at ${start-early}`:'Read through the field',iceFX,14)+labelFX(180,148,eq,mintFX,16);
+  return panelFX(s,`Field starts at ${start}. Read starts at ${start-early}. ${eq}`,166)
+ }
+ let {burst,drain,turns}=t,delta=burst-drain,total=burst+turns*delta,u=314/(turns+1);
+ let s=labelFX(180,21,`Each turn · −${drain} then +${burst}`,paleFX,15);
+ for(let i=0;i<=turns;i++){
+  let v=burst+i*delta,x=23+i*u,h=v*76/total,k=i===turns?mintFX:iceFX;
+  s+=moverFX(boxFX(x,127-h,u-4,h,k,k+'55',2)+labelFX(x+(u-4)/2,119-h,v,k,13),0,13,50*i)
+ }
+ let eq=`${burst} + ${turns} × ${delta} = ${total} queued`;
+ return panelFX(s+labelFX(180,154,eq,paleFX,16),`Starts at ${burst}. Gains ${delta} per turn. ${eq}`,170)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='records'||trace?.kind==='backlog')return deskReplay(trace);
  if(trace?.kind==='busy'||trace?.kind==='snapshot')return orderReplay(trace);
  if(trace?.kind==='grace'||trace?.kind==='stride')return timeReplay(trace);
  if(trace?.kind==='shared'||trace?.kind==='wire')return capacityReplay(trace);
@@ -2855,8 +2885,8 @@ function transferCheck(w,n){
  case 50:return [`A second workload has ${a} independent randomized pairs, but ${a-(2+n%2)} pairs have exactly zero differences. How many distinct sign patterns on the nonzero differences are possible?`,2**(2+n%2),'Only nonzero pairs have meaningful signs. The zero pairs duplicate assignments without changing the result.'];
  case 51:return [`A release requires every workload’s upper latency bound to be below ${c} ns. The bounds are ${a}, ${c+b} and ${c-1} ns. How far above the limit is the worst result in ns?`,b,'Use the largest upper endpoint, not the average. One failed workload prevents an all-workloads claim.']
  
- case 24:return [`A packed layout now has a ${b}-byte prefix followed by a ${a}-byte count. A stale collector reads ${a} bytes starting one byte before the field. How many bytes of count does it actually read?`,a-1,'One byte belongs to the prefix. The final byte of the field is outside the stale read, even though the read fits in the object.'];
- case 25:return [`A queue receives an initial burst of ${c} records. Each turn drains ${a} before ${c} new records arrive. With no loss so far, how many records must it hold just after turn ${b}?`,c+b*b,`Each turn adds ${c} and removes ${a}, a net gain of ${b}. Add that growth to the initial burst.`];
+ case 24:return [`A packed layout now has a ${b}-byte prefix followed by a ${a}-byte count. A stale collector reads ${a} bytes starting one byte before the field. How many bytes of count does it actually read?`,a-1,'One byte belongs to the prefix. The final byte of the field is outside the stale read, even though the read fits in the object.',{kind:'records',start:b,length:a,early:1}];
+ case 25:return [`A queue receives an initial burst of ${c} records. Each turn drains ${a} before ${c} new records arrive. With no loss so far, how many records must it hold just after turn ${b}?`,c+b*b,`Each turn adds ${c} and removes ${a}, a net gain of ${b}. Add that growth to the initial burst.`,{kind:'backlog',burst:c,drain:a,turns:b}];
  case 26:return [`In ${a*10} sorted requests, ${a*8-1} finish within ${b} ms. Another ${b} finish above ${b} and at most ${b*2} ms. The rest take ${16+a} ms. What is the upper edge in ms of the (${b},${b*2}] or (${b*2},32] bucket containing nearest-rank p80?`,2*b,`Rank ${a*8} is one position after the group ending at ${b} ms. Its bucket ends at ${2*b} ms. The exact latency within that bucket is unknown.`];
  case 27:return [`A workload repeats every ${a*b} packets. Sample every ${a} packets starting at phase zero. How many distinct phases appear before the first repeat?`,b,`Offsets are multiples of ${a}. The first return to zero occurs at the cycle length divided by that step.`];
  case 28:return [`The second run costs an extra ${b} ns. In AB order the measured B minus A is ${c+b} ns. In BA order it is ${c-b} ns. Under this additive model, what is the balanced B minus A estimate in ns?`,c,'Average the two signed differences with equal weights. The order penalties cancel if they are symmetric.'];
