@@ -137,6 +137,74 @@ pre{font-size:14px;padding:12px}.info{padding:13px}dialog{padding:18px}.hud .ran
 @media(max-width:740px){#below button{gap:5px;font-size:14px;flex:1;padding:7px 3px}#below .hideSmall{display:none}#below button svg{width:16px}}
 @media(max-width:365px){#below button svg{display:none}#below button{font-size:13px}}
 @media(max-width:460px){.actions .row{gap:6px}.actions .hint{padding-inline:2px}}
+
+.labShell{max-width:710px;margin:auto}
+.labhead{margin-bottom:20px}
+.deck{border:1px solid #383b5c;border-radius:18px;padding:24px;background:linear-gradient(142deg,#242142 0%,#171a2c 54%,#112932 120%);box-shadow:0 18px 60px #0002}
+.deck h1{font-size:clamp(23px,4vw,31px);letter-spacing:-.8px}
+.orbit{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.orbit button{background:#0d1021;border:1px solid #383a58;border-radius:10px;padding:6px;min-width:0;color:#8993b4;min-height:46px}
+.orbit .lit,.cells .lit,.fieldKeys [aria-pressed=true]{color:var(--mint);background:#133b38;border-color:#49e6b0}
+.orbit .mid{color:var(--yellow);border-color:#dfac58;background:#322a29}
+dialog .orbit{grid-template-columns:repeat(6,1fr)}
+.hall{margin:20px 0 30px}
+.hall .tile{gap:8px}
+.hall h3{font-size:19px}
+.labBack{margin-bottom:8px}
+.labBottom{font-size:14px;color:var(--muted);gap:6px}.labBottom button{padding:9px 0;color:var(--mint)}
+.labBack button,.toolsLab button{padding:8px}
+.missionGoal,.clearbox p{color:#d8dbf1;line-height:1.45}
+.instrument{border-radius:12px;background:repeating-linear-gradient(0deg,#0c1021,#0c1021 3px,#0e1224 4px);border:1px solid #394163;padding:16px;display:grid;gap:12px;min-width:0}
+.labTrace{display:grid;gap:4px;font:15px/1.5 var(--mono);white-space:pre-wrap;color:#a6ecdb;overflow-wrap:anywhere}
+.labrail{display:flex;margin:0 0 5px;justify-content:space-around;isolation:isolate;position:relative}
+.labrail:before{content:"";position:absolute;top:10px;left:12%;width:76%;height:2px;background:#454c75;z-index:-1}
+.labrail div{display:grid;place-items:center;gap:8px;color:#b0b8dd;font:bold 13px var(--mono);flex:1}
+.labrail i{width:22px;height:22px;border:2px solid #686d9d;background:#16192d;border-radius:5px}
+.labrail .charged i{border-color:#92ffdf;background:#40dbac;box-shadow:0 0 14px #3effc45e,inset 0 -6px #17a887}
+.labrail .charged{color:var(--mint)}
+.cells{display:flex;gap:5px;flex-wrap:wrap}.cells span{flex:auto;min-width:31px;border:1px solid #464e71;text-align:center;padding:8px 5px;border-radius:6px;color:#c2cafa;font:700 14px var(--mono)}
+.cells .negative{color:#ffa6b9;border-color:#ea87a1;background:#3a1c36}
+.traceLine{min-height:44px;font-size:15px;line-height:1.4;color:#d0d4eb}.traceLine.pink{color:#ffabba}.traceLine.mint{color:var(--mint)}
+.fieldKeys{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fieldKeys.thirds{grid-template-columns:repeat(3,1fr)}
+.fieldKeys:not(.thirds) button:last-child:nth-child(odd){grid-column:1/-1}
+.fieldKeys button{border-color:#494e74;min-height:51px;padding:9px;box-shadow:0 3px #090b1b;color:#f0f2ff;background:#262b47;line-height:1.25}
+.fieldKeys button:active{box-shadow:none;background:#2b4b59}
+.toolsLab{border-top:1px solid var(--line);padding-top:6px}.toolsLab button:disabled{opacity:.5}
+.bars{display:grid;gap:7px}.bars>div{display:grid;align-items:center;gap:8px;grid-template-columns:60px 1fr 30px;font:14px var(--mono)}
+.track,.bars i{display:block;background:#313657;height:8px;border-radius:6px;overflow:hidden}.track{margin-top:7px}
+.track i,.bars b{display:block;height:100%;background:linear-gradient(90deg,#4dbcdb,#64ffd4)}
+.clearbox{border-radius:12px;background:#143333;border:1px solid #3f766c;padding:16px}.clearbox button{padding:9px}
+.cueCard{display:flex;text-align:left;background:#212641;border:1px solid #3b4267;padding:16px;justify-content:start}.cueCard svg{width:29px;height:29px;color:var(--mint)}
+.cueCard small{display:block;font-size:14px;font-weight:400;margin-top:4px}
+.catch{overflow:hidden;background:#0d1022;padding:16px;border-radius:12px}
+.flier{display:grid;place-items:center;background:var(--mint);color:#11212b;width:46px;height:46px;border-radius:10px}
+.flying{animation:slide 3s ease-in-out alternate infinite}
+@keyframes slide{from{margin-left:0}to{margin-left:calc(100% - 46px)}}
+#utilities{gap:8px}#utilities button{min-width:0}
+#below{justify-content:space-between}
+#below .focusPick{color:#ccb7ff}
+#syncLabel{overflow-wrap:anywhere}
+@media(max-width:950px){.orbit{grid-template-columns:repeat(6,1fr)}.bar{gap:5px}nav button{padding-inline:8px}#utilities{gap:4px}}
+@media(min-width:741px) and (max-width:840px){.brand{font-size:21px;gap:4px}.bar nav{gap:1px}.bar nav button{padding-inline:6px}.bar .ico{width:40px}.bar{padding:0 2%}}
+@media(max-width:740px){
+.labShell .deck{padding:16px;gap:12px}.labShell{padding-bottom:env(safe-area-inset-bottom)}
+.labBack{margin:0 0 4px}.labBack button{padding:7px 4px}.hall{grid-template-columns:1fr}.hall .tile{padding:15px;gap:4px}.labhead h1{font-size:27px}.labhead{margin:4px 0 16px}
+.deck{padding:16px;gap:14px}.deck .between{gap:6px}.deck .wrap .primary{width:100%;margin-top:8px}
+.instrument{padding:12px;gap:10px}.labTrace{font-size:14px}.fieldKeys button{font-size:15px;min-height:48px;padding:9px 4px}
+.toolsLab{padding-top:3px}.toolsLab button{font-size:14px;padding:8px 4px}.traceLine{min-height:40px}
+.labBottom{font-size:13px}.labBottom button{font-size:13px;max-width:60%}.clearbox{padding:12px;gap:12px}.clearbox .between{gap:3px}.clearbox button{font-size:14px;padding:8px 4px}
+.orbit{gap:4px}.orbit button{padding:4px;min-height:42px}
+.bar .brand{font-size:22px;gap:6px}.bar .brand svg{width:30px}
+#below button{min-width:0;padding:6px 2px;white-space:nowrap}
+}
+@media(max-width:410px){#utilities .ico{width:39px;padding:8px}.bar .brand{font-size:20px;gap:4px}.bar .brand svg{width:26px}#utilities{gap:3px}.labTrace{font-size:13px}.fieldKeys.thirds button{font-size:14px;word-break:normal;overflow-wrap:anywhere}.labrail div{font-size:12px}.labShell .deck{padding:13px}.deck .stat{font-size:14px}.labBottom{flex-wrap:wrap}.clearbox .label{font-size:12px}}
+@media(max-width:340px){.bar .brand{font-size:19px}.bar{padding:6px 3%}.labShell .deck{padding:11px}.instrument{padding:9px}.labTrace{font-size:12px}.fieldKeys.thirds{grid-template-columns:1fr 1fr}.fieldKeys.thirds button:nth-child(3):last-child{grid-column:1/-1}.clearbox .between{flex-wrap:wrap}}
+nav .focusNav{color:#cbb6ff}
+@media(max-width:1020px){nav button{padding-inline:7px}.bar{gap:4px}.bar nav{gap:2px}}
+@media(min-width:741px) and (max-width:960px){nav button svg{display:none}.bar nav button{padding-inline:7px}}
+@media(max-width:440px){nav button{font-size:13px;gap:4px}nav button svg{width:15px;height:15px}}
+@media(max-width:399px){nav button svg{display:none}}
+@media(max-height:530px) and (orientation:landscape){.bar nav button{font-size:13px;padding:5px}.bar .brand svg{display:none}.bar .brand{font-size:18px}.bar .ico{width:36px}.bar{flex-wrap:wrap}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><dialog id="modal"></dialog>
@@ -492,7 +560,8 @@ const testing=typeof location!=='undefined' && new URLSearchParams(location.sear
 const key=testing?'ring0.sandbox.2':'ring0.arcade.2',state={id:0,passed:{},due:{},labs:{},notes:{},pins:[],skin:0,skins:[0],motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,audio:true,narrate:false,blitz:0,bonus:true};
 let saved=true;
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{saved=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(state));saved=true}catch{saved=false}}
+function storeState(){try{localStorage.setItem(key,JSON.stringify(state));saved=true}catch{saved=false}}
+function save(){storeState();scheduleSync()}
 let ctx;
 function sound(type='tap'){
  if(!state.audio)return;
@@ -506,22 +575,22 @@ function particles(target){
  if(!state.motion)return;let r=target.getBoundingClientRect();
  for(let i=0;i<30;i++){let el=document.createElement('i');el.className='particle';el.style.cssText='top:'+(r.top+r.height/2)+'px;left:'+(r.left+r.width/2)+'px;background:'+mix(skins)[0][1]+';--x:'+(Math.random()-.5)*330+'px;--y:'+(Math.random()*235-165)+'px';document.body.append(el);setTimeout(()=>el.remove(),820)}
 }
-const xp=()=>Object.keys(state.passed).length*25, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
+const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50, done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
 const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee'][Math.min(5,Math.floor(xp()/300))];
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 function head(){
- $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('');
- $('#utilities').innerHTML=`<button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
+ $('nav').innerHTML=['play','map','labs','codex'].map(n=>`<button onclick="go('${n}')" class="${screen===n?'active':''}" ${screen===n?'aria-current="page"':''}>${icon(n)}${n[0].toUpperCase()+n.slice(1)}</button>`).join('')+'<button class="focusNav" onclick="focusMode()">'+icon("focus")+'Reset</button>';
+ $('#utilities').innerHTML=`<button class="ico gold" title="Trophy room" aria-label="Trophy room" onclick="trophyRoom()">${icon('diamond')}</button><button class="ico ${syncProblem?'pink':room?'mint':''}" id="linkBtn" title="${esc(syncStatus)}" aria-label="Device sync" onclick="syncPanel()">${icon('shuffle')}</button><button class="ico" title="Turn sound ${state.audio?'off':'on'}" aria-label="Toggle sound" aria-pressed="${state.audio}" onclick="toggleAudio()">${icon(state.audio?'sound':'mute')}</button><button class="ico" aria-label="Settings" title="Settings" onclick="settings()">${icon('gear')}</button>`
 }
 function toggleAudio(){state.audio=!state.audio;if(!state.audio)quiet();save();head();sound()}
 function leave(){boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);blitzLive=false;modal.close();window.scrollTo(0,0)}
-function go(n){leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
-function start(n,queue=null){
+function go(n){checkAfter=false;leave();screen=n;list=null;head();({play:()=>start(state.id),map:mapView,labs:labView,codex:codex})[n]()}
+function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
 }
 function question(n){
  leave();id=n;lev=Math.floor(n/5);q=levels[lev][3+n%5];chosen=[];verdict=false;result=null;
- if(!list){state.id=n;save()}
+ if(!restoring&&!checkAfter){if(!list)state.id=n;recordQuestion(n);save()}
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
  let order=id===0?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
@@ -537,15 +606,15 @@ function question(n){
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
- <div id="below"><button onclick="focusMode()">${icon('focus')}60s reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
+ <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Urge reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
 function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
-function pin(){if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
+function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
 function answer(a,el){
  if(verdict||el.disabled)return;
  let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
- if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){sound();return}}
+ if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save()}sound();return}}
  verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];
@@ -556,14 +625,18 @@ function answer(a,el){
  else if(fresh&&!state.due[id])state.due[id]={step:0,at:Date.now()+86400000};
  boost=phase;if(!state.motion)redraw?.();sound('win');particles(el)
  }else{sound('fail');state.due[id]={step:-1,at:Date.now()+60000}}
+ state.dueTime??={};state.dueTime[id]=Date.now();
+ state.chain=ok?(state.chain||0)+1:0;state.bestChain=Math.max(state.chain,state.bestChain||0);
+ if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
- let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
+ if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
  $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?(list?pos===list.length-1:id%5===4)?'Finish run':'Continue':'Retry'}</button></div>`;
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
 }
 function advance(){if(!verdict)return;if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
 function finish(){
+ if(checkAfter)return focusCheck();
  leave();let bonus='',full=done(lev)===5;
  if(!list&&full){
  let unlocked=state['won'+lev];state['won'+lev]=true;
@@ -572,11 +645,11 @@ function finish(){
  let v=available[0];state.skins.push(v);bonus=`<button class="secondary" onclick="equip(${v});this.textContent='Equipped'"><i class="swatch" style="--c:${skins[v][1]}"></i>Equip ${skins[v][0]} skin</button>`}
  state.id=levels.findIndex((_,i)=>i>lev&&done(i)<5)*5;if(state.id<0)state.id=Math.max(0,levels.findIndex((_,i)=>done(i)<5)*5)
  }
- save();sound(bonus?'bonus':'finish');
+ markPlace({kind:'quiz',id:state.id});save();sound(bonus?'bonus':'finish');
  main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?(list.quick?'Sprint complete!':'Review finished'):full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
  <p>${list?'You finished '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
  ${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
- <div class="wrap"><button class="primary" onclick="routeLab()">Play packet lab</button><button class="secondary" onclick="openLab(${lev})">Open lab · ${labs[lev][1]}</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
+ <div class="wrap"><button class="primary" onclick="openLab(${lev})">Play lab · ${modules[lev][0]}</button><button class="secondary" onclick="trophyRoom()">Trophy room</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
  landscape($('canvas'),lev,'finish')
 }
 function equip(i){state.skin=i;save();sound('bonus');redraw?.()}
@@ -607,8 +680,8 @@ let routeIndex=0,matchAction,otherAction,bound;
 const routeLabels={PASS:'Stack',DROP:'Discard',TX:'Same port'};
 function routeLab(n=0){
  leave();screen='labs';head();routeIndex=n;matchAction='';otherAction='';bound=routes[n][4];
- let [name,brief,yes,no,offset]=routes[n],solved=state.routes||[];
- let pickAction=(group,label)=>'<div><div class="label" style="margin-bottom:9px">'+label+'</div><div class="fixture">'+modes.map(m=>'<button aria-pressed="false" onclick="wire('+group+',this)" data-mode="'+m+'">'+m+'</button>').join('')+'</div></div>';
+ if(restoring&&state.resume?.kind==='route'){matchAction=state.resume.matchAction;otherAction=state.resume.otherAction;bound=state.resume.bound}let [name,brief,yes,no,offset]=routes[n],solved=state.routes||[];
+ let pickAction=(group,label)=>'<div><div class="label" style="margin-bottom:9px">'+label+'</div><div class="fixture">'+modes.map(m=>'<button aria-pressed="'+((group?otherAction:matchAction)===m)+'" onclick="wire('+group+',this)" data-mode="'+m+'">'+m+'</button>').join('')+'</div></div>';
  main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">SIM ${num(n+1)}/06</span><h1>Packet lab</h1></div><button class="ico" aria-label="Exit lab" onclick="go('labs')">${icon('close')}</button></div>
  <div class="stack" style="max-width:740px;margin:auto">
  <div class="labboard stack">
@@ -634,6 +707,7 @@ function previewRoute(){
  if(offset)$('#guardText').textContent='Guard · '+bound+' bytes';
  let code=offset?'if (p + '+bound+' > end) return XDP_PASS;\nreturn p['+offset+'] == 7 ? XDP_'+(matchAction||'___')+'\n                  : XDP_'+(otherAction||'___')+';':'return XDP_'+(matchAction||'___')+';';
  $('#program').textContent=code;
+ if(!restoring){markPlace({kind:'route',n:routeIndex,matchAction,otherAction,bound});save()}
  if(!offset){let path=main.querySelectorAll('.node');if(path.length){
  path[2].classList.toggle('lit',!!matchAction);path[3].classList.toggle('lit',matchAction==='PASS');
  path[2].querySelector('span').textContent=routeLabels[matchAction]||'Stack';path[3].style.visibility=!matchAction||matchAction==='PASS'?'visible':'hidden'}}
@@ -665,6 +739,550 @@ function shortRun(){
  picks.quick=true;start(picks[0],picks)
 }
 
+
+// Each lab replays a bounded list of taps against local synthetic inputs.
+// Models return a view, possible actions, a trace, and a check on observable state.
+const modules=[
+ ['Loopback delivery','Deliver one datagram without leaving the computer.','nic'],
+ ['Stream reader','Read a byte stream in chunks and recognize EOF.','app'],
+ ['Page crossing','Map a read across two virtual pages.','cpu'],
+ ['Header decoder','Read protocol fields from actual byte arrays.','target'],
+ ['Program loader','Build a tiny instruction stream and test its return code.','bolt'],
+ ['Boundary repair','Fix packet guards and run a boundary test suite.','gear'],
+ ['CPU counters','Reproduce a lost update and recover every increment.','cpu'],
+ ['Event queue','Keep up with a burst of events using a finite buffer.','clock'],
+ ['Portable fields','Read the same named field from two different layouts.','shuffle'],
+ ['Network namespaces','Bring up loopback and connect two isolated peers.','nic'],
+ ['Frame handoff','Move buffers through AF_XDP without double ownership.','diamond'],
+ ['Benchmark arena','Compare two implementations and defend a result.','labs']
+];
+const testActions=['ABORTED','DROP','PASS','TX'];
+const digits=(n,len=2)=>n.toString(16).toUpperCase().padStart(len,'0');
+const lineBox=(...xs)=>'<div class="labTrace">'+xs.map(x=>'<div>'+esc(x)+'</div>').join('')+'</div>';
+const chips=(xs,active=[],bad=[])=>'<div class="cells">'+xs.map((x,j)=>'<span class="'+(bad.includes(j)?'negative':active.includes(j)?'lit':'')+'">'+esc(x)+'</span>').join('')+'</div>';
+const rail=(xs,through)=>'<div class="labrail">'+xs.map((x,j)=>'<div class="'+(j<=through?'charged':'')+'"><i></i>'+esc(x)+'</div>').join('')+'</div>';
+const bargraph=(names,vals,top)=>'<div class="bars">'+names.map((name,j)=>'<div><span>'+esc(name)+'</span><i><b style="width:'+Math.min(100,100*vals[j]/top)+'%"></b></i><strong>'+esc(vals[j])+'</strong></div>').join('')+'</div>';
+const answerSet=(choices,active=-1)=>choices.map((name,j)=>[name,j===active]);
+function labEngine(i,stage,taps){
+ const b=stage===1;
+ let title,goal,hint,why,view='',ok=false,trace=[],actions=[],problem=false;
+ const say=(value,fail=false)=>{trace.push(value);problem=fail};
+ const choose=(list,selected=-1)=>actions=answerSet(list,selected);
+ const last=taps[taps.length-1];
+ switch(i){
+ case 0:{
+  title=b?'Rescue the whole message':'Find the listening port';
+  goal=b?'Receive all 5 bytes of HELLO in one read. The receive buffer starts at 3 bytes. You can resend.':'A UDP socket is listening on 127.0.0.1 port 9000. Aim at it, send PING and read the message.';
+  hint=b?'A short UDP read discards the remaining bytes. Choose 5 bytes, then send and receive a fresh message.':'Choose port 9000, then tap Send and Receive. Loopback stays on this computer.';
+  why=b?'One UDP receive consumes a datagram. A short read can discard its tail. A larger buffer cannot recover those bytes afterwards.':'127.0.0.1 goes through the loopback interface (lo). No Ethernet hardware is involved. The destination port identifies the listener in this example.';
+  let dest=b?9000:8000,cap=b?3:4,data=b?'HELLO':'PING',pending='',got='',lost=0;
+  for(const a of taps){
+   if(a<2){if(b)cap=[3,5][a];else dest=[8000,9000][a];say(b?'recvfrom buffer set to '+cap+' bytes.':'Target set to 127.0.0.1 port '+dest+'.')}
+   else if(a===2){if(pending)say('A message is waiting. Receive it first.',true);else if(dest!==9000)say('No listener on port '+dest+'. The receive queue is empty.',true);else{pending=data;got='';lost=0;say('sendto queued '+data.length+' bytes on lo. The socket can read now.')}}
+   else if(!pending)say('Nothing queued. Send a datagram to the listening port.',true);
+   else{got=pending.slice(0,cap);lost=pending.length-got.length;pending='';say('recvfrom read '+got+(lost?' · '+lost+' bytes discarded. Send again.':' · '+got.length+' bytes delivered.'),!!lost)}
+  }
+  view=rail(['Sender','lo',':9000','App'],got?3:pending?2:0)+lineBox('127.0.0.1:'+dest+'   UDP','Queue  '+(pending||'empty')+'   ·   Buffer '+cap+' B')+chips(data.split('').map((v,j)=>got?got[j]||'×':pending?v:'·'),Array.from(got,(_,j)=>j),lost?[3,4]:[]);
+  choose([...(b?['3 bytes','5 bytes']:['Port 8000','Port 9000']),'Send','Receive'],b?+(cap===5):+(dest===9000));ok=got===data;break
+ }
+ case 1:{
+  title=b?'Drain before EOF':'Split the stream';
+  goal=b?'Read KE, then RNEL. Read once more to observe EOF after the peer has closed its sending side.':'The socket already holds KERNEL. Read KER, then NEL with two calls. The number is your maximum read size.';
+  hint=b?'Ask for 2 bytes, then up to 6 twice. A read can return fewer bytes than requested.':'Choose recv(3) two times. Undo a call if you consume too much.';
+  why=b?'Buffered bytes remain readable after a clean shutdown. A positive-length receive returning zero then indicates end of stream.':'A stream read consumes bytes, leaving the rest for the next read. This model returns as many queued bytes as the request permits.';
+  let source='KERNEL',read=[],want=b?['KE','RNEL','']:['KER','NEL'];
+  for(let a of taps){let length=[1,2,3,6][a],part=source.slice(0,length);source=source.slice(length);read.push(part);
+    let mismatch=read.some((x,j)=>x!==want[j]);say('recv(fd, '+length+') = '+part.length+' · '+(part||'EOF')+(mismatch?' · Undo to restore the requested split.':''),mismatch)}
+  ok=read.length===want.length&&read.every((x,j)=>x===want[j]);
+  view=chips('KERNEL'.split(''),Array.from({length:6-source.length},(_,k)=>k))+lineBox('Queued   '+(source||'empty'),'Reads    '+(read.map(x=>x||'EOF').join(' / ')||'none'),'Peer     sending side closed');
+  choose(['recv(1)','recv(2)','recv(3)','recv(6)']);break
+ }
+ case 2:{
+  title=b?'Translate the second page':'Straddle the boundary';
+  goal=b?'Keep the 4-byte read split 2 + 2. Map page 1 so the third byte lands at physical address 12288. Then read.':'Place a 4-byte read so exactly two bytes are on each 4096-byte page. Choose the start offset and test it.';
+  hint=b?'12288 ÷ 4096 = frame 3. The first two bytes are on page 0. Map page 1 to frame 3, then read again.':'Offset 4095 is the last byte on page 0. Start one byte before it.';
+  why=b?'Page tables translate virtual pages independently. Consecutive virtual addresses can jump to distant physical frames.':'The last valid offset is 4095. Starting at 4094 takes offsets 4094, 4095, 0 and 1 across the boundary.';
+  let off=b?4094:4092,frame=8,measured=false;
+  for(let a of taps){if(a<3){if(b)frame=[2,3,8][a];else off=[4092,4094,4095][a];measured=false;say(b?'Mapping updated. Read to test it.':'Start offset changed. Test the four bytes.')}
+   else measured=true}
+  let physical=Array.from({length:4},(_,k)=>{let address=off+k;return (address<4096?5:frame)*4096+address%4096});
+  let count=Math.min(4,4096-off);
+  view=lineBox('Page 0 → frame 5   ·   Page 1 → frame '+frame,'Virtual start '+off+'   ·   4 bytes')+chips([4092,4093,4094,4095,'0','1','2'].map((n,k)=>(k>=4?'P1·':'P0·')+n),physical.map((_,k)=>off-4092+k))+(measured?lineBox('Physical addresses',physical.join('  ')):'');
+  ok=measured&&count===2&&(!b||physical[2]===12288);
+  if(measured)say('Split '+count+' + '+(4-count)+'. Third byte at '+physical[2]+'.'+(!ok?(b?' Check frame × page size.':' Move the starting offset.') :''),!ok);
+  choose([...(b?['Frame 2','Frame 3','Frame 8']:['4092','4094','4095']),'Read 4 bytes'],b?[2,3,8].indexOf(frame):[4092,4094,4095].indexOf(off));break
+ }
+ case 3:{
+  title=b?'Follow the VLAN tag':'Find the EtherType';
+  goal=b?'This Ethernet header has a VLAN tag (81 00). Locate the inner IPv6 EtherType 86 DD, then decode it in wire order.':'Read the IPv4 EtherType 08 00 at offset 12. Make sure both bytes exist and decode them in network order.';
+  hint=b?'The tag occupies four extra bytes. Choose offset 16 and big-endian order, then decode.':'Extend the fixture to 14 bytes. Select big-endian so the high byte comes first. Tap Decode.';
+  why=b?'The outer EtherType 0x8100 signals a VLAN tag. Skip its two bytes and the two control bytes before reading the inner EtherType.':'Two bytes starting at offset 12 occupy indices 12 and 13. The wire value 08 00 is 0x0800, or IPv4.';
+  let data=new Uint8Array(b?[0,1,2,3,4,5,6,7,8,9,10,11,129,0,0,7,134,221]:[0,1,2,3,4,5,6,7,8,9,10,11,8,0]),n=b?18:13,off=12,little=!b;
+  for(let a of taps){if(a<2){if(b)off=[12,16][a];else n=[13,14][a]}else if(a<4)little=a===3}
+  let bytes=data.slice(0,n),value=off+2<=n?new DataView(bytes.buffer).getUint16(off,little):null;
+  ok=last===4&&value===(b?0x86DD:0x0800);
+  view=lineBox('Index · byte     '+n+' B available')+chips(Array.from(data.slice(10),(x,j)=>(j+10)+'·'+(j+10<n?digits(x):'––')),[off-10,off-9],n===13?[3]:[])+lineBox('read16('+off+', '+(little?'little':'big')+')');
+  if(last===4)say(value===null?'Short input. The byte at index 13 is missing. Extend the header.':'0x'+digits(value,4)+' · '+(ok?(b?'IPv6':'IPv4'):value===0x8100?'Outer VLAN tag. Go four bytes further.':'Check byte order and offset.'),!ok);
+  choose([...(b?['Offset 12','Offset 16']:['13 bytes','14 bytes']),'Big-endian','Little-endian','Decode']);actions[b?+(off===16):+(n===14)][1]=true;actions[little?3:2][1]=true;break
+ }
+ case 4:{
+  title=b?'Fix the return code':'Load and execute';
+  goal=b?'This program loads, but returns DROP. Change its instruction to PASS, load again and test three frames.':'Set the return register R0 to PASS (2). Load the two-instruction program and run the supplied test frames.';
+  hint='Choose R0 = 2, then Load and Test run. Changing the instructions requires a fresh load.';
+  why=b?'The verifier can accept a valid DROP action even if the task calls for PASS. Tests detect a policy mistake.':'BPF returns a result in R0. A load checks the program before execution. A test run supplies input without a live attachment.';
+  let imm=b?1:null,loaded=null,runs=[];
+  for(let a of taps){
+   if(a<2){imm=a+1;loaded=null;runs=[];say('Instruction edited. Load this version before testing.')}
+   if(a===2){loaded=imm;say(imm===null?'Rejected · R0 is uninitialized at exit. Set a value first.':'Loaded · R0 has a defined value at exit.',imm===null)}
+   if(a===3){if(loaded===null){say('Load a verified program first.',true);continue}
+    runs=[33,34,35].map(n=>({n,action:miniRun([['mov',loaded],['exit']],new Uint8Array(n))}));say('Three frames returned '+testActions[runs[0].action]+(loaded===2?'.':' · expected PASS. Edit R0 and reload.'),loaded!==2)}
+  }
+  view=rail(['Edit','Load','Test'],runs.length?2:loaded!==null?1:0)+lineBox('0    '+(imm===null?'(no write to R0)':'r0 = '+imm+'   // XDP_'+testActions[imm]),'1    exit',loaded===null?'No loaded version':'Program loaded')+chips(runs.map(r=>r.n+' B · '+testActions[r.action]),runs.flatMap((r,j)=>r.action===2?[j]:[]),runs.flatMap((r,j)=>r.action!==2?[j]:[]));
+  ok=runs.length===3&&runs.every(r=>r.action===2);choose(['R0 = 1','R0 = 2','Load','Test run'],imm===null?-1:imm-1);break
+ }
+ case 5:{
+  title=b?'Find the equality bug':'Protect byte 33';
+  goal=b?'A 34-byte input has a marker at index 33. Repair the comparison so it drops that frame and still passes short inputs.':'Inspect byte 33. Return PASS on short buffers. Drop only marker 7. Fix the length check and test all inputs.';
+  hint=b?'With an exact fit, p + 34 equals end. Return early only if it goes beyond end.':'Byte 33 is the 34th byte. Set length to 34, then run the tests.';
+  why=b?'A greater-than-or-equal check can reject a perfectly valid exact fit. The program can be safe yet fail the requirement.':'The exclusive end must be at least one byte past the last index. The model flags unsafe access without attempting an invalid read.';
+  let bound=b?34:33,eq=b;
+  for(let a of taps)if(a<2){if(b)eq=a===0;else bound=33+a}
+  let out=[[33,7],[34,7],[35,7],[34,8]].map(([n,v])=>{
+   let p=new Uint8Array(n);if(n>33)p[33]=v;
+   let actual=(eq?bound>=n:bound>n)?'PASS':n<=33?'UNSAFE':p[33]===7?'DROP':'PASS';
+   return {n,v,actual,pass:actual===(n>=34&&v===7?'DROP':'PASS')}
+  });
+  ok=last===2&&out.every(t=>t.pass);
+  view=lineBox('if (p + '+bound+' '+(eq?'>=':'>')+' end) return PASS;','return p[33] == 7 ? DROP : PASS;')+(last===2?lineBox(...out.map(t=>(t.pass?'✓ ':'× ')+t.n+' B   '+(t.n>33?'value '+t.v:'no byte')+'   '+t.actual)):chips(['33 B','34 B','35 B','34 B · 8']));
+  if(last===2)say(ok?'All four fixtures pass.':eq?'The exact-fit frame was passed instead of dropped. Check equality.':'Length 33 would allow a read past the end. Increase the minimum length.',!ok);
+  choose([...(b?['Use >=','Use >']:['Length 33','Length 34']),'Run tests'],b?+!eq:bound-33);break
+ }
+
+
+ case 6:{
+  title=b?'Recover every increment':'Reproduce a lost update';
+  goal=b?'Count two events on CPU 0 and three on CPU 1. Read both per-CPU slots and report their total.':'Two CPUs share a counter at 10. Have both read before either writes. Reproduce the missing increment.';
+  hint=b?'Tap CPU 0 twice and CPU 1 three times. Then sum the slots. Undo any extra events.':'Read 0, read 1, then write 0 and write 1. Both writers will compute 10 + 1.';
+  why=b?'Per-CPU slots separate these writes. A collector still needs to sum every slot. Real counters may change while you read them.':'Two non-atomic increments reused one old value. The final value is 11 instead of 12. An atomic increment or per-CPU design can prevent this race.';
+  let shared=10,reg=[null,null],wrote=[false,false],slots=[0,0];
+  for(let a of taps){
+   if(b){if(a<2){slots[a]++;say('CPU '+a+' counted one event.')}else{let match=slots[0]===2&&slots[1]===3;say('Sum = '+(slots[0]+slots[1])+(match?' · Both counts match.':' · Check both slots, not just the total.'),!match)}continue}
+   let cpu=a%2;
+   if(wrote[cpu])say('This CPU already finished its increment.',true);
+   else if(a<2){reg[cpu]=shared;say('CPU '+cpu+' copied '+shared+' into its register.')}
+   else if(reg[cpu]===null)say('Read the shared value on CPU '+cpu+' first.',true);
+   else{wrote[cpu]=true;shared=reg[cpu]+1;say(wrote.every(Boolean)&&shared===12?'No loss. Reset and let both CPUs read before either write.':'CPU '+cpu+' stored '+shared+'.',shared===12)}
+  }
+  ok=b?last===2&&slots[0]===2&&slots[1]===3:wrote.every(Boolean)&&shared===11;
+  view=b?bargraph(['CPU 0','CPU 1'],slots,Math.max(...slots,3))+lineBox('Target     2 + 3 events'):lineBox('Shared count   '+shared,...reg.map((x,j)=>'CPU '+j+'   '+(x===null?'waiting':'read '+x)+(wrote[j]?' · wrote '+(x+1):'')));
+  choose(b?['CPU 0 +1','CPU 1 +1','Sum slots']:['Read 0','Read 1','Write 0','Write 1']);break
+ }
+ case 7:{
+  title=b?'Tune the event reader':'Save the burst';
+  goal=b?'Keep a 16-slot ring. Pick the smallest read budget that prevents all losses across the five bursts shown.':'Read up to 4 events after each burst. Choose the smallest offered ring that loses none of the 42 events.';
+  hint=b?'The last burst is 12. Clear enough pending events before it arrives. Try budget 8.':'Each burst arrives before the reader runs. The final burst alone has 20 events. Compare all three capacities.';
+  why=b?'A bigger read budget can release slots before the next burst. It cannot fit a single burst larger than an empty ring.':'Delivered + pending + lost equals attempted. This model uses equal-size slots. In the real BPF ring, capacity is in bytes and record headers consume space.';
+  let bursts=b?[8,8,2,4,12]:[8,8,2,4,20],options=b?[2,4,8,12]:[4,16,32,64],choice=0;
+  for(let a of taps)if(a<4)choice=a;
+  function pump(j){let cap=b?16:options[j],budget=b?options[j]:4,read=0,queued=0,lost=0,series=[];
+   for(let count of bursts){let take=Math.min(count,cap-queued);lost+=count-take;queued+=take;let drained=Math.min(budget,queued);read+=drained;queued-=drained;series.push(queued)}
+   return {read,queued,lost,cap,budget,series}}
+  let r=pump(choice),best=options.findIndex((_,k)=>pump(k).lost===0);
+  ok=last===4&&choice===best;
+  view=lineBox('Ring '+r.cap+'   ·   Read budget '+r.budget,'Bursts   '+bursts.join(' / '))+(last===4?bargraph(['Read','Queued','Lost'],[r.read,r.queued,r.lost],bursts.reduce((a,b)=>a+b))+lineBox('Queue after each read',r.series.join(' / ')):'');
+  if(last===4)say(ok?'No drops with the smallest available setting.':r.lost?r.lost+' events lost. Increase the '+(b?'budget.':'capacity.'):'Zero loss. Try the next smaller setting.',!ok);
+  choose([...options.map(x=>x+(b?' / read':' slots')),'Run bursts'],choice);break
+ }
+ case 8:{
+  title=b?'Relocate on two builds':'Locate a field';
+  goal=b?'Read the value 42 from both layouts using one strategy. The field shifts on build B.':'Find the byte offset of count on build A. Select a fixed offset and read the value 42.';
+  hint=b?'Choose By name. The loader can use target type metadata to resolve a different offset on each build.':'Each field in this toy struct uses four bytes. count is the second field, at offset 4.';
+  why=b?'CO-RE uses type information and relocations to adjust supported accesses. It cannot supply missing kernel features.':'BTF is type metadata. The field offset tells a reader where to begin, and the field type determines how much to read.';
+  let layouts=[['id','count','flags'],['id','flags','count']].slice(0,b?2:1),idx=0;
+  for(let a of taps)if(a<4)idx=a;
+  let values=layouts.map(layout=>{let bytes=new DataView(new ArrayBuffer(12));layout.forEach((f,k)=>bytes.setUint32(k*4,({id:5,count:42,flags:1})[f],true));let o=idx===3?layout.indexOf('count')*4:idx*4;return [o,bytes.getUint32(o,true)]});
+  view=layouts.map((layout,j)=>lineBox('Build '+(j?'B':'A')+' · 32-bit fields')+chips(layout.map((x,k)=>k*4+' '+x),[values[j][0]/4])).join('')+(last===4?lineBox(...values.map(([o,v],j)=>(j?'B':'A')+' · offset '+o+' · value '+v)):'');
+  ok=last===4&&values.every(x=>x[1]===42);
+  if(last===4)say(ok?'All selected layouts returned 42.':b?'A fixed byte offset follows position. Track the field name.':'You read a different field. Find count in the layout.',!ok);
+  choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
+ }
+ case 9:{
+  title=b?'Link two isolated peers':'Wake up loopback';
+  goal=b?'Connect A and B with a virtual Ethernet pair. Bring up both ends and test delivery. Addresses are configured for you.':'You are in a new namespace. Bring its loopback interface up and test 127.0.0.1. Leave the host unchanged.';
+  hint=b?'Create the pair, enable A and B, then test. Two separate loopback interfaces cannot reach each other.':'Choose the guest, tap lo up, then Test local. The host already has a working loopback device.';
+  why=b?'A veth pair links the two network namespaces. In a real setup you also need compatible addressing, routes and policy.':'Each network namespace has its own interfaces and routes. Changing the guest loopback leaves the host network untouched.';
+  let pair=false,left=false,right=false,guest=false;
+  for(let a of taps){
+   if(!b){if(a<2){guest=!!a;say('Viewing '+(guest?'guest':'host')+' interfaces.')}else if(a===2){if(guest)left=true;say(guest?'Guest lo is up.':'Host lo is already up. Switch to guest.',!guest)}else say(!guest?'Local success on host only. Select guest.':left?'Guest loopback delivered the message.':'Guest lo is down.',!guest||!left)}
+   else if(a===0){pair=true;say('Created veth A and B on the same test subnet.')}
+   else if(!pair)say('No interface connects the namespaces yet.',true);
+   else if(a===1||a===2){if(a===1)left=true;else right=true;say('Enabled end '+(a===1?'A':'B')+'.')}
+   else say(left&&right?'Packet arrived at B.':'Link down. Enable both peer interfaces.',!(left&&right))
+  }
+  ok=last===3&&left&&(b?right:guest);
+  view=b?rail(['A',pair?'veth':'No link','B'],!left?-1:!right?1:2)+lineBox('A · 10.0.0.1   '+(left?'UP':'DOWN'),'B · 10.0.0.2   '+(right?'UP':'DOWN')):lineBox('Host   lo UP · eth0 UP','Guest  lo '+(left?'UP':'DOWN'),'Selected   '+(guest?'guest':'host'));
+  choose(b?['Create pair','Enable A','Enable B','Test A to B']:['Host','Guest','lo up','Test local'],b?-1:+guest);break
+ }
+ case 10:{
+  title=b?'Switch frames safely':'Complete one cycle';
+  goal=b?'Move A to TX. While A waits there, move B to RX. Then complete and recycle A.':'Guide frame A from Free through FILL, RX, App, TX and Completion. Finally recycle it to Free.';
+  hint=b?'Tap FILL, RX, App, TX on A. Select B and tap FILL, RX. Select A and tap Completion, Recycle.':'Use the stages in left-to-right order. Only recycle after the kernel has returned completion.';
+  why=b?'A frame in TX cannot also be supplied for RX. Another free frame lets RX make progress while TX is outstanding.':'An AF_XDP frame must have a single owner. This model groups descriptor and kernel handoffs into six moves.';
+  let positions=[0,0],frame=0,observed=false,completed=false,steps=['Free','FILL','RX','App','TX','Completion','Recycle'];
+  for(let a of taps){
+   if(a>=6){frame=a-6;say('Controlling frame '+(frame?'B':'A')+'.');continue}
+   let pos=positions[frame];
+   if(pos!==a){say('Invalid handoff. '+(frame?'B':'A')+' is at '+steps[pos]+'. Move it to '+steps[pos+1]+' next.',true);continue}
+   if(b&&frame===0&&a===4&&!observed){say('Hold A in TX. Move B into RX before completing A.',true);continue}
+   positions[frame]=(a+1)%6;
+   if(positions[0]===4&&positions[1]===2)observed=true;
+   if(a===5&&frame===0)completed=true;
+   say((frame?'B':'A')+' moved to '+steps[positions[frame]]+'.')
+  }
+  ok=completed&&(!b||observed)&&positions[0]===0;
+  view=chips(steps.slice(0,6),[positions[frame]])+lineBox('A · '+steps[positions[0]]+(b?'       B · '+steps[positions[1]]:''),b?(observed?'Parallel handoff observed':'Waiting for A at TX and B at RX'):'One frame · one owner');
+  choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
+ }
+ case 11:{
+  title=b?'Report the typical difference':'Balance the run order';
+  goal=b?'These are synthetic times in ns. Compute candidate minus baseline within each pair. Choose the median and report it.':'Benchmark A against B using four simulated pairs. Alternate which version goes first, starting with A. Compare the pairs.';
+  hint=b?'Pair the times, switch to Median and tap Report. Sort the differences and look at the middle one.':'Run A/B, B/A, A/B, B/A, then Compare. Undo a pair to change its order.';
+  why=b?'The outlier pulls the mean upward. A positive difference here means the candidate took longer. These simulated values say nothing about real NIC throughput.':'Alternating order balances this model’s second-run penalty. Real studies need enough independent trials, uncertainty estimates and replication.';
+  let orders=[],paired=false,median=false;
+  for(let a of taps){if(!b){if(a<2&&orders.length<4)orders.push(a);else if(a<2)say('Four pairs recorded. Undo a pair to change it.',true)}
+    else if(a===0)paired=true;else if(a<3)median=a===2}
+  if(!b){
+   let rows=orders.map((a,j)=>[100+j*4+a*6,104+j*4+(1-a)*6]);
+   view=lineBox('Synthetic time · nanoseconds','Order     A      B    B − A',...rows.map(([x,y],j)=>(orders[j]?'B/A':'A/B')+'     '+x+'    '+y+'     '+(y-x)),...(rows.length?[]:['Waiting for pair 1 of 4']));
+   ok=last===2&&orders.join('')==='0101';
+   if(last===2)say(orders.length<4?'Collect all four pairs first.':'Mean difference '+rows.reduce((sum,[x,y])=>sum+y-x,0)/4+' ns. '+(ok?'Balanced order.':'Alternate A/B and B/A starting with A.'),!ok);
+   choose(['Run A/B','Run B/A','Compare'])
+  }else{
+   let aa=[100,120,90,111,105],bb=[104,125,93,151,109],delta=bb.map((x,j)=>x-aa[j]),sorted=[...delta].sort((a,b)=>a-b),metric=median?sorted[2]:delta.reduce((a,b)=>a+b,0)/delta.length;
+   view=lineBox('A     '+aa.join('   '),'B     '+bb.join('   '),...(paired?['B−A   '+delta.join('   '),'Sorted   '+sorted.join('   ')]:[]));
+   ok=last===3&&paired&&median;
+   if(last===3)say(!paired?'Compute each paired difference first.':(median?'Median ':'Mean ')+metric+' ns. '+(median?'Middle value of the sorted differences.':'One large value distorts the mean. Find the middle.'),!ok);
+   choose(['Pair times','Mean','Median','Report'],median?2:1)
+  }break
+ }
+ }
+ return {title,goal,hint,why,view,ok,trace,actions,problem};
+}
+function miniRun(instructions,frame){
+ let r0;for(const [op,arg] of instructions){if(op==='mov')r0=arg;else if(op==='exit'&&Number.isInteger(r0))return r0;else throw Error('Invalid model instruction')}
+ throw Error('Program must exit');
+}
+
+
+// Interactive track and independent practice records
+state.labStars??={};state.labSteps??={};state.labMemo??={};state.attempts??={};
+let currentLab=0,currentTrial=0,labTaps=[],fieldResult;
+const labCount=i=>Number(!!state.labStars[i*2])+Number(!!state.labStars[i*2+1]);
+const medals=()=>modules.filter((_,i)=>labCount(i)===2).length;
+function labsHome(){
+ const stars=Object.keys(state.labStars).length,up=modules.findIndex((_,i)=>labCount(i)<2),resume=state.resume?.kind==='lab'?state.resume.i:up<0?0:up;
+ main.innerHTML=`<div class="between labhead"><div><div class="label">Kernel arcade · Lab track</div><h1>Interactive labs</h1></div><button class="ico" aria-label="Lab journal" onclick="journal()">${icon('codex')}</button></div>
+ <div class="deck stack">
+ <div class="between"><span class="tag">${medals()} / 12 badges</span><span class="gold mono">${stars} / 24 stars</span></div>
+ <div class="orbit">${modules.map((m,i)=>'<button aria-label="Lab '+num(i+1)+' · '+m[0]+'" onclick="openLab('+i+')" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'">'+icon(m[2])+'</button>').join('')}</div>
+ <div class="between wrap"><div><h3>${modules[resume][0]}</h3><p class="sub">Two challenges per lab · Simulated on your device</p></div><button class="primary" onclick="openLab(${resume})">${stars?'Resume':'Start'} lab ${num(resume+1)}</button></div></div>
+ <div class="grid hall">${modules.map(([name,desc,img],i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="gold" aria-label="${labCount(i)} of 2 stars">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span></div><h3>${name}</h3><p>${desc}</p></button>`).join('')}</div>
+ <div class="stack note"><h3>Extra practice</h3><div class="wrap"><button class="secondary" onclick="routeLab()">Packet lab · ${(state.routes||[]).length}/6</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop · ${(state.guards||[]).length}/6</button><button class="secondary" onclick="journal()">Lab journal</button></div>
+ <p>All 24 challenges run in the browser. Each models a specific Linux behavior. The optional Linux notes include commands for checking the same ideas on a real kernel.</p></div>`
+}
+function openLab(i,st,explicit){
+ if(!Number.isInteger(i)||i<0||i>11)return;
+ leave();screen='labs';head();currentLab=i;
+ currentTrial=st??(labCount(i)===2?0:state.labStars[i*2]?1:0);
+ let k=i*2+currentTrial;
+ labTaps=(explicit||state.labSteps[k]?.taps||[]).slice();renderField(true)
+}
+function renderField(initial=false,wonNow=false){
+ let i=currentLab,t=currentTrial,k=2*i+t,r=labEngine(i,t,labTaps);fieldResult=r;
+ let stamped=state.labStars[k],earn=wonNow&&r.ok&&!stamped;
+ if(earn){
+  state.labStars[k]=Date.now();state.labMemo[k]=r.title+" · "+(r.trace.slice(-1)[0]||r.why);
+  if(labCount(i)===2&&state.bonus){let available=skins.map((_,n)=>n).filter(n=>!state.skins.includes(n));if(available.length&&medals()%2===0){let n=mix(available)[0];state.skins.push(n);r.loot=n}}
+ }
+ if(!restoring){
+ state.labSteps[k]={taps:labTaps.slice(),time:Date.now()};markPlace({kind:'lab',i,t});save();
+ }
+ const prompt=`<div class="between"><span class="tag">Lab ${num(i+1)} · ${t+1}/2</span><span class="row stat">${icon('bolt')}${xp()} XP</span></div>
+ <h1>${r.title}</h1><p class="missionGoal">${r.goal}</p>`;
+ let board=`<div class="instrument">${r.view}</div>
+ <div class="traceLine ${r.problem?'pink':r.ok?'mint':''}" role="status">${esc(r.trace.at(-1)||'Choose a control below to begin.')}</div>`;
+ let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],a)=>'<button class="secondary" aria-pressed="'+on+'" onclick="labAct('+a+')">'+esc(name)+'</button>').join('')}</div>
+ <div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>${icon('back')}Undo</button><button onclick="labReset()">Reset</button><button onclick="labGuide()">${icon('hint')}Hint</button></div>`;
+ let win=`<div class="clearbox stack" id="labWin" role="status"><div class="between"><span class="gold">★ ${earn?'+50 XP':'Cleared'}</span><span class="label">${labCount(i)===2?'Badge earned':'First star'}</span></div><h3>${labCount(i)===2?modules[i][0]+' complete':'Challenge cleared'}</h3><p>${r.why}</p>
+ ${Number.isInteger(r.loot)?'<button class="secondary" onclick="equip('+r.loot+');this.textContent=\'Equipped\'">Equip '+skins[r.loot][0]+' packet</button>':''}
+ <button class="primary" onclick="${labCount(i)===2?(i===11?"go('labs')":'openLab('+(i+1)+')'):'openLab('+i+','+(1-t)+')'}">${labCount(i)===2?(i===11?'See all badges':'Next lab'):'Next challenge'}</button>
+ <div class="between"><button onclick="labReset()">Replay</button><button onclick="journal()">Journal</button><button onclick="go('labs')">All labs</button></div></div>`;
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><button onclick="go('labs')">${icon('labs')}All labs</button><span class="mono gold">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button onclick="labDetail()">Guide</button></div>
+ <div class="deck stack bright">${prompt}${board}${r.ok?win:controls}</div>
+ <div class="between labBottom"><span>Interactive model</span><button onclick="openLab(${i},${1-t})">${t?'Practice first challenge':'View second challenge'}</button></div></section>`;
+ if(wonNow&&r.ok){sound(earn?'finish':'win');particles($('#labWin'));$('#labWin').scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})}
+ else if(!initial){sound(r.problem?'fail':'tap')}
+ if(state.narrate&&state.audio&&(initial||r.ok))speak(r.ok?r.why:r.title+'. '+r.goal)
+}
+function labAct(a){
+ if(fieldResult.ok||!fieldResult.actions[a])return;
+ if(labTaps.length>=80){dialog('Replay buffer full','<p>Reset this challenge to try a shorter route. Your stars are safe.</p><button class="primary" onclick="modal.close();labReset()">Reset challenge</button>');return}
+ labTaps.push(a);renderField(false,true)
+}
+function labUndo(){labTaps.pop();renderField()}
+function labReset(){labTaps=[];renderField();window.scrollTo(0,0)}
+function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="primary" onclick="modal.close()">Try it</button>')}
+function labDetail(){
+ let i=currentLab;
+ dialog(modules[i][0],`<p>${fieldResult.why}</p><p>${labLimits[i]}</p><div class="info">${links(i)}</div><button class="primary" onclick="modal.close()">Resume lab</button><button class="secondary" onclick="linuxNotes(${i})">Optional Linux commands</button>`)
+}
+const labLimits=['One loopback sender, one receiver, and one pending UDP message. Ports are illustrative.','A queued byte stream with an orderly shutdown. The second argument in the shorthand is the maximum receive length. Real reads can return less.','Two 4 KiB pages with invented physical frame numbers.','The fixtures contain only header bytes. The tagged case uses one 802.1Q tag.','A tiny teaching interpreter supports a move to R0 and exit. It does not compile C or invoke the kernel verifier.','Only the shown branch and byte access are checked. No kernel program runs.','You control the interleaving of two reads and two writes. Actual CPU scheduling is much more complex.','Every event costs one slot in this model. Real records have varying sizes and alignment.','The toy loader uses little-endian fields and name lookup. Real CO-RE relocations use BTF type information.','Toy interfaces have static addresses. No host networking is changed.','The app and kernel handoffs are grouped. Ring synchronization and hardware details are omitted.','The input times are invented for practice. For an independent result, run a reproducible experiment on real systems, report uncertainty and request peer review.'];
+function journal(){
+ leave();screen='labs';head();
+ main.innerHTML=`<div class="between"><h1>Lab journal</h1><button class="secondary" onclick="go('labs')">All labs</button></div><p class="note">Each star records one successful simulation. Notes are optional. Export a copy to keep your evidence.</p><div class="wrap note"><button class="primary" onclick="exportJournal()">Export journal</button><button class="secondary" onclick="exportNotes()">Linux notes</button></div><div class="stack note">${modules.map((m,i)=>`<details><summary>${num(i+1)} · ${m[0]} <span class="gold">${'★'.repeat(labCount(i))}</span></summary>${[0,1].map(j=>'<p>'+esc(state.labMemo[i*2+j]||'Challenge '+(j+1)+' pending')+'</p>').join('')}<div class="stack"><label for="notes${i}">Explain it in your own words</label><textarea id="notes${i}" rows="3" oninput="updateJournal(${i},this.value)">${esc(state.notes[i]||'')}</textarea><button class="secondary" onclick="openLab(${i})">Open simulation</button></div></details>`).join('')}</div>`
+}
+function updateJournal(i,value){state.notes[i]=value;state.noteTimes??={};state.noteTimes[i]=Date.now();save()}
+function exportJournal(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([modules.map((m,i)=>[num(i+1)+' · '+m[0],state.labMemo[i*2]||'Pending',state.labMemo[i*2+1]||'Pending',state.notes[i]||''].join('\n')).join('\n\n')],{type:'text/plain'}));a.download='ring0-journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+// The choice, urge level and check-in exist only in this dialog session.
+let focusStep=0,focusPick=[],checkAfter=false;
+function focusMode(){
+ hold();clearInterval(focusTimer);sound();
+ dialog('Switch focus',`<p>What pulled you away? Pick one short exercise. Your choice and check-in are never recorded.</p>
+ <button class="cueCard" onclick="focusScroll()">${icon('shuffle')}<span><strong>Doomscrolling</strong><small>Catch three packets with your thumb</small></span></button>
+ <button class="cueCard" onclick="focusHunt()">${icon('target')}<span><strong>Thirst traps</strong><small>Look away, then hunt a matching signal</small></span></button>
+ <button class="cueCard" onclick="focusSurf()">${icon('focus')}<span><strong>Sexual urge</strong><small>Take a private pause and decide what you want</small></span></button>
+ <button class="secondary" onclick="modal.close()">Return to game</button>`)
+}
+function focusScroll(j=0){
+ focusStep=j;let cue=['Keep going into Linux','Discard this packet','Back out the same port'][j];
+ dialog('Catch the packet',`<span class="label">Packet ${j+1} / 3</span><p>Pause the next swipe. Tap the action that matches this packet.</p><div class="catch"><div class="flier ${state.motion?'flying':''}">${icon('nic')}</div></div><h3 class="center">${cue}</h3>
+ <div class="fixture">${modes.map((m,i)=>'<button class="secondary" onclick="catchIt('+i+')">'+m+'</button>').join('')}</div><p id="aim" role="status">PASS continues. DROP discards. TX returns.</p><button onclick="focusDone()">Skip to a learning task</button>`)
+}
+function catchIt(i){
+ if(focusStep!==i){sound('fail');$('#aim').textContent=['PASS continues through the stack.','DROP discards the frame.','TX sends it back out.'][focusStep];return}
+ sound('win');if(focusStep===2)return focusDone();focusScroll(focusStep+1)
+}
+function focusHunt(j=0){
+ focusStep=j;let seq=['08 00','86 DD','81 00'],name=['IPv4','IPv6','VLAN tag'][j];
+ focusPick=mix([seq[j],'00 08','DD 86','00 81','08 08','08 06','86 DE','80 00','01 08']);
+ dialog('Signal hunt',`<span class="label">Find ${j+1} / 3</span><p>Close the feed first. Look for the exact byte pair in this grid. Read left to right.</p><h2 class="center mint mono">${seq[j]} · ${name}</h2>
+ <div class="fixture">${focusPick.map((v,i)=>'<button class="secondary" onclick="matchIt('+i+')">'+v+'</button>').join('')}</div><p id="aim" role="status">EtherType identifies what comes next in an Ethernet frame.</p><button onclick="focusDone()">Skip to a learning task</button>`)
+}
+function matchIt(i){
+ if(focusPick[i]!==['08 00','86 DD','81 00'][focusStep]){sound('tap');$('#aim').textContent='Check each pair. The order matters.';return}
+ sound('win');if(focusStep===2)return focusDone();focusHunt(focusStep+1)
+}
+function focusSurf(){
+ let started=Date.now();
+ dialog('Take a pause',`<p>You can notice an urge without needing to act immediately. Put down the other screen. Let your shoulders relax.</p>
+ <div class="breathe ${state.motion?'pulse':''}" id="clock">30</div><h3 class="center" id="cue">Breathe comfortably.</h3>
+ <p>You decide what to do next. There’s no score for this pause.</p><button class="primary" onclick="focusDone()">I’m ready to choose</button><button onclick="modal.close()">Close</button>`);
+ clearInterval(focusTimer);focusTimer=setInterval(()=>{if(!$('#clock'))return clearInterval(focusTimer);let n=Math.max(0,30-Math.floor((Date.now()-started)/1000));$('#clock').textContent=n;if(n<=20)$('#cue').textContent='Notice the sensations without judging them.';if(n<=10)$('#cue').textContent='Choose what to do with the next minute.';if(!n)focusDone()},300)
+}
+function focusDone(){
+ clearInterval(focusTimer);dialog('Choose one next step',`<p>Give one problem your attention, then check how you feel. A break is fine too.</p><button class="primary" onclick="focusCard()">Solve one card</button><button class="secondary" onclick="modal.close()">Return to where I was</button><button onclick="takeBreak()">Take a break</button>`)
+}
+function focusCard(){
+ checkAfter=true;let pool=Object.keys(state.passed).map(Number).filter(x=>x%5!==4);
+ let card=mix(pool)[0]??0;start(card,[card])
+}
+function focusCheck(){
+ checkAfter=false;hold();dialog('Quick check-in',`<p>Compared with a minute ago, how strong is the pull now? This choice stays private and disappears when you close it.</p>
+ <button class="primary" onclick="modal.close();restorePlace()">Weaker · resume</button><button class="secondary" onclick="focusMode()">About the same · switch exercise</button><button class="secondary" onclick="takeBreak()">Stronger · step away</button><button onclick="modal.close();restorePlace()">Skip</button>`)
+}
+function trophyRoom(){
+ hold();let total=Object.keys(state.labStars).length,counts=[Object.keys(state.passed).length,total,(state.routes||[]).length,(state.guards||[]).length,state.bestChain||0],max=[60,24,6,6,5];
+ dialog('Trophy room',`<div class="between"><span class="tag">${rank()}</span><span class="stat">${xp()} XP</span></div>
+ <div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
+ <p>${medals()} / 12 lab badges. Earn both stars in each lab. Every second badge unlocks a surprise packet skin while supplies last and bonuses are enabled.</p>
+ ${['Campaign missions','Lab stars','Packet routes','Verifier guards','Five correct in a row'].map((n,j)=>'<div><div class="between sub"><strong>'+n+'</strong><span class="mono mint">'+counts[j]+' / '+max[j]+'</span></div><div class="track"><i style="width:'+Math.min(100,counts[j]*100/max[j])+'%"></i></div></div>').join('')}
+ <div class="wrap"><button class="primary" onclick="go('labs')">Play labs</button><button class="secondary" onclick="settings()">Skins</button></div>`)
+}
+
+
+// Save independent of campaign rendering. Only ciphertext reaches the game save row.
+const backend='https://wtocvytzakfzetxvoduj.supabase.co/rest/v1/app_state',publishable='sb_publishable_d8MDw2wnT_uigdaztsGnuw_rKyilUlz';
+const roomKey=key+'.link',bytes64=arr=>btoa(String.fromCharCode(...arr)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''),
+ from64=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+let room='',syncStatus='This device',syncId=0,processing=false,dirty=false,restoring=false,syncReady=false,connectionTest='',lastCloud='',syncProblem=false;
+try{room=localStorage.getItem(roomKey)||''}catch{}
+const newCode=()=>bytes64(crypto.getRandomValues(new Uint8Array(16)));
+async function credentials(token){
+ if(!/^[A-Za-z0-9_-]{22}$/.test(token)||bytes64(from64(token))!==token)throw Error('Check the 22-character code.');
+ const bits=from64(token),digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bits)),id='ring0-'+bytes64(digest.slice(0,16));
+ return {id,secret:await crypto.subtle.importKey('raw',bits,{name:'AES-GCM'},false,['encrypt','decrypt'])}
+}
+async function seal(data,key){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));
+ let bytes=new Uint8Array(enc);if(bytes.length>95000)throw Error('Save is too large. Export your notes and shorten them.');
+ return {v:1,iv:bytes64(iv),body:bytes64(bytes)}
+}
+async function unseal(data,key){
+ try{
+ let msg=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(data.iv)},key,from64(data.body));
+ return JSON.parse(new TextDecoder().decode(msg))
+ }catch{throw Error('This save could not be verified. No changes sent.')}
+}
+async function db(path,method='GET',data){
+ let ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),8000);
+ try{
+  let response=await fetch(backend+path,{method,headers:{apikey:publishable,...(data?{'Content-Type':'application/json',Prefer:'return=representation'}:{})},body:data?JSON.stringify(data):undefined,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ac.signal});
+  if(!response.ok)throw Error('Save service returned '+response.status+'.');
+  return await response.json()
+ }finally{clearTimeout(timeout)}
+}
+async function cloudRead(c){
+ let r=await db('?id=eq.'+encodeURIComponent(c.id)+'&select=data,updated_at');
+ return r.length?{data:await unseal(r[0].data,c.secret),stamp:r[0].updated_at}:null
+}
+async function cloudWrite(c,data,stamp){
+ let obj={data:await seal(data,c.secret),updated_at:new Date().toISOString()};
+ let res=stamp?await db('?id=eq.'+encodeURIComponent(c.id)+'&updated_at=eq.'+encodeURIComponent(stamp),'PATCH',obj):await db('','POST',{id:c.id,...obj});
+ if(res.length!==1)throw Error('Save changed on another device. Sync again.');
+ return res[0].updated_at
+}
+const payloadKeys=['id','passed','due','dueTime','labs','notes','noteTimes','pins','pinTime','skin','skins','blitz','guards','routes','labStars','labMemo','labSteps','resume','cursorTime','attempts','sessionLog','routeDraft','guardDraft','bestChain','chain','quests','prefsTime',...Array.from({length:12},(_,n)=>'won'+n)];
+const capture=()=>JSON.parse(JSON.stringify(Object.fromEntries(payloadKeys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]))));
+function reconcile(local,remote){
+ if(!remote)return local;
+ let newer=(remote.cursorTime||0)>(local.cursorTime||0),combined={...(newer?remote:local)};
+ for(let name of ['passed','labs','labStars','labMemo','quests','sessionLog'])combined[name]={...remote[name],...local[name]};
+ for(let name of ['routes','guards','skins'])combined[name]=[...new Set([...(local[name]||[]),...(remote[name]||[])])];
+ for(let name of ['blitz','bestChain'])combined[name]=Math.max(local[name]||0,remote[name]||0);
+ for(let i=0;i<12;i++)if(local['won'+i]||remote['won'+i])combined['won'+i]=true;
+ for(let [data,times] of [['due','dueTime'],['notes','noteTimes']]){
+  combined[data]={};combined[times]={};
+  for(let n of new Set([...Object.keys(local[data]||{}),...Object.keys(remote[data]||{}),...Object.keys(local[times]||{}),...Object.keys(remote[times]||{})])){
+   let a=local[times]?.[n]||0,b=remote[times]?.[n]||0;
+   let src=b>a||(!a&&!b&&local[data]?.[n]==null)?remote:local;
+   if(src[data]?.[n]!=null)combined[data][n]=src[data][n];combined[times][n]=Math.max(a,b)
+  }
+ }
+ combined.pinTime={};combined.pins=[];
+ for(let n=0;n<60;n++){
+   let a=local.pinTime?.[n]||0,b=remote.pinTime?.[n]||0;
+   if(a||b)combined.pinTime[n]=Math.max(a,b);
+   if((b>a?remote:local).pins?.includes(n)||(!a&&!b&&remote.pins?.includes(n)))combined.pins.push(n)
+ }
+ combined.labSteps={};
+ for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=(b?.time||0)>(a?.time||0)?b:a}
+ return combined
+}
+function syncLabel(value,error=false){
+ syncStatus=value;syncProblem=error;
+ let label=$('#syncLabel');if(label)label.textContent=value;
+ let btn=$('#linkBtn');if(btn){btn.title=value;btn.className='ico '+(error?'pink':room?'mint':'')}
+}
+function scheduleSync(){
+ if(!syncReady||!room||restoring)return;
+ dirty=true;clearTimeout(syncId);syncId=setTimeout(()=>syncNow(),550)
+}
+async function syncNow(force=false){
+ if(!room||processing||!syncReady)return;
+ let savedToken=room;processing=true;dirty=false;syncLabel('Syncing…');
+ try{
+  let c=await credentials(room),from=await cloudRead(c);if(room!==savedToken)return;
+  if(!from)throw Error('Save unavailable. Check your pairing code.');
+  let local=capture(),merged=reconcile(local,from.data),changed=(merged.cursorTime||0)>(local.cursorTime||0);
+  if(JSON.stringify(from.data)!==JSON.stringify(merged))await cloudWrite(c,merged,from.stamp);
+  if(room!==savedToken)return;
+  if(!dirty){
+   Object.assign(state,merged);storeState();
+   if(changed&&!modal.open&&screen==='play'&&!blitzLive)restorePlace();
+   else if(changed&&force){modal.close();restorePlace()}
+   else if(changed&&!modal.open&&screen==='labs'&&$('#labActive'))restorePlace();
+   if($('#xp'))$('#xp').textContent=xp()+' XP';
+  }
+  syncLabel('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
+ }catch(e){syncLabel((e.name==='AbortError'||e instanceof TypeError?'Offline. Local progress retained.':e.message)+' Retry sync when ready.',true)}
+ finally{processing=false;if(dirty)scheduleSync()}
+}
+async function pair(link){
+ if(processing)return;
+ processing=true;syncLabel('Checking save…');
+ try{
+  const token=link?$('#pairCode').value.trim():newCode(),c=await credentials(token);
+  let entry=await cloudRead(c);
+  if(link&&!entry)throw Error('No save found. Check your code.');
+  if(!link&&entry)throw Error('Please try creating a new code.');
+  let merged=reconcile(capture(),entry?.data);
+  if(!link)await cloudWrite(c,merged,null);
+  let confirmed=await cloudRead(c);
+  if(!confirmed)throw Error('Could not read the new save.');
+  if(link){merged=reconcile(capture(),confirmed.data);await cloudWrite(c,merged,confirmed.stamp)}
+  localStorage.setItem(roomKey,token);room=token;Object.assign(state,merged);storeState();
+  syncLabel('Connected · save verified');if(link){modal.close();restorePlace()}else syncPanel()
+ }catch(e){syncLabel(e.name==='AbortError'||e instanceof TypeError?'Connection unavailable. Your local save is safe.':e.message,true)}
+ finally{processing=false}
+}
+function syncPanel(){
+ hold();dialog('Device sync',`<div class="info" id="syncLabel" role="status">${esc(syncStatus)}</div>
+ ${room?`<p>On another device, open the game and choose Device sync. Paste your code and tap Link device. Anyone with the code can read and change this save.</p>
+ <button class="primary" onclick="copyPair(this)">Copy pairing code</button><button class="secondary" onclick="revealPair(this)">Show code privately</button>
+ <button class="secondary" onclick="syncNow(true)">Sync now</button>
+ <button onclick="disconnectRoom()">Disconnect this device</button>`:`<p>On your first device, create a private save. On each other device, paste the same code once. Keep the code private.</p>
+ <button class="primary" onclick="pair(false)">Create synced save</button>
+ <label for="pairCode">Already playing on another device?</label>
+ <input id="pairCode" type="password" placeholder="Paste pairing code" autocapitalize="off" autocomplete="off" spellcheck="false">
+ <button class="secondary" onclick="pair(true)">Link device</button>`}
+ <p class="sub">Sync includes progress, lab notes and your latest checkpoint. Your device encrypts them before sending. Private resets stay out of saves. Live timers restart. Close the game only after the sync status updates.</p>
+ ${testing?'<button class="secondary" onclick="testConnection()">Run two-device sync test</button><p id="testReport" role="status"></p>':''}`)
+}
+async function copyPair(b){try{await navigator.clipboard.writeText(room);b.textContent='Copied · keep it private'}catch{revealPair(b)}}
+function revealPair(b){if(!room)return;let el=document.createElement('input');el.readOnly=true;el.value=room;el.setAttribute('aria-label','Private pairing code');b.replaceWith(el);el.select()}
+function disconnectRoom(){if(processing)return;room='';localStorage.removeItem(roomKey);clearTimeout(syncId);syncLabel('Disconnected. Local progress retained.');syncPanel()}
+async function testConnection(){
+ const target=$('#testReport');target.textContent='Testing with two independent sample saves…';
+ try{
+ let token=newCode(),c=await credentials(token),d=await credentials(token);
+ let a={passed:{1:true},labSteps:{0:{time:11,taps:[1,2]}},cursorTime:11,resume:{kind:'lab',i:0,t:0}},b={passed:{4:true},cursorTime:1};
+ let stamp=await cloudWrite(c,a,null);
+ let copy=await cloudRead(d);
+ if(copy?.data?.labSteps?.[0]?.taps.join()!=='1,2')throw Error('Initial read failed.');
+ let m=reconcile(b,copy.data);m.labSteps[0]={time:12,taps:[1,2,3]};
+ await cloudWrite(d,m,copy.stamp);
+ let again=await cloudRead(c);
+ if(again?.data.labSteps[0].taps.length!==3||!again.data.passed[1]||!again.data.passed[4])throw Error('Merge test failed.');
+ target.textContent='Passed · encrypted write, read, change, merge and return to the first device.'
+ }catch(e){target.textContent='Test unavailable · '+e.message}
+}
+function markPlace(resume){if(!restoring){state.resume=resume;state.cursorTime=Date.now()}}
+function restorePlace(){
+ const p=state.resume;restoring=true;
+ try{
+ if(p?.kind==='lab'&&Number.isInteger(p.i)&&p.i>=0&&p.i<12){openLab(p.i,p.t===1?1:0);return}
+ if(p?.kind==='route'){routeLab(p.n);return}
+ if(p?.kind==='quiz'&&Number.isInteger(p.id)&&p.id>=0&&p.id<60){
+ let seq=p.seq?.slice()||null;if(seq)seq.quick=!!p.quick;
+ start(p.id,seq);pos=p.pos||0;if(pos)question(p.id);
+ if(p.orderCount&&q[5]==='order'){for(let z=0;z<Math.min(answers.length-1,p.orderCount);z++){let el=main.querySelector('[data-a="'+z+'"]');if(el)answer(z,el)}}
+ return
+ }
+ go('play')
+ }finally{restoring=false}
+}
+function recordQuestion(step,progress=0,at=pos){
+ markPlace({kind:'quiz',id:step,orderCount:progress,seq:list?list.slice():null,pos:at,quick:!!list?.quick})
+}
+function initResume(){
+ restorePlace();syncReady=true;
+ if(typeof location==='undefined')return;
+ let args=new URLSearchParams(location.search),mode=args.get('mode');
+ if(mode==='labs')go('labs');
+ if(mode==='reset')focusMode();
+ if(mode==='lab')routeLab();
+ if(mode==='quick')shortRun();
+ if(mode==='blitz')blitzIntro();
+ if(mode==='sync')syncPanel();
+ if(room)syncNow();
+ window.addEventListener('online',()=>syncNow());
+ window.addEventListener('focus',()=>{if(room&&!modal.open)syncNow()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(dirty)syncNow()}else if(!modal.open)syncNow()});
+ setInterval(()=>{if(room&&!document.hidden&&!modal.open&&!processing)syncNow()},30000)
+}
+
 function settings(){
  hold();dialog('Settings',`<p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
  ${[['audio','Sound effects'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;save();quiet();head();sound()"></label>`).join('')}
@@ -674,16 +1292,7 @@ function settings(){
  <button class="primary" onclick="modal.close()">Done</button>`)
 }
 let focusTimer;
-function focusMode(){
- hold();sound();let startTime=Date.now();
- dialog('60s focus reset',`<div class="center"><p id="cue">Put down the other screen. Take an easy breath.</p><div class="breathe ${state.motion?'pulse':''}" id="clock">60</div><h3 id="resetTitle">One minute, one choice</h3></div>
- <p id="tip">An urge to scroll or check a notification can be your cue to pause. Pick a single action for the next minute.</p>
- <button class="primary" onclick="modal.close()">Return to this question</button><button class="secondary" onclick="takeBreak();clearInterval(focusTimer)">Stop here</button>`);
- focusTimer=setInterval(()=>{let n=Math.max(0,60-Math.floor((Date.now()-startTime)/1000));if(!$('#clock'))return clearInterval(focusTimer);$('#clock').textContent=n;
- if(n<=40){$('#cue').textContent='Recall one thing before looking at the choices.';$('#resetTitle').textContent=q[0];$('#tip').textContent=q[1]}
- if(n<=15)$('#cue').textContent='Say your prediction out loud, or take a break.';
- if(n===0){clearInterval(focusTimer);sound('win');$('#clock').textContent='✓';$('#clock').classList.remove('pulse');$('#cue').textContent='Minute complete. Choose what happens next.'}},250)
-}
+
 const modes=['PASS','DROP','TX'],actions=['Continue through Linux','Discard the frame','Send out the same port'];
 let until,score,total,task,errors;
 function blitzIntro(){hold();dialog('Packet blitz',`<p>You have 12 seconds. Match each instruction to its XDP action. Use keys 1–3 or tap. Your best score is ${state.blitz}.</p><div class="info stack">${actions.map((a,i)=>'<div><strong class="mint mono">'+modes[i]+'</strong> · '+a+'</div>').join('')}</div><button class="primary" onclick="blitz()">Start 12 seconds</button><button class="secondary" onclick="blitz(true)">Practice 5 without a timer</button>`)}
@@ -709,8 +1318,8 @@ function mapView(){
  <div class="grid">${levels.map((l,i)=>`<button class="tile" onclick="selectSector(${i})"><div class="between"><span class="label">Sector ${num(i+1)}</span><span class="mono soft">${done(i)}/5</span></div><h3>${l[0]}</h3><p>${l[1]}</p><div class="progress"><i style="width:${done(i)*20}%"></i></div></button>`).join('')}</div>
  <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs shuffle up to five cards. You never lose XP for a mistake.</p></details></div>`
 }
-function selectSector(i){dialog(levels[i][0],`<p>${levels[i][1]}</p>${levels[i].slice(3).map((r,j)=>`<button class="secondary" style="text-align:left;justify-content:start" onclick="start(${i*5+j})"><span class="mint mono">${state.passed[i*5+j]?'✓':num(j+1)}</span>${esc(r[0])}</button>`).join('')}<button onclick="openLab(${i})">${icon('labs')}Lab · ${labs[i][0]}</button>`)}
-function plan(){dialog('Path to research',`<p>Current build · 12 short sectors, practice modes, glossary and 12 guided labs. These are foundations. Use the following checkpoints to decide what to build next.</p>
+function selectSector(i){dialog(levels[i][0],`<p>${levels[i][1]}</p>${levels[i].slice(3).map((r,j)=>`<button class="secondary" style="text-align:left;justify-content:start" onclick="start(${i*5+j})"><span class="mint mono">${state.passed[i*5+j]?'✓':num(j+1)}</span>${esc(r[0])}</button>`).join('')}<button onclick="openLab(${i})">${icon('labs')}Lab · ${modules[i][0]}</button>`)}
+function plan(){dialog('Path to research',`<p>Current build · 12 short sectors, practice modes, glossary and 12 two-stage interactive labs. These are foundations. Use the following checkpoints to decide what to build next.</p>
 <div class="info"><strong>1 · Packet literacy</strong><p>Run sectors 01–04. Draw the receive path and explain where a byte can be lost, without looking. Repeat a week later.</p></div>
 <div class="info"><strong>2 · First engineering artifact</strong><p>Run 05–09. Rebuild a guarded parser and per-CPU counter from a blank file. Include three boundary tests and an explanation of the verifier log.</p></div>
 <div class="info"><strong>3 · Systems evidence</strong><p>Run 10–12. Write up your counter experiment with raw data, a negative result and limitations.</p></div>
@@ -720,21 +1329,17 @@ function plan(){dialog('Path to research',`<p>Current build · 12 short sectors,
 <p><strong>Milestone C · Network bench.</strong> Build a virtual topology editor, veth, TC, AF_XDP and multi-queue comparison labs. Add an optional immersive packet walk after the 2D model is validated.</p>
 <p><strong>Milestone D · Research studio.</strong> Reproduce a published result, critique its methods, choose an open question, preregister a test, share a replication package and defend your conclusions with an expert. XP alone cannot assess original research.</p>`)}
 const links=i=>levels[i][2].map(j=>'<a target="_blank" rel="noopener noreferrer" href="'+refs[j]+'">'+refnames[j]+'</a>').join(' · ');
-function labView(){
- main.innerHTML=title('Hands-on · '+Object.values(state.labs).filter(Boolean).length+'/12 recorded','Lab notebook','Use a disposable Debian Linux VM for commands. Try the six browser challenges first, then use the notebook for real Linux experiments.')+
- `<div class="stack"><div class="tile"><span class="label">Play on this device · ${(state.routes||[]).length}/6</span><h3>Packet lab</h3><p>Set a packet’s route, test it on synthetic frames and repair a boundary check. No VM required.</p><button class="primary" onclick="routeLab()">Play packet lab</button></div><div class="wrap"><button class="secondary" onclick="showSetup()">VM setup</button><button class="secondary" onclick="exportNotes()">Export notes</button><button class="secondary" onclick="bench()">Packet sandbox</button><button class="secondary" onclick="trial()">Guard workshop</button></div>
- <div class="grid">${labs.map((l,i)=>`<button class="tile" onclick="openLab(${i})"><div class="between"><span class="label">Lab ${num(i+1)}</span><span class="mono soft">${state.labs[i]?'✓ Logged':l[1]}</span></div><h3>${l[0]}</h3><p>${levels[i][0]}</p></button>`).join('')}</div></div>`
-}
+const labView=()=>labsHome();
 const block=s=>`<div class="stack"><pre style="margin:0">${esc(s)}</pre><button class="secondary" onclick="copyCode(this)">Copy commands</button></div>`;
 async function copyCode(b){let p=b.previousElementSibling;try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(p);let s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · use Copy'}}
 function showSetup(){dialog('Prepare your guest',`<p>Use a disposable, non-production x86-64 Debian 12 or newer virtual machine, with its own Linux kernel. Take a snapshot first. A modern Debian guest with 2 virtual CPUs and 4 GB of RAM is a reasonable starting point. Networking is needed to install tools.</p><p>Run these commands only inside the guest. Use Bash in ~/ring0 for each lab. The labs reuse gate.c, run.c, gate.o and run, so keep personal work outside this folder.</p>${block(setup)}<p>Check for XDP support and kernel BTF before lab 05. If a feature is missing, use a compatible guest. Revert the snapshot to clean up.</p>`)}
-function openLab(i){
+function linuxNotes(i){
  leave();screen='labs';head();let l=labs[i];
  main.innerHTML=`<div class="between top"><button class="secondary" onclick="go('labs')">${icon('labs')}All labs</button><button class="secondary" onclick="showSetup()">VM setup</button></div>`+title('Lab '+num(i+1)+' · '+l[1],l[0],l[2])+
  `<div class="stack"><div class="info">Inside your own Debian VM, work in <code>~/ring0</code>. ${i>=4?'Read the commands before running. Generated lab files with the same names will be replaced.':''}</div>
  ${i===11?l[3].split(/(?=# After building the lab 07|# Run only when)/).map(block).join(''):block(l[3])}
  <div class="tile"><h3>Evidence to collect</h3><p>${l[4]}</p><details><summary>Expected result and interpretation</summary><p>${l[5]}</p></details>
- <label for="notes">Your prediction, observations and explanation</label><textarea id="notes" rows="6" placeholder="Record the kernel version, what you expected, what happened and why. Leave out sensitive details." oninput="state.notes[${i}]=this.value;save();document.getElementById('storage').textContent=saved?'Saved on this browser':'Temporary · export your notes'">${esc(state.notes[i]||'')}</textarea>
+ <label for="notes">Your prediction, observations and explanation</label><textarea id="notes" rows="6" placeholder="Record the kernel version, what you expected, what happened and why. Leave out sensitive details." oninput="updateJournal(${i},this.value);document.getElementById('storage').textContent=saved?'Saved on this browser':'Temporary · export your notes'">${esc(state.notes[i]||'')}</textarea>
  <span class="soft sub" id="storage">${saved?'Local notes · self-assessed':'Temporary · export your notes'}</span>
  <div class="wrap"><button class="primary" id="labdone" onclick="recordLab(${i})">${state.labs[i]?'Undo completion':'Mark lab complete'}</button><button class="secondary" onclick="exportNotes()">Export notes</button></div></div><div class="info">Further reading · ${links(i)}</div></div>`
 }
@@ -863,12 +1468,8 @@ document.addEventListener('keydown',e=>{
  if(/^[1-5]$/.test(e.key)){let b=main.querySelectorAll('.choice')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
  if(e.key==='Enter'&&$('#next')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();advance()}
 });
-go('play');
+initResume();
 if(typeof location!=='undefined'){
- let query=new URLSearchParams(location.search);
- if(query.get('mode')==='lab')routeLab();
- if(query.get('mode')==='quick')shortRun();
- if(query.get('mode')==='blitz')blitzIntro();
  if(location.protocol==='https:' && 'serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{document.documentElement.dataset.offline='ready'}).catch(()=>{})
  }

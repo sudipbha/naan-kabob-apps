@@ -24,6 +24,14 @@
   ],
   "shortcuts": [
     {
+      "name": "Interactive labs",
+      "url": "./?mode=labs"
+    },
+    {
+      "name": "Switch focus",
+      "url": "./?mode=reset"
+    },
+    {
       "name": "Packet lab",
       "url": "./?mode=lab"
     },
