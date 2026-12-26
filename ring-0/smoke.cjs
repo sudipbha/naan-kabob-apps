@@ -1494,4 +1494,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('UDP and stream reads distinguish EAGAIN, timeout, waiting, available data and EOF.')
  }
 
+
+ {
+  for(let udp of [false,true]){
+   let t=labConsole(udp?0:1),run=line=>terminalRun(t,line);
+   t.steps=['b.recv(2)'];t.step=0;run('import socket');
+   run(udp?'b=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);b.bind(("localhost",9000));b.sendto(b"HELLO",b.getsockname())':'a,b=socket.socketpair();a.sendall(b"HELLO");a.close()');
+   let before=socketQueue(t),peek=peekExample(t);
+   assert.ok(shellGuide(t).includes('Peek')&&peek.includes('socket.MSG_PEEK'));
+   let out=run(peek);socketGuide(t,peek,out);
+   assert.ok(out.includes("b'HE'"));assert.equal(t.step,0);assert.equal(before,socketQueue(t));
+   assert.equal(run('b.recv(2, MSG_PEEK)'),"b'HE'");assert.equal(run('b.recv(2)'),"b'HE'");
+   if(udp){
+    assert.ok(t.note.includes('discarded 3'));assert.equal(peekExample(t),'');
+    run('b.setblocking(False)');assert.ok(run(peek).includes('BlockingIOError'));
+    run('b.sendto(b"",b.getsockname())');run(peek);assert.ok(socketQueue(t).includes('1 queued'));
+   }else{
+    assert.equal(run(peek),"b'LL'");assert.equal(run('b.recv(3)'),"b'LLO'");
+    assert.equal(peekExample(t),'');assert.equal(run(peek),"b''");assert.ok(t.note.includes('EOF'))
+   }
+  }
+  console.log('Peek preserves stream and UDP queues, including empty messages, without advancing the guided read.')
+ }
+
 `);

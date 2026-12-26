@@ -3545,21 +3545,23 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(interactive)ctx.note='The receiver has '+s.peer.buf.length+' bytes available. Read part of the stream.';log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
     }
     if(op!=='sendall')value=String(payload.length)
-   }else if(['recv','recvfrom'].includes(op)&&/^\d+$/.test(args)){
-    py.watch=s;let n=+args,chunk,from;
+   }else if(['recv','recvfrom'].includes(op)&&(m=args.match(/^(\d+)(?:\s*,\s*((?:socket\.)?MSG_PEEK|0))?$/))){
+    py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
      if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
-     let [packet,peer]=s.queue.shift();chunk=packet.slice(0,n);from=peer;
-     if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
+     let [packet,peer]=peek?s.queue[0]:s.queue.shift();chunk=packet.slice(0,n);from=peer;
+     if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
+     else if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
-     chunk=s.buf.slice(0,n);s.buf=s.buf.slice(n);
-     log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, 0, NULL, NULL) = ${chunk.length}`);
+     chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
+     log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
+     else if(peek)ctx.note='MSG_PEEK left all '+s.buf.length+' bytes queued. Read again without the flag and compare.';
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
      else ctx.note=`${chunk.length} bytes read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
@@ -4187,11 +4189,17 @@ function socketGuide(t,raw,out){
 }
 
 function shellExample(t){return t.steps[t.step]?.startsWith("t.sendto(")&&t.retrySend||t.steps[t.step]}
+function peekExample(t){
+ let s=t.python?.watch;
+ if(!s||s.closed||!(s.udp?s.queue.length:s.buf.length))return '';
+ let name=Array.from(t.python.names).find(([,item])=>item===s)?.[0];
+ return name?name+(s.udp?'.recvfrom':'.recv')+'(2, socket.MSG_PEEK)':''
+}
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return t.shellMenu;
- let line=shellExample(t);
- return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
+ return (line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
