@@ -313,7 +313,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   followPath();assert.equal(id,n);let basePrompt=q[1],bad=node();bad.valueAsNumber=-1;
   assert.ok(!main.innerHTML.includes('undefined'));
-  state.inputDraft={[n]:'123'};
+  typeCard({value:'123'});
   answer(1,bad);assert.equal(result,false);assert.ok(!state.inputDraft[n]);assert.ok(state.due[n].alternate);
   assert.equal(firstCard(w),n);
   let again=reconcile({},validSave(capture()));
@@ -1421,6 +1421,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    mockBtn.onclick();assert.ok(!state.defended[j]);assert.equal(state.defenseDraft[j].attempt,2)
   }
   console.log('All 12 guided cases keep verified calculations and newer retries across stale input, stale claims, clock differences and both sync directions.')
+ }
+
+
+ {
+  for(let n=0;n<60;n++){
+   trail={kind:'card',w:Math.floor(n/5),i:n};start(n);
+   let other=JSON.parse(storage[key]);other.passed[n]=true;
+   other.dueTime[n]=(other.dueTime[n]||0)+10;delete other.due[n];storage[key]=JSON.stringify(other);
+   let field=node();field.valueAsNumber=-1;answer(1,field);
+   assert.ok(state.passed[n]&&!state.due[n]&&main.innerHTML.includes('Newer card')&&main.innerHTML.includes('Next'))
+  }
+  trail={kind:'card',w:0,i:4};start(4);answer(0,node());assert.equal(chosen.length,1);
+  let newer=JSON.parse(storage[key]);newer.resume.orderCount=2;newer.cursorTime+=50;storage[key]=JSON.stringify(newer);
+  answer(1,node());assert.equal(chosen.length,1);assert.equal(state.resume.orderCount,2);
+  assert.ok(main.innerHTML.includes('Newer card'));
+  let n=Array.from({length:60},(_,k)=>k).find(k=>drillCard(k)[5]==='number');
+  trail={kind:'card',i:n};start(n);typeCard({value:'2'});typeCard({value:'25'});assert.equal(state.inputDraft[n],'25');
+  let alt=JSON.parse(storage[key]);alt.inputDraft[n]='42';alt.cursorTime+=100;storage[key]=JSON.stringify(alt);
+  typeCard({value:'255'});assert.equal(state.inputDraft[n],'42');assert.ok(main.innerHTML.includes('Newer card'));
+  console.log('60 stale card submissions, partial sequences and newer numeric drafts protected.')
  }
 
 `);

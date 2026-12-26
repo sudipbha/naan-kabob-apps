@@ -1021,13 +1021,35 @@ function drillCard(n,data=state){
  return ['New example',task,other==null?String(good):good+'|'+other,hint,explain,type||'choice']
 }
 
+
+let shownCard;
+function cardVersion(){
+ let p=state.resume,d=state.due[id];
+ return JSON.stringify([!!state.passed[id],state.dueTime?.[id],d?.step,d?.at,d?.alternate,state.inputDraft?.[id],p?.kind==='quiz'&&p.id===id?p.orderCount||0:0])
+}
+function staleCard(){
+ if(restoring||trail?.kind!=='card')return false;
+ refreshCheckpoint();
+ if(shownCard===cardVersion())return false;
+ verdict=true;
+ wayResult('Newer card progress restored','This card changed in another session. Next continues from your latest checkpoint.');
+ return true
+}
+function typeCard(field){
+ if(checkAfter||verdict||staleCard())return;
+ state.inputDraft??={};state.inputDraft[id]=field.value;
+ recordQuestion(id);save();shownCard=cardVersion()
+}
+
 function question(n){
+ if(trail?.kind==='card')refreshCheckpoint();
  leave();id=n;lev=Math.floor(n/5);q=trail?.kind==='card'?drillCard(n):levels[lev][3+n%5];chosen=[];verdict=false;result=null;
  if(!restoring&&!checkAfter){if(!list)state.id=n;recordQuestion(n);save()}
+ shownCard=cardVersion();
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
  let order=id===0&&q[5]==='nic cpu app'?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
- let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="if(!checkAfter){state.inputDraft??={};state.inputDraft[id]=this.value;recordQuestion(id);save()}" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
+ let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="typeCard(this)" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
  `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0&&q[5]==='nic cpu app'?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
  main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?(list.quick?'Sprint':'Review'):'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
  <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
@@ -1037,18 +1059,18 @@ function question(n){
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
  ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
  <div id="feedback" aria-live="polite"></div>
- <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
+ <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="if(!staleCard())question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
 
 ${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
-function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
+function hint(){if(staleCard())return;sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
 function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
 function answer(a,el){
- if(verdict||el.disabled)return;
+ if(verdict||el.disabled||staleCard())return;
  let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
- if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save()}sound();return}}
+ if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save();shownCard=cardVersion()}sound();return}}
  recordPlay('cards');verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];
