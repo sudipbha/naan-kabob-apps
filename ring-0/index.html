@@ -3705,6 +3705,37 @@ function nearMethod(op,udp){
  return matches.length===1?matches[0]:''
 }
 
+
+function socketStatements(source){
+ let quote='',comment=false,depth=0,part='',lines=[];
+ for(let c of source+'\n'){
+  if(c==='\n'){
+   if(quote)throw Error('SyntaxError: unterminated string literal');
+   comment=false;
+   if(depth){part+=' ';continue}
+   if(part.trim())lines.push(part.trim());
+   part='';continue
+  }
+  if(comment)continue;
+  if(quote){
+   if(c==='\\')throw Error('Practice input uses plain ASCII bytes without escapes.');
+   if(c===quote)quote='';
+  }else if(c==='#'){comment=true;continue}
+  else if(c==="'"||c==='"')quote=c;
+  else if(c==='(')depth++;
+  else if(c===')'){
+   if(--depth<0)throw Error("SyntaxError: unmatched ')'")
+  }else if(c===';'){
+   if(depth)throw Error('SyntaxError: unexpected semicolon in call');
+   if(part.trim())lines.push(part.trim());
+   part='';continue
+  }
+  part+=c
+ }
+ if(depth)throw Error("SyntaxError: '(' was never closed");
+ return lines
+}
+
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
@@ -3757,7 +3788,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  };
 
  try{
-  for(let raw of source.split(/[\n;]/)){
+  for(let raw of socketStatements(source)){
    let l=raw.trim(),m;
    if(interactive)py.guideLines.push(l);
    if(!l||l.startsWith('#')||/^(?:import socket|from socket import \*)$/.test(l))continue;
@@ -3851,7 +3882,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
   if(trace)out.push('+++ exited with 0 +++')
  }catch(e){if(interactive){
    py.guideLines.pop();
-   if(e.message.startsWith('NameError')){
+   if(e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
+   else if(e.message.startsWith('NameError')){
     let names=Array.from(py.names).filter(([,s])=>!s.closed).map(([name])=>name);
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
    }else if(e.message.startsWith('Practice Python'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
@@ -4699,7 +4731,7 @@ function terminalRun(t,input){
   return socketPython(t,raw,false,true)
  }
  if(t.files.has('experiment.sh')&&raw===t.sample.trim())return terminalLine(t,'bash experiment.sh');
- if(!t.pending&&/^(import socket|from socket import \*)/.test(raw)){
+ if(!t.pending&&/^(?:\s*#[^\n]*\n)*\s*(?:import socket\b|from socket import \*)/.test(raw)){
   t.python=freshSockets();return socketPython(t,raw,false,true)
  }
  let out=[];

@@ -2204,4 +2204,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('The UDP guide follows optional timeout, dynamic listener address and direct reads without treating peeks as delivery.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ openTerminal(1,'lab',1);let t=activeTerm;
+ shellSubmit(['import socket # notes; a.close()','a,b=socket.socketpair()','a.sendall(b"A;B#()") # keep; b.close()'].join(nl));
+ assert.equal(t.python.names.get('b').buf,'A;B#()');
+ assert.equal(terminalRun(t,'b.recv(9)'),"b'A;B#()'");
+ assert.ok(terminalRun(t,'a.sendall(b"BAD");a.close(').includes('SyntaxError'));
+ assert.equal(t.python.names.get('b').buf,'');
+ assert.ok(terminalRun(t,'a.sendall(b"bad)').includes('unterminated'));
+ assert.ok(terminalRun(t,'b.recv(4))').includes('unmatched'));
+ assert.ok(terminalRun(t,'b.recv(4;0)').includes('SyntaxError'));
+ assert.equal(terminalRun(t,'a.sendall(b"OK");b.recv(2) # a.close()'),"b'OK'");
+ closeTerminal();openTerminal(0,'lab',0);t=activeTerm;
+ let sample=['# lab practice','import socket',t.steps[1],t.steps[2],t.steps[4],'t.sendto(',' b"#; ()", # bytes',' ("localhost", 9000)',' ) # address','print(s.recvfrom(9))'].join(nl);
+ for(let cmd of [sample,['python3 - <<PY',sample,'PY'].join(nl)]){
+  shellSubmit('reset');let out=terminalRun(t,cmd);assert.ok(out.includes("b'#; ()'"),out)
+ }
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Socket input preserves quoted delimiters, ignores comments, accepts wrapped calls and catches unbalanced syntax before changing queues.')
+ }
+
 `);
