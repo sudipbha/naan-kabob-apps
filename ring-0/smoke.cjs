@@ -2078,4 +2078,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Timing replay checks all 30 order patterns, moving averages and medians, outliers, negative gaps and unequal lists.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),runs=0;
+ for(let i=0;i<24;i++)for(let part of [0,1]){
+  openTerminal(i,'rig',part);let t=activeTerm,base=rig(i,part);
+  shellSubmit('./experiment');assert.ok(shellGuide(t).includes('Try '));
+  for(let a=0;a<base.opts.length;a++)for(let b=0;b<base.alts.length;b++){
+   let prev=t.lastTrial;
+   shellSubmit('./experiment '+a+' '+b);let run=t.replay,m=experimentMoment(run,run.count),r=rig(i,part,a,b);
+   assert.equal(m.cells.length,3);assert.equal(m.caption.includes('All model checks pass'),r.ok);
+   assert.equal(m.caption.includes('Both controls changed'),prev.a!==a&&prev.b!==b);
+   if(run.count){replayMoment(0);assert.equal(run.trials[0],prev);assert.equal(t.lastTrial,run.trials[1])}
+   runs++
+  }
+  shellSubmit('./experiment --help');assert.ok($('#shellReplay').hidden);
+  shellSubmit('reset');assert.ok(!t.lastTrial);closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(runs+' advanced trials match their models, compare recent settings and leave progress unchanged.')
+ }
+
 `);

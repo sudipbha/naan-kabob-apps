@@ -4153,11 +4153,33 @@ function handoffMoment(run,at){
  return {cells,caption}
 }
 
+
+function experimentMoment(run,at){
+ let {r,a,b}=run.trials[at],previous=run.trials[0];
+ let cells=r.readings.map(([key,v])=>[key,fmtR(v)]);
+ let missed=r.tests.filter(([,ok])=>!ok).map(([key])=>key);
+ let caption=`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
+ if(at){
+  let changes=r.readings.flatMap(([k,v],i)=>fmtR(v)===fmtR(previous.r.readings[i][1])?[]:[k]);
+  caption+=a!==previous.a&&b!==previous.b?'Both controls changed. Vary one to isolate its effect. ':changes.length?'Changed: '+changes.join(', ')+'. ':'Readings unchanged. '
+ }
+ caption+=missed.length?'Check '+missed.join(', ')+'.':'All model checks pass. Practice only. Return to the lab.';
+ return {cells,caption}
+}
+function experimentCompare(t){
+ if(!t.replay?.trials)return '';
+ let {a,b,r}=t.lastTrial;
+ return [r.one,r.two].map((key,i)=>{
+  let x=i?a:(a+1)%r.opts.length,y=i?(b+1)%r.alts.length:b;
+  return `<button onclick="shellWrite('./experiment ${x} ${y}')">Try ${esc(key)} · ${esc(String(i?r.alts[y]:r.opts[x]))}</button>`
+ }).join('')
+}
+
 function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar=''}=run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar=''}=run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
  $('#tracePosition').textContent=label;
@@ -4542,6 +4564,9 @@ function terminalLine(t,line){
   let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
   if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}`;
   let r=rig(t.i,Number(t.part===1),a,b);
+  let previous=t.lastTrial??{a:t.x,b:t.y,r:rig(t.i,Number(t.part===1),t.x,t.y)};
+  let current=t.lastTrial={r,a,b},trials=previous.a===a&&previous.b===b?[current]:[previous,current];
+  t.replay={unit:'Trial',trials,compare:true,count:trials.length-1};
   return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
  }
  if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]))?$/))){
@@ -4608,7 +4633,7 @@ function terminalRun(t,input){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&inspectSockets(raw))return socketListing(t,raw);
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Use ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
@@ -4803,7 +4828,7 @@ function peekExample(t){
 }
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- if(!t.python)return layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ if(!t.python)return experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
