@@ -3790,8 +3790,24 @@ function byteRead(line){
  return {call:read[1],mode}
 }
 
+
+function captureRead(reads,s,n,peek,chunk,remainder){
+ let size=chunk.length,udp=s.udp;
+ const preview=bytes=>byteLiteral(bytes.slice(0,6)).slice(1,-1)+(bytes.length>6?'…':'');
+ let eof=!udp&&n>0&&!size&&(s.peer.closed||s.peer.shut);
+ let caption=eof?'The writer stopped and a positive-size read returned zero. This is EOF.':
+  peek?'Peek left the queue unchanged for this '+(udp?'datagram.':'stream.'):
+  udp?remainder?'UDP discarded the rest of this message.':'One complete UDP message, even if empty.':
+  !n?'A zero-size request cannot confirm EOF.':
+  remainder?'These bytes remain available for another read.':
+  s.peer.closed||s.peer.shut?'Drained. Read again to confirm EOF.':'Drained. The sender is still open.';
+ let key=peek?'Unchanged':udp?'Discarded':'Queued';
+ let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
+ reads.push({cells,caption});
+}
+
 function socketPython(ctx,source,trace=false,interactive=false){
- let py=interactive?ctx.python:freshSockets(),out=[];
+ let py=interactive?ctx.python:freshSockets(),out=[],reads=[];
  if(interactive){py.guideLines=[];py.emptyRead=false}
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
@@ -3917,6 +3933,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
+     captureRead(reads,s,n,peek,chunk,peek?packet:packet.slice(n));
      ctx.readSplit=!peek&&n<packet.length?readSplit(true,chunk,packet.slice(n)):null;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length){
@@ -3927,6 +3944,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
+     captureRead(reads,s,n,peek,chunk,s.buf);
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(n&&!chunk)s.eof=true;
@@ -3950,6 +3968,11 @@ function socketPython(ctx,source,trace=false,interactive=false){
     else value=op==='recvfrom'?`(${bytes(chunk)}, ${from||'None'})`:bytes(chunk)
    }else fail('Practice Python supports bind, sendto, sendall, recv, recvfrom, close and the lab examples.');
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
+  }
+  if(reads.length>1){
+   ctx.replay={unit:'Read',reads,compare:true,count:reads.length-1};
+   ctx.readSplit=null;
+   ctx.note="Final state · "+ctx.note
   }
   if(trace)out.push('+++ exited with 0 +++')
  }catch(e){ctx.readSplit=null;if(interactive){
@@ -4341,7 +4364,7 @@ function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar=''}=run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
  $('#tracePosition').textContent=label;

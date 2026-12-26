@@ -2353,4 +2353,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Partial reads show actual returned and discarded or remaining bytes across both protocols without altering queues or progress.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(1,'lab',part);let t=activeTerm;
+  shellSubmit(t.prompts[0]);let run=t.replay;
+  assert.equal(run.reads.length,part?3:2);assert.equal(run.reads[0].cells[1][1],part?'KE':'KER');
+  assert.equal(run.reads[0].cells[2][1],part?'RNEL':'NEL');
+  let log=$('#shellLog').textContent;
+  for(let j=0;j<run.reads.length;j++){replayMoment(j);assert.equal($('#tracePosition').textContent,'Read '+(j+1)+' / '+run.reads.length)}
+  assert.equal($('#shellLog').textContent,log);
+  if(part)assert.ok($('#traceValues').innerHTML.includes('This is EOF'));
+  shellSubmit('pwd');assert.ok($('#shellReplay').hidden);closeTerminal()
+ }
+ openTerminal(0,'lab',0);let t=activeTerm;
+ shellSubmit(t.steps.slice(0,6).join(';')+';s.recv(1,socket.MSG_PEEK);s.recv(2)');
+ let reads=t.replay.reads;assert.equal(reads[0].cells[2][1],'PING');assert.equal(reads[1].cells[2][1],'NG');
+ assert.equal(t.python.watch.queue.length,0);replayMoment(0);assert.equal(t.python.watch.queue.length,0);closeTerminal();
+ openTerminal(1,'lab',1);t=activeTerm;
+ shellSubmit('import socket;a,b=socket.socketpair();a.close();b.recv(0);b.recv(1)');
+ assert.ok(t.replay.reads[0].caption.includes('cannot confirm EOF'));assert.ok(t.replay.reads[1].caption.includes('This is EOF'));
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Multi-read replays separate stream draining and EOF, retain peeked datagrams and never rerun commands.')
+ }
+
 `);
