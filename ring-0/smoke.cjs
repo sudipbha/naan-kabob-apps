@@ -485,7 +485,12 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    if(Math.abs(total)===pairs)hits++
   }
   let sample=Array.from({length:a*100},(_,k)=>k<95*a-1?1:c);
-  let latency=Array.from({length:a*10},(_,k)=>k<a*8-1?b:k<a*8-1+b?2*b:16+a);
+  let latency=[];
+  if(w===26){
+   let nums=prompt.match(/[0-9]+/g).map(Number);
+   for(let [amount,limit] of [[nums[1],nums[2]],[nums[3],nums[5]],[nums[6],nums[8]]])latency.push(...Array(amount).fill(limit));
+   assert.equal(latency.length,nums[0])
+  }
   let expected=[a-1,queue,latency[Math.ceil(a*10*.8)-1],phases.size,((c+b)+(c-b))/2,Math.ceil((a*b+1)/b),Math.abs((4*c-12*b)/4),sample[Math.ceil(sample.length*.95)-1]-1,a,2*b+c,hits,c-(a-1)];
   assert.equal(value,expected[w-24],'Investigation '+[w,n]);
  }
@@ -1208,6 +1213,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(readReplay(initialTrace(24)).includes('16 bytes'));
   assert.ok(readReplay(initialTrace(25)).includes('4 lost'));
   console.log('238 field and backlog replays verified against direct byte counts and turn-by-turn queue depth.')
+ }
+
+
+ {
+  let buckets=new Set();
+  for(let n=0;n<273;n++){
+   let [q,val,h,t]=transferCheck(26,n),list=t.counts.flatMap((size,j)=>Array(size).fill(t.edges[j]));
+   assert.ok(t.counts.every(size=>size>0));assert.equal(list.length,t.total);
+   assert.equal(list[Math.ceil(list.length*.8)-1],val);
+   buckets.add(t.edges.indexOf(val));assert.ok(readReplay(t).includes('Upper edge · '+val+' ms'));
+   let [prompt,answer,why,p]=challengeFor(26,n);
+   assert.equal(Math.ceil(p.total*95/100),answer);
+   for(let fn of [transferCheck,challengeFor]){
+    let [question,a,hint,t]=fn(27,n),visited=new Set();
+    for(let k=0;k<t.period;k++)visited.add(k*t.step%t.period);
+    assert.equal(a,fn===transferCheck?visited.size:t.period-visited.size);
+    assert.ok(readReplay(t).includes(visited.size+' seen'))
+   }
+  }
+  assert.equal(buckets.size,3);
+  console.log('273 histogram variants account for every observation and span all three p80 buckets. Sampling checked against explicit phase enumeration.')
  }
 
 `);
