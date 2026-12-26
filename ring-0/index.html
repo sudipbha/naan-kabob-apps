@@ -2534,6 +2534,10 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 36:return {kind:'queue',held:10,cap:12,drained:3,burst:9};
+  case 37:return {kind:'ordered'};
+  case 38:return {kind:'pages',a:6,b:6};
+  case 39:return {kind:'records',start:16,length:2,early:0};
   case 34:return {kind:'signs',pairs:4};
   case 35:return {kind:'decision',limit:3,upper:2};
   case 32:return {kind:'hosts',hosts:4,reps:100};
@@ -2573,7 +2577,7 @@ function verifierReplay(t){
   }
   if(tail)s+=boxFX(24+end*u,45,tail*u-2,32,badFX,badFX+'44',2);
   let range=`Last record · bytes ${end-width} to ${end-1}`;
-  let eq=tail?`${tail} trailing · last index ${count-1}`:prefix?`${prefix} prefix + ${count*width} = ${end} bytes`:`Exclusive end = ${end}`;
+  let eq=t.events?`${count} complete · ${tail} ${tail===1?"byte":"bytes"} left`:tail?`${tail} trailing · last index ${count-1}`:prefix?`${prefix} prefix + ${count*width} = ${end} bytes`:`Exclusive end = ${end}`;
   s+=labelFX(180,104,range,mintFX,15)+labelFX(180,135,eq,tail?goldFX:paleFX,15);
   return panelFX(s,`${total} bytes. ${range}. ${eq}.`,152)
  }
@@ -2950,7 +2954,50 @@ function decisionReplay(t){
  return panelFX(s,`Current upper bound ${upper}. Limit ${limit}. ${rule}. ${eq}`,164)
 }
 
+
+function fieldCrossing(a,b,n){
+ let before=1+n%b,after=b-before;
+ return [`A ${a+b}-byte object starts ${a+before} bytes before a page boundary. Its final field is ${b} bytes wide. How many bytes of this field land on the next page?`,after,`The prefix consumes ${a} bytes. That leaves ${before} on this page for the field. Only the remainder crosses the boundary.`,{kind:'splitField',prefix:a,width:b,before}]
+}
+function movedField(a,b,n){
+ let offset=a+b,available=1+n%b;
+ return [`A packed header moved a ${b}-byte field from offset ${a} to ${offset}. A packet of ${offset+available} bytes passes the old guard. How many bytes of the relocated field are actually available?`,available,'Subtract the relocated offset from the packet length and cap the result at the field width.',{kind:'moved',offset,width:b,available}]
+}
+function projectReplay(t){
+ if(t.kind==='loss'){
+  let {sent,received,queued,dropped}=t,unknown=sent-received-queued-dropped,u=312/sent,x=24;
+  let s=labelFX(180,22,`${sent} messages sent`,paleFX,15);
+  let parts=[['Delivered',received,mintFX],['Queued',queued,iceFX],['Dropped',dropped,badFX],['Unknown',unknown,goldFX]];
+  parts.forEach(([name,count,color],j)=>{
+   for(let i=0;i<count;i++,x+=u)s+=moverFX(boxFX(x,37,u-2,24,color,color+'55',2),0,-7,j*65);
+   s+=labelFX(91+178*(j%2),87+Math.floor(j/2)*24,`${name} ${count}`,color,14)
+  });
+  let eq=`${sent} − ${received} − ${queued} − ${dropped} = ${unknown} unknown`;
+  return panelFX(s+labelFX(180,143,eq,paleFX,15),parts.map(([k,v])=>k+' '+v).join('. ')+'. '+eq,162)
+ }
+ if(t.kind==='ordered'){
+  let s=labelFX(180,20,'Reserved in this order →',paleFX,15);
+  for(let [j,name,op,k] of [[0,'Discard','Skip',goldFX],[1,'Submit','Deliver',mintFX],[2,'Busy','Wait',badFX]]){
+   let x=65+115*j;
+   s+=boxFX(x-50,36,100,34,k,k+'33')+labelFX(x,58,name,k,14)+moverFX(labelFX(x,96,op,k,15),0,-15,j*110)
+  }
+  return panelFX(s+labelFX(180,128,'1 record delivered',mintFX,16),'Skip the discarded record, deliver one, then wait for the busy record.',145)
+ }
+ let page=t.kind==='splitField',start=page?t.prefix:t.offset,fit=page?t.before:t.available,len=start+t.width,u=308/len,edge=start+fit;
+ let s=labelFX(180,21,page?'Field at the end of the object':'Relocated field',paleFX,15);
+ for(let i=0;i<len;i++){
+  let k=i<start?iceFX:i<edge?mintFX:page?goldFX:badFX;
+  s+=boxFX(26+i*u,37,u-2,26,k,i>=edge&&!page?'#101c34':k+'55',2);
+  if(i>=start)s+=moverFX(boxFX(26+i*u,78,u-2,17,k,k+'44',2),0,-41,80)
+ }
+ s+=lineFX(25+edge*u,30,25+edge*u,102,paleFX);
+ let note=page?`First page ${fit} · Next ${t.width-fit}`:`${fit} available · ${t.width-fit} missing`;
+ let eq=page?`${t.width} − ${fit} = ${t.width-fit} across`:`${edge} − ${start} = ${fit} available`;
+ return panelFX(s+labelFX(180,122,note,paleFX,15)+labelFX(180,149,eq,mintFX,16),`${start} prefix bytes. ${note}. ${eq}`,165)
+}
+
 function readReplay(trace){
+ if(['loss','ordered','splitField','moved'].includes(trace?.kind))return projectReplay(trace);
  if(trace?.kind==='signs'||trace?.kind==='decision')return decisionReplay(trace);
  if(['hosts','stderr','interval'].includes(trace?.kind))return unitReplay(trace);
  if(trace?.kind==='mix'||trace?.kind==='tail')return mixReplay(trace);
@@ -3046,10 +3093,10 @@ function writeProof(w,j,value){
 function transferCheck(w,n){
  const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
  switch(w){
- case 36:return [`A receiver confirms ${a} deliveries. Its queue holds ${b} more, with no duplicates. Of ${c+b} sends, ${Math.floor(b/2)} are confirmed drops. How many messages still lack an explanation?`,b-Math.floor(b/2),'Subtract all three disjoint groups from the attempted sends. An unexplained message needs more evidence before calling it a drop.'];
- case 37:return [`A stream carries fixed-width ${b}-byte events. One read returns ${a*b-1} bytes, beginning on a record boundary. How many complete events can be decoded before another read?`,a-1,'Divide the byte count by the record width. Preserve the incomplete suffix for the next read.'];
- case 38:return [`A complete ${c}-byte object begins ${a} bytes before a page boundary. Its last field occupies the final ${b} bytes. How many bytes of that field are on the second page?`,b,'The prefix fills the end of the first page. The whole final field fits inside the object but needs the next page mapped.'];
- case 39:return [`A packed header moved a ${b}-byte field from offset ${a} to ${c}. A packet of ${c+b-1} bytes passes the stale length guard. How many bytes of the relocated field are actually available?`,b-1,'Subtract the relocated offset from the available length. An old length check can pass even when the new read is short.'];
+ case 36:return [`A receiver confirms ${a} deliveries. Its queue holds ${b} more, with no duplicates. The sender sent ${c+b} messages. The drop counter reads ${Math.floor(b/2)}. How many messages still lack an explanation?`,b-Math.floor(b/2),'Subtract all three disjoint groups from the attempted sends. An unexplained message needs more evidence before calling it a drop.',{kind:'loss',sent:c+b,received:a,queued:b,dropped:Math.floor(b/2)}];
+ case 37:return [`A stream carries fixed-width ${b}-byte events. One read returns ${a*b-1} bytes, beginning on a record boundary. How many complete events can be decoded before another read?`,a-1,'Divide the byte count by the record width. Preserve the incomplete suffix for the next read.',{kind:'packed',count:a-1,width:b,tail:b-1,events:true}];
+ case 38:return fieldCrossing(a,b,n);
+ case 39:return movedField(a,b,n);
  case 40:{
   let bits=2+n%5;
   return [`A program keeps the lowest ${bits} bits of an arbitrary unsigned 8-bit input and clears the rest. How many different inputs produce the return value 2?`,2**(8-bits),'The retained bits must match 2. Every discarded bit doubles the number of inputs that give the same return value.']

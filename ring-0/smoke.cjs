@@ -505,7 +505,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(question!==transferCheck(w,n+1)[0]&&!question.includes('undefined')&&reason.length>20);
   let outputs=Array.from({length:256},(_,x)=>x&((1<<(2+n%5))-1));
   let small=0;while(small*b<(c-small)*a)small++;
-  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-a,c+b-1-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(a*c-a*b)/a,1+c-a,(Math.ceil((8*b+1)/8)*8-8*b)*a,c+a-c,a+b-(a-1),small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
+  let expected=[c+b-a-b-Math.floor(b/2),Math.floor((a*b-1)/b),c-(a+1+n%b),c+1+n%b-c,outputs.filter(x=>x===2).length,c+b-(a+b-Math.min(a,b)+1),(a*c-a*b)/a,1+c-a,(Math.ceil((8*b+1)/8)*8-8*b)*a,c+a-c,a+b-(a-1),small,c-a,c-(a-b),n%2?8:4,Math.max(a,c+b,c-1)-c];
   assert.equal(answer,expected[w-36],'Project '+[w,n])
  }
  console.log('896 project recall cases checked including byte masks, overlapping failures and break-even workloads.')
@@ -1307,6 +1307,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    }
   }
   console.log('476 sign-flip and release checks plus replay coverage for every prediction, retry and recall type through Week 36.')
+ }
+
+
+ {
+  let fit=new Set(),cross=new Set();
+  for(let w=36;w<=39;w++)for(let n=0;n<119;n++){
+   let [q,v,h,t]=transferCheck(w,n),art=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&!art.includes('undefined'));
+   if(w===36)assert.equal(v,nums[2]-nums[0]-nums[1]-nums[3]);
+   if(w===37){assert.equal(v,Math.floor(nums[1]/nums[0]));assert.ok(art.includes(v+' complete'))}
+   if(w===38){assert.equal(v,Math.max(0,nums[0]-nums[1]));cross.add(v)}
+   if(w===39){assert.equal(v,Math.min(nums[0],nums[3]-nums[2]));fit.add(v===nums[0])}
+  }
+  assert.ok(cross.has(0)&&cross.size>2);assert.equal(fit.size,2);
+  console.log('476 project reads checked for unexplained loss, complete stream events, page crossings and moved fields.')
  }
 
 `);
