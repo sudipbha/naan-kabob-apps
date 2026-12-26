@@ -2487,7 +2487,52 @@ function mapReplay(t){
  return panelFX(s+labelFX(180,149,result,goldFX,16),`Separate loopbacks. A: ${localA} local. B: ${localB} local. ${result}`,166)
 }
 
+
+function poolCheck(a,b,n){
+ let busy=a+b+1+n%5;
+ return [`The app has ${a} free frames. Another ${busy} frames are in TX. The app collects ${b} of those from COMPLETION. How many frames can it now reuse?`,a+b,'Add only the completions collected. Frames still in flight cannot be reused.',{kind:'pool',a,b,busy}]
+}
+function medianCheck(a,b,n){
+ let m=a+b,items=[m,a,m+1,a-1,m+9],values=items.map((_,i)=>items[(i*2+n)%5]);
+ return [`Paired savings in ns are ${values.join(', ')}. What is the median saving in ns?`,m,'Sort the five savings and take the middle value. A single large outlier can pull the mean higher.',{kind:'median',values}]
+}
+function pairReplay(t){
+ if(t.kind==='median'){
+  let sorted=[...t.values].sort((x,y)=>x-y),s=labelFX(180,20,'Savings per pair · ns',paleFX,15);
+  t.values.forEach((v,i)=>{
+   let x=44+i*68,y=44+sorted.indexOf(v)*68,k=v===sorted[2]?goldFX:iceFX;
+   s+=boxFX(x-24,32,48,28,k)+labelFX(x,51,v,k,16);
+   s+=moverFX(boxFX(y-24,91,48,28,k,k+'40')+labelFX(y,110,v,k,16),x-y,-59,i*65)
+  });
+  s+=labelFX(180,148,'Middle value · '+sorted[2]+' ns',goldFX,16);
+  return panelFX(s,`Sorted savings: ${sorted.join(', ')}. Median ${sorted[2]} ns.`,163)
+ }
+ let {a,b,busy}=t;
+ if(t.kind==='timing'){
+  let width=207/(a+b);
+  let s=labelFX(180,22,'Time on the same workload',paleFX,15);
+  for(let [i,v,k] of [[0,a+b,iceFX],[1,b,mintFX]]){
+   let y=42+i*43;
+   s+=labelFX(24,y+16,i?'B':'A',k,16)+moverFX(boxFX(47,y,v*width,21,k,k+'44'),-12,0,80*i)+labelFX(303,y+16,v+' ns',k,15)
+  }
+  let eq=`${a+b} − ${b} = ${a} ns saved`;
+  return panelFX(s+labelFX(180,141,eq,goldFX,17),`A takes ${a+b} ns. B takes ${b} ns. ${eq}`,158)
+ }
+ let total=busy?a+busy:2*(a+b),s=labelFX(180,22,total+' frames · one owner each',paleFX,15);
+ let rows=busy?[['Free',a,'TX',busy],['Reusable',a+b,'TX',busy-b]]:[['RX',a,'App',a+b],['Free',b,'Held',total-b]];
+ rows.forEach(([left,v,right,u],i)=>{
+  let x=23,unit=314/total,k=i?mintFX:iceFX,y=57+i*55;
+  s+=labelFX(90,y-8,`${left} ${v}`,k,14)+labelFX(260,y-8,`${right} ${u}`,goldFX,14);
+  let bar=boxFX(x,y,v*unit-2,19,k,k+'66')+boxFX(x+v*unit,y,u*unit-2,19,goldFX,goldFX+'44');
+  if(v+u<total)bar+=boxFX(x+(v+u)*unit,y,(total-v-u)*unit-2,19,mintFX);
+  s+=i?moverFX(bar,0,-18,80):bar
+ });
+ let eq=busy?`${a} + ${b} returned = ${a+b} free`:`${total} − ${a} − ${a+b} = ${b} free`;
+ return panelFX(s+labelFX(180,161,eq,mintFX,16),`${rows.map(([l,v,r,u])=>l+' '+v+', '+r+' '+u).join('. ')}. ${eq}`,178)
+}
+
 function readReplay(trace){
+ if(['pool','timing','median'].includes(trace?.kind))return pairReplay(trace);
  if(trace?.kind==='local'||trace?.kind==='layout')return mapReplay(trace);
  if(trace?.kind==='queue'||trace?.kind==='cpu')return flowReplay(trace);
  if(trace?.kind==='runs'||trace?.kind==='range')return receiveReplay(trace);
@@ -2531,8 +2576,8 @@ function challengeFor(w,n){
  case 7:case 25:case 36:return queueCheck(a,b,n,false);
  case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
- case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.'];
- case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.'];
+ case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
+ case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
  case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.'];
  case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.'];
  case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.'];
@@ -2642,8 +2687,8 @@ function transferCheck(w,n){
  case 8:return layoutCheck(a,b,n);
  case 9:return namespaceCheck(a,b,n,true);
 
- case 10:return [`A sender owns ${a} free frames. ${c} other frames are in TX. The app reclaims ${b} of those from COMPLETION. How many frames can the app now reuse?`,c,'Add the frames returned to the app to those it already owned. The others are still in flight.'];
- case 11:return [`Paired savings in ns are ${c}, ${a}, ${c+1}, ${a-1} and ${c+9}. What is the median saving in ns?`,c,'Sort the five savings and take the third. A single extreme value cannot pull the median past that middle observation.']
+ case 10:return poolCheck(a,b,n);
+ case 11:return medianCheck(a,b,n);
  }
 }
 

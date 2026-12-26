@@ -1069,4 +1069,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('476 record-layout and namespace replays cover packed records, padding, already aligned fields and isolated local delivery.')
  }
 
+
+ {
+  let positions=new Set();
+  for(let w of [10,11])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,a,h,t]=fn(w,n),art=readReplay(t),nums=q.match(/[0-9]+/g).map(Number);
+   assert.ok(art.includes('role="img"')&&!art.includes('NaN')&&q!==fn(w,n+1)[0]);
+   if(w===10){
+    assert.equal(a,fn===challengeFor?nums[0]-nums[1]-nums[2]:nums[0]+nums[2]);assert.ok(a!==nums[1]||fn===challengeFor)
+   }else if(fn===transferCheck){
+    positions.add(nums.indexOf(a));assert.equal(a,nums.sort((x,y)=>x-y)[2])
+   }else assert.equal(a,nums[0]-nums[1])
+  }
+  assert.equal(positions.size,5);
+  for(let w=0;w<12;w++)for(let fn of [challengeFor,transferCheck]){
+   let art=readReplay(fn(w,5)[3]);assert.ok(art.includes('aria-label=')&&art.includes('</svg>'))
+  }
+  console.log('476 ownership and timing checks cover retained frames and all five median positions. All 12 foundation topics have accessible replays.')
+ }
+
 `);
