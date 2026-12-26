@@ -2105,7 +2105,7 @@ function pathStats(data=state){
   for(let j of slots)if(yearDone(w,j,data))solved++;
   let p=proof(w,4,data);
   if(p.learned)learned.push(w);
-  else if(p.missed||p.hinted||proof(w,0,data).missed||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
+  else if(p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
   else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
  }
  return {solved,learned,weak,pending,due}
@@ -3184,26 +3184,58 @@ function defenseHub(){
  main.innerHTML=title('Research track · '+won+'/12','Defend the result','Use synthetic data to calculate an answer, then decide what the evidence supports. Each first clear earns 75 XP.')+
  leagueDoor()+'<div class="grid">'+defenses.map((d,j)=>'<button class="tile" onclick="defend('+j+')"><span class="label">'+(state.defended[j]?'✓ Defended':'Case '+num(j+1))+'</span><h3>'+d[0]+'</h3><p>'+modules[j][0]+'</p></button>').join('')+'</div><div class="info note stack"><h3>Independent research project</h3><p>Pick one claim. Write a falsifiable hypothesis and define your experimental unit, baseline, metric, stopping rule and exclusions before looking at results. Replicate it on a second setup. Include raw data, code, uncertainty and at least one limitation. Ask another person to reproduce or challenge your result.</p><button class="secondary" onclick="journal()">Write in the journal</button></div>'
 }
+
+// Keep the incident ID. A retry changes its observations and asks for another defensible conclusion.
+function caseEvidence(j,attempt){
+ let original=defenses[j];
+ if(!attempt)return original;
+ let a=3+attempt%7,b=2+attempt%5,total=100+10*a;
+ let make=(scene,value,method,question,good,bad,other,reason)=>[original[0],scene,original[2],value,method,question,[good,bad,other],reason];
+ switch(j){
+ case 0:return make(`A scanner logged ${total} sends. A reader saw ${total-a-b} unique datagrams and ${b} more are still queued. No other backlog or duplicates.`,a,`${total} − ${total-a-b} − ${b}`,'A teammate calls the entire gap network loss. What is missing?','Matching sequence IDs and counters at each boundary','A bigger sender log alone','A guarantee that send means delivery','Unexplained messages could be delayed or dropped. Identify the last boundary that saw each one.');
+ case 1:return make(`A fresh TCP connection carries ${a} writes of 10 bytes. The receiver has read ${a*10-b-4} bytes, then another 4.`,b,`${a} × 10 − ${a*10-b-4} − 4`,'Does that gap show where a write ended?','No, the stream does not retain write boundaries','Yes, each receive ends exactly one write','Yes, every short read ends the stream','TCP presents an ordered byte stream. The remaining bytes may still be in flight or buffered.');
+ case 2:return make(`A region begins ${b} bytes before a 4096-byte page boundary. It covers ${b+4096*a+1} bytes.`,a+2,`First ${b} bytes, then ${a} full pages and one trailing byte.`,'Can you infer physical placement from this span?','No, the page mappings could be scattered','Yes, adjacent virtual pages force adjacent frames','Yes, each touched page must have faulted','Count each touched virtual page, including the last partial one. Physical placement and residency need separate evidence.');
+ case 3:return make(`An Ethernet II frame has a 14-byte header, one 4-byte VLAN tag and an IPv4 header of ${a+4} four-byte words. UDP follows directly, without fragmentation.`,20+4*(a+4),`14 + 4 + 4 × ${a+4} + 2`,'A second frame has no tag. What should the parser use?','The observed types, header lengths and bounds','The first frame’s fixed offset','The total packet count','The next header can move. Prove the bytes exist before reading the source port.');
+ case 4:return make(`A candidate always returns DROP. The specification requires PASS on ${a*5} of 60 frames and DROP on the rest.`,a*5,'Count the frames that should pass.','The loader accepts the program. Is it ready to deploy?','No, compare actions against expected outputs first','Yes, verification proves policy correctness','Yes, every invocation returned a legal action','Loading checks and policy tests serve different purposes. A valid action can still be the wrong one.');
+ case 5:return make(`A parser passes short frames and otherwise drops only marker 7. The guard rejects lengths ≤34 instead of <34. At exactly 34 bytes, ${a} frames carry 7 and ${b} carry 8. All other lengths take the intended branch.`,a,'Count exact fits whose marker should cause a drop.','What does a passing marker 8 example tell you?','It can hide a skipped read','It proves the exact-fit guard is correct','It proves marker 7 must pass','Both paths pass marker 8. Use a marker whose outcome depends on the read.').map((v,k)=>k===2?'How many actions differ from the specification?':v);
+ case 6:return make(`A reference counts 20,000 calls. The shared counter shows ${(20000-200*a).toLocaleString('en-US')}. Every call should increment it once.`,a,`Divide the missing ${200*a} by 20,000 and multiply by 100.`,'What should you hold constant in a rerun?','The workload and expected count','Only the fastest observed run','The observed error rate regardless of correctness','Check both candidates against an independent total with the same workload.');
+ case 7:return make(`A producer attempts 2,000 events. The reader takes ${2000-20*a-b} during the run, then drains ${b}. No duplicates or events remain.`,a,`Divide the remaining gap by 2,000 and multiply by 100.`,'Only large events went missing. What should you report?','Loss by size class and the potential bias','Only the mean size among delivered events','Exactly the same size distribution as the source','A selective gap changes what the consumer observes. A single percentage cannot describe the bias.');
+ case 8:return make(`Test ${a} kernels on two architectures with three configurations each. ${b} combinations are unsupported. Two additional combinations fail tests.`,a*6-b-2,`${a} × 2 × 3 − ${b} − 2`,'A required helper is missing. Can moving a field offset fix that?','No, detect support and test a fallback','Yes, if all field names match','Yes, if another architecture passes','Relocation handles layout differences. It cannot add a missing kernel feature.');
+ case 9:return make(`A study uses ${a} independent machines with ${b} network namespaces per machine. The claim concerns variation between machines.`,a,'Count independently sampled hosts.','How should you summarize repeated runs?','Group by host before comparing host variation','Treat namespaces as independent kernels','Count every repeated packet as a host','Namespaces on a machine share host conditions. Additional samples inside one host do not increase the number of hosts.');
+ case 10:return make(`A pool contains 128 frames. A stopped run shows 40 free, 20 on FILL, 16 on RX, ${32-a} with the app, 12 on TX and 8 on completion. All states are disjoint and quiescent.`,a,`128 − (40 + 20 + 16 + ${32-a} + 12 + 8)`,'What evidence can identify the missing frames?','Compare the original ID set with the union of all states','Only measure elapsed time','Only count TX submissions','The difference between the full ID set and the observed set names missing frames. Also check for duplicates.');
+ case 11:return make(`Five paired candidate minus baseline times are ${a+1}, ${a-2}, ${a+50}, ${a}, ${a-1} ns. The workload and CPU placement match.`,a,'Sort the five differences and select the third.','What should accompany the median?','Every pair, the spread and the conditions','A claim that all machines perform identically','Only the three fastest results','The outlier is part of the evidence. Report the variability and investigate possible causes before generalizing.')
+ }
+}
+
 function defend(j,reset=false){
  leave();screen='labs';head();
  if(reset)delete state.defenseDraft[j];
- let [name,story,prompt,expected,hint,ask,opts,why]=defenses[j];
+ let guided=trail?.kind==='case'&&trail.index===j;
+ let attempt=guided&&Number.isSafeInteger(state.defenseDraft[j]?.attempt)?Math.max(0,state.defenseDraft[j].attempt):0;
+ let [name,story,prompt,expected,hint,ask,opts,why]=caseEvidence(j,attempt);
  let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
  function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'</div>'+teachBlock('Explain how you got '+expected+' and what it does not tell you.',hint+'. '+why,'defenseHub()','Research track')}
- main.innerHTML=`<div class="labShell stack"><div class="between"><span>Evidence check</span><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · practice data</span><h1>${name}</h1><p class="missionGoal">${story}</p>
+ main.innerHTML=`<div class="labShell stack"><div class="between"><span>Evidence check</span><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · ${attempt?"New example":"Practice data"}</span><h1>${name}</h1><p class="missionGoal">${esc(story)}</p>
  <strong>${prompt}</strong>
  ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
  ${part?(state.defended[j]?outcome():'<strong>'+ask+'</strong>'+mix([0,1,2]).map(x=>'<button class="choice" data-response="'+x+'">'+opts[x]+'</button>').join('')):''}
  <div id="mathFeedback" role="status"></div></div></div>`;
- function stash(value,correct=false){state.defenseDraft[j]={value,correct,time:Date.now()};markPlace({kind:'defense',i:j});save()}
- if(!restoring)stash(draft.value||'',!!part);
+ function stash(value,correct=false,n=attempt){
+  state.defenseDraft[j]={value,correct,attempt:n,time:Math.max(Date.now(),(state.defenseDraft[j]?.time||0)+1)};
+  markPlace({kind:'defense',i:j});save()
+ }
+ function retryCase(reason){
+  stash('',false,attempt+1);
+  wayResult('Try a new example',reason+' Your next case uses new data.');sound('fail')
+ }
+ if(!restoring){markPlace({kind:'defense',i:j});save()}
  if(!part){
   const form=$('#math'),input=form.querySelector('input');input.value=draft.value||'';
   input.oninput=()=>stash(input.value);
   $('#clue').onclick=()=>$('#mathFeedback').textContent=hint;
-  form.onsubmit=e=>{e.preventDefault();recordPlay('checks');save();if(input.valueAsNumber!==expected){sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
+  form.onsubmit=e=>{e.preventDefault();recordPlay('checks');save();if(input.valueAsNumber!==expected){if(guided)return retryCase(story+' '+prompt+' '+expected+' · '+hint);sound('fail');$('#mathFeedback').textContent='Try again. '+hint;return}stash(input.value,true);sound('win');defend(j)}
  }else for(let button of main.querySelectorAll('[data-response]'))button.onclick=()=>{
-  if(Number(button.dataset.response)!==0){sound('fail');button.disabled=true;button.classList.add('bad');$('#mathFeedback').textContent='That claim goes beyond the evidence. Check the assumptions and try again.';return}
+  if(Number(button.dataset.response)!==0){if(guided)return retryCase(opts[0]+'. '+why);sound('fail');button.disabled=true;button.classList.add('bad');$('#mathFeedback').textContent='That claim goes beyond the evidence. Check the assumptions and try again.';return}
   state.defended[j]=Date.now();logWin('cases');save();sound('finish');defend(j);particles($('.clearbox'))
  }
 }

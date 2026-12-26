@@ -500,4 +500,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('896 project recall cases checked including byte masks, overlapping failures and break-even workloads.')
 }
 
+
+{
+ const again=node();again.dataset={response:'1'};
+ main.querySelectorAll=sel=>sel==='[data-response]'?[mockBtn,again]:[];
+ for(let j=0;j<12;j++){
+  for(let n=1;n<=35;n++){
+   let a=3+n%7,b=2+n%5,evidence=caseEvidence(j,n);
+   assert.equal(evidence[3],[a,b,a+2,36+4*a,5*a,a,a,a,6*a-b-2,a,a,a][j]);
+   assert.ok(evidence[1]!==caseEvidence(j,n-1)[1]&&new Set(evidence[6]).size===3)
+  }
+  state.passed={};state.labStars={};state.quests={};state.defended={};state.defenseDraft={};
+  for(let i=0;i<=j;i++){
+   for(let k=0;k<5;k++)state.passed[i*5+k]=true;
+   state.labStars[2*i]=state.labStars[2*i+1]=1;
+   if(i<j){state.defended[i]=1;state.quests[proofKey(i)]={first:1,learned:true,solved:true,time:1,n:2}}
+  }
+  save();followPath();mockInput.valueAsNumber=-1;$('#math').onsubmit({preventDefault(){}});
+  assert.ok(!state.defended[j]&&main.innerHTML.includes('Next →'));
+  assert.equal(validSave(reconcile({},capture())).defenseDraft[j].attempt,1);
+  pathHome();followPath();assert.ok(main.innerHTML.includes(esc(caseEvidence(j,1)[1])));
+  let submit=n=>{mockInput.valueAsNumber=caseEvidence(j,n)[3];mockInput.value=String(mockInput.valueAsNumber);$('#math').onsubmit({preventDefault(){}})};
+  submit(1);assert.ok(!state.defended[j]);again.onclick();assert.ok(!state.defended[j]);assert.equal(state.defenseDraft[j].attempt,2);
+  followPath();submit(2);mockBtn.onclick();assert.ok(state.defended[j]);assert.equal(nextPath().j,4);assert.ok(!proof(j).learned)
+ }
+ console.log('420 case variants, all 12 wrong calculations and claims, saved retries, solve-only credit and Next passed.')
+}
+
 `);
