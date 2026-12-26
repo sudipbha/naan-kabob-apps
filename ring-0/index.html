@@ -403,6 +403,17 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#shellReplay[hidden]{display:none}
+#shellReplay:not([hidden])+#shellNote{order:1;font-size:14px}
+.shellUI:has(#shellReplay:not([hidden])) #shellLog{max-height:min(20dvh,175px)}
+.traceRail{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:9px;align-items:center;margin-bottom:5px}
+.traceRail label{display:grid;text-align:center;font:13px var(--mono);color:var(--mint)}
+.traceRail button{min-height:44px;background:#242f46;font-size:23px;color:#dfebff}
+.traceRail input{width:100%;height:32px;accent-color:var(--mint);padding:0;margin:0}
+#traceValues{font-size:14px;line-height:1.4;color:#dce7ff}
+#traceValues .wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
+#modal[data-shell-fit=short] #shellReplay{grid-row:3}
+#modal[data-shell-fit=short] #shellReplay:not([hidden])+#shellNote{grid-row:4}
 .guardLabel{display:block;color:#d8c6ff;font:13px/1.5 var(--mono);margin-bottom:4px}
 .guardLabel+.wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wireDecode{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:5px;font:13px/1.45 var(--mono);margin-bottom:6px}
@@ -4066,9 +4077,41 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
 
 
 function counterWords(part){return part?['0','1','sum']:['r0','r1','w0','w1']}
+
+function counterMoment(run,at){
+ let {model:m,trace,problem}=labEngine(6,run.part,run.taps.slice(0,at));
+ let caption=trace.at(-1)||'Before the first operation.';
+ if(run.part)return {cells:[['CPU 0',m.slots[0]],['CPU 1',m.slots[1]],['Total',m.slots[0]+m.slots[1],problem]],caption};
+ let lost=m.wrote.every(Boolean)&&m.shared===11;
+ if(lost&&at&&!problem)caption='Both CPUs copied 10 and wrote 11. One increment was lost.';
+ if(m.shared===12&&!problem)caption='The second reader saw 11. Both increments survived.';
+ let cells=m.reg.map((v,i)=>['CPU '+i,v===null?'Waiting':m.wrote[i]?v+' → '+(v+1):'Read '+v]);
+ cells.push(['Shared',m.shared,lost]);
+ return {cells,caption}
+}
+function replayMoment(value){
+ let t=activeTerm,run=t?.replay;
+ if(!run||inPause())return;
+ let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
+ let {cells,caption}=counterMoment(run,at);
+ let range=$('#traceRange'),label=run.unit+' '+at+' / '+run.count;
+ range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
+ $('#tracePosition').textContent=label;
+ $('#traceValues').innerHTML='<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+esc(caption);
+ $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count
+}
+function loadReplay(t){
+ let wrap=$('#shellReplay'),run=t.replay;
+ wrap.hidden=!run;
+ if(!run)return;
+ $('#traceRange').max=run.count;
+ replayMoment(run.count)
+}
+
 function counterReplay(t,cmd){
  let [,mode,...tokens]=cmd.split(/\s+/),part=Number(mode==='slots'),words=counterWords(part),taps=tokens.map(x=>words.indexOf(x));
  if(!['slots','shared'].includes(mode)||taps.includes(-1)||taps.length>80)return 'usage: ./counter shared r0 r1 w0 w1  OR  ./counter slots 0 1 sum  (up to 80 events)';
+ if(taps.length)t.replay={unit:'Operation',part,taps,count:taps.length};
  let result=labEngine(6,part,taps),m=result.model;
  let rows=[part?'slots = [0, 0]':'shared = 10',...result.trace.map((text,i)=>tokens[i]+'  '+text)];
  if(part){
@@ -4444,7 +4487,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.replay=null;
  t.boundary=null;
  t.program=null;
  t.decoded=null;
@@ -4582,6 +4626,11 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
  <small>Simulated Linux · local practice · closes without saving</small>
+ <section id="shellReplay" hidden aria-label="Replay the last command">
+ <div class="traceRail"><button id="traceEarlier" aria-label="Previous event" onclick="replayMoment(activeTerm.replay.at-1)">‹</button>
+ <label><span id="tracePosition"></span><input id="traceRange" type="range" min="0" step="1" aria-label="Event position" oninput="replayMoment(this.value)"></label>
+ <button id="traceLater" aria-label="Next event" onclick="replayMoment(activeTerm.replay.at+1)">›</button></div>
+ <div id="traceValues" role="status"></div></section>
  <p id="shellNote" role="status">${esc(t.note)}</p>
  <div class="consolePane"><pre id="shellLog" tabindex="0" aria-label="Terminal output" role="log" aria-live="polite">Linux 6.8.0-ring0 · type help for commands</pre>
  <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
@@ -4713,7 +4762,7 @@ function shellSubmit(command){
  let prompt=t.python&&inspectSockets(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
  if(raw.trim()==='reset'){t.edits.clear();t.cursor=0}
- socketGuide(t,raw,output);
+ socketGuide(t,raw,output);loadReplay(t);
  let choices=$('#shellChoices'),menu=shellGuide(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;

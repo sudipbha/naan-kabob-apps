@@ -1938,4 +1938,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 06 shows blocked reads and policy misses separately for both markers, four guards and three frame lengths.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  openTerminal(6,'lab',0);let t=activeTerm;
+  for(let seq of ['shared r0 r1 w0 w1','shared r0 w0 r1 w1','shared w1 r1 w1','slots 0 0 1 1 1 sum','slots 1 0 0 0 0 sum']){
+   shellSubmit('./counter '+seq);
+   let r=t.replay,log=$('#shellLog').textContent;assert.ok(!$('#shellReplay').hidden);
+   for(let k=r.count;k>=0;k--){
+    replayMoment(k);let m=labEngine(6,r.part,r.taps.slice(0,k)).model;
+    assert.equal(counterMoment(r,k).cells[2][1],r.part?m.slots[0]+m.slots[1]:m.shared);
+    assert.equal($('#traceEarlier').disabled,k===0);assert.equal($('#traceLater').disabled,k===r.count)
+   }
+   replayMoment(999);assert.equal(r.at,r.count);assert.equal(log,$('#shellLog').textContent);
+   if(seq==='shared r0 r1 w0 w1')assert.ok($('#traceValues').innerHTML.includes('increment was lost'))
+  }
+  shellSubmit('pwd');assert.ok($('#shellReplay').hidden);closeTerminal();
+  assert.equal(before,JSON.stringify(capture()));
+  console.log('Lab 07 replay follows every CPU register and counter update in either direction without changing log or progress.')
+ }
+
 `);
