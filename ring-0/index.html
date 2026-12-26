@@ -4864,6 +4864,18 @@ function guideStreamRead(t){
  t.step=b.buf.length?check-1:b.eof?end:check
 }
 
+
+function udpGuideLine(t,line){
+ if(t.i!==0||t.steps.length!==9)return;
+ if(t.step===3&&followsExample(line,t.steps[4]))t.step=4;
+ let s=line.trim().replace(/\s+/g,'');
+ if(s.startsWith('print(')&&s.endsWith(')'))s=s.slice(6,-1);
+ if(t.step===5&&/^t\.sendto\(b.+,s\.getsockname\(\)\)$/.test(s)){
+  t.retrySend=line.trim();t.step=6
+ }
+ if(t.step===6&&/^(?:s\.getsockname\(\),)?s\.recv(?:from)?\(\d+(?:,0)?\)$/.test(s))t.step=7
+}
+
 function socketGuide(t,raw,out){
  if(!t.python){t.step=0;t.retrySend=null;return}
  if(!t.steps.length||inspectSockets(raw))return;
@@ -4871,6 +4883,7 @@ function socketGuide(t,raw,out){
  for(let line of py.guideLines||[]){
   if(t.step>1&&followsExample(line,t.steps[1])){t.step=1;t.retrySend=null}
   if(t.i===0&&t.step>4&&followsExample(line,t.steps[4])){t.step=4;t.retrySend=null}
+  udpGuideLine(t,line);
   if(!t.steps[t.step]||!followsExample(line,t.steps[t.step]))continue;
   if(t.i===0&&t.steps[t.step].startsWith("t.sendto("))t.retrySend=line.trim();
   t.step++

@@ -2187,4 +2187,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Socket typo hints repair one statement without execution, duplicate sends or queue loss and skip ambiguous guesses.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let timeout of [true,false])for(let method of ['recv','recvfrom']){
+  openTerminal(0,'lab',0);let t=activeTerm;
+  let setup=t.steps.slice(0,5).filter((_,k)=>timeout||k!==3);
+  shellSubmit(setup.join(';')+';t.sendto(b"PING",s.getsockname());s.recfrom(4)');
+  assert.equal(t.step,6);assert.equal(t.repair.code,'s.recvfrom(4)');
+  shellSubmit('s.'+method+'(2, socket.MSG_PEEK)');assert.equal(t.step,6);
+  shellSubmit('print(s.'+method+'(4,0))');assert.equal(t.step,7);
+  assert.equal(shellExample(t),'s.close()');assert.ok(!t.python.names.get('s').queue.length);
+  shellSubmit('s.close();t.close()');assert.equal(t.step,9);closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('The UDP guide follows optional timeout, dynamic listener address and direct reads without treating peeks as delivery.')
+ }
+
 `);
