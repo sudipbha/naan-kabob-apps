@@ -1982,4 +1982,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 08 replays all 180 queue checkpoints and both capacity comparisons, including zero capacity, zero reads and event conservation.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  for(let part of [0,1]){
+   openTerminal(8,'lab',part);let t=activeTerm;
+   for(let build of ['a','b']){
+    shellSubmit('pahole -C stats build-'+build+'.o');
+    if(!part&&build==='b'){assert.equal(layoutTiles(t),'');continue}
+    assert.ok(layoutTiles(t).includes('Build '+build.toUpperCase())&&!layoutTiles(t).includes(' = '))
+   }
+   for(let arg of ['0','4','8','count']){
+    shellSubmit('./read-field  '+arg);let html=layoutTiles(t);
+    assert.ok(html.includes('0–3')&&html.includes('4–7')&&html.includes('8–11'));
+    assert.equal(html.split('count = 42').length-1,arg==='count'?1+part:arg==='4'||part&&arg==='8'?1:0);
+    if(part&&arg==='4')assert.ok(html.includes('flags = 1')&&shellGuide(t).includes('./read-field count'));
+    if(arg==='count')assert.ok(shellGuide(t).includes('./read-field 4'));
+    assert.ok($('#shellNote').innerHTML.includes(html))
+   }
+   shellSubmit('uname -r');assert.equal(layoutTiles(t),'');closeTerminal()
+  }
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('Lab 09 highlights the bytes selected in each build and separates field metadata from values returned by a read.')
+ }
+
 `);

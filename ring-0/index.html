@@ -422,6 +422,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wireDecode{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:5px;font:13px/1.45 var(--mono);margin-bottom:6px}
 .wireDecode>span{padding:5px;background:#112638;color:#cde6ff;text-align:center;overflow-wrap:anywhere;border-radius:6px}
 .wireDecode strong{display:block;color:var(--mint)}
+.wireDecode .idle strong{color:#acb6ce}
+.wireDecode .picked{box-shadow:inset 0 0 0 1px var(--mint)}
 .wireDecode .missing{background:#371d34}.wireDecode .missing strong{color:#ffaac1}
 .memRead{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:6px;margin-bottom:6px;font-size:13px;line-height:1.45}
 .memRead>span{background:#112638;color:#9de1ff;border-left:3px solid currentColor;padding:5px 7px;border-radius:6px;overflow-wrap:anywhere}
@@ -4237,17 +4239,37 @@ function checkReturn(t,arg){
 }
 
 
+
+function layoutTiles(t){
+ let view=t.layoutView;
+ if(!view)return '';
+ return view.rows.map(({build,layout,offset,value})=>{
+  let cells=layout.map((name,i)=>{
+   let active=offset===4*i;
+   return `<span class="${active?(name==='count'?'picked':'missing'):'idle'}">${4*i}–${4*i+3}<strong>${name}${active?' = '+value:''}</strong></span>`
+  });
+  return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode">${cells.join('')}</span>`
+ }).join('')
+}
+function layoutCompare(t){
+ if(!t.layoutView)return '';
+ let next=t.part&&t.layoutView.arg!=='count'?'count':t.layoutView.arg==='4'?'8':'4';
+ return `<button onclick="shellWrite('./read-field ${next}')">Compare · ./read-field ${next}</button>`
+}
+
 function fieldReplay(t,cmd){
  let query=cmd.match(/^pahole -C stats build-([ab])\.o$/);
  if(query){
   let idx=Number(query[1]==='b'),layout=labEngine(8,t.part,[]).model.layouts[idx];
   if(!layout)return 'build-b.o: No such file or directory';
+  t.layoutView={rows:[{build:idx?'B':'A',layout}]};
   t.note='Each comment shows byte offset and size. Which offset belongs to count?';
   return ['struct stats {',...layout.map((f,k)=>`    unsigned int ${f};   /* ${4*k}  4 */`),'}; /* size: 12 */'].join('\n')
  }
- let arg=cmd.slice('./read-field '.length),index=['0','4','8','count'].indexOf(arg);
+ let arg=cmd.slice('./read-field '.length).trim(),index=['0','4','8','count'].indexOf(arg);
  if(index<0)return 'usage: ./read-field 0|4|8|count';
  let {layouts,values}=labEngine(8,t.part,[index]).model;
+ t.layoutView={arg,rows:values.map(([offset,value],k)=>({build:k?'B':'A',layout:layouts[k],offset,value}))};
  t.note=index===3?'This helper resolves count separately using each layout. CO-RE can relocate supported field accesses using type metadata.':t.part?'A byte offset keeps its position across builds. Try ./read-field count to follow the field instead.':'Use pahole to compare the selected offset with the count field.';
  return ['build  byte  field  value',...values.map(([offset,v],k)=>`${k?'B':'A'}      ${offset}     ${layouts[k][offset/4].padEnd(6)} ${v}`)].join('\n')
 }
@@ -4512,7 +4534,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.layoutView=null;
  t.replay=null;
  t.boundary=null;
  t.program=null;
@@ -4715,7 +4738,7 @@ function peekExample(t){
 }
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- if(!t.python)return boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ if(!t.python)return layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
@@ -4793,7 +4816,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)
