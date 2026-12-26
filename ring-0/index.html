@@ -273,8 +273,10 @@ nav .focusNav{color:#cbb6ff}
 .pauseUI{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pauseUI p,.pauseUI h2{margin:0}.pauseUI button,.focusDlg{min-height:44px}.pauseUI h2{font-size:23px}
 #breather{max-width:440px;width:94vw;padding:18px;margin:auto;border-color:#577299;background:linear-gradient(155deg,#152944,#101626 55%,#121a35);overscroll-behavior:contain}
 #breather::backdrop{background:#050816ec;backdrop-filter:blur(9px)}
-#rideButton{position:fixed;bottom:calc(9px + env(safe-area-inset-bottom));right:12px;padding:9px 14px;min-height:45px;background:#262041;color:#e4ddff;border:1px solid #958ae8;box-shadow:0 4px 15px #03051499;z-index:16}
-#rideButton[hidden]{display:none!important}body:has(#breather[open]){overflow:hidden}
+:root{--topbar:calc(57px + env(safe-area-inset-top,0px));scroll-padding-top:calc(var(--topbar) + 6px)}
+header{position:sticky;top:0;z-index:16}
+@media(max-height:450px){header .bar{min-height:44px;padding-block:0}}
+body:has(#breather[open]){overflow:hidden}
 #main{padding-bottom:calc(75px + env(safe-area-inset-bottom))}
 .pausePair,.pairFX{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .pausePair button{font-size:14px;line-height:1.2;padding:6px 3px;border:1px solid #515c80;color:#dce5fa}.pausePair [aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
@@ -302,7 +304,7 @@ nav .focusNav{color:#cbb6ff}
 @media(prefers-reduced-motion:reduce){.moving *{animation:none!important}}
 #rigLive .rBench{gap:9px}#rigLive .rGoal{margin:0;font-size:15px}#rigLive .sceneBrief{margin:0;font-size:15px}
 #rigLive .scopeFX{max-height:167px}#rigLive .rControl button,#labActive button,.teachFX button{min-height:44px;touch-action:manipulation}
-@media(min-width:900px){#labActive.labShell,#rigLive.labShell{max-width:1070px;width:100%}#labActive .sceneDeck{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:center;gap:13px 24px}#labActive .sceneDeck>*{grid-column:2}#labActive .sceneDeck>:first-child{grid-column:1/-1}#labActive #sceneBoard{grid-column:1;grid-row:2/8;align-self:start;position:sticky;top:18px}#labActive .sceneDeck .lessonFX{grid-column:1/-1}}
+@media(min-width:900px){#labActive.labShell,#rigLive.labShell{max-width:1070px;width:100%}#labActive .sceneDeck{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:center;gap:13px 24px}#labActive .sceneDeck>*{grid-column:2}#labActive .sceneDeck>:first-child{grid-column:1/-1}#labActive #sceneBoard{grid-column:1;grid-row:2/8;align-self:start;position:sticky;top:calc(var(--topbar) + 18px)}#labActive .sceneDeck .lessonFX{grid-column:1/-1}}
 
 #yearFX select{background:#14213b;border:1px solid #728abc;color:white;padding:10px;font-size:16px;width:100%;min-width:0;max-width:100%;border-radius:12px;min-height:46px}
 #yearFX .deck{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.weekRow{display:grid;grid-template-columns:minmax(0,1fr) 69px;gap:9px}.weekRow button:first-child{text-align:left;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere}.weekRow button{min-height:48px}.tickWeek{border:1px solid #6080a7;border-radius:13px}.tickWeek:disabled{color:#5affc5;opacity:1;background:#073631}#yearFX small{line-height:1.55;color:#c7d1eb}
@@ -315,7 +317,7 @@ nav .focusNav{color:#cbb6ff}
 .forecast form:not([hidden]){display:grid;grid-template-columns:minmax(72px,1fr) minmax(135px,1.6fr);gap:8px}.forecast input{color:white;min-width:0;width:100%;background:#101323;font-size:17px;border:1px solid #8998bf;border-radius:12px;padding:10px}.forecast button{font-size:15px;min-height:46px;padding:9px}.forecast [role=status]:empty{display:none}
 @media(min-width:900px){#rigLive .activeRig .rButtons{align-self:center;min-height:55px}#rigLive .activeRig .sceneBrief,#rigLive .activeRig .rGoal{align-self:center}#rigLive .rBench:not(.activeRig){max-width:760px;margin:auto}}
 @media(max-width:899px) and (min-height:640px){
- #rigLive .activeRig #sceneBoard{position:sticky;top:5px;z-index:4;box-shadow:0 5px 14px #070a17a8}
+ #rigLive .activeRig #sceneBoard{position:sticky;top:calc(var(--topbar) + 5px);z-index:4;box-shadow:0 5px 14px #070a17a8}
  #rigLive .activeRig :is(.rControl,.rButtons,.rError,button){scroll-margin-top:180px}
 }
 @media(max-width:600px){
@@ -427,7 +429,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
-<div id="waypoint"></div><main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
+<div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
 'use strict';
 
@@ -4559,7 +4561,7 @@ function parkFX(){
 function setupPause(){
  const d=$('#breather');if(!d?.addEventListener)return;
  d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
- const isBreakButton=el=>el?.closest?.('#rideButton,.focusNav,.focusDlg');
+ const isBreakButton=el=>el?.closest?.('.focusNav,.focusDlg');
  document.addEventListener('pointerdown',e=>{
   if(!inPause())rememberEditor(isBreakButton(e.target)?document.activeElement:null)
  },true);
@@ -4572,12 +4574,12 @@ function setupPause(){
  if(!document.hidden&&blitzLive&&until&&waveRemainder!==null&&!modal.open&&!inPause())pauseWave();
  waveClock();if(document.hidden){cancelAnimationFrame(raf);if(inPause())parkFX();stopFX()}else if(!paused&&!inPause())redraw?.()});
  document.addEventListener('click',()=>{if(!inPause()&&state.audio)wakeAudio()},true);
- const button=$('#rideButton'),menu=$('nav');
- const float=()=>{let off=menu.getBoundingClientRect().bottom>10;if(button.hidden!==off)button.hidden=off};
- if('IntersectionObserver' in window){
-  const watch=new IntersectionObserver(items=>{button.hidden=items[0].isIntersecting},{rootMargin:'-8px 0px 0px 0px'});watch.observe(menu)
- }else window.addEventListener('scroll',float,{passive:true});
- float()
+ const bar=$('header');
+ if(bar&&typeof window.ResizeObserver==='function'){
+  let measure=()=>document.documentElement.style.setProperty('--topbar',Math.ceil(bar.getBoundingClientRect().height)+'px');
+  measure();new window.ResizeObserver(measure).observe(bar)
+ }
+
 }
 
 function ringScore(i){return done(i)+labCount(i)+Number(!!state.defended[i])}

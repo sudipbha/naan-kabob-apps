@@ -1659,4 +1659,14 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Partial card credit reflects all 384 sector save patterns. Only five solved cards count as a completed path step.')
  }
 
+
+ {
+  let html=fs.readFileSync(process.argv[2]||'index.html','utf8');
+  assert.ok(!html.includes('rideButton')&&html.includes('header{position:sticky;top:0'));
+  assert.ok(html.includes('scroll-padding-top:calc(var(--topbar)')&&html.includes('top:calc(var(--topbar) + 5px)')&&html.includes('top:calc(var(--topbar) + 18px)'));
+  pathHome();assert.ok($('nav').innerHTML.includes('focusNav'));
+  followPath();assert.ok($('nav').innerHTML.includes('focusNav'));
+  console.log('Sticky Focus navigation reserves space above labs, experiments and keyboard targets without a button over the answers.')
+ }
+
 `);
