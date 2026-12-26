@@ -1858,4 +1858,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('200 page traces match byte-for-byte physical addresses for boundary splits, adjacent and shared frames, and edited read lengths.')
  }
 
+
+ {
+  let t=labConsole(3),base='000102030405060708090a0b',run=(hex,n,off,order)=>terminalRun(t,frameExample(hex,n,off,order));
+  for(let order of ['!','>','<'])for(let n=0;n<=18;n++)for(let off of [0,12,14,16,18]){
+   let frame=base+'8100000786dd',result=run(frame,n,off,order),tiles=decodeTiles(t);
+   if(n<off+2){assert.ok(tiles.includes('missing')&&tiles.includes('Read stopped')&&result.startsWith('short'))}
+   else{
+    let hex=frame.slice(off*2,off*2+4);if(order==='<')hex=hex.slice(2)+hex.slice(0,2);
+    assert.ok(tiles.includes('0x'+hex));assert.equal(+result,parseInt(hex,16))
+   }
+  }
+  run('0800',2,0,'!');assert.ok(!t.note.includes('IPv4')&&t.note.includes('offset'));
+  run(base+'0800',14,12,'!');assert.ok(t.note.includes('IPv4'));
+  run(base+'8100000786dd',18,16,'!');assert.ok(t.note.includes('IPv6'));
+  run(base+'0800000786dd',18,16,'!');assert.ok(!t.note.includes('IPv6'));
+  run(base+'0800',14,16,'!');assert.ok(t.note.includes('source frame'));
+  terminalRun(t,'clear');assert.equal(decodeTiles(t),'');
+  console.log('285 capture, offset and byte order combinations show the correct wire bytes and never label an unrelated field as a protocol.')
+ }
+
 `);
