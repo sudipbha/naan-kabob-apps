@@ -403,6 +403,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.burstBar{display:flex;height:8px;background:#33415b;overflow:hidden;border-radius:6px;margin:0 0 6px}
+.burstBar i{background:var(--mint)}.burstBar i:nth-child(2){background:#83baff}.burstBar i:last-child{background:#ff93b9}
+#traceValues:has(.burstBar) .wireDecode span:nth-child(2) strong{color:#83baff}
 #shellReplay[hidden]{display:none}
 #shellReplay:not([hidden])+#shellNote{order:1;font-size:14px}
 .shellUI:has(#shellReplay:not([hidden])) #shellLog{max-height:min(20dvh,175px)}
@@ -3899,19 +3902,45 @@ for n in bursts:
     print(n, read, used, lost)
 assert read + used + lost == sum(bursts)`
 }
+
+function burstSeries(cap,budget,list){
+ let frames=[{cap,budget,n:0,accepted:0,take:0,read:0,used:0,lost:0,drop:0}];
+ for(let n of list){
+  let prev=frames.at(-1),accepted=Math.min(n,cap-prev.used),drop=n-accepted;
+  let take=Math.min(prev.used+accepted,budget);
+  frames.push({cap,budget,n,accepted,take,drop,read:prev.read+take,used:prev.used+accepted-take,lost:prev.lost+drop})
+ }
+ return frames
+}
+function burstMoment(run,at){
+ let {cap,budget,n,accepted,take,read,used,lost,drop}=run.frames[at];
+ let caption=run.compare?`Capacity ${cap} · budget ${budget} · ${read+used+lost} events attempted.`:at?
+  `${n} arrived. ${accepted} fit, ${drop} lost before the reader took ${take}.`:
+  `Empty queue. ${cap} slots, up to ${budget} reads per burst.`;
+ let total=read+used+lost;
+ let cells=[['Read',read],['Queued',used],['Lost',lost,lost>0]];
+ let bar='<span class="burstBar" aria-hidden="true">'+cells.map(([,v])=>`<i style="width:${total?100*v/total:0}%"></i>`).join('')+'</span>';
+ return {cells,caption,bar}
+}
+function compareBursts(t,raw,budget){
+ if(!raw.includes(','))return "TypeError: 'int' object is not iterable. Use (4,) for a single capacity.";
+ let args=raw.split(',').map(v=>v.trim());
+ if(args.at(-1)==='')args.pop();
+ if(!args.length||args.length>20||args.some(v=>!/^\d{1,5}$/.test(v))||!/^\d{1,5}$/.test(budget))return 'Practice range: use 1–20 capacities and a read budget from 0 to 99999.';
+ let frames=args.map(k=>burstSeries(+k,+budget,[8,8,2,4,20]).at(-1));
+ t.replay={frames,compare:true,unit:'Run',count:frames.length-1};
+ t.note='Same 42 events in every run. Compare total loss and unread events as capacity changes.';
+ return frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' ')).join('\n')
+}
+
 function burstOutput(t,code){
  let m=code.match(/^cap\s*=\s*(\d{1,5})\s+budget\s*=\s*(\d{1,5})\s+bursts\s*=\s*\[([\d, ]{1,140})\]/);
  let list=m?m[3].split(',').map(Number):[],clean=s=>s.replace(/\s+/g,'');
  if(!m||list.length>20||list.some(n=>n>99999)||clean(code)!==clean(burstScript(+m[1],+m[2],list)))return 'Practice Python: change cap, budget or up to 20 bursts using whole numbers from 0 to 99999.';
- let cap=+m[1],budget=+m[2],used=0,lost=0,read=0,first=0,rows=['in read queued lost'];
- list.forEach((n,i)=>{
-  let accepted=Math.min(n,cap-used);
-  if(n>accepted&&!first)first=i+1;
-  used+=accepted;lost+=n-accepted;
-  let count=Math.min(used,budget);used-=count;read+=count;
-  rows.push([n,read,used,lost].join(' '))
- });
- t.note=(first?'First loss on burst '+first+'. ':'No events lost. ')+`${read} read + ${used} queued + ${lost} lost = ${read+used+lost} attempted. Read and lost are running totals.`;
+ let frames=burstSeries(+m[1],+m[2],list),first=frames.findIndex(f=>f.drop>0);
+ let {read,used,lost}=frames.at(-1),rows=['in read queued lost',...frames.slice(1).map(f=>[f.n,f.read,f.used,f.lost].join(' '))];
+ t.replay={frames,unit:'Burst',count:list.length};
+ t.note=(first>0?'First loss on burst '+first+'. ':'No events lost. ')+`${read} read + ${used} queued + ${lost} lost = ${read+used+lost} attempted. Read and lost are running totals.`;
  return rows.join('\n')
 }
 
@@ -3960,11 +3989,7 @@ function pythonFixture(ctx,src,trace){
  if(hex&&clean(src.replace(hex,'00112233445566778899aabb0800'))===clean(model(3)))return `12 short\n13 short\n14 0x${parseInt(hex.slice(-4),16).toString(16)}`;
  let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
  if(cap&&take&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)'))===clean(model(7))){
-  return cap[1].split(',').filter(v=>v.trim()).map(Number).map(k=>{
-   let q=0,lost=0,read=0;
-   for(let n of [8,8,2,4,20]){lost+=Math.max(0,q+n-k);q=Math.min(q+n,k);let count=Math.min(q,+take[1]);q-=count;read+=count}
-   return [k,read,q,lost].join(' ')
-  }).join('\n')
+  return compareBursts(ctx,cap[1],take[1])
  }
  if(clean(src)===clean(model(10))){
   let bin=[new Set([0,1,2,3]),...Array.from({length:5},()=>new Set())],out=[];
@@ -4093,18 +4118,18 @@ function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption}=counterMoment(run,at);
- let range=$('#traceRange'),label=run.unit+' '+at+' / '+run.count;
+ let {cells,caption,bar=''}=run.frames?burstMoment(run,at):counterMoment(run,at);
+ let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML='<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+esc(caption);
+ $('#traceValues').innerHTML='<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
  wrap.hidden=!run;
  if(!run)return;
- $('#traceRange').max=run.count;
+ $('#traceRange').max=run.count;$('#traceRange').disabled=!run.count;
  replayMoment(run.count)
 }
 

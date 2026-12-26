@@ -1958,4 +1958,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 07 replay follows every CPU register and counter update in either direction without changing log or progress.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());openTerminal(7,'lab',0);let t=activeTerm;
+  for(let cap of [0,1,4,16,64,99999])for(let budget of [0,2,4,8,99999]){
+   let inputs=[8,8,2,4,20],total=0;
+   shellSubmit(burstScript(cap,budget,inputs));
+   for(let j=0;j<=5;j++){
+    let f=t.replay.frames[j];replayMoment(j);
+    total+=inputs[j-1]||0;assert.equal(f.read+f.used+f.lost,total);assert.ok(f.used<=cap&&f.take<=budget);
+    assert.ok($('#traceValues').innerHTML.includes('burstBar')&&!$('#traceValues').innerHTML.includes('NaN'));
+    assert.equal(f.accepted+f.drop,f.n)
+   }
+  }
+  for(let budget of [4,8]){
+   shellSubmit(t.sample.replace('min(used, 4)','min(used, '+budget+')'));
+   assert.ok(t.replay.compare);assert.equal(t.replay.count,2);
+   for(let j=0;j<3;j++){replayMoment(j);assert.equal($('#tracePosition').textContent,'Run '+(j+1)+' / 3');assert.ok($('#traceValues').innerHTML.includes('Capacity '+[4,16,64][j]+' '))}
+  }
+  assert.ok(terminalRun(t,t.sample.replace('(4, 16, 64)','(4)')).includes('TypeError'));
+  shellSubmit(t.sample.replace('(4, 16, 64)','(4,)'));assert.equal(t.replay.count,0);assert.ok($('#traceRange').disabled);
+  closeTerminal();assert.equal(before,JSON.stringify(capture()));
+  console.log('Lab 08 replays all 180 queue checkpoints and both capacity comparisons, including zero capacity, zero reads and event conservation.')
+ }
+
 `);
