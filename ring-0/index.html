@@ -403,6 +403,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.guardLabel{display:block;color:#d8c6ff;font:13px/1.5 var(--mono);margin-bottom:4px}
+.guardLabel+.wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
 .wireDecode{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:5px;font:13px/1.45 var(--mono);margin-bottom:6px}
 .wireDecode>span{padding:5px;background:#112638;color:#cde6ff;text-align:center;overflow-wrap:anywhere;border-radius:6px}
 .wireDecode strong{display:block;color:var(--mint)}
@@ -4096,14 +4098,46 @@ function labTermArgs(i,part,m,taps=[]){
   default:return [0,0]
  }
 }
+
+function boundaryDecision(bound,ge,n,marker){
+ if(ge?bound>=n:bound>n)return 'PASS';
+ if(n<=33)return 'UNSAFE';
+ return marker===7?'DROP':'PASS'
+}
+function boundaryTrace(t,bound,ge,marker,helper){
+ let cases=[33,34,35].map(n=>({n,actual:boundaryDecision(bound,ge,n,marker),expected:n>=34&&marker===7?'DROP':'PASS'}));
+ let blocked=cases.some(row=>row.actual==='UNSAFE');
+ t.boundary={bound,ge,marker,helper,cases,blocked};
+ t.note=blocked?'Index 33 needs 34 bytes. The load is blocked. These are model predictions only.':
+  ge&&bound===34?'At 34 bytes, the guard returns early. '+(marker===7?'The marker should cause DROP.':'Marker '+marker+' passes either way. Test marker 7 to expose the difference.'):
+  ge?'For integer lengths, 33 ≥ length and 34 > length reject the same short frames in this model.':
+  'The 34-byte frame includes byte 33. '+(marker===7?'Marker 7 triggers DROP.':'Marker '+marker+' does not trigger DROP.');
+ if(!helper)t.note+=' Simulated gate.o run.'
+}
+function boundaryTiles(t){
+ let d=t.boundary;if(!d)return '';
+ let cells=d.cases.map(({n,actual,expected})=>{
+  let good=actual===expected;
+  return `<span class="${good?'present':'missing'}">${n} B<strong>${actual}</strong>${good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</span>`
+ }).join('');
+ return `<span class="guardLabel">${d.blocked?'Model · blocked':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode">${cells}</span>`
+}
+function boundaryCompare(t){
+ if(!t.boundary)return '';
+ let next=t.boundary.bound===34&&!t.boundary.ge?'34 ge':'34 gt';
+ return `<button onclick="shellWrite('./check-bounds ${next}')">Compare · ./check-bounds ${next}</button>`
+}
 function checkBounds(t,cmd){
  let m=cmd.match(/^\.\/check-bounds (33|34) (gt|ge)$/);
- if(!m||m[1]==='33'&&m[2]==='ge')return 'usage: ./check-bounds 33 gt | 34 gt | 34 ge';
- let ge=m[2]==='ge',r=labEngine(5,+ge,[ge?0:+m[1]-33,2]);
- t.note=r.ok?'All four cases match. The 34-byte case includes byte 33.':ge?'The load can succeed while the policy fails. Compare 34 ge with 34 gt on the exact fit.':'A 33-byte frame ends at index 32. This simulation stops before reading a missing byte.';
- return ['Boundary model · p + '+m[1]+(ge?' >= ':' > ')+'end',...r.model.out.map(v=>(v.pass?'[ok] ':'[miss] ')+v.n+' B · '+(v.n===33?'no marker':'marker '+v.v)+' → '+v.actual),r.model.out.filter(v=>v.pass).length+'/4 passed'].join('\n')
+ if(!m)return 'usage: ./check-bounds 33|34 gt|ge';
+ let bound=+m[1],ge=m[2]==='ge';
+ boundaryTrace(t,bound,ge,7,true);
+ let rows=[[33,7],[34,7],[35,7],[34,8]].map(([n,v])=>{
+  let actual=boundaryDecision(bound,ge,n,v);
+  return {n,v,actual,pass:actual===(n>=34&&v===7?'DROP':'PASS')}
+ });
+ return ['Boundary model · p + '+bound+(ge?' >= ':' > ')+'end',...rows.map(v=>(v.pass?'[ok] ':'[miss] ')+v.n+' B · '+(v.n===33?'no marker':'marker '+v.v)+' → '+v.actual),rows.filter(v=>v.pass).length+'/4 passed'].join('\n')
 }
-
 
 function registerRun(t,code,origin){
  let action=code===1?'DROP':code===2?'PASS':'No test';
@@ -4387,16 +4421,17 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===11&&/^\.\/pairs(?: |$)/.test(cmd))return pairOrder(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
-   let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=src.includes('33 > end')?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
+   let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=/33 >=? end/.test(src)?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('>= end');return ''
   }
   if(cmd==='cc -O2 -Wall run.c -lbpf -lelf -lz -o run'){
    let src=t.files.get('run.c');t.marker=Number(src.match(/frame\[33\] = (\d+)/)?.[1]??7);t.repeat=Number(src.match(/\.repeat = (\d+)/)?.[1]??1);return ''
   }
   if(cmd==='./run'){
-   if(t.bound===33){t.note='The model cannot prove byte 33 is inside every packet. Change 33 to 34 in Build + run.';return 'Load rejected · packet access at offset 33 requires 34 bytes. No tests ran.'}
-   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&t.marker===7&&n>=(t.exact?34:35)?1:t.action}, duration ${82+n+(t.counter?10:0)} ns`);
+   if(t.i===5)boundaryTrace(t,t.bound,!t.exact,t.marker,false);
+   if(t.bound===33&&t.exact){t.note='The model cannot prove byte 33 is inside every packet. Change 33 to 34 in Build + run.';return 'Load rejected · packet access at offset 33 requires 34 bytes. No tests ran.'}
+   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&boundaryDecision(t.bound,!t.exact,n,t.marker)==='DROP'?1:t.action}, duration ${82+n+(t.counter?10:0)} ns`);
    if(t.counter)out.push('calls: '+3*t.repeat);
-   t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';
+   if(t.i!==5)t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';
    if(t.i===4){registerRun(t,t.action,'gate.o');t.note+=' Times are simulated.'}
    return out.join('\n')
   }
@@ -4409,7 +4444,8 @@ function terminalLine(t,line){
 }
 
 function terminalRun(t,input){
- if(t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ if(t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.boundary=null;
  t.program=null;
  t.decoded=null;
  t.memory=null;
@@ -4450,7 +4486,7 @@ function terminalRun(t,input){
    }
    if(p.type==='file'){
     let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
-    if(t.i===5&&f==='gate.c'&&src.replace('33 > end','34 > end')===base){t.files.set(f,src);continue}
+    if(t.i===5&&f==='gate.c'&&src.replace(/33 >=? end/,'34 > end')===base){t.files.set(f,src);continue}
     if(!base||(t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
     t.files.set(f,src)
    }
@@ -4605,7 +4641,7 @@ function peekExample(t){
 }
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- if(!t.python)return programCompare(t)+t.shellMenu;
+ if(!t.python)return boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
@@ -4683,7 +4719,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

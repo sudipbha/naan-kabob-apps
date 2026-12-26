@@ -1916,4 +1916,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 05 distinguishes missing R0, accepted DROP and accepted PASS. Helper comparisons never modify the compiled object.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  for(let bound of [33,34])for(let ge of [false,true])for(let marker of [7,8]){
+   let t=labConsole(5),op=ge?'>=':'>',guard=bound+' '+op+' end';
+   let test=terminalRun(t,'./check-bounds '+bound+(ge?' ge':' gt'));
+   assert.ok(test.includes((bound===33?ge:!ge)?'4/4 passed':'3/4 passed'));
+   assert.ok(boundaryTiles(t).includes('Model')&&boundaryCompare(t).includes('Compare'));
+   let output=terminalRun(t,t.sample.replace('34 > end',guard).replace('frame[33] = 7','frame[33] = '+marker));
+   assert.equal(t.boundary.marker,marker);assert.equal(t.boundary.bound,bound);assert.equal(t.boundary.ge,ge);
+   if(bound===33&&!ge){assert.ok(output.includes('rejected')&&boundaryTiles(t).includes('UNSAFE'));continue}
+   for(let n of [33,34,35]){
+    let read=ge?n>bound:n>=bound,drop=read&&marker===7;
+    assert.ok(output.includes(n+' bytes: action '+(drop?1:2)))
+   }
+   assert.equal(boundaryTiles(t).includes('Need DROP'),ge&&bound===34&&marker===7);
+   terminalRun(t,'clear');assert.equal(boundaryTiles(t),'')
+  }
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('Lab 06 shows blocked reads and policy misses separately for both markers, four guards and three frame lengths.')
+ }
+
 `);
