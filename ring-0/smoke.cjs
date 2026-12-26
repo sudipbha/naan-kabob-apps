@@ -484,7 +484,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    let total=0;for(let j=0;j<pairs;j++)total+=(mask>>j)&1?1:-1;
    if(Math.abs(total)===pairs)hits++
   }
-  let sample=Array.from({length:a*100},(_,k)=>k<95*a-1?1:c);
+  let sample=Array.from({length:a*100},(_,k)=>k<95*a-[1,-1,0,2][n%4]?1:c);
   let latency=[];
   if(w===26){
    let nums=prompt.match(/[0-9]+/g).map(Number);
@@ -1250,6 +1250,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(readReplay(initialTrace(28)).includes('3 ns slower'));
   assert.ok(readReplay(initialTrace(29)).includes('10 ns per item'));
   console.log('476 order and harness cases verified for signed differences, fixed cost, exact divisions and minimum batch sizes.')
+ }
+
+
+ {
+  let winners=new Set(),bands=new Set();
+  for(let w of [30,31])for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+   let [q,v,h,t]=fn(w,n),svg=readReplay(t);
+   assert.ok(svg.includes('role="img"')&&!svg.includes('NaN')&&!svg.includes('undefined'));
+   if(w===30){
+    let mean=[t.small,t.large,t.large,t.large].reduce((s,x)=>s+x,0)/4;
+    assert.equal(v,Math.abs(mean));if(t.absolute)winners.add(Math.sign(mean))
+   }else if(t.compare){
+    let [total,slow,high]=q.match(/[0-9]+/g).map(Number),sorted=Array(total-slow).fill(1).concat(Array(slow).fill(high));
+    assert.equal(v,sorted[Math.ceil(total*.95)-1]-1);bands.add(Math.sign(slow-total*.05))
+   }else assert.equal(v,t.slow-t.total/20)
+  }
+  assert.equal(winners.size,3);assert.equal(bands.size,3);
+  assert.ok(readReplay(initialTrace(30)).includes('80 ns mean time'));
+  assert.ok(readReplay(initialTrace(31)).includes('p95 = 20 ms'));
+  console.log('476 workload and latency variants cover both winners, ties and all three sides of the p95 boundary.')
  }
 
 `);

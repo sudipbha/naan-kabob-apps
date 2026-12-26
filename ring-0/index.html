@@ -2534,6 +2534,8 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 30:return {kind:'mix',small:20,large:100,raw:true};
+  case 31:return {kind:'tail',total:100,slow:6,high:20};
   case 28:return {kind:'runOrder',base:-3,penalty:6};
   case 29:return {kind:'harness',fixed:120,items:8,net:80};
   case 26:return {kind:'rank',total:10,percent:80};
@@ -2855,7 +2857,36 @@ function benchReplay(t){
  return panelFX(s+labelFX(180,139,eq,mintFX,16),desc+'. '+eq,158)
 }
 
+
+function tailQuestion(a,b,n){
+ let total=100*a,slow=5*a+[1,-1,0,2][n%4],high=a+b,fast=total-slow,rank=95*a;
+ return [`Of ${total} scheduled probes, ${slow} finish in ${high} ms. All others take 1 ms. The log originally omitted the slow ones. By how many ms does nearest-rank p95 increase when all probes are included?`,rank>fast?high-1:0,`The corrected rank is ${rank}. There are ${fast} fast probes. Compare that rank with the last fast probe before subtracting the original 1 ms.`,{kind:'tail',total,slow,high,compare:true}]
+}
+function mixReplay(t){
+ if(t.kind==='mix'){
+  let {small,large,absolute,raw}=t,avg=(small+3*large)/4;
+  let s=labelFX(180,21,raw?'Time per frame · ns':'Saving per frame · ns',paleFX,15);
+  for(let i=0;i<4;i++){
+   let x=51+86*i,v=i?large:small,k=v<0?goldFX:i?iceFX:mintFX;
+   s+=moverFX(boxFX(x-37,36,74,60,k,k+'22')+labelFX(x,58,i?'Large':'Small',k,13)+labelFX(x,82,v,k,17),0,-14,i*60)
+  }
+  let eq=`(${small} ${large<0?'−':'+'} 3 × ${Math.abs(large)}) ÷ 4 = ${avg}`;
+  let result=absolute?(avg===0?'Tie · 0 ns':`B is ${Math.abs(avg)} ns ${avg<0?'slower':'faster'}`):`${avg} ns ${raw?'mean time':'saved'}`;
+  return panelFX(s+labelFX(180,125,eq,paleFX,15)+labelFX(180,151,result,mintFX,16),`One small, three large. ${eq}. ${result}`,170)
+ }
+ let {total,slow,high,compare}=t,fast=total-slow,rank=total*95/100,value=rank>fast?high:1;
+ let first=rank-3,s=labelFX(180,20,`Zoom · ranks ${first} to ${rank+3}`,paleFX,15);
+ for(let i=0;i<7;i++){
+  let j=first+i,x=39+47*i,k=j<=fast?iceFX:goldFX;
+  s+=moverFX(boxFX(x-21,36,42,50,k,k+'33')+labelFX(x,55,j,k,13)+labelFX(x,76,j<=fast?'fast':'slow',k,13),0,-9,i*32)
+ }
+ let eq=high?compare?`p95 change · ${value} − 1 = ${value-1} ms`:`p95 = ${value} ms`:`${slow} − ${total-rank} = ${rank-fast} extra`;
+ s+=lineFX(159,93,201,93,mintFX)+labelFX(180,116,`Rank ${rank} · ${fast} fast`,paleFX,15)+labelFX(180,146,eq,mintFX,16);
+ return panelFX(s,`${total} observations. ${fast} fast, ${slow} slow. Rank ${rank}. ${eq}`,164)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='mix'||trace?.kind==='tail')return mixReplay(trace);
  if(trace?.kind==='runOrder'||trace?.kind==='harness')return benchReplay(trace);
  if(trace?.kind==='rank')return rankArt(trace);
  if(trace?.kind==='phase')return phaseArt(trace);
@@ -2927,8 +2958,8 @@ function challengeFor(w,n){
  case 27:{let step=n%2?a:c,period=n%2?a*b:c;return [`A pattern repeats every ${period} events. Sample every ${step} events starting at phase zero. How many phases are never sampled?`,period-period/step,'Count the visited phases before the first repeat and subtract from the period.',{kind:'phase',period,step}]}
  case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.',{kind:'runOrder',base:-c,penalty:b}];
  case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.',{kind:'harness',fixed:c,items:b,net:a*b}];
- case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.'];
- case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.'];
+ case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
+ case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
  case 32:case 48:return [`${a} independent hosts each produce ${b} paired measurements. If host is the experimental unit, how many independent units are there?`,a,'Repeats on the same host are clustered.'];
  case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.'];
  case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.'];
@@ -2974,8 +3005,8 @@ function transferCheck(w,n){
  case 27:return [`A workload repeats every ${a*b} packets. Sample every ${a} packets starting at phase zero. How many distinct phases appear before the first repeat?`,b,`Offsets are multiples of ${a}. The first return to zero occurs at the cycle length divided by that step.`,{kind:'phase',period:a*b,step:a}];
  case 28:return [`The second run costs an extra ${b} ns. In AB order the measured B minus A is ${c+b} ns. In BA order it is ${c-b} ns. Under this additive model, what is the balanced B minus A estimate in ns?`,c,'Average the two signed differences with equal weights. The order penalties cancel if they are symmetric.',{kind:'runOrder',base:c,penalty:b,balanced:true}];
  case 29:{let fixed=a*b+1+n%b;return [`Each batch has ${fixed} ns of fixed overhead. How many items per batch are needed to bring the overhead per item to at most ${b} ns? Give the smallest whole batch.`,Math.ceil(fixed/b),'Divide the fixed cost by the allowed per-item cost, then round up to a whole item.',{kind:'harness',fixed,limit:b}]}
- case 30:return [`One quarter of requests are small. B saves ${4*c} ns per small request but costs ${4*b} ns extra per large request. For a group of one small and three large, what is the absolute difference between the mean times in ns?`,Math.abs(c-3*b),'Subtract the three penalties from the one saving. Divide by four and report the magnitude. Keep track of the sign separately to know which version won.'];
- case 31:return [`Of ${100*a} scheduled probes, ${5*a+1} finish in ${c} ms. All others take 1 ms. The log originally omitted the slow ones. By how many ms does nearest-rank p95 increase when all probes are included?`,c-1,`There is one fewer fast observation than the p95 rank. The corrected p95 is ${c} ms. Subtract the original 1 ms.`];
+ case 30:return [`One quarter of requests are small. B saves ${4*c} ns per small request but costs ${4*b} ns extra per large request. For a group of one small and three large, what is the absolute difference between the mean times in ns?`,Math.abs(c-3*b),'Subtract the three penalties from the one saving. Divide by four and report the magnitude. Keep track of the sign separately to know which version won.',{kind:'mix',small:4*c,large:-4*b,absolute:true}];
+ case 31:return tailQuestion(a,b,n);
  case 32:return [`You have ${a} independently randomized hosts with ${b} trials per host. You double the trial count on each host. How many independent hosts contribute to the new estimate?`,a,'Repeating the workload adds within-host observations. The number of independently randomized units stays fixed.'];
  case 33:return [`A paired experiment estimates B minus A at ${c} ns. Standard error is ${b} ns. Use a supplied critical multiplier of 2 for this exercise. What is the upper interval endpoint in ns?`,c+2*b,'The upper endpoint equals the estimate plus the multiplier times the standard error. This multiplier is given for practice.'];
  case 34:{
