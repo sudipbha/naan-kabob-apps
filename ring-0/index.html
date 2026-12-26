@@ -618,7 +618,7 @@ function question(n){
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
- <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Urge reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
+ <div id="below"><button class="focusPick" onclick="focusMode()">${icon('focus')}Urge reset</button>${!list?'<button class="dash" onclick="shortRun()">'+icon('shuffle')+'3-card sprint</button>':''}<button onclick="blitzIntro()">${icon('bolt')}Blitz</button></div><button id="syncFooter" class="sub" style="display:block;margin:4px auto;min-height:44px;font-size:14px;line-height:1.4" onclick="syncPanel()">${esc(syncHint())}</button>${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
  paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
 }
 function hint(){sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
@@ -1123,7 +1123,7 @@ function ringShelf(){
  return '<div class="between"><strong>Sector rings</strong><span class="gold">'+modules.filter((m,i)=>ringScore(i)===8).length+' / 12</span></div><div class="ringRow">'+modules.map((m,i)=>'<button class="'+(ringScore(i)===8?'crowned':'')+'" aria-label="Sector '+num(i+1)+' · '+ringScore(i)+' of 8 · '+(ringScore(i)===8?'View evidence':'Next task')+'" onclick="chaseRing('+i+')">'+ringIcon(i)+'</button>').join('')+'</div><p class="sub">Tap a ring to play the next missing task. Fill five mint segments with cards, two purple segments with lab stars and one gold segment with a research case.</p>'
 }
 function trophyRoom(){
- hold();let total=Object.keys(state.labStars).length,counts=[Object.keys(state.passed).length,total,(state.routes||[]).length,(state.guards||[]).length,state.bestChain||0],max=[60,24,6,6,5];
+ hold();let total=Object.keys(state.labStars).length,counts=[Object.keys(state.passed).length,total,(state.routes||[]).length,(state.guards||[]).length,Math.min(5,state.bestChain||0)],max=[60,24,6,6,5];
  dialog('Trophy room',`<div class="between"><span class="tag">${rank()}</span><span class="stat">${xp()} XP</span></div>
  ${ringShelf()}<strong>Lab badges</strong><div class="orbit">${modules.map(([name,_,im],i)=>'<button title="'+name+'" aria-label="'+name+' · '+labCount(i)+' stars" class="'+(labCount(i)===2?'lit':labCount(i)?'mid':'')+'" onclick="openLab('+i+')">'+icon(im)+'</button>').join('')}</div>
  <p>${medals()} / 12 lab badges. Earn both stars in each lab. Every second badge unlocks a surprise packet skin while supplies last and bonuses are enabled.</p>
@@ -1229,8 +1229,10 @@ function reconcile(local,remote){
  }
  return combined
 }
+function syncHint(){return room?'Device sync · '+syncStatus:'Link devices to save across screens →'}
 function syncLabel(value,error=false){
  syncStatus=value;syncProblem=error;
+ const footer=$('#syncFooter');if(footer)footer.textContent=syncHint();
  let label=$('#syncLabel');if(label)label.textContent=value;
  let btn=$('#linkBtn');if(btn){btn.title=value;btn.className='ico '+(error?'pink':room?'mint':'')}
 }
@@ -1406,10 +1408,11 @@ function recordPlay(kind){
  }
  const entry=log[sessionKey];entry.last=now;entry[kind]=(entry[kind]||0)+1
 }
+function tally(count,label){return Number(count||0)+' '+(Number(count)===1?label.slice(0,-1):label)}
 function sessionHistory(){
  const rows=Object.values(state.sessionLog||{}).filter(x=>Number.isFinite(x?.last)).sort((a,b)=>b.last-a.last);
  if(!rows.length)return '';
- return '<div class="info"><strong>Recent sessions · '+rows.length+' total</strong>'+rows.slice(0,5).map(r=>'<div class="sub note">'+esc(new Date(r.last).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+[['cards','answers'],['steps','lab moves'],['checks','checks'],['runs','blitz runs']].filter(([k])=>r[k]).map(([k,v])=>Number(r[k])+' '+v).join(' · ')+'</div>').join('')+'</div>'
+ return '<div class="info"><strong>Recent sessions · '+rows.length+' total</strong>'+rows.slice(0,5).map(r=>'<div class="sub note">'+esc(new Date(r.last).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+[['cards','answers'],['steps','lab moves'],['checks','checks'],['runs','blitz runs']].filter(([k])=>r[k]).map(([k,v])=>tally(r[k],v)).join(' · ')+'</div>').join('')+'</div>'
 }
 function logWin(kind){
  let d=new Date(),day=[d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-');
@@ -1417,7 +1420,7 @@ function logWin(kind){
 }
 function sessionBoard(){
  let stamps=Object.entries(state.activity||{}).sort(([a],[b])=>b.localeCompare(a));
- return '<div class="info"><strong>Practice history</strong>'+(stamps.length?stamps.slice(0,7).map(([d,v])=>'<div class="sub note">'+esc(d)+' · '+Number(v.cards||0)+' cards · '+Number(v.labs||0)+' stars · '+Number(v.cases||0)+' cases</div>').join(''):'<p>Your first clear starts the log.</p>')+'</div>'
+ return '<div class="info"><strong>Practice history</strong>'+(stamps.length?stamps.slice(0,7).map(([d,v])=>'<div class="sub note">'+esc(d)+' · '+tally(v.cards,'cards')+' · '+tally(v.labs,'stars')+' · '+tally(v.cases,'cases')+'</div>').join(''):'<p>Your first clear starts the log.</p>')+'</div>'
 }
 
 function settings(){

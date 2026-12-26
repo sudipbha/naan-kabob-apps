@@ -48,6 +48,7 @@ for(let j=0;j<12;j++){
 validSave(capture());assert.equal(xp(),3600);
 for(let i=0;i<12;i++){assert.equal(ringScore(i),8);assert.ok(ringReceipt(i).includes('Sector ring earned'))}
 trophyRoom();defend(11);focusCard();focusCheck();assert.equal(screen,'labs');assert.ok(main.innerHTML.includes('Case 12'));assert.equal(state.resume.kind,'defense');
+assert.equal(tally(1,'answers'),'1 answer');assert.equal(tally(2,'cards'),'2 cards');assert.ok(syncHint().includes('Link devices'));
 let hist=capture();assert.ok(Object.keys(hist.sessionLog).length);assert.ok(sessionHistory().includes('Recent sessions'));
 state.id=7;delete state.resume;delete state.cursorTime;importCheckpoint();
 let old=reconcile({id:0,passed:{}},validSave(capture()));
