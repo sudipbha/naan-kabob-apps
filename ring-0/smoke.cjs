@@ -2378,4 +2378,14 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Multi-read replays separate stream draining and EOF, retain peeked datagrams and never rerun commands.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(0,'lab',0);let t=activeTerm,box=$('#shellBox');
+ assert.ok(modal.innerHTML.includes('id="peekRestore" hidden'));
+ shellSubmit(t.steps.slice(0,6).join(';'));box.value='s.recv(3)';insertPeek();assert.equal($('#peekRestore').hidden,false);shellSubmit();
+ assert.equal($('#peekRestore').hidden,true);assert.equal(box.value,'s.recv(3)');closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Restore control starts hidden and returns to hidden after a temporary peek.')
+ }
+
 `);

@@ -406,7 +406,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .burstBar{display:flex;height:8px;background:#33415b;overflow:hidden;border-radius:6px;margin:0 0 6px}
 .burstBar i{background:var(--mint)}.burstBar i:nth-child(2){background:#83baff}.burstBar i:last-child{background:#ff93b9}
 #traceValues:has(.burstBar) .wireDecode span:nth-child(2) strong{color:#83baff}
-#shellReplay[hidden]{display:none}
+#peekRestore[hidden],#shellReplay[hidden]{display:none}
 #shellReplay:not([hidden])+#shellNote{order:1;font-size:14px}
 .shellUI:has(#shellReplay:not([hidden])) #shellLog{max-height:min(20dvh,175px)}
 .traceRail{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:9px;align-items:center;margin-bottom:5px}
@@ -3801,7 +3801,7 @@ function captureRead(reads,s,n,peek,chunk,remainder){
   !n?'A zero-size request cannot confirm EOF.':
   remainder?'These bytes remain available for another read.':
   s.peer.closed||s.peer.shut?'Drained. Read again to confirm EOF.':'Drained. The sender is still open.';
- let key=peek?'Unchanged':udp?'Discarded':'Queued';
+ let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
  reads.push({cells,caption});
 }
