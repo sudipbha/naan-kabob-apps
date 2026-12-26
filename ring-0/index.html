@@ -1526,7 +1526,7 @@ function labEngine(i,stage,taps){
    view=lineBox('A     '+aa.join('   '),'B     '+bb.join('   '),...(paired?['B−A   '+delta.join('   '),'Sorted   '+sorted.join('   ')]:[]));
    ok=last===3&&paired&&median;
    if(last===3)say(!paired?'Compute each paired difference first.':(median?'Median ':'Mean ')+metric+' ns. '+(median?'Middle value of the sorted differences.':'One large value distorts the mean. Find the middle.'),!ok);
-   model={paired,sorted,delta,median,metric};choose(['Pair times','Mean','Median','Report'],median?2:1)
+   model={aa,bb,paired,sorted,delta,median,metric};choose(['Pair times','Mean','Median','Report'],median?2:1)
   }break
  }
  }
@@ -2739,7 +2739,38 @@ function burstOutput(t,code){
  return rows.join('\n')
 }
 
+
+function pairOrder(t,cmd){
+ let order=cmd.split(/\s+/).slice(1);
+ if(!order.length||order.length>4||order.some(k=>!['AB','BA'].includes(k)))return 'usage: ./pairs AB BA (one to four pairs)';
+ let {rows}=labEngine(11,0,order.map(k=>+(k==='BA'))).model;
+ let avg=rows.reduce((s,[a,b])=>s+b-a,0)/rows.length;
+ t.note='The second run costs an extra 6 ns in this model. Swap AB for BA and compare the mean. These are synthetic timings.';
+ return ['order   A    B   B-A (ns)',...rows.map(([a,b],i)=>`${order[i]}    ${a}  ${b}   ${b-a}`),'mean B-A = '+Number(avg.toFixed(3))+' ns'].join('\n')
+}
+function statsExample(a,b,metric){
+ return `import statistics
+a = [${a.join(', ')}]
+b = [${b.join(', ')}]
+assert len(a) == len(b)
+d = [y - x for x, y in zip(a, b)]
+print(d)
+print(sorted(d))
+print(statistics.${metric}(d))`
+}
+function statsReplay(t,src){
+ let a=src.match(/\ba\s*=\s*\[([\d, ]{1,140})\]/),b=src.match(/\bb\s*=\s*\[([\d, ]{1,140})\]/),metric=src.match(/statistics\.(mean|median)\(d\)/)?.[1];
+ let list=m=>m?m[1].split(',').map(Number):[],x=list(a),y=list(b),clean=s=>s.replace(/\s+/g,'');
+ if(!metric||[x,y].some(v=>!v.length||v.length>20||v.some(n=>n>999999))||clean(src)!==clean(statsExample(x,y,metric)))return 'Practice Python: edit the two lists (1–20 whole numbers up to 999999) or switch between mean and median.';
+ if(x.length!==y.length)return 'AssertionError: lists must have equal lengths';
+ let d=y.map((n,i)=>n-x[i]),s=[...d].sort((a,b)=>a-b),k=Math.floor(s.length/2),even=s.length%2===0;
+ let v=metric==='mean'?d.reduce((a,b)=>a+b,0)/d.length:even?(s[k-1]+s[k])/2:s[k];
+ t.note='Candidate minus baseline in ns. '+(metric==='mean'?'The mean includes the full size of each outlier. Try median.':'The median uses the middle of the sorted differences. Try mean.');
+ return ['['+d.join(', ')+']','['+s.join(', ')+']',metric==='median'&&even&&Number.isInteger(v)?v.toFixed(1):String(v)].join('\n')
+}
+
 function pythonFixture(ctx,src,trace){
+ if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim());
  if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
  if(src.includes('packet = frame['))return frameOutput(ctx,src);
  if(/^start\s*=/.test(src.trim()))return pageOutput(ctx,src.trim());
@@ -2853,6 +2884,17 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
   prompts.unshift('./handoff '+seq.map(k=>frameSteps[k]).join(' '));
   note=(actual?'Replay your handoffs. ':'Try this partial example. ')+(part?'A and B select a frame. This exercise requires B in RX while A waits in TX. ':'')+'Edit the sequence using fill rx app tx done free. Each simulated run starts fresh.'
  }
+ if(kind==='lab'&&i===11){
+  if(part){
+   let m=labEngine(11,1,[]).model;
+   prompts.unshift("python3 - <<'PY'\n"+statsExample(m.aa,m.bb,x?'median':'mean')+"\nPY");
+   note='Use the five synthetic pairs from this challenge. Edit mean to median or change a timing. The 12-block shell experiment is separate.'
+  }else{
+   let actual=Array.isArray(x)&&x.length,seq=actual?x:[0,0];
+   files.set('pairs','ELF');prompts.unshift('./pairs '+seq.map(v=>v?'BA':'AB').join(' '));
+   note=(actual?'Replay your order. ':'Try two example pairs. ')+'AB runs A first. BA runs B first. This simulated helper accepts up to four pairs.'
+  }
+ }
  return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
@@ -2887,6 +2929,7 @@ function labTermArgs(i,part,m,taps=[]){
   case 8:return [m.idx,0];
   case 9:return [[+m.pair,+m.left,+m.right,+m.guest],0];
   case 10:return [taps.slice(),0];
+  case 11:return part?[+m.median,0]:[m.orders,0];
   default:return [0,0]
  }
 }
@@ -3040,6 +3083,7 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===6&&/^\.\/counter(?: |$)/.test(cmd))return counterReplay(t,cmd);
  if(t.kind==='lab'&&t.i===8&&/^(?:\.\/read-field(?: |$)|pahole -C stats build-[ab]\.o$)/.test(cmd))return fieldReplay(t,cmd);
  if(t.kind==='lab'&&t.i===10&&/^\.\/handoff(?: |$)/.test(cmd))return frameReplay(t,cmd);
+ if(t.kind==='lab'&&t.i===11&&/^\.\/pairs(?: |$)/.test(cmd))return pairOrder(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
    let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=src.includes('33 > end')?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
@@ -3067,7 +3111,7 @@ function terminalRun(t,input){
  if(raw==='reset'){let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit().';
- if(!t.pending&&/^(cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
+ if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;return ''}
   if(t.python.fd>128){t.python=null;return 'Socket limit reached. Start python3 again.'}
@@ -3148,7 +3192,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
- let names=p=>kind==='lab'&&i<11&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">

@@ -882,4 +882,42 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 11 mirrored 18 partial and complete handoffs, premature reuse and the dual-frame overlap exercise.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let mask=0;mask<16;mask++){
+   let seq=[0,1,2,3].map(i=>mask>>i&1),m=labEngine(11,0,seq).model;
+   openTerminal(11,'lab',0,...labTermArgs(11,0,m));
+   let t=activeTerm,out=terminalRun(t,t.prompts[0]);
+   assert.ok(out.endsWith('= '+m.rows.reduce((s,[x,y])=>s+y-x,0)/4+' ns'));
+   assert.ok(terminalRun(t,'./pairs AB BA AB BA AB').includes('usage'));
+   modal.close();closeTerminal()
+  }
+  for(let j of [1,2]){
+   let m=labEngine(11,1,[0,j]).model;openTerminal(11,'lab',1,...labTermArgs(11,1,m));
+   let t=activeTerm,out=terminalRun(t,t.prompts[0]);
+   assert.ok(out.includes('[4, 5, 3, 40, 4]')&&out.endsWith(String(m.metric)));
+   assert.ok(terminalRun(t,statsExample([4,8],[1,5],'median')).endsWith('-3.0'));
+   assert.ok(terminalRun(t,statsExample([4,8],[1],'mean')).includes('AssertionError'));
+   assert.ok(!t.files.has('experiment.txt'));modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 12 verified 16 orders, paired mean and median, edited negative differences, bad lengths and experiment isolation.')
+ }
+
+ {
+  for(let i=0;i<12;i++)for(let j=0;j<2;j++){
+   openLab(i,j,[]);
+   let prefix="openTerminal("+i+",'lab',"+j+",...",args=JSON.parse(main.innerHTML.split(prefix)[1].split(')')[0]);
+   let before=JSON.stringify([state,storage]);
+   openTerminal(i,'lab',j,...args);
+   assert.ok(modal.innerHTML.includes('Trace this challenge'));
+   shellInsert(0);shellSubmit();
+   let out=$('#shellLog').textContent;
+   assert.ok(!out.includes('undefined')&&!out.includes('command not found')&&!out.includes('Practice Python:')&&!activeTerm.pending);
+   assert.equal(before,JSON.stringify([state,storage]));modal.close();closeTerminal()
+  }
+  console.log('All 24 rendered terminal buttons passed their challenge data and ran the first sample without changing progress.')
+ }
+
 `);
