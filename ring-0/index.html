@@ -2263,6 +2263,22 @@ function writeProof(w,j,value){
 function transferCheck(w,n){
  const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
  switch(w){
+ case 24:return [`A packed layout now has a ${b}-byte prefix followed by a ${a}-byte count. A stale collector reads ${a} bytes starting one byte before the field. How many bytes of count does it actually read?`,a-1,'One byte belongs to the prefix. The final byte of the field is outside the stale read, even though the read fits in the object.'];
+ case 25:return [`A queue receives an initial burst of ${c} records. Each turn drains ${a} before ${c} new records arrive. With no loss so far, how many records must it hold just after turn ${b}?`,c+b*b,`Each turn adds ${c} and removes ${a}, a net gain of ${b}. Add that growth to the initial burst.`];
+ case 26:return [`In ${a*10} sorted requests, ${a*8-1} finish within ${b} ms. Another ${b} finish above ${b} and at most ${b*2} ms. The rest take ${16+a} ms. What is the upper edge in ms of the (${b},${b*2}] or (${b*2},32] bucket containing nearest-rank p80?`,2*b,`Rank ${a*8} is one position after the group ending at ${b} ms. Its bucket ends at ${2*b} ms. The exact latency within that bucket is unknown.`];
+ case 27:return [`A workload repeats every ${a*b} packets. Sample every ${a} packets starting at phase zero. How many distinct phases appear before the first repeat?`,b,`Offsets are multiples of ${a}. The first return to zero occurs at the cycle length divided by that step.`];
+ case 28:return [`The second run costs an extra ${b} ns. In AB order the measured B minus A is ${c+b} ns. In BA order it is ${c-b} ns. Under this additive model, what is the balanced B minus A estimate in ns?`,c,'Average the two signed differences with equal weights. The order penalties cancel if they are symmetric.'];
+ case 29:return [`Each batch has ${a*b+1} ns of fixed overhead. How many items per batch are needed to bring the overhead per item to at most ${b} ns? Give the smallest whole batch.`,a+1,'Divide the fixed cost by the allowed per-item cost, then round upward. A fractional extra item requires a full slot.'];
+ case 30:return [`One quarter of requests are small. B saves ${4*c} ns per small request but costs ${4*b} ns extra per large request. For a group of one small and three large, what is the absolute difference between the mean times in ns?`,Math.abs(c-3*b),'Subtract the three penalties from the one saving. Divide by four and report the magnitude. Keep track of the sign separately to know which version won.'];
+ case 31:return [`Of ${100*a} scheduled probes, ${5*a+1} finish in ${c} ms. All others take 1 ms. The log originally omitted the slow ones. By how many ms does nearest-rank p95 increase when all probes are included?`,c-1,`There is one fewer fast observation than the p95 rank. The corrected p95 is ${c} ms. Subtract the original 1 ms.`];
+ case 32:return [`You have ${a} independently randomized hosts with ${b} trials per host. You double the trial count on each host. How many independent hosts contribute to the new estimate?`,a,'Repeating the workload adds within-host observations. The number of independently randomized units stays fixed.'];
+ case 33:return [`A paired experiment estimates B minus A at ${c} ns. Standard error is ${b} ns. Use a supplied critical multiplier of 2 for this exercise. What is the upper interval endpoint in ns?`,c+2*b,'The upper endpoint equals the estimate plus the multiplier times the standard error. This multiplier is given for practice.'];
+ case 34:{
+  let pairs=3+n%5,zeros=1+n%3;
+  return [`There are ${pairs} positive paired differences and ${zeros} zero differences. Independently flip each sign. Counting assignments separately, how many achieve the largest possible absolute sum?`,2**(zeros+1),'All nonzero differences must point the same way. Count both directions, then double for every zero whose sign changes nothing.']
+ }
+ case 35:return [`A release requires the upper bound to be strictly below ${a} ns. It currently equals ${c} ns. By how many whole ns must it fall at minimum to pass?`,b+1,`Equality still fails. The greatest passing integer is ${a-1} ns. Subtract it from the current bound.`]
+ 
  case 12:{
   let width=[2,4,8][n%3];
   return [`A ${a*width+width-1}-byte buffer contains packed ${width}-byte records. What is the largest safe zero-based index for a complete record?`,a-1,`${a} complete records fit. The partial tail cannot hold another. Subtract one for the last index.`]
@@ -2312,7 +2328,7 @@ function openProof(now=Date.now()){
   n++;writeProof(w,j,{...p,n})
  }
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
- let [prompt,answer,hint]=delayed&&w<24?transferCheck(w,n):proofTask(w,j,n);
+ let [prompt,answer,hint]=delayed&&w<36?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed};
  main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
  <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">

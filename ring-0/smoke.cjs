@@ -464,4 +464,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('672 advanced recall fixtures, four-bit enumeration, line-rate and mask model comparisons passed.')
 }
 
+
+{
+ for(let w=24;w<36;w++)for(let n=0;n<56;n++){
+  let a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
+  let [prompt,value,why]=transferCheck(w,n);
+  assert.ok(!prompt.includes('undefined')&&why.length>20&&Number.isInteger(value)&&value>=0);
+  assert.ok(prompt!==transferCheck(w,n+1)[0]);
+  let queue=c;for(let j=0;j<b;j++)queue=queue-a+c;
+  let phases=new Set();for(let j=0;j<a*b;j+=a)phases.add(j);
+  let pairs=3+n%5,zeros=1+n%3,hits=0;
+  for(let mask=0;mask<2**(pairs+zeros);mask++){
+   let total=0;for(let j=0;j<pairs;j++)total+=(mask>>j)&1?1:-1;
+   if(Math.abs(total)===pairs)hits++
+  }
+  let sample=Array.from({length:a*100},(_,k)=>k<95*a-1?1:c);
+  let latency=Array.from({length:a*10},(_,k)=>k<a*8-1?b:k<a*8-1+b?2*b:16+a);
+  let expected=[a-1,queue,latency[Math.ceil(a*10*.8)-1],phases.size,((c+b)+(c-b))/2,Math.ceil((a*b+1)/b),Math.abs((4*c-12*b)/4),sample[Math.ceil(sample.length*.95)-1]-1,a,2*b+c,hits,c-(a-1)];
+  assert.equal(value,expected[w-24],'Investigation '+[w,n]);
+ }
+ console.log('672 observation and statistics cases passed, including enumerated sign flips and reconstructed latency distributions.')
+}
+
 `);
