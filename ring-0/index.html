@@ -2535,6 +2535,8 @@ function pairReplay(t){
 function initialTrace(w){
  switch(w){
   case 12:return {kind:'packed',count:8,width:4,prefix:0};
+  case 16:return {kind:'poll',packets:46,budget:16,rounds:2};
+  case 17:return {kind:'rss',list:[9,7]};
   case 14:return {kind:'lookup',list:[null,3,4,null],cap:3};
   case 15:return {kind:'reserve',issued:4,submitted:2,discarded:1};
   case 13:return {kind:'bits',mask:3,force:8,mode:'count'}
@@ -2604,7 +2606,48 @@ function ledgerReplay(t){
  return panelFX(s+labelFX(180,y,eq,paleFX,16),legend.map(v=>v[0]).join('. ')+'. '+eq,y+17)
 }
 
+
+function pollQuestion(a,b,n){
+ let packets=a*b+(n+1)%b;
+ return [`A poll handles up to ${b} packets. A backlog of ${packets} receives no new arrivals. How many polls move all packets?`,Math.ceil(packets/b),'Divide by the budget. A partial batch needs one more poll. Count only polls that move packets.',{kind:'poll',packets,budget:b}]
+}
+function queueBudget(a,b,n){
+ let cap=a+b,excess=1+n%(cap-1),list=n%2?[cap+excess,a]:[a,cap+excess];
+ return [`Two receive queues get ${list[0]} and ${list[1]} frames. Each can handle ${cap} this round. How many frames remain queued in total?`,excess,'Spare capacity on one queue cannot drain the other in this model.',{kind:'rss',list,cap}]
+}
+function bucketQuestion(a,b,n){
+ let left=a+b+Number(n%2===1),right=b+Number(n%2===0);
+ return [`Queue 0 holds RSS buckets of ${left} and ${a} frames. Queue 1 holds ${right}. Move the ${a}-frame bucket to queue 1. What is the larger load after the move?`,Math.max(left,right+a),`Queue 0 retains ${left}. Queue 1 gets ${right} + ${a}. RSS moves the entire bucket.`,{kind:'rss',list:[left,right+a],move:a}]
+}
+function rxReplay(t){
+ if(t.kind==='poll'){
+  let {packets,budget}=t,rounds=t.rounds??Math.ceil(packets/budget),rest=Math.max(0,packets-budget*rounds),u=310/packets;
+  let s=labelFX(180,24,`${packets} waiting · budget ${budget}`,paleFX,15);
+  for(let i=0;i<rounds;i++){
+   let size=Math.min(budget,packets-i*budget),k=size<budget?goldFX:iceFX;
+   s+=moverFX(boxFX(25+u*i*budget,44,size*u-1.5,33,k,k+'55',2),0,-12,i*18)
+  }
+  if(rest)s+=boxFX(25+u*rounds*budget,44,rest*u-1.5,33,goldFX,goldFX+'66');
+  let full=Math.min(rounds,Math.floor(packets/budget)),msg=t.rounds?`${full} × ${budget} = ${full*budget} serviced`:`${full} full · ${packets%budget} extra packets`;
+  let eq=t.rounds?`${packets} − ${full*budget} = ${rest} left`:`${rounds} polls move data`;
+  s+=labelFX(180,106,msg,iceFX,15)+labelFX(180,135,eq,mintFX,16);
+  return panelFX(s,`${msg}. ${eq}.`,152)
+ }
+ let {list,cap,move=0}=t,u=218/Math.max(...list,cap||0);
+ let s=labelFX(180,21,cap?`Each queue can handle ${cap}`:move?`Move ${move} from Q0 to Q1`:'Route two buckets per queue',paleFX,15);
+ for(let [j,v] of list.entries()){
+  let y=39+j*42,first=cap?Math.min(cap,v):v-(j?move:0),k=j?mintFX:iceFX;
+  s+=labelFX(24,y+18,'Q'+j,k,15)+boxFX(51,y,u*first,24,k,k+'55');
+  if(first<v)s+=moverFX(boxFX(51+u*first,y,u*(v-first),24,goldFX,goldFX+'66'),move?u*(list[0]-first):0,move?-42:0);
+  s+=labelFX(310,y+18,v,paleFX,16)
+ }
+ if(cap)s+=lineFX(51+cap*u,32,51+cap*u,112,goldFX);
+ let eq=cap?`${Math.max(...list)} − ${cap} = ${Math.max(...list)-cap} waiting`:`Peak = ${Math.max(...list)} frames`;
+ return panelFX(s+labelFX(180,140,eq,mintFX,16),`Queue 0: ${list[0]}. Queue 1: ${list[1]}. ${eq}.`,158)
+}
+
 function readReplay(trace){
+ if(trace?.kind==='rss'||trace?.kind==='poll')return rxReplay(trace);
  if(trace?.kind==='lookup'||trace?.kind==='reserve')return ledgerReplay(trace);
  if(trace?.kind==='packed'||trace?.kind==='bits')return verifierReplay(trace);
  if(['pool','timing','median'].includes(trace?.kind))return pairReplay(trace);
@@ -2657,8 +2700,8 @@ function challengeFor(w,n){
  case 13:case 40:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.',{kind:'bits',mask:2**d-1,force:0,mode:'count'}];
  case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.',{kind:'lookup',issued:a,failed:b}];
  case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.',{kind:'reserve',issued:2*c,submitted:c,discarded:b}];
- case 16:return [`A poll processes up to ${b} packets. A backlog of ${a*b+1} receives no new packets. How many polls move all the packets?`,a+1,'Divide the backlog by the budget and round up.'];
- case 17:case 45:return [`Two receive queues get ${a} and ${2*c} frames. Each can handle ${c} this round. How many frames remain queued in total?`,c,'Spare capacity on one queue cannot drain the other here.'];
+ case 16:return pollQuestion(a,b,n);
+ case 17:case 45:return queueBudget(a,b,n);
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.'];
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.'];
  case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.'];
@@ -2738,8 +2781,8 @@ function transferCheck(w,n){
   return [`A map returns ${list.map(x=>x??'NULL').join(', ')}. Only non-null pointers to slots 0 through ${b} inclusive may be read. How many reads must be skipped?`,list.filter(x=>x===null||x>b).length,'Skip each NULL and each slot above the cap. Slot zero is valid.',{kind:'lookup',list,cap:b}]
  }
  case 15:return reserveCheck(a,b,n);
- case 16:return [`An RX queue has ${c*b+a} packets. Each poll takes at most ${b}. After ${c} full polls without new arrivals, how many remain?`,a,`The polls serviced ${c*b} packets. Subtract those from the initial backlog.`];
- case 17:return [`Queue 0 holds RSS buckets of ${c} and ${a} frames. Queue 1 holds ${b+1}. Move the ${a}-frame bucket to queue 1. What is the larger queue load after the move?`,c+1,`Queue 0 retains ${c}. Queue 1 gets ${b+1} + ${a}. RSS moves the entire bucket.`];
+ case 16:return [`An RX queue has ${c*b+a} packets. Each poll takes at most ${b}. After ${c} full polls without new arrivals, how many remain?`,a,`The polls serviced ${c*b} packets. Subtract those from the initial backlog.`,{kind:'poll',packets:c*b+a,budget:b,rounds:c}];
+ case 17:return bucketQuestion(a,b,n);
  case 18:return [`A pool holds ${a+2*b+5} frames. The app owns ${a}. Keep four or more spare and offer equal whole batches to FILL and TX. What is the largest batch per ring?`,b,`Split ${2*b+1} available frames between the rings. Round down and leave the odd frame free.`];
  case 19:{
   let speed=[10,25,40,100][n%4],width=[64,128,256,512][Math.floor(n/2)%4];

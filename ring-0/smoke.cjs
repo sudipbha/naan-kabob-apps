@@ -1120,4 +1120,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('340 pointer and reservation checks distinguish slot zero from NULL and failed attempts from outstanding records.')
  }
 
+
+ {
+  let peaks=new Set(),tails=new Set();
+  for(let w of [16,17])for(let n=0;n<119;n++)for(let fn of [challengeFor,transferCheck]){
+   let [q,a,h,t]=fn(w,n),svg=readReplay(t);
+   assert.ok(q!==fn(w,n+1)[0]&&svg.includes('role="img"')&&!svg.includes('NaN'));
+   if(w===16){
+    let k=t.packets,count=0;
+    while(k>0&&count<(t.rounds||Infinity)){k-=Math.min(k,t.budget);count++}
+    assert.equal(a,t.rounds?k:count);if(!t.rounds)tails.add(t.packets%t.budget)
+   }else if(t.cap){
+    assert.equal(a,t.list.reduce((s,v)=>s+Math.max(v-t.cap,0),0));assert.ok(a!==t.cap)
+   }else{
+    let [zero,bucket,one]=q.match(/of ([0-9]+) and ([0-9]+) frames. Queue 1 holds ([0-9]+)/).slice(1).map(Number);
+    assert.equal(a,Math.max(zero,bucket+one));peaks.add(t.list.indexOf(a))
+   }
+  }
+  assert.equal(peaks.size,2);assert.ok(tails.has(0)&&tails.size>=4);
+  console.log('476 NAPI and RSS replays cover exact and partial batches, stranded queue capacity and both possible peak queues.')
+ }
+
 `);
