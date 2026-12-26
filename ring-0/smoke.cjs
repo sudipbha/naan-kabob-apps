@@ -765,4 +765,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 05 distinguishes missing R0, valid DROP and PASS, source edits, compiled objects and isolated checks.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let j of [0,1])for(let tap of [0,1]){
+   let m=labEngine(5,j,[tap]).model;
+   openTerminal(5,'lab',j,...labTermArgs(5,j,m));
+   let t=activeTerm,output=terminalRun(t,t.prompts[0]);
+   assert.ok(output.includes('34 B · marker 8 → PASS'));
+   assert.ok(output.includes('34 B · marker 7 → '+m.out[1].actual));
+   let run=terminalRun(t,'sudo ./run');
+   if(m.bound===33)assert.ok(run.includes('rejected')&&!run.includes('action'));
+   else assert.ok(run.includes('34 bytes: action '+(m.eq?2:1)));
+   assert.ok(terminalRun(t,'./check-bounds 34 gt').includes('4/4 passed'));
+   assert.equal(terminalRun(t,'sudo ./run'),run);
+   assert.ok(terminalRun(t,labs[5][3]).includes('34 bytes: action 1'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 06 separates a blocked load from an exact-fit policy miss and tests both markers without mutating the compiled fixture.')
+ }
+
 `);
