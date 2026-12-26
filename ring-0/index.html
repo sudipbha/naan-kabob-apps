@@ -1769,7 +1769,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
   else if(r.model.read.join('|')==='KE')msg='1/3 reads · KE arrived. Tap recv(6) for RNEL, then read once more for EOF.'
  }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath()','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model))})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model,labTaps))})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
@@ -2793,17 +2793,42 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
   prompts.unshift('./check-bounds '+bound+(exact?' gt':' ge'));
   note='Trace this challenge models four boundary cases. gt means > and ge means >=. The helper leaves gate.o unchanged. Build + run recompiles your edited C.'
  }
+ if(kind==='lab'&&i===6){
+  let actual=Array.isArray(x)&&x.length,seq=actual?x:part?[0,1,2]:[0,2,1,3];
+  files.set('counter','ELF');
+  prompts.unshift('./counter '+(part?'slots ':'shared ')+seq.map(k=>counterWords(part)[k]).join(' '));
+  note=(actual?'Replay your actions':'Start with this example')+' in the simulated counter helper. '+(part?'Each 0 or 1 counts an event on that CPU. End with sum.':'r0 reads on CPU 0 and w0 writes. Swap the order of events to change the result.')
+ }
  return {kind,i,part,x,y,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
 
-function labTermArgs(i,part,m){
+
+function counterWords(part){return part?['0','1','sum']:['r0','r1','w0','w1']}
+function counterReplay(t,cmd){
+ let [,mode,...tokens]=cmd.split(/\s+/),part=Number(mode==='slots'),words=counterWords(part),taps=tokens.map(x=>words.indexOf(x));
+ if(!['slots','shared'].includes(mode)||taps.includes(-1)||taps.length>80)return 'usage: ./counter shared r0 r1 w0 w1  OR  ./counter slots 0 1 sum  (up to 80 events)';
+ let result=labEngine(6,part,taps),m=result.model;
+ let rows=[part?'slots = [0, 0]':'shared = 10',...result.trace.map((text,i)=>tokens[i]+'  '+text)];
+ if(part){
+  rows.push('slots = ['+m.slots.join(', ')+']');
+  t.note='Compare the two slots before you sum. An equal total can hide a different distribution.'
+ }else{
+  let count=m.wrote.filter(Boolean).length,lost=10+count-m.shared;
+  rows.push(`shared = ${m.shared}   writes = ${count}   lost = ${lost}`);
+  t.note=count===2?(lost?'Both writes used the same old value. Compare with r0 w0 r1 w1.':'Now try both reads before the writes. Which value gets reused?'):'Each CPU reads before it writes. Append a read (r0 or r1) or a write (w0 or w1).'
+ }
+ return rows.join('\n')
+}
+
+function labTermArgs(i,part,m,taps=[]){
  switch(i){
   case 0:return [m.queuedAt??m.dest,m.cap];
   case 2:return [m.off,m.frame];
   case 3:return [part?m.off:m.n,+m.little];
   case 4:return [m.imm||0,0];
   case 5:return [m.bound,+m.eq];
+  case 6:return [taps.slice(),0];
   default:return [0,0]
  }
 }
@@ -2879,6 +2904,7 @@ function terminalLine(t,line){
  if(t.files.has('experiment.sh')&&/^cp gate\.o (baseline|counter)\.o$/.test(cmd)){t.note='Both object fixtures are prebuilt here. Run bash experiment.sh to compare them.';return ''}
  if(t.kind==='lab'&&t.i===4&&/^\.\/check-r0(?: |$)/.test(cmd))return checkReturn(t,cmd.split(' ').slice(1).join(' '));
  if(t.kind==='lab'&&t.i===5&&/^\.\/check-bounds(?: |$)/.test(cmd))return checkBounds(t,cmd);
+ if(t.kind==='lab'&&t.i===6&&/^\.\/counter(?: |$)/.test(cmd))return counterReplay(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
    let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=src.includes('33 > end')?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('34 >= end');return ''
@@ -2982,7 +3008,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+frameExample(hex,n,off,little?'<':'!')+"\nPY");
   t.note='Decode two bytes at offset '+off+' in your '+n+'-byte capture. Try !H for network order or <H for little-endian.'
  }
- let names=p=>kind==='lab'&&i<6&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&i<7&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'Budget 8':i===7?'Budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">

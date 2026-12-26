@@ -786,4 +786,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 06 separates a blocked load from an exact-fit policy miss and tests both markers without mutating the compiled fixture.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let [j,seq] of [[0,[0,1,2,3]],[0,[0,2,1,3]],[0,[2]],[1,[0,1,0,1,1,2]],[1,[0,1,1,1,1,2]]]){
+   let r=labEngine(6,j,seq);
+   openTerminal(6,'lab',j,...labTermArgs(6,j,r.model,seq));
+   let t=activeTerm,out=terminalRun(t,t.prompts[0]);
+   assert.ok(out.includes(r.trace.at(-1)));
+   assert.ok(out.includes(j?'slots = ['+r.model.slots.join(', ')+']':'shared = '+r.model.shared));
+   assert.ok(terminalRun(t,'./counter shared r0 r1 w0 w1').includes('lost = 1'));
+   assert.ok(terminalRun(t,'./counter shared r0 w0 r1 w1').includes('lost = 0'));
+   assert.ok(terminalRun(t,'./counter slots 2').includes('usage'));
+   assert.ok(terminalRun(t,'sudo ./run').includes('calls: 3'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 07 terminal replays partial and invalid schedules, lost and serialized increments and equal totals with different slots.')
+ }
+
 `);
