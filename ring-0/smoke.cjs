@@ -1700,4 +1700,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Brief and detailed ip output stays consistent across 12 labs, family filters, interface names, counters and isolated namespaces.')
  }
 
+
+ {
+  for(let count=1;count<=5;count++)for(let size of [0,8,16,32,56,1400]){
+   let t=labConsole(0),cmd=s=>terminalRun(t,s);
+   assert.ok(cmd('ip route get 127.0.0.1').includes('dev lo'));
+   let out=cmd('ping -c '+count+' -s '+size+' localhost');
+   assert.equal(out.split('icmp_seq=').length-1,count);
+   assert.equal(out.includes('rtt min'),size>=16);assert.ok(t.note.includes('UDP port'));
+   let stats=cmd('ip -s link show lo');assert.ok(stats.includes((5120+count*2*(size+28))+'   '+(64+count*2)));
+   assert.ok(cmd('ping -c 6 localhost').includes('Practice ping'));
+   assert.ok(cmd('ping example.invalid').includes('loopback only'));
+   assert.equal(cmd('ip -s link show lo'),stats);cmd('reset');assert.equal(t.packets,0)
+  }
+  openTerminal(0,'lab',0,8000,4);let t=activeTerm;
+  assert.ok(terminalRun(t,'ping -c1 127.0.0.1').includes('56(84)'));assert.ok(terminalRun(t,t.prompts[0]).includes('TimeoutError'));closeTerminal();
+  console.log('Loopback echo and UDP delivery remain distinct across 30 count and size combinations. Counters reset and no external host is contacted.')
+ }
+
 `);

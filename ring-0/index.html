@@ -3907,7 +3907,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
  let sample=advanced?`./experiment ${x} ${y}`:report?'./compare':labs[i][3];
  let py=sample.match(/(?:strace .*? )?python3 - <<'PY'[\s\S]*?\nPY/);
  let prompts=advanced?[sample,'./experiment --help','./experiment 0 0']:report?['./compare','./compare 2']:[
-  ['ip -br addr',py?.[0],'python3','ip -s link show lo'],
+  ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1'],
   [py?.[0],'python3','ss -lun'],
   ['getconf PAGESIZE',py?.[0]],
   [py?.[0],'ip -s link show lo'],
@@ -4131,6 +4131,23 @@ function frameReplay(t,cmd){
 }
 
 
+
+function localPing(t,cmd){
+ let m=cmd.match(/^ping(?: -4)?(?: -c ?([1-5]))?(?: -s ?(\d{1,4}))? (127\.0\.0\.1|localhost)$/);
+ if(!m||Number(m[2])>1400)return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -c 2 -s 32 localhost (1–5 requests, 0–1400 payload bytes).';
+ if(t.ns&&!t.up)return 'ping: connect: Network is unreachable';
+ let count=Number(m[1]||1),size=Number(m[2]??56),ip='127.0.0.1';
+ let times=[.036,.024,.030,.026,.034].slice(0,count),avg=times.reduce((a,b)=>a+b,0)/count;
+ let dev=Math.sqrt(times.reduce((a,v)=>a+(v-avg)**2,0)/count);
+ t.packets+=count*2;t.wire=(t.wire||0)+count*2*(size+28);
+ t.note=(!m[1]?'Practice stops after one reply. ':'')+'Loopback works. Ping tests ICMP, not a UDP port. '+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
+ let lines=[`PING ${m[3]} (${ip}) ${size}(${size+28}) bytes of data.`];
+ for(let j=0;j<count;j++)lines.push(`${size+8} bytes from ${ip}: icmp_seq=${j+1} ttl=64`+(size>=16?' time='+times[j].toFixed(3)+' ms':''));
+ lines.push('',`--- ${m[3]} ping statistics ---`,`${count} packets transmitted, ${count} received, 0% packet loss, time ${(count-1)*1000}ms`);
+ if(size>=16)lines.push('rtt min/avg/max/mdev = '+[Math.min(...times),avg,Math.max(...times),dev].map(x=>x.toFixed(3)).join('/')+' ms');
+ return lines.join('\n')
+}
+
 function interfaceReport(t,cmd){
  let words=cmd.split(/\s+/);
  if(words.shift()!=='ip')return;
@@ -4189,7 +4206,7 @@ function interfaceReport(t,cmd){
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(cmd==='pwd')return '/home/student/ring0';
@@ -4197,6 +4214,12 @@ function terminalLine(t,line){
  if(cmd==='ls'||cmd==='ls -1')return [...t.files.keys()].sort().join(cmd==='ls'?'  ':'\n');
  if(cmd==='uname -r')return '6.8.0-ring0';
  if(cmd==='getconf PAGESIZE'||cmd==='getconf PAGE_SIZE')return '4096';
+ if(/^ping(?:\s|$)/.test(cmd))return localPing(t,cmd.replace(/\s+/g,' '));
+ if(/^ip (route|r) get 127\.0\.0\.1$/.test(cmd)){
+  if(t.ns&&!t.up)return 'RTNETLINK answers: Network is unreachable';
+  t.note='The route selects lo. A local packet can reach this host without going through eth0.';
+  return 'local 127.0.0.1 dev lo src 127.0.0.1 uid 1000\n    cache <local>'
+ }
  if(cmd==='ip route'||cmd==='ip r')return t.ns?'':'default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10';
  if(cmd==='ip link set lo up'){t.up=true;return ''}
  if(cmd.startsWith('ip ')){
@@ -5256,6 +5279,7 @@ File descriptor|A process-local integer used to refer to an open file, socket or
 Flow|A related stream of packets, often identified by source and destination addresses, ports and protocol.
 Helper|A kernel-provided function available to eligible BPF programs. Availability depends on context and kernel support.
 Hook|A place where a program can be attached to run on an event.
+ICMP|Internet Control Message Protocol. Ping sends an echo request and looks for a reply. The reply tells you nothing about whether the UDP app is listening.
 Ingress / egress|Incoming and outgoing directions relative to an interface.
 Interrupt|A signal that prompts a CPU to handle an event such as device work.
 JIT|Just-in-time compilation. Converts BPF instructions to native machine instructions on supported systems.
@@ -5326,7 +5350,7 @@ XDP|eXpress Data Path. An early receive hook. Native mode runs in a supported dr
 Zero-copy|A data path that avoids a particular buffer copy. Check actual mode and hardware support.`.split('\n').map(x=>x.split('|'));
 
 const labWords=[
- ['Loopback','Port','Socket','Buffer','UDP','Datagram','bind()','sendto()','recvfrom()','MSG_PEEK'],
+ ['Loopback','Port','Socket','Buffer','UDP','ICMP','Datagram','bind()','sendto()','recvfrom()','MSG_PEEK'],
  ['Stream','Queue','recv()','EOF','socketpair()','File descriptor','System call','EAGAIN','MSG_PEEK'],
  ['Virtual address','Page','Offset','Page table','MMU'],
  ['Ethernet frame','EtherType','Offset','Network byte order'],
