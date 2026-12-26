@@ -1501,7 +1501,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    t.steps=['b.recv(2)'];t.step=0;run('import socket');
    run(udp?'b=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);b.bind(("localhost",9000));b.sendto(b"HELLO",b.getsockname())':'a,b=socket.socketpair();a.sendall(b"HELLO");a.close()');
    let before=socketQueue(t),peek=peekExample(t);
-   assert.ok(shellGuide(t).includes('Peek')&&peek.includes('socket.MSG_PEEK'));
+   assert.ok(queuePanel(t).includes('Peek')&&peek.includes('socket.MSG_PEEK'));
    let out=run(peek);socketGuide(t,peek,out);
    assert.ok(out.includes("b'HE'"));assert.equal(t.step,0);assert.equal(before,socketQueue(t));
    assert.equal(run('b.recv(2, MSG_PEEK)'),"b'HE'");assert.equal(run('b.recv(2)'),"b'HE'");
@@ -2281,7 +2281,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   shellSubmit(lab?'import socket;a,b=socket.socketpair();a.sendall(b"'+payload+'")':t.steps.slice(0,5).join(';')+';t.sendto(b"'+payload+'",s.getsockname())');
   let step=t.step,q=socketQueue(t);
   for(let label of ['Peek without removing','Peek · show hex','Peek · count bytes']){
-   let [name,code]=peekPrompt(t);assert.equal(name,label);assert.ok(shellGuide(t).includes(name));
+   let [name,code]=peekPrompt(t);assert.equal(name,label);assert.ok(queuePanel(t).includes(name));
    shellWrite(code);assert.ok($('#shellBox').value.includes('MSG_PEEK'));
    shellSubmit(code);assert.equal(t.step,step);assert.equal(socketQueue(t),q);
    if(label.includes('count'))assert.ok(t.note.includes(Math.min(2,payload.length)+' of '+payload.length))
@@ -2290,6 +2290,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   shellSubmit(lab?'b.recv(16)':'s.recvfrom(16)');assert.equal(peekPrompt(t),null);closeTerminal()
  }
  assert.equal(before,JSON.stringify(capture()));console.log('Byte, hex and length peek prompts leave UDP and stream queues and guide positions unchanged.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(0,'lab',0);let t=activeTerm;
+ shellSubmit(t.steps.slice(0,6).join(';'));
+ for(let label of ['Peek','Peek hex','Peek size']){
+  let view=$('#shellNote').innerHTML;
+  assert.ok(view.includes('queuePanel')&&view.includes('>'+label+'</button>'));
+  assert.ok(!$('#shellChoices').innerHTML.includes('peekPrompt'));
+  shellSubmit(peekPrompt(t)[1])
+ }
+ shellSubmit('s.recvfrom(4)');assert.ok(!$('#shellNote').innerHTML.includes('queuePanel'));
+ closeTerminal();assert.equal(before,JSON.stringify(capture()));console.log('The queue owns a single contextual Peek control that disappears when drained.')
  }
 
 `);

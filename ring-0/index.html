@@ -430,6 +430,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memRead>span+span{background:#26213e;color:#d8c6ff}
 .memBytes{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0}
 .memBytes b{background:#050b18;padding:2px 4px;border-radius:4px;font:13px var(--mono)}
+.queuePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;margin-bottom:5px}
+.queuePanel .receiveQ{margin-bottom:0}
+.queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
 .receiveQ{display:grid;gap:4px;margin-bottom:5px;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere}
 .receiveQ b{display:inline-block;background:#123b3d;border:1px solid #388882;border-radius:4px;min-width:1.38em;text-align:center;margin:0 2px 2px 0}
 .shellUI small{color:#afbed5;font-size:13px;line-height:1.35}
@@ -5011,6 +5014,14 @@ function peekPrompt(t){
  return ['Peek without removing',base]
 }
 
+
+function queuePanel(t){
+ let queue=socketQueue(t),offer=peekPrompt(t);
+ if(!offer)return queue;
+ let label=offer[0]==='Peek without removing'?'Peek':offer[0].includes('hex')?'Peek hex':'Peek size';
+ return `<span class="queuePanel">${queue}<button type="button" aria-label="${label} · ${esc(offer[0])}" onclick="shellWrite(peekPrompt(activeTerm)[1])">${label}</button></span>`
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  if(!t.python)return experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
@@ -5019,10 +5030,9 @@ function shellGuide(t){
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
- let line=shellExample(t),offer=peekPrompt(t);
- let peek=offer?`<button onclick="shellWrite(peekPrompt(activeTerm)[1])">${offer[0]}</button>`:'';
+ let line=shellExample(t);
  let repair=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
- return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+peek+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
@@ -5094,7 +5104,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+socketQueue(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)
