@@ -841,4 +841,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Lab 09 matched fixed and by-name field reads across two layouts, including type-only inspection and invalid offsets.')
  }
 
+
+ {
+  let before=JSON.stringify([state,storage]);
+  for(let j of [0,1])for(let seq of [[],[1],[1,2],[0],[0,1],[0,2],[0,1,2]]){
+   let m=labEngine(9,j,seq).model;openTerminal(9,'lab',j,...labTermArgs(9,j,m));
+   let t=activeTerm,host=terminalRun(t,'ip -br addr'),trace=terminalRun(t,t.prompts[0]);
+   assert.equal(trace.includes('1 received'),j?m.left&&m.right:m.left);
+   if(j){
+    if(!m.pair)assert.ok(terminalRun(t,t.prompts[2]).includes('Cannot find'));
+    terminalRun(t,pairCmd);terminalRun(t,t.prompts[2]);terminalRun(t,t.prompts[3]);
+    assert.ok(terminalRun(t,t.prompts[4]).includes('1 received'))
+   }else{
+    terminalRun(t,t.prompts[1]);assert.ok(terminalRun(t,t.prompts[2]).includes('1 received'))
+   }
+   assert.equal(terminalRun(t,'ip -br addr'),host);terminalRun(t,'reset');
+   assert.equal(terminalRun(t,t.prompts[0]),trace);
+   modal.close();closeTerminal()
+  }
+  assert.equal(before,JSON.stringify([state,storage]));
+  console.log('Lab 10 loopback, absent links, one-sided carrier, delivery, reset and host isolation passed for 14 snapshots.')
+ }
+
 `);

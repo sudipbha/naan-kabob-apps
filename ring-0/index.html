@@ -2840,7 +2840,14 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
   prompts.unshift(!part&&x===3?show[0]:'./read-field '+[0,4,8,'count'][x],...show);
   note='Use the simulated read-field helper on '+(part?'builds A and B':'build A')+'. Edit the byte offset or use count. The pahole command shows field locations.'
  }
- return {kind,i,part,x,y,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
+ let net=null;
+ if(kind==='lab'&&i===9){
+  let [pair,left,right,guest]=x||[];
+  net={pair:!!pair,left:!!left,right:!!right,guest:!!guest};
+  prompts.unshift(...netSamples({net,part}));
+  note=part?'A and B are simulated namespaces. The lab configures addresses when you create the pair. Check both ends and ping.':'Compare the simulated guest with the host. Use ip -n guest to change only the guest.'
+ }
+ return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
 
@@ -2872,6 +2879,7 @@ function labTermArgs(i,part,m,taps=[]){
   case 6:return [taps.slice(),0];
   case 7:return [m.r.cap,m.r.budget];
   case 8:return [m.idx,0];
+  case 9:return [[+m.pair,+m.left,+m.right,+m.guest],0];
   default:return [0,0]
  }
 }
@@ -2910,10 +2918,56 @@ function fieldReplay(t,cmd){
  return ['build  byte  field  value',...values.map(([offset,v],k)=>`${k?'B':'A'}      ${offset}     ${layouts[k][offset/4].padEnd(6)} ${v}`)].join('\n')
 }
 
+
+const pairCmd='ip link add va netns A type veth peer name vb netns B';
+function netSamples(t){
+ let guest='ip -n guest -br addr',local='ip netns exec guest ping -c 1 127.0.0.1',a='ip -n A -br addr',b='ip -n B -br addr',peer='ip netns exec A ping -c 1 10.0.0.2';
+ let net=t.net;
+ if(!t.part)return [(net.guest?'':'ip -br addr\n')+guest+'\n'+local,'ip -n guest link set lo up',local];
+ return [[a,b,peer].join('\n'),pairCmd,'ip -n A link set va up','ip -n B link set vb up',peer]
+}
+function netPractice(t,cmd){
+ let s=t.net,m;
+ if(cmd==='ip netns list')return t.part?'B\nA':'guest';
+ if(t.part&&cmd===pairCmd){
+  if(s.pair)return 'RTNETLINK answers: File exists';
+  s.pair=true;t.note='The lab assigns the addresses automatically. Both virtual Ethernet ends start down.';return ''
+ }
+ if(m=cmd.match(/^ip -n (guest|A|B) (.+)$/)){
+  let [,ns,op]=m,guest=ns==='guest',a=ns==='A',dev=a?'va':'vb',side=a?'left':'right';
+  if(guest===!!t.part)return `Cannot open network namespace "${ns}": No such file or directory`;
+  if(guest&&/^link set (?:dev )?lo (up|down)$/.test(op)){s.left=op.endsWith('up');t.note='Only guest lo changed. Compare ip -br addr with ip -n guest -br addr.';return ''}
+  if(!guest&&/^link set (?:dev )?v[ab] (up|down)$/.test(op)){
+   if(!s.pair||!op.split(' ').includes(dev))return 'Cannot find device in '+ns;
+   s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Try the ping again.':'The peer link needs both ends enabled.';return ''
+  }
+  if(['-br addr','-br link'].includes(op)){
+   let link=op.endsWith('link'),both=s.left&&s.right;
+   let lo=terminalLine({...t,net:null,ns:true,up:guest&&s.left},'ip '+op);
+   if(guest||!s.pair)return lo;
+   return lo+'\n'+dev+'        '+(both?'UP       ':'DOWN     ')+(link?(both?'<UP,LOWER_UP>':s[side]?'<NO-CARRIER,UP>':'<BROADCAST,MULTICAST>'):'10.0.0.'+(a?1:2)+'/24')
+  }
+  return 'Practice namespace: try -br addr, -br link or link set.'
+ }
+ if(m=cmd.match(/^ip netns exec (guest|A|B) ping -c 1 (127\.0\.0\.1|10\.0\.0\.[12])$/)){
+  let [,ns,ip]=m;
+  if(!t.part&&ns==='guest'&&ip==='127.0.0.1'){
+   t.note=s.left?'Guest loopback delivered the packet. Host lo did not change.':'The host cannot enable the guest’s loopback. Bring lo up inside guest.';
+   if(!s.left)return 'ping: connect: Network is unreachable'
+  }else if(t.part&&((ns==='A'&&ip==='10.0.0.2')||(ns==='B'&&ip==='10.0.0.1'))){
+   t.note=!s.pair?'Create a virtual Ethernet pair first.':!s.left||!s.right?'Check both ends. UP without carrier means the peer is still down.':'One packet crossed the virtual link and returned.';
+   if(!s.pair||!(ns==='A'?s.left:s.right))return 'ping: connect: Network is unreachable';
+   if(!s.left||!s.right)return '1 packets transmitted, 0 received, 100% packet loss'
+  }else return 'Practice ping: use the destination in the lab example.';
+  return `PING ${ip} (${ip}) 56(84) bytes of data.\n64 bytes from ${ip}: icmp_seq=1 ttl=64 time=0.036 ms\n1 packets transmitted, 1 received, 0% packet loss`
+ }
+}
+
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
  if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip -br link   ip route   pwd   ls   uname -r','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(cmd==='pwd')return '/home/student/ring0';
  if(cmd==='whoami')return 'student';
  if(cmd==='ls'||cmd==='ls -1')return [...t.files.keys()].sort().join(cmd==='ls'?'  ':'\n');
@@ -3073,7 +3127,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
- let names=p=>kind==='lab'&&i<9&&p===t.prompts[0]?'Trace this challenge':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>kind==='lab'&&i<10&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
  dialog('Lab terminal',`<div class="shellUI">
