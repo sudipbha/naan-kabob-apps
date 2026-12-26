@@ -341,6 +341,14 @@ nav .focusNav{color:#cbb6ff}
 @media(min-width:920px){.shiftFX.labShell:has(.shiftGrid){max-width:1060px}.shiftGrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:22px}}
 @media(max-width:450px){.shiftFX .deck{padding:12px;gap:10px}.shiftFX p{font-size:15px}.shiftFX .between{gap:5px}.shiftFX .label{letter-spacing:.4px;font-size:12px}.shiftFX .freightMarks span{padding:5px;font-size:12px}.shiftFX .shiftGrid{gap:9px}}
 @media(max-width:360px){.shiftFX .freightMarks{display:none}.shiftActions.split3 button{font-size:14px}.shiftFX .label{font-size:11px}}
+
+.reviewPanel,.tutorFX{display:grid;gap:10px;min-width:0;padding:16px;background:linear-gradient(145deg,#122a39,#141b32);border:1px solid #3a6475;border-radius:16px}
+.reviewPanel p,.tutorFX p{margin:0;font-size:15px;line-height:1.5}.reviewPanel small,.reasonFX small{color:#bed2e8;line-height:1.45}
+.sectorsFX{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}.sectorsFX span{border:1px solid #374b69;border-radius:9px;display:grid;text-align:center;background:#0b1729;padding:6px 2px;gap:3px;font:14px var(--mono)}
+.sectorsFX .ready{border-color:#5affc5;background:#123833}.sectorsFX .ready small{color:#70ffd1;font-weight:700}
+.reasonFX{display:grid;padding:8px;gap:3px;border-top:1px solid #364861}
+.tutorFX{margin-top:9px;background:#0e1a31}.tutorFX svg{max-height:55px}.tutorFX p{color:#bacce1;margin-bottom:5px}.tutorFX .bright{color:#fff;font-weight:650}.tutorFX button,.reviewPanel button,#traceTutor button{min-height:44px}.traceOpen{margin-top:8px;width:100%}.reviewTag{display:block;color:#91e6ff;font-size:14px;line-height:1.5}
+@media(max-width:680px){.sectorsFX{grid-template-columns:repeat(6,minmax(0,1fr))}.reviewPanel,.tutorFX{padding:12px}.reviewPanel .wrap button{flex:1 1 135px}.tutorFX .between{gap:4px}.tutorFX button{font-size:14px;padding:9px}}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <main id="main"></main><button id="rideButton" hidden onclick="focusMode()">◌ Focus</button><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -819,7 +827,7 @@ function question(n){
  <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
- <h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
+ ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
@@ -848,7 +856,7 @@ function answer(a,el){
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
- $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?(list?pos===list.length-1:id%5===4)?'Finish run':'Continue':'Retry'}</button></div>`;
+ $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p></div><button id="next" class="primary" onclick="advance()">${ok?(list?pos===list.length-1:id%5===4)?'Finish run':'Continue':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
 }
@@ -866,14 +874,14 @@ function finish(){
  markPlace({kind:'quiz',id:state.id});save();sound(bonus?'bonus':'finish');
  main.innerHTML=`<div class="panel"><div class="scene"><canvas aria-label="Packet run complete"></canvas></div><div class="body stack"><span class="label">Run complete · ${xp()} XP</span><h1>${list?(list.quick?'Sprint complete!':'Review finished'):full?levels[lev][0]+' cleared!':'Checkpoint reached'}</h1>
  <p>${list?'You finished '+list.length+' cards.':done(lev)+' of 5 missions cleared. '+(full?'Try explaining the key idea from memory.':'Use the map to replay skipped missions.')} This is a good place to stop.</p>
- ${list?'':ringReceipt(lev)}${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
+ ${finishCoach()}${list?'':ringReceipt(lev)}${bonus?'<div class="wrap"><strong>Bonus skin unlocked</strong>'+bonus+'</div>':''}
  <div class="wrap"><button class="primary" onclick="openLab(${lev})">Play lab · ${modules[lev][0]}</button><button class="secondary" onclick="trophyRoom()">Trophy room</button><button class="secondary" onclick="go('map')">Campaign map</button>${!list&&full&&lev<levels.length-1?'<button class="secondary" onclick="start('+((lev+1)*5)+')">Next sector</button>':''}<button class="secondary" onclick="takeBreak()">Take a break</button></div></div></div>`;
  landscape($('canvas'),lev,'finish')
 }
 function equip(i){state.skin=i;save();sound('bonus');redraw?.()}
 function review(mode){
- let arr=mode==='saved'?state.pins.slice():Object.keys(state.due).filter(i=>state.due[i].at<=Date.now()).map(Number);
- if(arr.length){arr=mix(arr).slice(0,5);start(arr[0],arr)}
+ const arr=mode==='saved'?mix(state.pins).slice(0,5):pickReview(dueCards());
+ if(arr.length)start(arr[0],arr);else if(screen==='map')mapView()
 }
 function dialog(title,body){
  modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><div class="dialogTools"><button class="focusDlg" onclick="focusMode()">Focus</button><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div></div>${body}</div>`;
@@ -951,12 +959,140 @@ function routeCheck(button){
  report.innerHTML=fixtureArt(rows)+'<div class="info stack '+(ok?'good':'bad')+'"><h3>'+rows.filter(r=>r.ok).length+' / '+rows.length+' tests passed</h3><div><div class="traceRow"><b>Input</b><b>Expected</b><b>Actual</b></div>'+rows.map(r=>'<div class="traceRow '+(r.ok?'':'bad')+'"><span>'+r.name+'</span><span>'+r.expected+'</span><span>'+(r.ok?'✓ ':'× ')+r.got+'</span></div>').join('')+'</div><p>'+tip+'</p>'+(ok?teachBlock('Trace one frame through your decision. Why does that outcome fit?',tip,routeIndex<5?'routeLab('+(routeIndex+1)+')':"go('labs')",routeIndex<5?'Next challenge':'Return to labs'):'<button class="secondary" onclick="document.querySelector(\'.labboard\').scrollIntoView()">Edit decision</button>')+'</div>';
  report.scrollIntoView({block:'nearest',behavior:state.motion?'smooth':'instant'})
 }
-function shortRun(){
- const overdue=Object.keys(state.due).filter(k=>state.due[k].at<=Date.now()).map(Number);
- const known=Object.keys(state.passed).map(Number);let picks=[...new Set([...mix(overdue),state.id,...mix(known),...Array.from({length:60},(_,i)=>i)])].slice(0,3);
- picks.quick=true;start(picks[0],picks)
+
+const traceSteps=`A frame arrives over Ethernet.|The cable ends at the network interface card (NIC).|The driver handles work reported by that card.
+The NIC reports an arrival.|Its driver handles the device inside Linux.|The browser receives data later in user space.
+A native XDP program sees the frame.|The program returns PASS.|Linux continues processing it in the network stack.
+The network stack finds a matching socket.|The socket queues the incoming message.|The app reads it with a receive call.
+The NIC receives the frame.|Native XDP passes it into the network stack.|The app reads from its socket.
+The browser starts as a process.|It runs with user-space permissions.|It requests protected operations through the kernel.
+A program needs data from a socket.|It calls a function such as recv.|A system call asks the kernel to do the work.
+Find the first number in recv(7, buf, 128, 0).|7 identifies the open socket in this process.|128 is the size limit. Zero gives the flags.
+A blocking receive finds an empty queue.|The calling thread can sleep.|When work arrives the scheduler can run it again.
+A TCP peer ends its sending side.|The reader drains bytes already waiting.|A positive-size receive then returns zero.
+The CPU issues a virtual address.|Page tables describe the mapping for that address space.|The translation gives a physical page and offset.
+Two processes each use address 0x4000.|Their page tables can differ.|The same number can refer to different physical pages.
+One uint32_t takes four bytes.|The pointer moves three elements.|Three groups of four advance twelve bytes.
+An array has sixteen elements.|The first position has index zero.|Count up to 15 for the last element.
+Only offsets 4094 and 4095 remain on this page.|A four-byte read takes those two bytes.|The last two come from the next page.
+Incoming packets can arrive in bursts.|The device records received buffers in a ring.|The driver works through queued entries.
+An interrupt alerts Linux to packets.|NAPI polls several items during a turn.|The batch spreads interrupt overhead across many packets.
+A packet enters the normal networking stack.|Linux needs pointers, lengths and protocol details.|An sk_buff holds this metadata and references packet data.
+The two EtherType bytes are 08 and 00.|Read the high byte first to get 0x0800.|That EtherType identifies IPv4.
+One receive queue is doing too much work.|RSS hashes flows and maps them to queues.|Changing that mapping can redistribute flows.
+A program attaches to a hook.|A matching event reaches the hook.|The kernel invokes the program.
+Start with restricted C source.|Clang needs a target instruction set.|The bpf target produces BPF instructions.
+The loader submits instructions.|The verifier examines reachable states and memory access.|A rejected program cannot be loaded.
+An eBPF program chooses a result.|It puts the return value in R0.|The exit instruction returns that value to the caller.
+Compile the object, then open it.|Load it for verification, then attach it.|A matching event can now invoke it.
+Think of data_end as the first address outside the packet.|The last valid byte is just before that address.|A read must end at or before the exclusive boundary.
+The header occupies 14 bytes.|An exclusive end equal to the boundary fits exactly.|Return early only if p + 14 is beyond end.
+Skip 18 bytes to reach the field.|Its four bytes occupy offsets 18 through 21.|The exclusive end is 22.
+A helper changes the start of a packet.|Old packet pointers and bounds can become invalid.|Reload the pointers and prove the bounds again.
+Follow each possible value of the flag.|The false path skips the length check.|A safe read needs a proof on every path that reaches it.
+One eBPF invocation finishes.|Its temporary registers are no place to keep a count.|A map can retain values between calls.
+Look up a key in a hash map.|A miss may return a NULL pointer.|Branch on that result before reading the value.
+Both workers read 10.|Both calculate and store 11.|Two increments should reach 12. One was lost.
+All CPUs update the same cache line.|Give each CPU a separate local slot.|Sum the slots when reading a total.
+Sum CPU 0 and 1 to get 18.|CPU 2 and 3 contribute 24.|Together they account for 42 events.
+Choose a defined kernel event.|A tracepoint gives an explicit place to observe it.|Check its format on the target kernel.
+Find the kernel code location of interest.|A kprobe can observe execution at an eligible location.|Kernel versions can change those locations.
+Events arrive on different CPUs.|Producers reserve records in one shared ring.|The consumer walks the records in reservation order.
+An event needs room in the ring.|Reservation fails when no space is available.|Count the miss and return without writing a record.
+The stopped producer attempted 1,000 records.|967 records were drained with no other losses.|The difference of 33 counts failed reservations.
+A tool needs kernel type information.|BTF describes types and their fields.|The loader can use it to find a target field.
+A field moved between kernel layouts.|CO-RE describes which field the program needs.|The loader adjusts access for the target layout.
+The kernel program handles the event.|A user-space process can read the resulting map.|The Go program can format and display the report.
+A map needs a reference to stay alive.|A loader can pin the map in bpffs.|Another process can reopen it by its pinned path.
+The older kernel lacks a required helper.|Check which features the target supports.|Select a supported variant before loading.
+A container usually shares its host kernel.|A full virtual machine boots a guest kernel.|Use that boundary for an independent test kernel.
+Two sets of interfaces need separate routing tables.|Network namespaces isolate these resources.|Each can have its own loopback device.
+Follow a packet leaving an interface.|Traffic control has an egress hook.|An ingress XDP hook sees a different part of the path.
+A kernel operation reaches a security hook.|Linux Security Modules provide policy hooks.|BPF LSM programs can run at supported hooks.
+A downstream capture sees fewer packets.|Count the decisions at the earlier XDP hook.|Compare per-action totals over the same interval.
+An AF_XDP socket needs shared packet storage.|The app registers a region called UMEM.|Frames in that region hold the packet bytes.
+The app owns an empty frame.|It gives the frame address to the FILL ring.|The kernel can use the frame for reception.
+The app submits a frame for transmission.|It waits for the kernel to return a completion.|After collecting it the app may reuse the frame.
+AF_XDP can use copy or zero-copy mode.|Support depends on the device and driver.|Verify the mode actually negotiated.
+Sort the 1,000 observations.|For nearest-rank p99, multiply the count by 0.99.|Round up to rank 990, counting from one.
+Choose a baseline and a candidate.|Fix the number of CPUs and specify a metric.|Predict which has higher median throughput under those conditions.
+Two settings changed in one comparison.|Either could explain the measured difference.|Hold the other setting fixed to isolate the change.
+Throughput rises from 4 to 5 million packets per second.|The gain is 1 million over a baseline of 4 million.|Divide 1 by 4 and multiply by 100 to get 25 percent.
+The faster run loses packets.|Throughput alone hides the trade-off.|Report loss and throughput with their uncertainty.
+Only one driver and 64-byte frames were tested.|That evidence supports a claim for this setup.|Repeat on another setup before generalizing.`.split('\n').map(row=>row.split('|'));
+function dueCards(now=Date.now(),due=state.due){
+ let ready=Object.keys(due).map(Number).filter(k=>Number.isInteger(k)&&k>=0&&k<60&&due[k]?.at<=now);
+ return ready.sort((a,b)=>Number(due[b].step<0)-Number(due[a].step<0)||due[a].at-due[b].at||a-b)
+}
+function pickReview(ready,max=5,due=state.due){
+ const selected=[];
+ for(let missed of [true,false]){
+  const rest=ready.filter(k=>(due[k].step<0)===missed),used=new Set();
+  for(let k of rest){
+   let topic=Math.floor(k/5);if(used.has(topic))continue;
+   used.add(topic);selected.push(k)
+  }
+  selected.push(...rest.filter(k=>!selected.includes(k)))
+ }
+ return selected.slice(0,max)
+}
+function sprintPlan(now=Date.now()){
+ const priority=pickReview(dueCards(now),3);
+ const all=Array.from({length:60},(_,k)=>k),unseen=all.filter(k=>!state.passed[k]&&!state.due[k]);
+ const older=all.filter(k=>state.passed[k]&&!state.due[k]);
+ const open=[...new Set([...priority,...(state.due[state.id]?[]:[state.id]),...mix(older),...unseen,...all.sort((a,b)=>(state.due[a]?.at||0)-(state.due[b]?.at||0))])].slice(0,3);
+ open.quick=true;return open
+}
+function sprintReason(k){
+ const d=state.due[k];
+ if(d?.at<=Date.now())return d.step<0?'Retry from an earlier miss':'Ready for spaced review';
+ if(!state.passed[k]&&!d)return 'New question';
+ return 'Extra practice'
+}
+function reviewPane(){
+ const ready=dueCards(),picks=pickReview(ready),later=Object.values(state.due).filter(d=>d.at>Date.now()).map(d=>d.at);
+ let missed=ready.filter(k=>state.due[k].step<0).length;
+ let rest=(!later.length?'A first correct answer schedules a check tomorrow.':`Next review in about ${waitLabel(Math.min(...later)-Date.now())}.`);
+ let topic=picks.length?Math.floor(picks[0]/5):Math.min(11,Math.floor(state.id/5));
+ let blocks=levels.map((row,i)=>{
+  const n=ready.filter(k=>Math.floor(k/5)===i).length;
+  return `<span class="${n?'ready':''}" aria-label="${esc(row[0])}, ${n} ready"><b>${num(i+1)}</b><small>${n||'·'}</small></span>`
+ }).join('');
+ return `<section id="reviewFX" class="reviewPanel"><div class="between"><strong>Recall queue</strong><span class="mono">${ready.length} ready</span></div>
+ <div class="sectorsFX">${blocks}</div><small>Sector number above · questions ready below</small>
+ <p>${missed?missed+' earlier '+(missed===1?'miss comes':'misses come')+' first. ':''}${ready.length?'Review up to five cards across different sectors.':rest}</p>
+ ${picks.length?`<details class="lessonFX"><summary>See the next ${picks.length} ${picks.length===1?'question':'questions'}</summary>${picks.map(k=>`<div class="reasonFX"><small>${num(1+Math.floor(k/5))} · ${sprintReason(k)}</small><strong>${esc(levels[Math.floor(k/5)][k%5+3][0])}</strong></div>`).join('')}</details>`:''}
+ <div class="wrap">${ready.length?`<button class="primary" onclick="review('due')">Review ${picks.length} now</button>`:`<button class="secondary" onclick="mapView()">Check again</button>`}<button class="secondary" onclick="visitLab(${topic},0)">Practise · ${esc(modules[topic][0])}</button></div></section>`
+}
+function waitLabel(ms){
+ let minutes=Math.max(1,Math.ceil(ms/60000));
+ if(minutes<60)return minutes+(minutes===1?' minute':' minutes');
+ let hours=Math.ceil(minutes/60);if(hours<24)return hours+(hours===1?' hour':' hours');
+ let days=Math.ceil(hours/24);return days+(days===1?' day':' days')
+}
+function traceCard(k,n=0){
+ if(!verdict||result||id!==k||screen!=='play'||!Number.isInteger(n)||n<0||n>2||inPause())return;
+ const box=$('#traceTutor');if(!box)return;
+ let steps=traceSteps[k],chart='';
+ for(let j=0;j<3;j++){
+  let x=42+j*138,color=j<n?mintFX:j===n?goldFX:paleFX;
+  if(j)chart+=lineFX(x-116,25,x-22,25,j<=n?mintFX:'#445672','stroke-dasharray="5 5"');
+  chart+=boxFX(x-19,6,38,38,color,j===n?'#604329':'#102336',18)+labelFX(x,31,j<n?'✓':j+1,color,17)
+ }
+ if(n)chart+=moverFX(`<circle cx="${42+138*n-25}" cy="25" r="5" fill="${goldFX}"/>`,-86,0);
+ box.innerHTML=`<section class="tutorFX"><div class="between"><strong>Walk it through</strong><span class="label">${n+1} / 3</span></div>${panelFX(chart,'Reasoning step '+(n+1)+' of 3',50)}
+ <div role="status">${steps.slice(0,n+1).map((t,j)=>`<p class="${j===n?'bright':''}">${esc(t)}</p>`).join('')}</div>
+ <div class="between"><button ${n?`onclick="traceCard(${k},${n-1})"`:'disabled'}>Previous</button>${n===2?'<button class="primary" onclick="advance()">Try again</button>':`<button class="secondary" onclick="traceCard(${k},${n+1})">Next step →</button>`}</div></section>`;
+ sound(n===2?'win':'scan');box.scrollIntoView({block:'nearest'});box.querySelector?.('button:last-child')?.focus({preventScroll:true})
+}
+function finishCoach(){
+ let k=list?.find(j=>state.due[j]?.step===-1)??(!list?Array.from({length:5},(_,j)=>5*lev+j).find(j=>state.due[j]?.step===-1):undefined);
+ if(k===undefined)return '';
+ let topic=Math.floor(k/5);
+ return `<div class="reviewPanel"><span class="label">One thing to revisit</span><strong>${esc(levels[topic][k%5+3][0])}</strong><p>Try explaining it aloud. A missed question returns for review after a minute.</p><button class="secondary" onclick="visitLab(${topic},0)">Try a related lab · ${esc(modules[topic][0])}</button></div>`
 }
 
+function shortRun(){const picks=sprintPlan();start(picks[0],picks)}
 
 // Each lab replays a bounded list of taps against local synthetic inputs.
 // Models return a view, possible actions, a trace, and a check on observable state.
@@ -1350,7 +1486,7 @@ function showUDP(m,event){
  }
  if(cap<data.length||cut){let x=origin+(cut?got.length:cap)*39-2;out+=lineFX(x,128,x,186,badFX,'stroke-dasharray="4 4"')+`<path class="${writing?'knife':''}" d="M${x-6} 126h12l-6 9Z" fill="${badFX}"/>`}
  out+=labelFX(14,187,cut?'Tail lost':pending?'Socket queue':crash?'Not sent to app':read?'App memory':'Payload',cut||crash?badFX:paleFX,12,'start');
- return panelFX(out,`Sender through loopback to port ${dest}. ${crash?'Closed door. Message dropped.':pending?'Queued '+pending:got?'App got '+got+'. '+lost+' bytes lost.':'Waiting to send '+data}`)
+ return panelFX(out,`Sender through loopback to port ${dest}. ${crash?'Closed door. Message dropped.':pending?'Queued '+pending:got?'App got '+got+'. '+lost+(lost===1?' byte lost.':' bytes lost.'):'Waiting to send '+data}`)
 }
 function labEvent(i,r,a){
  if(i===0){
@@ -2206,6 +2342,7 @@ function initResume(){
  if(mode==='reset')focusMode();
  if(mode==='lab')routeLab();
  if(mode==='quick')shortRun();
+ if(mode==='review')go('map');
  if(mode==='blitz')blitzIntro();
  if(mode==='sync')syncPanel();
  if(room)syncNow().then(()=>{if(mode==='studio'&&!modal.open&&!['TEXTAREA','INPUT'].includes(document.activeElement?.tagName)&&!dirty)project(true)});
@@ -2317,8 +2454,9 @@ function mapView(){
  let due=Object.values(state.due).filter(r=>r.at<=Date.now()).length;
  main.innerHTML=title('Campaign · '+xp()+' XP','Sector map','Pick a sector or return to your last mission. Each run has five challenges. The lab notebook tracks hands-on work separately.')+
  `<div class="stack"><div class="wrap"><button class="primary" onclick="go('play')">${icon('resume')}Resume</button><button class="secondary" onclick="shortRun()">3-card sprint</button><button class="secondary" onclick="review('due')" ${due?'':'disabled'}>${icon('clock')}Review due · ${due}</button><button class="secondary" onclick="review('saved')" ${state.pins.length?'':'disabled'}>${icon('bookmark')}Saved · ${state.pins.length}</button><button class="secondary" onclick="openYear()">Year path</button><button class="secondary" onclick="plan()">Project plan</button></div>
+ ${reviewPane()}
  <div class="grid">${levels.map((l,i)=>`<button class="tile" onclick="selectSector(${i})"><div class="between"><span class="label">Sector ${num(i+1)}</span><span class="mono soft">${done(i)}/5</span></div><h3>${l[0]}</h3><p>${l[1]}</p><div class="progress"><i style="width:${done(i)*20}%"></i></div></button>`).join('')}</div>
- <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs shuffle up to five cards. You never lose XP for a mistake.</p></details></div>`
+ <details><summary>How does review work?</summary><p>A first correct answer schedules a review for tomorrow. A miss brings the card back in a minute. Successful due reviews advance to longer intervals of 1, 3 and 7 days. Review runs take up to five due cards. Earlier misses come first, alternating sectors where possible. You never lose XP for a mistake.</p></details></div>`
 }
 function selectSector(i){dialog(levels[i][0],`<p>${levels[i][1]}</p>${levels[i].slice(3).map((r,j)=>`<button class="secondary" style="text-align:left;justify-content:start" onclick="start(${i*5+j})"><span class="mint mono">${state.passed[i*5+j]?'✓':num(j+1)}</span>${esc(r[0])}</button>`).join('')}<button onclick="openLab(${i})">${icon('labs')}Lab · ${modules[i][0]}</button>`)}
 function plan(){dialog('Path to research',`<p>Start with 12 short sectors and 12 two-stage labs. Then try 12 evidence cases, 24 advanced experiments and one replication project.</p>

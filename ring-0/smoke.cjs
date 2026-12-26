@@ -167,6 +167,25 @@ console.log('Two tabs merged weekly ticks and retained the latest lab checkpoint
  state.quests=original;save();go('map');
  console.log('Packet shift passed 36 fixtures, pause, retries, two simultaneous faults, resume and unchanged campaign XP.');
 }
+{
+ const dueSaved=state.due,passSaved=state.passed,idxSaved=state.id;
+ const testDue={0:{step:0,at:8},6:{step:-1,at:20},7:{step:-1,at:22},14:{step:-1,at:27},15:{step:0,at:5},17:{step:-1,at:100}};
+ assert.equal(pickReview(dueCards(30,testDue),5,testDue).join(','),'6,14,7,15,0');
+ state.due=testDue;state.id=0;state.passed={};
+ assert.equal(sprintPlan(30).join(','),'6,14,7');assert.ok(reviewPane().includes('Recall queue'));
+ state.due={};assert.equal(sprintPlan(30).join(','),'0,1,2');assert.equal(waitLabel(60000),'1 minute');
+ assert.equal(traceSteps.length,60);
+ for(let k=0;k<60;k++){
+  assert.equal(traceSteps[k].length,3);
+  start(k);let field=node();field.valueAsNumber=-1;answer(1,field);
+  let prior=JSON.stringify(capture());
+  for(let j=0;j<3;j++){traceCard(k,j);assert.ok($('#traceTutor').innerHTML.includes(esc(traceSteps[k][j])))}
+  assert.equal(JSON.stringify(capture()),prior);
+  advance();assert.equal(verdict,false);assert.equal(id,k)
+ }
+ state.id=idxSaved;state.passed=passSaved;state.due=dueSaved;
+ console.log('Due ordering, sprint diversity, 180 explanation steps, no extra save writes and retries passed.');
+}
 console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
 
 `);

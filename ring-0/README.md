@@ -70,3 +70,7 @@ Local saves compare the last observed snapshot before writing and merge a change
 ## Packet shift
 
 [Play three deliveries](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=shift) from Labs or after incident 01. Predict the outcome, watch it, diagnose the fault and resend. The simulator assumes a single local UDP listener, one message at a time, one byte per letter and no unrelated loss. Completed delivery marks merge through the existing quests field. Reopen Packet shift on a paired device to continue at the next delivery. Partial attempts and round predictions stay in memory. Campaign checkpoint and XP are unchanged.
+
+## Recall queue
+
+[Open the sector map](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=review) for due questions and a related hands-on lab. Due misses are reviewed first, oldest due time first, taking one per sector before repeats within a priority group. A three-card sprint can include extra practice when fewer cards are due. The intervals and XP rules stay unchanged. A missed campaign question offers a three-step explanation. Opening it does not count as another attempt.
