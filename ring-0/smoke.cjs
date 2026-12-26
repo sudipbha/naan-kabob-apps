@@ -282,6 +282,12 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   for(let merged of [reconcile(beforeRecall,capture()),reconcile(capture(),beforeRecall)]){
    validSave(merged);assert.equal(pathStats(merged).learned.length,52);assert.equal(pathStats(merged).solved,260)
   }
+  for(let w of weeks){
+   runPath(w,4);let original=liveCheck.prompt;
+   judgeProof(-999999);assert.equal(nextPath().w,w);assert.equal(pathStats().solved,260);
+   followPath();assert.ok(liveCheck.prompt!==original);judgeProof(liveCheck.answer);
+   assert.equal(nextPath(),null);assert.equal(pathStats().learned.length,52)
+  }
   console.log((returning?'Returning':'Fresh')+' player completed 260 steps, 52 delayed recalls, Next and merge checks.')
  }
  resetPath({passed:{0:true,1:true,2:true,3:true,4:true},labStars:{0:1,1:1},defended:{0:1}});
@@ -965,6 +971,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   delete box.setSelectionRange;modal.close();closeTerminal();assert.equal(t.edits.size,0);assert.equal(t.history.length,0);
   assert.equal(before,JSON.stringify([state,storage]));
   console.log('Draft, selection and scroll survive history navigation, Help, Clear and recalled runs. Reset and close discard session edits.')
+ }
+
+
+ {
+  pathHome();state.quests={};let now=Date.now();
+  trail=pathJob(0,4);openProof(now);judgeProof(liveCheck.answer,now);
+  openProof(now+delayPath+10);judgeProof(liveCheck.answer,now+delayPath+10);
+  let prior=capture(),count=pathStats().solved,earned=proof(0).first;
+  assert.ok(proof(0).learned);
+  openProof();let q=liveCheck.prompt;judgeProof(-9999);
+  let miss=capture();
+  assert.equal(pathStats().solved,count);assert.ok(proof(0).learned&&pathStats().weak.includes(0));
+  for(let m of [reconcile(prior,miss),reconcile(miss,prior)]){
+   let a=nextPath(validSave(m));assert.ok(a.review&&a.w===0&&a.j===4)
+  }
+  pathHome();assert.ok(main.innerHTML.includes('fresh example'));followPath();assert.ok(liveCheck.prompt!==q);
+  hintProof(node());judgeProof(liveCheck.answer);assert.ok(nextPath().review);
+  assert.ok(!main.innerHTML.includes('Topic learned'));
+  followPath();judgeProof(liveCheck.answer);
+  assert.equal(proof(0).first,earned);assert.equal(pathStats().solved,count);assert.ok(!pathStats().weak.includes(0));
+  assert.ok(!nextPath()?.review);
+  for(let m of [reconcile(miss,capture()),reconcile(capture(),miss)]){
+   assert.ok(proof(0,4,m).learned&&!proof(0,4,m).missed&&!proof(0,4,m).repair)
+  }
+  console.log('A miss on a previously learned topic triggers an unhinted retry, preserves earned work and survives merging either way.')
  }
 
 `);

@@ -2128,11 +2128,13 @@ function yearDone(w,j,data=state){
  if(w>=48&&j===3)return (data.study?.phase||0)>=w-47;
  return data.quests?.[receipt(w,j)]===true
 }
+function needsRepair(p){return !!(p.learned&&(p.missed||p.repair))}
 function nextPath(data=state,now=Date.now()){
  let first=null,review=null;
  for(let w of weeks){
   let p=proof(w,4,data);
   for(let j of slots)if(!first&&!yearDone(w,j,data))first={w,j};
+  if(needsRepair(p))return {w,j:4,review:true};
   if(p.solved&&!p.learned&&(!p.first||now>=p.first+delayPath)&&(!review||p.first<proof(review.w,4,data).first))review={w,j:4,review:true};
   if(first)break
  }
@@ -2143,7 +2145,8 @@ function pathStats(data=state){
  for(let w of weeks){
   for(let j of slots)if(yearDone(w,j,data))solved++;
   let p=proof(w,4,data);
-  if(p.learned)learned.push(w);
+  if(needsRepair(p))weak.push(w);
+  else if(p.learned)learned.push(w);
   else if(p.missed||p.hinted||proof(w,0,data).missed||w<12&&data.defenseDraft?.[w]?.attempt&&!data.defended?.[w]||w<12&&slots.some(j=>data.due?.[5*w+j]?.step===-1&&!p.first))weak.push(w);
   else if(p.first){pending.push(w);due=Math.min(due,p.first+delayPath)}
  }
@@ -2175,7 +2178,7 @@ function combineProofs(a,b,c){
   let k=proofKey(w,j),x=a.quests?.[k],y=b.quests?.[k];
   if(!x||!y)continue;
   let newer=x.time>y.time||x.time===y.time&&JSON.stringify(x)>JSON.stringify(y)?x:y;
-  let best=x.learned?x:y.learned?y:newer;
+  let best=!!x.learned===!!y.learned?newer:x.learned?x:y;
   c.quests[k]={...best,solved:!!(x.solved||y.solved),n:Math.max(x.n||0,y.n||0)}
  }
 }
@@ -2282,7 +2285,7 @@ function pathHome(){
  if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
  let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
  let why=job&&resumeReason(job);
- if(a?.review)why=proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
+ if(a?.review)why=needsRepair(proof(a.w))?'Your earlier solve is safe. Try one fresh example without hints to clear this miss.':proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
 
  main.innerHTML=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 solved</span></div>
  <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>
@@ -2520,11 +2523,13 @@ function judgeProof(value,now=Date.now()){
   else if(liveCheck.delayed&&now-first>=delayPath)learned=true;
  }
  recordPlay('checks');
- writeProof(w,j,{solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
+ let repair=!!(j===4&&p.learned&&(!ok||help&&needsRepair(p)));
+ writeProof(w,j,{repair,solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
  liveCheck=null;
- let title=!ok?'Try another example':!j?'Prediction verified':learned?'Topic learned':help?'Solved with help':'Solved from memory';
+ let title=!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory';
  let message=`${answer} · ${hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
- wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+'Answer in bytes · '+message:message,readReplay(trace));playCue(ok?learned?'finish':'win':'fail')
+ if(ok&&help&&repair)message+='Try a fresh example without a hint to clear this miss.';
+ wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+'Answer in bytes · '+message:message,readReplay(trace));playCue(ok?learned&&!p.learned?'finish':'win':'fail')
 }
 
 function fixtureArt(rows){
