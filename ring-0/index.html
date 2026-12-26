@@ -3955,13 +3955,13 @@ function pairMoment(run,at){
  let [a,b]=rows.at(-1)||[],fmt=n=>at?String(Number(n.toFixed(2))):'—';
  let cells=[['B−A',fmt(b-a)],['Mean',fmt(mean)],['Median',fmt(median)]];
  if(!at)return {cells,caption:'No pairs yet. Step forward to subtract A from B, in nanoseconds.'};
- let caption=`${b} − ${a} = ${b-a} ns. `;
+ let caption=`${b} − ${a} = ${fmtR(b-a)} ns. `;
  if(run.order){
   let ab=run.order.slice(0,at).filter(v=>v==='AB').length;
   caption+=`${run.order[at-1]} adds 6 ns to ${run.order[at-1][1]}. `+(ab*2===at?'Equal orders cancel that bias here.':'The orders are unbalanced.')
  }else{
-  caption+=at%2?`Middle gap: ${median} ns.`:`Middle gaps: ${gaps[k-1]} and ${gaps[k]} ns.`;
-  if(at>2&&mean!==median)caption+=' Large gaps pull the mean.'
+  caption+=at%2?`Middle gap: ${fmtR(median)} ns.`:`Middle gaps: ${fmtR(gaps[k-1])} and ${fmtR(gaps[k])} ns.`;
+  if(at>2&&fmtR(mean)!==fmtR(median))caption+=' Large gaps pull the mean.'
  }
  return {cells,caption}
 }
@@ -4569,10 +4569,7 @@ function terminalLine(t,line){
   t.replay={unit:'Trial',trials,compare:true,count:trials.length-1};
   return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
  }
- if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]))?$/))){
-  let z=studyResult(m[1]==='2'?1:0,{batch:4,margin:2,real:0});
-  return ['pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(2)}, ${z.stats.hi.toFixed(2)}]`].join('\n')
- }
+ if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]|--help))?$/)))return compareStudy(t,m[1]);
  if(t.kind==='lab'&&t.i===10&&(m=cmd.match(/^\.\/frames ([0-3])((?: (?:fill|rx|app|tx|done|free))+)$/))){
   let list=m[2].trim().split(' '),seq=['fill','rx','app','tx','done','free'],out=['frame '+m[1]+'  free'];
   if(list.length>80)return 'Practice limit: 80 moves per run.';
@@ -4727,6 +4724,24 @@ function showShellWork(result=false){
 function closeTerminal(){
  if(activeTerm&&!modal.open){activeTerm.stopFit?.();activeTerm.edits.clear();activeTerm.history.length=0;activeTerm=null;modal.innerHTML=''}
 }
+
+function studyShell(t,d){
+ let phase=d.phase||0;
+ t.plan={phase,batch:d.real?4:d.batch??4,margin:d.margin??2,real:0,example:!!d.real};
+ t.prompts=phase===0?['./compare --help']:phase===1?['./compare 1']:['./compare 2','./compare 1'];
+ t.note=phase===0?'Lock your prediction in the lab before viewing either workload. Use ./compare --help to preview the method.':(d.real?'Synthetic practice only. Your own pairs stay in the lab. ':'')+'Batch '+t.plan.batch+' · Compare the upper endpoint with −'+t.plan.margin+' ns.'
+}
+function compareStudy(t,which){
+ let d=t.plan??{batch:4,margin:2,real:0,phase:2},work=which===undefined?Number(d.phase>=2&&!!t.plan):Number(which==='2');
+ if(which==='--help')return 'usage: ./compare 1 | ./compare 2\nEight matched pairs per workload. Subtract A from B, then use a paired 95% t interval. Compare its upper end to the negative target.';
+ if(!d.phase)return 'Lock the study plan before viewing results.';
+ if(work&&d.phase<2)return 'Finish workload 1 before opening the replication.';
+ let z=studyResult(work,d);
+ t.replay={unit:'Pair',pairs:z.rows,count:z.rows.length};
+ t.note=`Simulated workload ${work+1} · batch ${d.batch}. Is the full interval below −${d.margin} ns? Use all eight pairs.`;
+ return [`Simulation ${work+1} · batch ${d.batch} · target < −${d.margin} ns`,'pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(2)}, ${z.stats.hi.toFixed(2)}]`].join('\n')
+}
+
 function openTerminal(i,kind='lab',part=0,x=0,y=0){
  activeTerm?.stopFit?.();
  let t=activeTerm=labConsole(i,kind,part,x,y);
@@ -4758,6 +4773,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
  }
+ if(kind==='study')studyShell(t,state.study);
  let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.launchNote=t.note;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];

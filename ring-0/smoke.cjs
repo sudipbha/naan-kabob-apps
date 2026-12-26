@@ -2099,4 +2099,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(runs+' advanced trials match their models, compare recent settings and leave progress unchanged.')
  }
 
+
+ {
+ let original=state.study,before=JSON.stringify(capture());
+ for(let batch of [4,8,16])for(let margin of [2,5,10])for(let phase of [0,1,2,3,4]){
+  state.study={batch,margin,phase};openTerminal(11,'study');let t=activeTerm;
+  assert.ok(terminalRun(t,'./compare --help').includes('Eight matched'));
+  for(let work of [0,1]){
+   let out=terminalRun(t,'./compare '+(work+1));
+   if(phase<=work){assert.ok(!out.includes('95% CI'));assert.ok(!t.replay);continue}
+   let z=studyResult(work,state.study);
+   assert.ok(out.includes(z.stats.hi.toFixed(2)+']'));assert.ok(out.includes('−'+margin+' ns'));
+   for(let n=0;n<=8;n++)assert.ok(!pairMoment(t.replay,n).caption.includes('00000000'))
+  }
+  shellSubmit('reset');assert.equal(terminalRun(t,'./compare').includes('95% CI'),phase>0);
+  closeTerminal()
+ }
+ state.study={phase:2,real:1,externalA:'private-marker',margin:5};
+ openTerminal(11,'study');assert.ok(!JSON.stringify(activeTerm).includes('private-marker'));
+ assert.ok(terminalRun(activeTerm,'./compare').includes('Simulation 2'));closeTerminal();
+ state.study=original;assert.equal(before,JSON.stringify(capture()));
+ console.log('Study terminals honor plan stages, batch and margin in 45 scenarios with synthetic-only practice and no save mutation.')
+ }
+
 `);
