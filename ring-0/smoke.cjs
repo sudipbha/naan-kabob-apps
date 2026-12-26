@@ -1517,4 +1517,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Peek preserves stream and UDP queues, including empty messages, without advancing the guided read.')
  }
 
+
+ {
+  state.audio=true;state.motion=true;state.haptics=true;state.effectLevel=62;storeState();
+  let other=JSON.parse(storage[key]);other.audio=false;other.motion=false;other.effectLevel=25;
+  storage[key]=JSON.stringify(other);state.haptics=false;storeState();
+  assert.ok(!state.audio&&!state.motion&&!state.haptics&&state.effectLevel===25);
+  assert.ok(deviceFields.every(k=>!(k in capture())));
+  let old=storage[key];other=JSON.parse(old);other.effectLevel=0;other.motion=true;other.audio='bad';
+  storage[key]=JSON.stringify(other);receiveDeviceEvent({key,newValue:storage[key]});
+  assert.ok(state.motion&&!state.audio&&state.effectLevel===0);
+  receiveDeviceEvent({key,newValue:old});assert.equal(state.effectLevel,0);
+  receiveDeviceSettings({effectLevel:-1,motion:'false',passed:{}});
+  assert.equal(state.effectLevel,0);assert.equal(state.motion,true);
+  assert.equal(storage[key],JSON.stringify(other));
+  console.log('Device settings survive unrelated saves in older tabs. Live preference events neither write progress nor enter sync.')
+ }
+
 `);

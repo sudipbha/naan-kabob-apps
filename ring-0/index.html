@@ -817,11 +817,11 @@ function storeState(){
    const other=JSON.parse(latest);
    const progress=Object.fromEntries(payloadKeys.filter(k=>Object.hasOwn(other,k)).map(k=>[k,other[k]]));
    const merged=reconcile(capture(),validSave(progress));
-   Object.assign(state,merged)
+   Object.assign(state,merged);receiveDeviceSettings(other)
   }
   let json=JSON.stringify(state);
   if(json!==latest)localStorage.setItem(key,json);
-  lastLocal=json;saved=true
+  lastLocal=json;deviceBase=deviceSnapshot();saved=true
  }catch{saved=false}
 }
 
@@ -868,6 +868,40 @@ let ctx;
 
 let fxBus,ambBus,fxNodes=[],lastAir=0,echoTimer,feedbackTimer;
 state.haptics??=true;state.ambience??=true;
+
+const deviceFields=['motion','audio','narrate','ambience','haptics','bonus','effectLevel'];
+const deviceSnapshot=()=>Object.fromEntries(deviceFields.map(k=>[k,state[k]]));
+let deviceBase=deviceSnapshot();
+function receiveDeviceSettings(other){
+ let changed=[];
+ for(let k of deviceFields){
+  let v=other?.[k];
+  if(k==='effectLevel'?(!Number.isInteger(v)||v<0||v>100):typeof v!=='boolean')continue;
+  if(state[k]!==deviceBase[k]||state[k]===v)continue;
+  state[k]=deviceBase[k]=v;
+  changed.push(k)
+ }
+ if(!changed.length)return;
+ if((changed.includes('audio')&&!state.audio)||(changed.includes('narrate')&&!state.narrate))quiet();
+ if(changed.some(k=>['audio','ambience','effectLevel'].includes(k)))stopFX();
+ if(changed.includes('motion'))reflectMotion();
+ for(let k of changed){
+  let box=$('#device-'+k);if(box)box.checked=state[k]
+ }
+ if(changed.includes('effectLevel')){
+  let slider=$('#fxVolume'),label=$('#fxLevel');
+  if(slider)slider.value=fxVolume();
+  if(label)label.textContent=fxVolume()+'%'
+ }
+}
+function receiveDeviceEvent(event){
+ if(event.key!==key||!event.newValue)return;
+ try{
+  if(event.newValue===localStorage.getItem(key))receiveDeviceSettings(JSON.parse(event.newValue))
+ }catch{}
+}
+window.addEventListener('storage',receiveDeviceEvent);
+
 function wakeAudio(){
  if(!state.audio||!fxVolume()||typeof window==='undefined')return;
  try{
@@ -4813,7 +4847,7 @@ function sessionBoard(){
 
 function settings(){
  hold();dialog('Settings',`<button class="secondary" onclick="syncPanel()">${icon('shuffle')}Device sync · ${esc(syncStatus)}</button><p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
- ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" ${state[k]?'checked':''} onchange="state.${k}=this.checked;storeState();quiet();stopFX();reflectMotion();head();sound()"></label>`).join('')}
+ ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" id="device-${k}" ${state[k]?'checked':''} onchange="state.${k}=this.checked;storeState();quiet();stopFX();reflectMotion();head();sound()"></label>`).join('')}
  <small id="motionStatus">${motionQuery.matches?'Device Reduce Motion is active.':''}</small>${fxSettings()}
  <h3>Packet skins · ${state.skins.length}/${skins.length}</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
