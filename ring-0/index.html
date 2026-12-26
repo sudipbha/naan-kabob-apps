@@ -2534,6 +2534,10 @@ function pairReplay(t){
 
 function initialTrace(w){
  switch(w){
+  case 44:return strideChange(8,9,4);
+  case 45:return {kind:'compare',title:'Local traffic stays separate',rows:[['Guest lo',12,goldFX],['NIC Q0',10,iceFX],['NIC Q1',6,iceFX]],eq:'10 + 6 = 16 at the NIC'};
+  case 46:return {kind:'compare',title:'Free frames',rows:[['Pool',48,paleFX],['Initially free',16,iceFX],['After release',21,mintFX]],eq:'48 − 24 − 8 + 5 = 21'};
+  case 47:return {kind:'compare',title:'Savings per packet · ns',rows:[['Small',10,iceFX],['Large',10,iceFX],['Weighted',10,mintFX]],eq:'10 × sum of weights = 10 ns'};
   case 40:return {kind:'bits',mode:'free',mask:3,force:2};
   case 41:return {kind:'joint',all:5,miss:2,short:1,both:0};
   case 42:return {kind:'snapshot',total:15,moved:7,initialB:3};
@@ -3041,7 +3045,41 @@ function auditReplay(t){
  return panelFX(s+labelFX(180,134,eq,mintFX,16),`The busy record commits. ${eq}`,152)
 }
 
+
+function projectCompare(t){
+ let {rows,eq,title}=t,s=labelFX(180,22,title,paleFX,14),mx=Math.max(1,...rows.map(row=>row[1]));
+ rows.forEach(([label,v,k],i)=>{
+  let y=38+i*34;
+  s+=labelFX(13,y+17,label,paleFX,13,'start')+boxFX(145,y,145,21,'#394c63','#0d1829');
+  if(v)s+=moverFX(boxFX(145,y,145*v/mx,21,k,k+'66'),-9,0,65*i);
+  s+=labelFX(319,y+16,v,k,14)
+ });
+ let y=rows.length*34+56;
+ return panelFX(s+labelFX(180,y,eq,mintFX,15),title+'. '+rows.map(([label,v])=>label+' '+v).join('. ')+'. '+eq,y+19)
+}
+function strideChange(old,size,cpus){
+ let prev=Math.ceil(old/8)*8,next=Math.ceil(size/8)*8;
+ return {kind:'compare',title:`${cpus} slots · bytes per slot`,rows:[['Old aligned',prev,iceFX],['New aligned',next,mintFX]],eq:`(${next} − ${prev}) × ${cpus} = ${(next-prev)*cpus} bytes`}
+}
+function growthTask(a,b,n){
+ let old=8*b-n%4,size=old+1+n%11,delta=(Math.ceil(size/8)-Math.ceil(old/8))*8;
+ return [`A per-CPU value grows from ${old} to ${size} bytes. Round each slot up to a multiple of 8. Across ${a} possible CPUs, how many more bytes does the reader need?`,delta*a,'Round the old and new slot sizes separately before calculating the difference. Growth can fit in existing padding.',strideChange(old,size,a)]
+}
+function balanceTask(a,b,n){
+ let cap=a+b,move=a,hot=n%2,loads=hot?[b,cap+move]:[cap+move,b];
+ return [`Two RX queues can each service ${cap} frames. They receive ${loads[0]} and ${loads[1]}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,move,'Move the excess from the hot queue. Real RSS buckets may limit such moves.',{kind:'compare',title:`Capacity · ${cap} per queue`,rows:[['Q0 before',loads[0],iceFX],['Q1 before',loads[1],iceFX],['Each after',cap,mintFX]],eq:`Move ${move} from Q${hot} to Q${1-hot}`}]
+}
+function freeTask(a,b,n){
+ let posted=1+(n*3)%(a+b),left=a+b-posted;
+ return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${posted} to FILL. How many frames are still free?`,left,'Add reclaimed completions, then subtract frames newly owned by the kernel.',{kind:'compare',title:'Free frames over time',rows:[['Start',a,iceFX],['Reclaimed',a+b,mintFX],['After FILL',left,goldFX]],eq:`${a} + ${b} − ${posted} = ${left} free`}]
+}
+function breakEvenTask(a,b,n){
+ let factor=2+n%3,small=a*factor,large=b*factor,total=small+large;
+ return [`B saves ${b} ns per small packet and costs ${a} extra ns per large packet. For a batch of ${total} packets, how many must be small to break even exactly?`,small,`The savings from ${small} small packets equal the extra cost for ${large} large packets.`,{kind:'compare',title:`${total} packets · break-even`,rows:[['Small',small,mintFX],['Large',large,goldFX]],eq:`${small} × ${b} = ${large} × ${a} = ${small*b} ns`}]
+}
+
 function readReplay(trace){
+ if(trace?.kind==='compare')return projectCompare(trace);
  if(['inputs','joint','workers','drain'].includes(trace?.kind))return auditReplay(trace);
  if(['loss','ordered','splitField','moved'].includes(trace?.kind))return projectReplay(trace);
  if(trace?.kind==='signs'||trace?.kind==='decision')return decisionReplay(trace);
@@ -3150,10 +3188,10 @@ function transferCheck(w,n){
  case 41:return [`In ${c+b} trials, ${b} have a missing pointer and ${a} have short packets. Exactly ${Math.min(a,b)-1} fail both tests. How many pass both required checks?`,b+Math.min(a,b)-1,'Subtract failures from all trials. Add the overlap back once because those trials were subtracted twice.',{kind:'joint',all:c+b,miss:b,short:a,both:Math.min(a,b)-1}];
  case 42:{let gap=(n%2?a+1+n%5:1+n%(a-1)),expected=a*(b+gap);return [`An atomic reference counts ${expected} updates. A test counter reports ${a*b} after every writer stops. How many increments are missing per worker on average across ${a} workers?`,gap,'Subtract the observed count from the reference and divide by workers. The average cannot identify which worker lost updates.',{kind:'workers',expected,actual:a*b,workers:a}]}
  case 43:return [`A ring has one busy first record and ${c} committed records behind it. The consumer cannot skip the head. After it commits, the consumer takes ${a} records including the head. How many remain?`,b+1,'Include the formerly busy head in the initial total, then subtract the consumed records.',{kind:'drain',total:1+c,taken:a}];
- case 44:return [`A per-CPU value grows from ${8*b} to ${8*b+1} bytes. Round each slot up to a multiple of 8. Across ${a} possible CPUs, how many more bytes does the reader need?`,8*a,'One byte of growth crosses an alignment boundary and adds eight bytes to each padded slot.'];
- case 45:return [`Two RX queues can each service ${c} frames. They receive ${c+a} and ${b}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,a,'Move the excess from the hot queue. The other queue has exactly that much spare capacity. Real RSS buckets may limit such moves.'];
- case 46:return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${a-1} frames to FILL. How many frames are still free?`,b+1,'Add reclaimed completions, then subtract frames newly owned by the kernel.'];
- case 47:return [`B saves ${b} ns per small packet and costs ${a} extra ns per large packet. For a batch of ${c} packets, how many must be small to break even exactly?`,a,`The savings from ${a} small packets equal the extra cost for ${b} large packets. A changed mix can reverse the result.`];
+ case 44:return growthTask(a,b,n);
+ case 45:return balanceTask(a,b,n);
+ case 46:return freeTask(a,b,n);
+ case 47:return breakEvenTask(a,b,n);
  case 48:return [`A replication needs ${c} independent paired hosts. You have ${a} hosts already, each with ${b} repeated A/B runs. How many additional independent hosts are required?`,b,'Count the hosts, even when each contributes multiple runs. Repeats cannot replace a missing host.'];
  case 49:return [`The upper endpoint of a symmetric interval is ${c} ns. The lower endpoint is ${a-b} ns. How wide is the full interval in ns?`,2*b,'Subtract the lower endpoint from the upper endpoint. Keep the sign of a negative lower endpoint.'];
  case 50:return [`A second workload has ${a} independent randomized pairs, but ${a-(2+n%2)} pairs have exactly zero differences. How many distinct sign patterns on the nonzero differences are possible?`,2**(2+n%2),'Only nonzero pairs have meaningful signs. The zero pairs duplicate assignments without changing the result.'];
