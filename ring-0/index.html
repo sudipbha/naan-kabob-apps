@@ -395,6 +395,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.receiveQ{display:grid;gap:4px;margin-bottom:5px;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+.receiveQ b{display:inline-block;background:#123b3d;border:1px solid #388882;border-radius:4px;min-width:1.38em;text-align:center;margin:0 2px 2px 0}
 .shellUI small{color:#afbed5;font-size:13px;line-height:1.35}
 .shellUI p{font-size:15px;line-height:1.4;margin:0;color:#ecf3ff}
 .consolePane{padding:12px;background:#070d17;border-radius:12px;border:1px solid #314954;gap:6px}
@@ -3456,6 +3458,20 @@ function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="pri
 
 // A small, local command interpreter. It never evaluates input as JavaScript or sends it to a shell.
 function freshSockets(){return {names:new Map(),ports:new Map(),fd:3,port:41000}}
+
+function socketQueue(t){
+ const py=t.python,s=py?.watch;
+ if(!s||s.closed)return '';
+ const name=Array.from(py.names).find(([,v])=>v===s)?.[0];
+ if(!name)return '';
+ const bytes=s.udp?s.queue[0]?.[0]||'':s.buf;
+ const status=s.udp?(s.queue.length?s.queue.length+' queued · first '+bytes.length+' B':'No datagrams'):
+  s.eof?'EOF observed':bytes.length?bytes.length+' B queued':s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
+ const label=s.udp?name+' :'+(s.port||0):name+' · stream';
+ const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c)+'</b>').join('')+(bytes.length>10?'…':'');
+ return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+'</span>'
+}
+
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[];
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
@@ -3466,7 +3482,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
   if(!p){while(py.ports.has(py.port))py.port++;p=py.port++}
   if(p>65535)fail('OverflowError: port must be 0-65535');
   if(py.ports.has(p))fail('OSError: [Errno 98] Address already in use');
-  s.port=p;py.ports.set(p,s)
+  s.port=p;py.ports.set(p,s);if(!py.watch)py.watch=s
  };
  const create=(name,udp=false)=>{let s={fd:py.fd++,queue:[],buf:'',udp};py.names.set(name,s);return s};
  try{
@@ -3498,14 +3514,15 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
      if(!s.port)assign(s,0);
+     if(py.ports.has(p))py.watch=py.ports.get(p);
      py.ports.get(p)?.queue.push([payload,addr(s)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
-     s.peer.buf+=payload;log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
+     py.watch=s.peer;s.peer.buf+=payload;log(`sendto(${s.fd}, ${JSON.stringify(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)
     }
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&/^\d+$/.test(args)){
-    let n=+args,chunk,from;
+    py.watch=s;let n=+args,chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
      if(!s.queue.length){ctx.note='No datagram reached the listener. Compare the destination port with the bound port.';fail(s.timeout?'TimeoutError: timed out':'[simulation] Waiting for a datagram. Check the destination port.')}
@@ -3516,6 +3533,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)fail(s.timeout?'TimeoutError: timed out':'[simulation] Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);s.buf=s.buf.slice(n);
      log(`recvfrom(${s.fd}, ${JSON.stringify(chunk)}, ${n}, 0, NULL, NULL) = ${chunk.length}`);
+     if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
@@ -4212,7 +4230,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+ps.textContent+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').textContent=t.pending?'Continue the block. Finish with '+t.pending.end+' on a line by itself.':t.note;
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):socketQueue(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;showShellWork();
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus()
 }

@@ -1443,4 +1443,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('60 stale card submissions, partial sequences and newer numeric drafts protected.')
  }
 
+
+ {
+  let t=labConsole(1),run=line=>terminalRun(t,line),view=()=>socketQueue(t);
+  run('python3');run('a,b=socket.socketpair()');run('a.sendall(b"KERNEL")');
+  assert.ok(view().includes('6 B queued')&&view().includes('<b>K</b>'));run('a.close()');run('b.recv(2)');
+  assert.ok(view().includes('4 B queued')&&!view().includes('<b>K</b>'));run('b.recv(6)');
+  assert.ok(view().includes('Drained'));run('b.recv(0)');assert.ok(view().includes('Drained'));run('b.recv(1)');assert.ok(view().includes('EOF observed'));
+  run('exit()');assert.equal(view(),'');run('python3');run('s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');run('s.bind(("localhost",9000))');
+  assert.ok(view().includes('No datagrams'));
+  run('s.sendto(b"<img>",s.getsockname())');run('s.sendto(b"",s.getsockname())');
+  assert.ok(view().includes('2 queued')&&view().includes('&lt;')&&!view().includes('<img>'));
+  run('s.recvfrom(2)');assert.ok(view().includes('1 queued · first 0 B'));run('s.recvfrom(2)');assert.ok(view().includes('No datagrams'));
+  run('reset');assert.equal(view(),'');
+  console.log('Python live queue shows UDP message boundaries, escaped bytes and the difference between drained streams and EOF.')
+ }
+
 `);
