@@ -1809,4 +1809,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Both stream guides follow bytes left after custom reads, including one-byte reads, and require positive-size EOF confirmation when prompted.')
  }
 
+
+ {
+  let before=JSON.stringify(capture());
+  openTerminal(0,'lab',1,9000,3);let t=activeTerm;
+  shellSubmit('python3');for(let line of t.steps.slice(0,7))shellSubmit(line);
+  assert.ok(t.note.includes('discarded 2')&&shellGuide(t).includes('fit all 5 bytes'));
+  let sample=resendExample(t);assert.ok(sample.includes('b"HELLO"')&&sample.includes('recvfrom(5)'));
+  assert.equal(t.packets,1);assert.ok(terminalRun(t,'s.recvfrom(5)').includes('TimeoutError'));assert.equal(t.packets,1);
+  shellWrite(sample);shellSubmit();assert.equal(t.packets,2);assert.ok($('#shellLog').textContent.includes("b'HELLO'"));
+  assert.equal(resendExample(t),'');assert.equal(t.step,7);
+  shellSubmit('t.sendto(b"book",s.getsockname());s.recvfrom(2)');assert.ok(resendExample(t).includes('recvfrom(4)'));
+  shellSubmit('t.close()');assert.equal(resendExample(t),'');closeTerminal();
+  let u=labConsole(0);terminalRun(u,'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("localhost",7000));s.sendto(b"old",s.getsockname());s.sendto(b"new",s.getsockname());s.recv(1)');
+  assert.equal(resendExample(u),'');assert.equal(terminalRun(u,'s.recv(3)'),"b'new'");
+  assert.equal(JSON.stringify(capture()),before);
+  console.log('UDP retry sends a fresh datagram with the right buffer. A second receive alone cannot recover discarded bytes or displace another queued message.')
+ }
+
 `);

@@ -3733,7 +3733,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      py.lastPort=p;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
-     py.ports.get(p)?.queue.push([payload,addr(s,true)]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
+     py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
      py.watch=s.peer;s.peer.buf+=payload;
@@ -3745,10 +3745,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
      if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
-     let [packet,peer]=peek?s.queue[0]:s.queue.shift();chunk=packet.slice(0,n);from=peer;
+     let [packet,peer,sender,fd]=peek?s.queue[0]:s.queue.shift();
+     if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
+     chunk=packet.slice(0,n);from=peer;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length)ctx.note='The entire '+packet.length+'-byte datagram fit. The sender and receiver each have their own port.';
-     else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`
+     else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`+(interactive&&resendExample(ctx)?' Resend to try a new datagram.':'')
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
@@ -4512,6 +4514,15 @@ function socketGuide(t,raw,out){
 }
 
 function shellExample(t){return t.steps[t.step]?.startsWith("t.sendto(")&&t.retrySend||t.steps[t.step]}
+
+function resendExample(t){
+ const py=t.python,receiver=py?.watch,retry=receiver?.resend;
+ if(!retry||receiver.closed||receiver.queue.length||py.names.get(retry.receiver)!==receiver)return '';
+ const sender=py.names.get(retry.sender);
+ if(!sender||sender.closed||sender.fd!==retry.fd)return '';
+ return `${retry.sender}.sendto(b${JSON.stringify(retry.payload)}, ("127.0.0.1", ${receiver.port}))\nprint(${retry.receiver}.recvfrom(${retry.payload.length}))`
+}
+
 function peekExample(t){
  let s=t.python?.watch;
  if(!s||s.closed||!(s.udp?s.queue.length:s.buf.length))return '';
@@ -4523,6 +4534,7 @@ function shellGuide(t){
  if(!t.python)return t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
+ if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t),peek=peekExample(t)?'<button onclick="shellWrite(peekExample(activeTerm))">Peek without removing</button>':'';
