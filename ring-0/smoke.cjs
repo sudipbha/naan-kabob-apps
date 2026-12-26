@@ -341,7 +341,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    assert.ok(!reply.includes('unsupported')&&!reply.includes('undefined')&&!reply.includes('Practice Python')&&!reply.includes('Practice build')&&!fresh.pending,'Sample failed '+i+' '+reply)
   }
   openTerminal(i);assert.ok(modal.innerHTML.includes('Terminal command'));assert.ok(modal.innerHTML.includes('Focus'));
-  shellInsert(i<2?1:0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
+  shellInsert(i<3?1:0);shellSubmit();shellHistory(-1);assert.equal($('#shellBox').value,t.prompts[0]);
   shellSubmit('clear');assert.equal($('#shellLog').textContent,'');modal.close();closeTerminal();assert.equal(activeTerm,null)
  }
  let paired=labConsole(11);
@@ -703,6 +703,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   modal.close();closeTerminal();
   assert.equal(before,JSON.stringify([state,storage]));
   console.log('An edited UDP payload survived timeout, typo, destination correction and successful receive without progress changes.')
+ }
+
+
+ {
+  let snapshot=JSON.stringify([state,storage]);
+  for(let j of [0,1])for(let tap of [0,1,2]){
+   let m=labEngine(2,j,[tap]).model;
+   openTerminal(2,'lab',j,m.off,m.frame);
+   let t=activeTerm,cmd=t.prompts[0],rows=terminalRun(t,cmd).split(String.fromCharCode(10));
+   assert.equal(rows.length,5);
+   for(let k=0;k<4;k++)assert.equal(+rows[k+1].split(' ')[3],m.physical[k]);
+   assert.ok(terminalRun(t,cmd.replace('start = '+m.off,'start = 8189')).includes('Practice range'));
+   assert.ok(terminalRun(t,cmd.replace('start = '+m.off,'start = 4094').replace('frames = [5, '+m.frame+']','frames = [5, 3]')).includes('4096 1 0 12288'));
+   assert.ok(terminalRun(t,t.prompts[2]).includes('4096 0x'));
+   modal.close();closeTerminal()
+  }
+  assert.equal(snapshot,JSON.stringify([state,storage]));
+  console.log('Six Lab 03 memory configurations match every byte in Python, including edits and bounds.')
  }
 
 `);
