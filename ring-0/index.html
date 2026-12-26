@@ -2329,18 +2329,39 @@ function renderField(initial=false,wonNow=false){
   if(labCount(i)===2&&state.bonus){let available=skins.slice(0,8).map((_,n)=>n).filter(n=>!state.skins.includes(n));if(available.length&&medals()%2===0){let n=mix(available)[0];state.skins.push(n);r.loot=n}}
  }
  if(!restoring){
- state.labSteps[k]={taps:labTaps.slice(),time:Date.now()};markPlace({kind:'lab',i,t});save();
+ if(!initial)state.labSteps[k]={taps:labTaps.slice(),time:Math.max(Date.now(),(state.labSteps[k]?.time||0)+1)};
+ markPlace({kind:'lab',i,t});save();
  }
+ if(initial&&state.labSteps[k]&&state.labSteps[k].taps.join()!==labTaps.join()&&!labEngine(i,t,state.labSteps[k].taps).ok){
+  labTaps=state.labSteps[k].taps.slice();fieldResult=r=labEngine(i,t,labTaps)
+ }
+ visibleLabStamp=labStamp(state.labSteps[k]);
  return drawSceneLab(i,t,r,initial,wonNow,earn);
 
 }
+let visibleLabStamp='';
+function labStamp(checkpoint){return checkpoint?(checkpoint.time||0)+'/'+checkpoint.taps.join():''}
+function resumeChangedLab(){
+ let i=currentLab,t=currentTrial,k=2*i+t;
+ try{
+  const latest=localStorage.getItem(key);
+  if(latest&&latest!==lastLocal)storeState()
+ }catch{}
+ if(visibleLabStamp===labStamp(state.labSteps[k]))return false;
+ labTaps=(state.labSteps[k]?.taps||[]).slice();
+ renderField(true);
+ let status=$('#labActive .traceLine');
+ if(status)status.textContent='Resumed the newer save. '+(status.textContent||'');
+ return true
+}
 function labAct(a){
+ if(resumeChangedLab())return;
  if(fieldResult.ok||!fieldResult.actions[a])return;
  if(labTaps.length>=80){dialog('Replay buffer full','<p>Reset this challenge to try a shorter route. Your stars are safe.</p><button class="primary" onclick="modal.close();labReset()">Reset challenge</button>');return}
  recordPlay('steps');labTaps.push(a);renderField(false,true)
 }
-function labUndo(){labTaps.pop();renderField()}
-function labReset(){labTaps=[];renderField();window.scrollTo(0,0)}
+function labUndo(){if(resumeChangedLab())return;labTaps.pop();renderField()}
+function labReset(){if(resumeChangedLab())return;labTaps=[];renderField();window.scrollTo(0,0)}
 function labGuide(){dialog('Hint','<p>'+fieldResult.hint+'</p><button class="primary" onclick="modal.close()">Try it</button>')}
 
 // A small, local command interpreter. It never evaluates input as JavaScript or sends it to a shell.
@@ -2904,7 +2925,9 @@ function reconcile(local,remote){
  combined.labSteps={};
  for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=(b?.time||0)>(a?.time||0)?b:a}
 
- combined.study=(remote.study?.time||0)>(local.study?.time||0)?remote.study:local.study||{};
+ let left=local.study||{},right=remote.study||{};
+ let samePlan=left.locked&&left.locked===right.locked;
+ combined.study=samePlan&&left.phase!==right.phase?(left.phase>right.phase?left:right):(right.time||0)>(left.time||0)?right:left;
  combined.research={};
  for(let i=0;i<24;i++){
   let a=local.research?.[i],b=remote.research?.[i];if(!a&&!b)continue;
@@ -3664,7 +3687,7 @@ function studyTable(n,d){
 function project(initial=false){
  leave();screen='labs';head();
  let d=state.study,p=d.phase||0;d.batch??=4;d.margin??=2;d.real??=0;
- if(!restoring&&!initial)storeStudy();
+ if(!restoring&&!initial){markPlace({kind:'study'});save()}
  const entry=(key,label=studyPrompts[key])=>`<label>${label}<textarea maxlength="600" rows="3" oninput="studySet('${key}',this.value)">${esc(d[key]||'')}</textarea></label>`;
  const choices=(k,txt,options,values)=>`<div class="rControl"><strong>${txt}</strong><div style="--cols:${options.length}">${options.map((l,j)=>`<button aria-pressed="${d[k]===values[j]}" onclick="studySet('${k}',${values[j]},true)">${l}</button>`).join('')}</div></div>`;
  const rule=`Require the upper endpoint of the 95% paired interval for B − A to fall below −${d.margin} ns in both sets. Eight pairs per set, no exclusions. Lower latency wins.`;

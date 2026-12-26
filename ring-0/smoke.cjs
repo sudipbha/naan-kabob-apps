@@ -379,4 +379,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Terminal passed all 12 lab transcripts, editable inputs, stream/UDP edge cases, 48 experiment runs, study, history and unchanged storage.')
 }
 
+
+{
+ pathHome();state.labStars={};state.labSteps={3:{time:101,taps:[1]}};state.quests={};save();
+ let original=JSON.stringify(state.labSteps[3]);
+ visitLab(1,1);assert.equal(JSON.stringify(state.labSteps[3]),original);
+ let newer={labSteps:{3:{time:102,taps:[1,3]}}};
+ for(let m of [reconcile(capture(),newer),reconcile(newer,capture())])assert.equal(m.labSteps[3].taps.join(),'1,3');
+ Object.assign(state,reconcile(capture(),newer));labAct(0);
+ assert.ok(!state.labStars[3]);assert.equal(labTaps.join(),'1,3');assert.ok(main.innerHTML.includes('Read once more'));
+ labAct(3);assert.ok(state.labStars[3]);
+ let solved=JSON.stringify(state.labSteps[3]);visitLab(1,1);assert.equal(labTaps.length,0);assert.equal(JSON.stringify(state.labSteps[3]),solved);
+ labAct(1);assert.equal(state.labSteps[3].taps.join(),'1');labUndo();assert.equal(state.labSteps[3].taps.length,0);
+ let other=JSON.parse(storage[key]);other.labSteps[3]={time:state.labSteps[3].time+5,taps:[1,3]};storage[key]=JSON.stringify(other);
+ labReset();assert.equal(labTaps.join(),'1,3');assert.equal(JSON.parse(storage[key]).labSteps[3].taps.join(),'1,3');
+ labReset();assert.equal(labTaps.length,0);assert.equal(state.labSteps[3].taps.length,0);
+ let advanced={study:{phase:3,time:300,locked:'plan',margin:2,batch:4,real:0}},older={study:{phase:1,time:301,locked:'plan'}};
+ for(let m of [reconcile(advanced,older),reconcile(older,advanced)])assert.equal(validSave(m).study.phase,3);
+ console.log('Passive reads preserved the latest lab checkpoint. Stale cloud taps, tab resets, replays and study continuity passed.')
+}
+
 `);
