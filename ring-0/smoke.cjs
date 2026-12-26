@@ -58,4 +58,47 @@ console.log('Legacy sync ordering and session history passed.');
 console.log('12 sector rings, trophy display and focus return passed.');
 console.log('12 numeric and evidence defenses passed.');
 console.log('24 challenges solved, replay XP, mid-lab reloads, random traces and merge passed.');
+assert.equal(rig(0).name,'Prove a safe read');
+const strategies=['21 12','22 31','11 12','12 22','21 32','01 10','12 33','31 32','11 12','11 23','01 21','01 12','22 31','22 33','11 22','11 32','11 21','21 32','11 22','11 12','11 21','21 11','11 21','20 21'];
+let countComb=0;
+league();assert.ok(main.innerHTML.includes('Research League'));
+for(let i=0;i<24;i++){
+ openRig(i);
+ for(let b=0;b<2;b++){
+  const r=rig(i,b);assert.equal(rb,b);assert.ok(r.trace);assert.ok(r.goal);assert.ok(r.why);assert.ok(r.hint);
+  let sol=strategies[i].split(' ')[b].split('').map(Number),hits=0;
+  for(let x=0;x<r.opts.length;x++)for(let y=0;y<r.alts.length;y++){
+    let v=rig(i,b,x,y);assert.ok(v.readings.every(t=>Number.isFinite(t[1])));countComb++;if(v.ok)hits++;
+    assert.equal(v.ok,(x===sol[0]&&y===sol[1])||(i===5&&b===0&&x===1&&y===1),'Unexpected setting '+[i,b,x,y])
+  }
+  assert.ok(hits>0);rigGuide();assessRig();assert.equal(rb,b);
+  rigChoice(0,sol[0]);restorePlace();assert.equal(rx,sol[0]);rigChoice(1,sol[1]);assessRig();assert.equal(stageOf(i),b+1);validSave(capture());
+ }
+ assessRig(2);assert.equal(stageOf(i),2);assessRig(0);assert.equal(stageOf(i),3);
+ restorePlace();assert.ok(main.innerHTML.includes('Lab notebook'));assert.equal(xp(),3600+(i+1)*100);
+ openRig(i,0);rigChoice(0,0);rigChoice(1,0);assessRig();validSave(capture());assert.equal(stageOf(i),3);assert.equal(xp(),3700+i*100);
+}
+assert.equal(seals(),72);assert.equal(xp(),6000);assert.equal(rank(),'League Champion');
+for(let i=8;i<14;i++)assert.ok(state.skins.includes(i));
+let completed=capture();
+validSave(reconcile(completed,{}));validSave(reconcile({},completed));
+let fresh={research:{0:{time:Date.now()+3000,level:0,draft0:[1,1]}},cursorTime:Date.now()+3000,resume:{kind:'rig',i:0,view:0}};
+let oldComplete=validSave(reconcile(fresh,completed));assert.equal(oldComplete.research[0].level,3);assert.equal(oldComplete.research[0].draft0[1],1);
+assert.equal(pairP([1,2,3,4,5]),.0625);assert.equal(statsOf([1,2,3,4,5]).mean,3);
+console.log('24 advanced labs, '+countComb+' configurations, 72 diamonds, replay, resume, skin unlocks and sync passed.');
+for(let real of [0,1]){
+ state.study={};project();studyNext();assert.ok(!state.study.phase);
+ studySet('hyp','Lower latency');studySet('setup','Block by host');studySet('real',real);studyNext();assert.equal(state.study.phase,1);
+ studySet('hyp','Rewritten');assert.equal(state.study.hyp,'Lower latency');
+ for(let n=0;n<2;n++){
+  if(real){studyNext();assert.equal(state.study.phase,n+1);studySet(n?'externalB':'externalA',Array(8).fill(n?'101 100':'100 92').join(' '));project()}
+  let z=studyResult(n,state.study);assert.equal(z.rows.length,8);
+  studySet('verdict',Number(!z.pass));studyNext();assert.equal(state.study.phase,n+1);
+  studySet('verdict',Number(z.pass));studyNext();assert.equal(state.study.phase,n+2);restorePlace()
+ }
+ studyNext();assert.equal(state.study.phase,3);for(let k of ['claim','threat','related'])studySet(k,'<draft>');studyNext();assert.equal(state.study.phase,4);assert.ok(main.innerHTML.includes('&lt;draft&gt;'));
+ const report=studyReport(state.study);assert.equal(report.initial.pass,true);assert.equal(report.replication.pass,!real);validSave(capture());assert.ok(main.innerHTML.includes('Export JSON'));
+}
+console.log('Thesis studio passed with synthetic and entered pairs, plan locking, failed replications, report and note escaping.');
+
 `);

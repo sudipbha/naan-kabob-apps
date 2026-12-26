@@ -27,6 +27,27 @@ Progress combines completed work across devices. Newer timestamps select the act
 
 ## Sector rings and activity
 
-Use the trophy icon to see twelve sector rings. Tap any ring to launch the next missing task. Five cards, both lab stars and the matching research case fill all eight segments. Ranks advance every 300 XP up to 3,600 XP. The rings measure completion of these exercises only.
+Use the trophy icon to see twelve sector rings. Tap any ring to launch the next missing task. Five cards, both lab stars and the matching research case fill all eight segments. The original tracks provide 3,600 XP. Ranks advance every 300 XP. The rings measure completion of these exercises only.
 
 The activity panel shows recent sessions and daily results. Answers, lab moves, checks and finished blitz runs count toward session history. A new page load or 30 minutes away starts a new session on the next activity. Focus prompts and check-in selections stay out of the log. A Focus review can still earn normal card credit. Finishing it restores the interrupted learning checkpoint before the check-in appears.
+
+## Research League
+
+[Play the league](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=league) or open Labs → Research League. The 24 advanced labs each have a base model, a second fixture and an evidence question. A Guide explains assumptions. Controls update outputs immediately. Test settings to check constraints. Multiple solutions are accepted where the modeled optimum is tied. Green segments count satisfied checks. The notebook retains successful inputs when replaying. Twelve diamonds complete a track and earn one packet skin. First clears award 25, 25 and 50 XP per lab, up to 6,000 XP across the game.
+
+| Track | Four models |
+|---|---|
+| Verifier reasoning | Unsigned range bounds, bit uncertainty, nullable results, resource lifetime |
+| Packet scheduling | NAPI fairness, RSS load, UMEM ownership, ideal wire capacity |
+| Shared state | RCU lifetimes, per-CPU padding, reservation order, inconsistent snapshots |
+| Observability | Field layout, burst loss, percentile intervals, periodic sampling |
+| Experimental design | Order bias, harness overhead, workload mix, missing tail events |
+| Statistical inference | Experimental units, paired intervals, sign randomization, non-inferiority |
+
+The fixtures use small, explicit assumptions. None of the readings measure the phone, compile BPF or predict performance on a particular kernel. Reference links inside each lab point to the Linux kernel documentation or NIST handbook. The queue, scheduling and statistical examples are teaching models.
+
+[Thesis studio](https://sudipbha.github.io/naan-kabob-apps/ring-0/?mode=studio) accepts two eight-pair data sets or runs its built-in simulation. Write a hypothesis, controls and decision threshold, evaluate two workloads, discuss alternative explanations and export the report as JSON. A study plan is locked in the UI for the run only. It is not a third-party preregistration. User-entered numbers and free-text claims receive no independent validation. Export the report before starting over. Keep data nonsensitive. Supervised research, replication on real machines and external review remain separate work.
+
+Use the game root to resume automatically. Refresh linked browsers after this release to recognize the updated save schema. Sync combines earned progress, stores the latest draft per experiment and uses the newest study for the notebook. Use one device at a time. The 95,000-byte encrypted snapshot limit still applies.
+
+Run node smoke.cjs from this folder. It exercises all mission flows and all 594 control combinations in the new fixtures with a minimal DOM mock. Check the real layout separately in a browser.
