@@ -3244,4 +3244,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Both Lab 10 namespace traces offer the next applicable command and recover after either link goes down.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(10,'lab',part);let t=activeTerm;
+  let cmd='./handoff fill  rx app tx '+(part?'done free':'free done free');
+  shellSubmit(cmd);let r=t.fieldPrompt;
+  assert.equal(t.replay.at,5);assert.equal(r.code.slice(r.from,r.to),part?'done':'free');
+  assert.ok(t.note.includes('Step 5 rejected'));assert.ok(shellGuide(t).includes('Edit step 5'));
+  editSocketLine();assert.equal($('#shellBox').value,cmd);
+  $('#shellBox').value='';shellSubmit(t.prompts[0]);assert.equal(t.fieldPrompt.label,'Append a move');
+  editSocketLine();assert.equal($('#shellBox').value,t.prompts[0]+' ');$('#shellBox').value='';
+  shellSubmit(part?'./handoff fill rx app tx B fill rx A done free':'./handoff fill rx app tx done free');
+  assert.ok(!t.fieldPrompt);assert.equal(t.replay.at,t.replay.count);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Lab 11 highlights the first invalid ownership handoff even after later moves and appends to partial traces.')
+ }
+
 `);

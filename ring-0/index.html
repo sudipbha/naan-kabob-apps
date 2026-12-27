@@ -1609,12 +1609,12 @@ function labEngine(i,stage,taps){
   goal=b?'Move A to TX. While A waits there, move B to RX. Then complete and recycle A.':'Guide frame A from Free through FILL, RX, App, TX and Completion. Finally recycle it to Free.';
   hint=b?'Tap FILL, RX, App, TX on A. Select B and tap FILL, RX. Select A and tap Completion, Recycle.':'Use the stages in left-to-right order. Only recycle after the kernel has returned completion.';
   why=b?'A frame in TX cannot also be supplied for RX. Another free frame lets RX make progress while TX is outstanding.':'An AF_XDP frame must have a single owner. This model groups descriptor and kernel handoffs into six moves.';
-  let positions=[0,0],frame=0,observed=false,completed=false,steps=['Free','FILL','RX','App','TX','Completion','Recycle'];
+  let positions=[0,0],frame=0,observed=false,completed=false,firstRejected=null,steps=['Free','FILL','RX','App','TX','Completion','Recycle'];
   for(let a of taps){
    if(a>=6){frame=a-6;say('Controlling frame '+(frame?'B':'A')+'.');continue}
    let pos=positions[frame];
-   if(pos!==a){say('Invalid handoff. '+(frame?'B':'A')+' is at '+steps[pos]+'. Move it to '+steps[pos+1]+' next.',true);continue}
-   if(b&&frame===0&&a===4&&!observed){say('Hold A in TX. Move B into RX before completing A.',true);continue}
+   if(pos!==a){firstRejected??=trace.length;say('Invalid handoff. '+(frame?'B':'A')+' is at '+steps[pos]+'. Move it to '+steps[pos+1]+' next.',true);continue}
+   if(b&&frame===0&&a===4&&!observed){firstRejected??=trace.length;say('Hold A in TX. Move B into RX before completing A.',true);continue}
    positions[frame]=(a+1)%6;
    if(positions[0]===4&&positions[1]===2)observed=true;
    if(a===5&&frame===0)completed=true;
@@ -1622,7 +1622,7 @@ function labEngine(i,stage,taps){
   }
   ok=completed&&(!b||observed)&&positions[0]===0;
   view=chips(steps.slice(0,6),[positions[frame]])+lineBox('A · '+steps[positions[0]]+(b?'       B · '+steps[positions[1]]:''),b?(observed?'Parallel handoff observed':'Waiting for A at TX and B at RX'):'One frame · one owner');
-  model={positions,frame,observed};choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
+  model={positions,frame,observed,firstRejected};choose([...steps.slice(1),...(b?['Select A','Select B']:[])],b?6+frame:-1);break
  }
  case 11:{
   title=b?'Report the typical difference':'Balance the run order';
@@ -5549,7 +5549,7 @@ function loadReplay(t){
  wrap.hidden=!run;
  if(!run)return;
  $('#traceRange').max=run.count;$('#traceRange').disabled=!run.count;
- replayMoment(run.count)
+ replayMoment(run.start??run.count)
 }
 
 
@@ -5831,6 +5831,19 @@ function frameReplay(t,cmd){
  let states='A = '+label(positions[0])+(t.part?'   B = '+label(positions[1]):'');
  let rows=r.trace.map((v,i)=>words[i].padEnd(5)+' '+v);
  t.note=r.ok?'Frame A is available again. An address must have a single owner.':r.problem?r.trace.at(-1):`Selected ${frame?'B':'A'} · ${label(positions[frame])}. Append another handoff and rerun from the beginning.`;
+
+ let rejected=r.model.firstRejected;
+ if(rejected!=null){
+  let word=[...cmd.matchAll(/\S+/g)][rejected+1];
+  if(word&&cmd.length<=12000){
+   t.fieldPrompt={code:cmd,label:'Edit step '+(rejected+1),line:1,from:word.index,to:word.index+word[0].length};
+   t.replay.start=rejected+1;
+   t.note=`Step ${rejected+1} rejected. ${r.trace[rejected]} Edit the highlighted move and rerun.`
+  }
+ }else if(!r.ok&&taps.length<80&&cmd.length<11999){
+  t.fieldPrompt={code:cmd+' ',line:1,from:cmd.length+1,to:cmd.length+1,label:'Append a move'}
+ }
+
  return ['A = free'+(t.part?'   B = free':''),...rows,states].join('\n')
 }
 
