@@ -2235,6 +2235,37 @@ const rigBrief=[
   return n===null?['fault','skip','zero'][mode]:n<=cut?'read':'skip'
  }
 
+
+ function boundsRun(t,arg){
+  let m=arg.match(/^([1-9]|1[0-5])\s+([1-9]|1[0-6])$/);
+  if(!m){
+   t.note='Use the largest included index and the byte distance between consecutive starts.';
+   return 'usage: ./experiment --bounds CAP STRIDE   (1–15, 1–16)'
+  }
+  let cap=+m[1],stride=+m[2],{bytes,w}=rig(0,t.part,0,0).byteMap;
+  let first=-1,reads=[],lines=['idx  start  end(excl)  outside'];
+  for(let i=0;i<=cap;i++){
+   let start=i*stride,end=start+w,out=Math.min(w,Math.max(0,end-bytes));
+   if(out&&first<0)first=i;
+   let caption=out?`Read ${i} would exceed the buffer. ${out} of its ${w} bytes fall outside. No actual memory is accessed.`:
+    (end===bytes?'Exact fit. The end is excluded, so the last byte touched is '+(bytes-1)+'. ':'')+
+    (!i?'Each square counts proposed reads of that byte.':stride<w?`${w-stride} bytes overlap the previous read.`:
+     stride>w?`${stride-w} bytes were skipped between starts after accounting for the read width.`:
+     i===cap&&end<bytes?`${bytes-end} bytes remain beyond the final read.`:'No gap or overlap with the previous read.');
+   reads.push({cells:[['Index',i],['Start',start],['End',end,!!out]],sourceCall:`${i} × ${stride} + ${w} = ${end} · limit ${bytes}`,caption});
+   lines.push(String(i).padEnd(5)+String(start).padEnd(7)+String(end).padEnd(11)+out)
+  }
+  let full=readMap(bytes,w,cap,stride);
+  t.replay={unit:'Read',count:cap,compare:true,start:first<0?cap:first,reads,bounds:{bytes,w,cap,stride}};
+  t.note=first>=0?'First out-of-range read at index '+first+'. Step back to compare the previous end.':full.missed||full.repeated?'All reads fit. Check whether every byte is covered exactly once.':'Every byte is covered exactly once. This model checks spacing and bounds only.';
+  return lines.join('\n')+`\nWhole plan · ${full.missed} untouched / ${full.repeated} repeated / ${full.outside} byte accesses outside`
+ }
+ function boundsNext({w,cap,stride,bytes}){
+  if(stride!==w)return `<button onclick="shellWrite('./experiment --bounds ${cap} ${w}')">Match stride to width · keep cap</button>`;
+  if(cap!==bytes/w-1)return `<button onclick="shellWrite('./experiment --bounds ${bytes/w-1} ${w}')">Try ${bytes/w} records · count from zero</button>`;
+  return '<button onclick="modal.close()">Return to experiment · test the full range</button>'
+ }
+
  function reserveRun(t,arg){
   let m=arg.match(/^([0-4])\s+(return|submit|discard)(?:\s+([1-4]))?$/);
   if(!m){
@@ -7455,7 +7486,7 @@ function replaySavedTrials(t){
    let x=31+(j%16)*19.7,y=24+Math.floor(j/16)*24;
    if(j%16===0)body+=labelFX(25,y+15,String(j),paleFX,12,'end');
    let col=n>1?goldFX:n?mintFX:badFX;
-   body+=boxFX(x,y,18,20,col,n?'#132c39':'#30182a',3)+labelFX(x+9,y+15,String(n),col)
+   body+=boxFX(x,y,18,20,col,r.highlight&&j>=last*stride&&j<last*stride+w?'#245377':n?'#132c39':'#30182a',3)+labelFX(x+9,y+15,String(n),col)
   });
   let y=24+bytes/16*24;
   let end=last*stride+w,info=`${missed} missed · ${repeated} repeated`;
@@ -7594,6 +7625,7 @@ function replayMoment(value){
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  if(t.kind==='lab'&&t.i===1&&run.reads?.[at]?.streamFrame)bar=streamFrameArt(run.reads[at].streamFrame);
+ if(run.bounds){let {bytes,w,stride}=run.bounds;bar=readPicture({byteMap:readMap(bytes,w,at,stride),highlight:true})}
  if(run.backlog)bar=backlogPicture(run,at);
  if(run.poll)bar=pollPicture(run,at);
  if(run.prediction){
@@ -8842,6 +8874,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===0&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bounds(?:\s+(.+))?$/)))return boundsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===3&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reserve(?:\s+(.+))?$/)))return reserveRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===2&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--lookup(?:\s+(.+))?$/)))return lookupRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===14&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hist(?:\s+(.+))?$/)))return histRun(t,m[1]||'');
@@ -9305,6 +9338,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===0&&part<2)t.prompts.push('./experiment --bounds '+[3,5,7,11][x]+' '+[2,4,8][y]);
  if(kind==='rig'&&i===3&&part<2)t.prompts.push('./experiment --reserve '+[0,2,3,4][x]+' '+['return','submit','discard'][y]);
  if(kind==='rig'&&i===2&&part<2)t.prompts.push('./experiment --lookup '+['read','skip','zero'][x]+' '+[0,3,5,6][y]);
  if(kind==='rig'&&i===14&&part<2)t.prompts.push('./experiment --hist '+(part?31:12));
@@ -9634,6 +9668,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.bounds&&t.menuButtons)return commandChoices(boundsNext(t.replay.bounds),t.menuButtons.join(''));
   if(t.replay?.reserve&&t.menuButtons)return commandChoices(reserveNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.lookup&&t.menuButtons)return commandChoices(lookupNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.hist&&t.menuButtons)return commandChoices(histNext(t.replay.hist),t.menuButtons.join(''));
@@ -9816,6 +9851,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   bounds:['Step through reads','Edit the index cap and stride. Blue squares mark the current read inside the buffer.'],
    reserve:['Trace reservations','Follow four attempts. Add a final number from 1 to 4 to simulate a failed reservation.'],
    lookup:['Trace a lookup','Compare a missing key with a real slot zero. Change the miss rule and index cutoff separately.'],
    hist:['Edit a delay','Replace one delay in milliseconds. Compare the raw rank with cumulative counts.'],

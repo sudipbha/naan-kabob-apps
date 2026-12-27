@@ -7614,4 +7614,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('150 reservation scenarios distinguish misses, ownership leaks, invalid submissions and lost valid records.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(0,'rig',p);let t=activeTerm,w=p?8:4,bytes=p?48:32;
+  for(let cap of [1,3,5,7,11,15])for(let stride=1;stride<=16;stride++){
+   shellSubmit('./experiment --bounds '+cap+' '+stride);
+   let run=t.replay;
+   assert.equal(run.at,Math.min(cap,Math.floor((bytes-w)/stride)+1));
+   assert.equal(run.reads.length,cap+1);
+   assert.equal(shellGuide(t).includes('test the full range'),stride===w&&cap===bytes/w-1);
+   for(let i=0;i<=cap;i++){
+    let end=i*stride+w;
+    assert.equal(run.reads[i].cells[2][1],end);
+    assert.equal(run.reads[i].cells[2][2],end>bytes)
+   }
+   replayMoment(0);assert.ok($('#traceValues').innerHTML.includes('Proposed reads per byte'));
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','1 0','16 1','1 17','-1 4','2.5 1'])assert.ok(terminalRun(t,'./experiment --bounds '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('192 read plans find the earliest overflow, draw coverage by prefix and permit exact fits without trial credit.')
+ }
+
 `);
