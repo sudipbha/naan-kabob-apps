@@ -6773,11 +6773,14 @@ function secondShell(raw){
 
 
  function pingArgs(cmd){
-  let args=cmd.split(' ').slice(1),count,size,target;
+  let args=cmd.split(' ').slice(1),count,size,target,family;
   while(args.length){
    let word=args.shift();
-   if(word==='-4')continue;
-   if(word==='localhost'||word==='127.0.0.1'){
+   if(word==='-4'||word==='-6'){
+    if(family&&family!==word)return;
+    family=word;continue
+   }
+   if(word==='localhost'||word==='127.0.0.1'||word==='::1'){
     if(target)return;
     target=word;continue
    }
@@ -6792,25 +6795,26 @@ function secondShell(raw){
     size=+value
    }
   }
-  if(target)return {target,count,size}
+  if(!target||family==='-4'&&target==='::1'||family==='-6'&&target==='127.0.0.1')return;
+  return {target,count,size,v6:family==='-6'||target==='::1'}
  }
  function pingTiles(t){
   let p=t.pingView;if(!p)return '';
-  return `<span class="wireDecode"><span>Payload<strong>${p.size} B</strong></span><span>+ ICMP<strong>${p.size+8} B</strong></span><span>+ IPv4<strong>${p.size+28} B</strong></span></span>`
+  return `<span class="wireDecode"><span>Payload<strong>${p.size} B</strong></span><span>+ ICMP${p.v6?'v6':''}<strong>${p.size+8} B</strong></span><span>+ IPv${p.v6?6:4}<strong>${p.total} B</strong></span></span>`
  }
 
 function localPing(t,cmd){
  let m=pingArgs(cmd);
  if(!m)
-return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -c 2 -s 32 localhost (1–5 requests, 0–1400 payload bytes).';
+return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -6 -c 2 -s 32 ::1 (1–5 requests, 0–1400 payload bytes).';
  if(t.ns&&!t.up)return 'ping: connect: Network is unreachable';
- let count=m.count??1,size=m.size??56,ip='127.0.0.1';
+ let count=m.count??1,size=m.size??56,ip=m.v6?'::1':'127.0.0.1',total=size+(m.v6?48:28);
  let times=[.036,.024,.030,.026,.034].slice(0,count),avg=times.reduce((a,b)=>a+b,0)/count;
  let dev=Math.sqrt(times.reduce((a,v)=>a+(v-avg)**2,0)/count);
- t.packets+=count*2;t.wire=(t.wire||0)+count*2*(size+28);
- t.pingView={size};
- t.note=(!m.count?'Practice stops after one reply. ':'')+`Each request and reply adds 8 ICMP bytes and 20 IPv4 bytes. ${count*2} packets add ${count*2*(size+28)} bytes to RX and TX each. Ping tests ICMP, not a UDP port. `+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
- let lines=[`PING ${m.target} (${ip}) ${size}(${size+28}) bytes of data.`];
+ t.packets+=count*2;t.wire=(t.wire||0)+count*2*total;
+ t.pingView={size,total,v6:m.v6};
+ t.note=(!m.count?'Practice stops after one reply. ':'')+`Each request and reply adds 8 ICMP${m.v6?'v6':''} bytes and ${m.v6?'40 IPv6':'20 IPv4'} bytes. ${count*2} packets add ${count*2*total} bytes to RX and TX each. Ping tests ICMP, not a UDP port. `+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
+ let lines=[`PING ${m.target} (${ip}) ${size}${m.v6?'':'('+total+')'} bytes of data.`];
  for(let j=0;j<count;j++)lines.push(`${size+8} bytes from ${ip}: icmp_seq=${j+1} ttl=64`+(size>=16?' time='+times[j].toFixed(3)+' ms':''));
  lines.push('',`--- ${m.target} ping statistics ---`,`${count} packets transmitted, ${count} received, 0% packet loss, time ${(count-1)*1000}ms`);
  if(size>=16)lines.push('rtt min/avg/max/mdev = '+[Math.min(...times),avg,Math.max(...times),dev].map(x=>x.toFixed(3)).join('/')+' ms');
@@ -6980,7 +6984,7 @@ function terminalLine(t,line){
  t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.scopeNext='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get ::1   ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get ::1   ip route get 127.0.0.1   ping -c 1 127.0.0.1   ping -6 -c 1 ::1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(/^nstat(?:\s|$)/.test(cmd))return udpStats(t,cmd);

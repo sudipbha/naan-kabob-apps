@@ -4531,7 +4531,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
  }
  let bytes=t.wire;
- for(let bad of ['-c 0','-s 1401','-s','-6','-c9','localhost','-s -1']){
+ for(let bad of ['-c 0','-s 1401','-s','-6 -4','-c9','localhost','-s -1']){
   assert.ok(run('ping '+bad+' localhost').includes('Practice ping'));assert.equal(pingTiles(t),'')
  }
  assert.equal(bytes,t.wire);run('python3');run('ping -s 32 -c 2 localhost');
@@ -5256,6 +5256,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  run('python3');let py=t.python;assert.ok(run('ip -6 r get ::1').includes('src ::1'));assert.ok(t.python===py);
  assert.equal(JSON.stringify([state,storage]),snapshot);
  console.log('IPv6 loopback routing compares families without sending traffic or exiting Python.')
+ }
+
+
+ {
+ let t=labConsole(0),run=cmd=>terminalRun(t,cmd),saved=JSON.stringify([state,storage]);
+ for(let size of [0,16,32,56,1400])for(let count of [1,2,5]){
+  for(let target of ['::1','-6 localhost','-6 ::1']){
+   run('ip -s link show lo');let p=t.packets,b=t.wire||0;
+   let out=run('ping -s '+size+' -c'+count+' '+target);
+   assert.ok(out.includes((size+8)+' bytes from ::1')&&out.includes('0% packet loss'));
+   assert.ok(pingTiles(t).includes('IPv6')&&pingTiles(t).includes((size+48)+' B'));
+   assert.equal(t.packets-p,count*2);assert.equal(t.wire-b,count*2*(size+48));
+   run('ip -s link show lo');assert.ok(t.note.includes('+'+count*2*(size+48)+' bytes'))
+  }
+ }
+ let b=t.wire;
+ for(let bad of ['-4 ::1','-6 127.0.0.1','::2','-6 -4 localhost','-6 ::1 ::1']){
+  assert.ok(run('ping '+bad).includes('Practice ping'));assert.equal(t.wire,b);assert.equal(pingTiles(t),'')
+ }
+ run('python3');let py=t.python;run('ping -6 -c1 localhost');assert.ok(t.python===py&&pingTiles(t).includes('104 B'));
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('45 simulated IPv6 ping variations match RX and TX byte deltas. Mixed families leave counters unchanged.')
  }
 
 `);
