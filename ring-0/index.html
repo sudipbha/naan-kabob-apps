@@ -7524,6 +7524,25 @@ function boundaryTrace(t,bound,ge,marker,helper){
  if(!helper)t.note+=' Simulated gate.o run.'
 }
 
+
+ function guardPicture(d,index){
+  let {n,actual}=d.cases[index],stop=d.ge?d.bound>=n:d.bound>n;
+  let edge=20+(n-31)*64,check=20+(d.bound-31)*64;
+  let result=actual==='UNSAFE'?'Missing byte · load blocked':stop?'Skip byte 33 · PASS':`Read byte 33 = ${d.marker} · ${actual}`;
+  if(d.blocked&&actual!=='UNSAFE')result='Predicted · '+result;
+  let body=labelFX(check,15,'p + '+d.bound,iceFX,14)+lineFX(check,19,check,30,iceFX);
+  for(let j=31;j<=35;j++){
+   let x=20+(j-31)*64,inside=j<n,target=j===33;
+   let col=target?inside?stop?goldFX:mintFX:badFX:inside?paleFX:'#8191ac';
+   let cell=boxFX(x+3,33,58,27,col,inside?'#153452':'#121629',4)+labelFX(x+32,52,j,col,16);
+   if(!inside)cell+=lineFX(x+10,56,x+54,37,col);
+   body+=target&&inside&&!stop&&!d.blocked?moverFX(cell,0,-5):cell
+  }
+  body+=lineFX(edge,29,edge,66,goldFX)+labelFX(edge,81,'end '+n,goldFX,14);
+  body+=labelFX(180,102,result,actual==='UNSAFE'?badFX:stop?goldFX:mintFX,result.length>34?13:15);
+  return panelFX(body,`Byte indexes. End ${n} is the first excluded index. Guard compares ${d.bound} with ${n}. ${result}.`,110)
+ }
+
 function guardMath(d,index){
  let {n,actual}=d.cases[index],stop=d.ge?d.bound>=n:d.bound>n;
  let reason=stop?'Return PASS before reading byte 33.':actual==='UNSAFE'?'Byte 33 is missing. The verifier rejects the program.':'Read byte 33. Marker '+d.marker+(d.marker===7?' matches 7':' differs from 7')+' → '+actual+'.';
@@ -7535,6 +7554,7 @@ function inspectGuard(index){
  for(let j=0;j<3;j++)$('#guardSize'+j).setAttribute?.('aria-pressed',String(j===index));
  let math=$('#guardMath');
  math.innerHTML=guardMath(d,index);
+ $('#guardMap').innerHTML=guardPicture(d,index);
  revealMath(modal,$('#guardSize'+index),math)
 }
 function boundaryTiles(t){
@@ -7544,7 +7564,7 @@ function boundaryTiles(t){
   let good=actual===expected;
   return `<button id="guardSize${j}" aria-pressed="${j===pick}" onclick="inspectGuard(${j})" class="${d.blocked&&good?'idle':good?'present':'missing'}">${n} B<strong>${actual}</strong>${d.blocked&&good?'Predicted':good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</button>`
  }).join('');
- return `<span class="guardLabel">${d.blocked?'Model · blocked · Predictions only':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode orderRead guardRead">${cells}</span><small>Tap a packet length to trace the guard</small><span id="guardMath">${guardMath(d,pick)}</span>`
+ return `<span class="guardLabel">${d.blocked?'Model · blocked · Predictions only':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode orderRead guardRead">${cells}</span><span id="guardMap">${guardPicture(d,pick)}</span><small>Tap a length · crossed bytes are outside the packet</small><span id="guardMath">${guardMath(d,pick)}</span>`
 }
 
 

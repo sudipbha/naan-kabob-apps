@@ -7265,4 +7265,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Twelve return-register views distinguish rejected loads from abort, discard and pass across all three test frames.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;openTerminal(5);let t=activeTerm;
+ for(let bound of [33,34])for(let ge of [true,false])for(let marker of [0,7,8,255]){
+  boundaryTrace(t,bound,ge,marker,true);let d=t.boundary;
+  for(let i=0;i<3;i++){
+   inspectGuard(i);let svg=$('#guardMap').innerHTML,n=33+i,stop=ge?bound>=n:bound>n;
+   assert.ok(svg.includes('End '+n+' is the first excluded index.'));
+   assert.ok(svg.includes(stop?'Skip byte 33':n===33?'Missing byte':'Read byte 33 = '+marker));
+   assert.equal(svg.includes('transitFX'),!d.blocked&&!stop);
+   assert.equal(svg.includes('Predicted'),d.blocked&&n>33);count++
+  }
+ }
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' guard diagrams place data_end one byte beyond the packet and avoid animating rejected loads.')
+ }
+
 `);
