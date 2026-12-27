@@ -6597,7 +6597,7 @@ function inspectSockets(raw){return /^ss(?:[ \t]|$)/.test(raw.trim())&&!/[\r\n]/
 
 
 function secondShell(raw){
- let line=raw.trim();
+ let line=raw.trim().replace(/^ip ([‐‑‒–—―−])/,'ip -');
  if(/[\r\n]/.test(line))return false;
  if(/^nstat(?:[ \t]|$)/.test(line)||inspectSockets(line)||/^(?:pwd|ls(?: -1)?|whoami|uname -r|getconf PAGE_?SIZE|python3 (?:-V|--version)|(?:cat|head|tail) [\w.]+)$/.test(line))return true;
  if(/^ping(?:[ \t]|$)/.test(line))return true;
@@ -7420,6 +7420,10 @@ function pythonChoices(...actions){
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ if(t.commandFix){
+  let action='<button onclick="shellWrite(activeTerm.commandFix)">Insert · '+esc(t.commandFix)+'</button>';
+  return t.python?pythonChoices(action):commandChoices(action,t.menuButtons?.join('')||'')
+ }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
@@ -7556,6 +7560,29 @@ function refreshCommands(t){
  $('#shellReturn').hidden=menu.startsWith('<button onclick="modal.close()">');
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
 }
+
+ function nearCommand(a,b){
+  if(a===b)return true;
+  if(Math.abs(a.length-b.length)>1)return false;
+  if(a.length>b.length)return nearCommand(b,a);
+  let k=0;while(k<a.length&&a[k]===b[k])k++;
+  if(a.length!==b.length)return a.slice(k)===b.slice(k+1);
+  return a.slice(k+1)===b.slice(k+1)||a[k]===b[k+1]&&a[k+1]===b[k]&&a.slice(k+2)===b.slice(k+2)
+ }
+ function commandRepair(t,raw,out){
+  t.commandFix='';
+  if(t.pending||t.python&&!secondShell(raw)||raw.length>100||/[\r\n]/.test(raw)||!/^Practice (?:shell:|ip:|ss:|counters:|ping )/.test(out))return;
+  let line=raw.trim().replace(/\s+/g,' ');
+  if(!/^[\w .\u2010-\u2015\u2212-]+$/.test(line))return;
+  let options=['ip -br addr','ip -br address','ip -br link','ip addr show lo','ip addr show dev lo','ip -s link show lo','ip route','ip route show table local','ip route get 127.0.0.1','ss -lun','ss -xan','nstat -az','ping -c 1 localhost','ping -c 1 127.0.0.1','python3','python3 --version','getconf PAGESIZE','uname -r'];
+  let normalized=line.toLowerCase().replace(/[\u2010-\u2015\u2212]/g,'-');
+  let hits=options.filter(c=>(!t.python||secondShell(c))&&c.replace(/\D/g,'')===line.replace(/\D/g,'')&&nearCommand(normalized,c.toLowerCase()));
+  let pick=hits.find(c=>c.toLowerCase()===normalized)||(hits.length===1&&hits[0]);
+  if(!pick||pick===line)return;
+  t.commandFix=pick;
+  t.note=(/[\u2010-\u2015\u2212]/.test(line)?'Use a plain hyphen for command options. ':line.toLowerCase()===pick.toLowerCase()?'Linux commands are case-sensitive. ':'Check the spelling and spaces. ')+'Insert the suggested command, then press Run.'
+ }
+
 function shellSubmit(command){
  let t=activeTerm;if(!t||inPause())return;
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
@@ -7580,7 +7607,7 @@ function shellSubmit(command){
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
- socketGuide(t,raw,output);loadReplay(t);
+ socketGuide(t,raw,output);commandRepair(t,raw,output);loadReplay(t);
  if(!t.replay?.trials)refreshCommands(t)
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);

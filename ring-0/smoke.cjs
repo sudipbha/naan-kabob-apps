@@ -4832,4 +4832,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Timing handoffs recognize the alternating schedule and original paired data only, across selection and reporting stages.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(0,'lab');let t=activeTerm,box=$('#shellBox'),n=0;
+ for(let [bad,good] of [['ip –br addr','ip -br addr'],['IP -br addr','ip -br addr'],['ip br addr','ip -br addr'],['ip -braddr','ip -br addr'],['ip -br adrd','ip -br addr'],['python3 —version','python3 --version'],['ss –lun','ss -lun'],['nstat –az','nstat -az'],['ping –c 1 localhost','ping -c 1 localhost']]){
+  box.value=bad;shellSubmit();assert.equal(t.commandFix,good);assert.ok(shellGuide(t).startsWith('<button onclick="shellWrite(activeTerm.commandFix)'));
+  assert.equal(t.packets,0);shellWrite(t.commandFix);assert.equal(box.value,good);shellSubmit();assert.ok(!t.commandFix);n++
+ }
+ assert.equal(t.packets,2);
+ for(let raw of ['ping -c 6 localhost','ip -br addr;','IP -br addr'+String.fromCharCode(10)+'ls','ss -lnu','<img>','ip -br addr']){shellSubmit(raw);assert.ok(!t.commandFix)}
+ shellSubmit('python3');shellSubmit('ip –br addr');assert.ok(t.python&&t.commandFix==='ip -br addr');
+ shellSubmit('ss –lun');assert.equal(t.commandFix,'ss -lun');shellSubmit('ss -lun');assert.ok(t.python&&!t.commandFix);
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' phone typing repairs insert reviewed commands without running them or changing numbers, scripts or progress.')
+ }
+
 `);
