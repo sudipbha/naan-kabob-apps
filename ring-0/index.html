@@ -4085,9 +4085,51 @@ function executionFeedback(t,v){
  return ''
 }
 
+
+function systemsFeedback(t,v){
+ let {a,b}=t;
+ switch(t.kind){
+ case 'layout':
+  if(t.align&&v===a+b)return `${v} is the end before padding. Move forward to the next multiple of ${t.align}.`;
+  if(t.align&&v===t.pad)return 'That is the padding alone. Include the header and flags in the field offset.';
+  if(t.align&&!t.pad&&v===a+b+t.align)return 'The field is already aligned. There is no need to skip another full block.';
+  if(v===a)return 'That reaches the flags. Their bytes also come before the next field.';
+  if(!t.align&&v===a+b-1)return 'That is the last flag byte. The next field starts one byte later.';
+  break;
+ case 'local':
+  if(v===t.localA+t.localB)return 'That total combines two separate loopback interfaces. Each 127.0.0.1 belongs to its own namespace.';
+  if(v===t.localA||v===t.localB)return `That is the local count for ${v===t.localA?'A':'B'}. Loopback traffic stays inside its source namespace.`;
+  break;
+ case 'pool':
+  if(t.busy!=null){
+   if(v===a+t.busy)return 'That reuses every TX frame. Only frames returned through COMPLETION can rejoin the free pool.';
+   if(v===b)return 'Those are newly returned frames. Include the frames already free.';
+   if(v===t.busy-b)return 'That is the number still in flight. Those frames cannot be reused yet.';
+   if(v===a)return 'That was the free count before the app collected completions.'
+  }else{
+   if(v===a+b)return 'That is half the pool. The app owns that many frames and RX owns a separate group.';
+   if(v===a+2*b)return 'That removes only the RX frames. The app also owns frames.';
+   if(v===2*a+b)return 'That is the occupied count. Subtract it from the full pool.'
+  }
+  break;
+ case 'timing':
+  if(v===b)return 'That is B’s duration. Subtract it from A’s duration to get the saving.';
+  if(v===a+b)return 'That is the baseline time. Only the difference is saved.';
+  if(v===-a)return 'That is B minus A. Saving uses the opposite sign, A minus B.';
+  break;
+ case 'median':{
+  let ordered=[...t.values].sort((x,y)=>x-y);
+  if(v===t.values[2])return 'That is the middle observation in collection order. Sort by value before choosing the middle.';
+  if(v===t.values.reduce((s,x)=>s+x,0)/5)return 'That is the arithmetic mean. For five sorted observations the median is the third.';
+  if(ordered.includes(v))return `That value ranks ${ordered.indexOf(v)+1} of 5 after sorting. The median is at rank 3.`
+ }
+ }
+ return ''
+}
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

@@ -2796,4 +2796,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Execution feedback checks batch counts, exact boundaries, lost CPU increments and queue capacity after grading.')
  }
 
+
+ {
+ let tested=0;
+ for(let w=8;w<12;w++)for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=fn(w,n),before=JSON.stringify(t);
+  let wrong=w===8?t.a:w===9?t.localA+t.localB:w===10?t.busy!=null?t.a+t.busy:2*t.a+t.b:t.values?Math.max(...t.values):-t.a;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>16);tested++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,123456,answer),'');
+  assert.equal(JSON.stringify(t),before)
+ }
+ state.quests={};save();trail=pathJob(9,4);openProof();let t=liveCheck.trace;
+ judgeProof(t.localA+t.localB);assert.ok(main.innerHTML.includes('separate loopback interfaces')&&!proof(9).first);
+ console.log(tested+' layout, namespace, frame pool and timing checks offer corrective feedback without modifying the original question.')
+ }
+
 `);
