@@ -7604,14 +7604,15 @@ function terminalLine(t,line){
 
  function splitRetry(t,rows,name){
   let reads=t.replay?.reads;
-  if(t.part!==1||!reads?.[0]?.kernelQueue||reads.length>3||!reads.every(r=>r.fd===reads[0].fd&&r.simpleStream))return;
+  if(!reads?.[0]?.kernelQueue||reads.length<2||reads.length>3||!reads.every(r=>r.fd===reads[0].fd&&r.simpleStream))return;
   let positions=[];
   rows.forEach((row,i)=>{if(streamReadRange(row,name))positions.push(i)});
   if(positions.length!==reads.length)return;
-  let index=reads[0].streamPart!=='KE'?0:reads[1]?.streamPart!=='RNEL'?1:-1;
+  let [first,second]=t.part?['KE','RNEL']:['KER','NEL'];
+  let index=reads[0].streamPart!==first?0:reads[1].streamPart!==second?1:-1;
   if(index<0)return;
-  let row=reads[index],target=index?'RNEL':'KE';
-  let note=(index?'Keep KE. ':'')+'Read '+(index+1)+' returned '+row.cells[1][1]+'. Aim for '+target+'.';
+  let row=reads[index],target=index?second:first;
+  let note=(index?'Keep '+first+'. ':'')+'Read '+(index+1)+' returned '+row.cells[1][1]+'. Aim for '+target+'.';
   row.caption=note;t.replay.start=index;t.note='Select Edit to highlight the size in read '+(index+1)+'. Change it and rerun the script.';
   return {at:positions[index],label:index?'Edit second read size':'Edit first read size'}
  }

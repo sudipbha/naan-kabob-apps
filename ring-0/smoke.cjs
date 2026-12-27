@@ -3117,7 +3117,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  shellSubmit();assert.equal(t.replay.reads.length,3);assert.equal(t.replay.reads[2].cells[1][0],'EOF');
  assert.equal(t.streamPrompt.label,'Edit first read size');
  assert.equal(t.streamPrompt.code.slice(t.streamPrompt.from,t.streamPrompt.to),'3');
- shellWrite(t.prompts[0].replace('b.recv(3)','b.recv(1)'));shellSubmit();assert.ok(!t.streamPrompt);
+ shellWrite(t.prompts[0].replace('b.recv(3)','b.recv(1)'));shellSubmit();assert.equal(t.streamPrompt.label,'Edit first read size');
  shellWrite(t.prompts[0].replace('b.recv(3)','b.recv(0)'));shellSubmit();assert.ok(!t.streamPrompt);
  modal.close();closeTerminal();
  openTerminal(1,'lab',1);t=activeTerm;shellWrite(t.prompts[0]);shellSubmit();
@@ -6158,6 +6158,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  ;[currentLab,currentTrial,fieldResult]=prior;
  assert.equal(JSON.stringify(capture()),saved);
  console.log('Guided Python keeps the extra read optional for KER + NEL and required for KE + RNEL, even after inspecting sockets.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ openTerminal(1,'lab',0);let t=activeTerm,nl=String.fromCharCode(10);
+ for(let src of [t.prompts[0],t.prompts[0].slice(t.prompts[0].indexOf('python3'))]){
+  for(let a of [1,2,3,4,5,6,12])for(let b of [1,2,3,6,12])for(let extra of [false,true]){
+   let j=0,code=src.replaceAll('recv(3)',()=> 'recv('+[a,b][j++]+')');
+   if(extra)code=code.replace(nl+'PY',nl+'print(b.recv(1))'+nl+'PY');
+   shellSubmit(code);
+   for(let tries=0;tries<2&&!streamHandoff(t);tries++){
+    let q=t.streamPrompt,first=tries===0&&a!==3;
+    assert.ok(q&&!q.matched&&q.label.includes(first?'first':'second'));
+    assert.equal(q.code.slice(q.from,q.to),String(first?a:b));
+    assert.ok(t.replay.reads[first?0:1].caption.includes(first?'KER':'NEL'));
+    shellSubmit(q.code.slice(0,q.from)+'3'+q.code.slice(q.to))
+   }
+   assert.ok(streamHandoff(t));n++
+  }
+ }
+ modal.close();closeTerminal();
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(n+' first-challenge stream variants repair the earliest wrong split before offering an EOF check.')
  }
 
 `);
