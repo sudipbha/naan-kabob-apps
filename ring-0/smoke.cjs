@@ -4936,4 +4936,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Local address inspection distinguishes unbound, explicit loopback and auto-bound UDP sockets without draining queues.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(1,'lab',1);let t=activeTerm;
+ shellSubmit('python3');shellSubmit('import socket;a,b=socket.socketpair()');
+ shellSubmit('b.recv(6)');assert.equal(readHistory(t),'');
+ shellSubmit('b.settimeout(1);b.recv(6)');assert.ok(readHistory(t).includes('Wait')&&readHistory(t).includes('Timeout'));
+ shellSubmit('b.setblocking(False);b.recv(6)');assert.ok(readHistory(t).includes('EAGAIN'));
+ shellSubmit('a.sendall(b"KERNEL");b.recv(2,socket.MSG_PEEK)');assert.equal(t.python.names.get('b').buf,'KERNEL');
+ assert.ok(readHistory(t).includes('Peek 2')&&!readHistory(t).includes('Wait'));
+ shellSubmit('b.recv(2);b.recv(6);a.shutdown(socket.SHUT_WR);b.recv(6)');
+ let hist=readHistory(t);assert.ok(hist.includes('2 B read')&&hist.includes('4 B read')&&hist.includes('EOF'));
+ assert.ok(!hist.includes('KERNEL')&&t.python.names.get('b').recentReads.length===3);
+ shellSubmit('b.recv(0)');assert.ok(readHistory(t).includes('No test'));
+ shellSubmit('b.sendall(b"ACK");a.recv(3)');assert.equal(readHistory(t),'');
+ shellSubmit('a,b=socket.socketpair();b.recv(0)');assert.equal(readHistory(t),'');
+ shellSubmit('exit()');assert.equal(readHistory(t),'');
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Stream outcome tiles compare waits, peeks, partial reads and EOF without storing contents or mixing directions.')
+ }
+
 `);

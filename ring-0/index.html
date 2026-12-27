@@ -474,6 +474,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .readSplit .missing strong{text-decoration:line-through}
 .queuePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;margin-bottom:5px}
 .queuePanel .receiveQ{margin-bottom:0}
+.readTrail{display:block;margin-top:5px}
+.readTrail .wireDecode{grid-template-columns:repeat(auto-fit,minmax(min(70px,29%),1fr));margin:2px 0 0;font-size:12px}
 .queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
 .receiveQ{display:grid;gap:4px;margin-bottom:5px;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere}
 .udpLater{color:#cde6ff;font-size:12px}
@@ -4916,6 +4918,18 @@ function nextDatagrams(s){
  return '<span class="udpLater">Then '+sizes.join(' → ')+(extra?' · +'+extra+' more':'')+'</span>'
 }
 
+
+ function streamOutcome(s,asked,result){
+  s.recentReads=[...(s.recentReads||[]).slice(-2),{asked,result}]
+ }
+ function readHistory(t){
+  let socket=t.python?.watch,rows=socket?.recentReads;
+  if(t.i!==1||t.kind!=='lab'||socket?.closed||!rows?.length||rows.length<2)return '';
+  let name=Array.from(t.python.names).find(([,v])=>v===socket)?.[0];
+  if(!name)return '';
+  return `<span class="readTrail"><small>${esc(name)} · Last ${rows.length} reads · newest on right</small><span class="wireDecode">${rows.map(({asked,result})=>`<span class="${['Timeout','EAGAIN','Wait'].includes(result)?'missing':result==='No test'?'idle':'present'}">Ask ${asked} B<strong>${esc(result)}</strong></span>`).join('')}</span></span>`
+ }
+
 function socketQueue(t){
  const py=t.python,s=py?.watch;
  if(!s||s.closed)return '';
@@ -5063,6 +5077,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(py.missedSend&&s!==py.missedSend.sender)py.missedSend.reader=s
   }
   if(interactive)py.emptyRead=true;
+  if(interactive&&!s.udp)streamOutcome(s,n,s.timeout===0?'EAGAIN':s.timeout?'Timeout':'Wait');
   if(s.timeout===0){
    ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
    fail('BlockingIOError: [Errno 11] Resource temporarily unavailable')
@@ -5309,6 +5324,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(!interactive&&trace)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
+     if(interactive)streamOutcome(s,n,!n?'No test':!chunk?'EOF':peek?'Peek '+chunk.length:chunk.length+' B read');
      if(n&&!peek)s.startedRead=true;
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
@@ -7670,7 +7686,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)
