@@ -5517,4 +5517,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Blocked verifier examples show predictions without passing scores. Valid exact-fit errors still score separately.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(6,'lab');let t=activeTerm;
+ for(let repeat of [1,10,999])for(let marker of [7,8])for(let guard of ['>','>=']){
+  let cmd=t.sample.replace('.repeat = 1','.repeat = '+repeat).replace('frame[33] = 7','frame[33] = '+marker).replace('34 > end','34 '+guard+' end');
+  shellSubmit(cmd);assert.equal(t.replay.unit,'Batch');assert.ok(t.note.includes((repeat*3)+' calls'));
+  let drop=0;
+  for(let j=0;j<3;j++){
+   replayMoment(j);if(marker===7&&j>=(guard==='>'?1:2))drop+=repeat;
+   let cells=t.replay.reads[j].cells;
+   assert.equal(cells[1][1],drop);assert.equal(cells[2][1],repeat*(j+1));assert.equal(cells[0][1]+drop,cells[2][1]);
+   assert.ok($('#traceValues').innerHTML.includes((33+j)+' B'))
+  }
+  shellSubmit('sudo ./run');assert.equal(t.replay.reads[0].cells[2][1],repeat)
+ }
+ shellSubmit('./counter shared r0 w0 r1 w1');assert.equal(t.replay.unit,'Operation');
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 07 batch replay reconciles PASS, DROP and total calls across 12 harness configurations and fresh runs.')
+ }
+
 `);

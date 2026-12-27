@@ -6300,6 +6300,19 @@ function loadReplay(t){
 }
 
 
+
+ function counterRunReplay(t,batches){
+  let pass=0,drop=0;
+  let reads=batches.map(({n,action},index)=>{
+   let count=(index+1)*t.repeat;
+   if(action===1)drop+=t.repeat;else pass+=t.repeat;
+   let caption=action===1?'The marker triggers DROP. The counter already changed.':n<t.bound||n===t.bound&&!t.exact?'The short-frame guard returns PASS after the increment.':'The marker does not match 7. PASS still counts.';
+   return {sourceCall:`${n} B × ${t.repeat} · ${action===1?'DROP':'PASS'}`,cells:[['Pass',pass],['Drop',drop],['Calls',count]],caption}
+  });
+  t.replay={unit:'Batch',reads,count:reads.length-1,compare:true};
+  t.note=`${batches.length} frame sizes × ${t.repeat} runs = ${pass+drop} calls. The harness sums all CPU slots. Each launch starts fresh. Times are simulated.`
+ }
+
 function counterCompare(t){
  let run=t.replay;
  if(run?.unit!=='Operation'||!run.compareCommand)return '';
@@ -7186,9 +7199,12 @@ function terminalLine(t,line){
   if(cmd==='./run'){
    if(t.i===5)boundaryTrace(t,t.bound,!t.exact,t.marker,false);
    if(t.bound===33&&t.exact){t.note='The model cannot prove byte 33 is inside every packet. Change 33 to 34 in Build + run.';return 'Load rejected · packet access at offset 33 requires 34 bytes. No tests ran.'}
-   let out=[33,34,35].map(n=>`${n} bytes: action ${t.guard&&boundaryDecision(t.bound,!t.exact,n,t.marker)==='DROP'?1:t.action}, duration ${82+n+(t.counter?10:0)} ns`);
-   if(t.counter)out.push('calls: '+3*t.repeat);
-   if(t.i!==5)t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';
+   let batches=[33,34,35].map(n=>({n,action:t.guard&&boundaryDecision(t.bound,!t.exact,n,t.marker)==='DROP'?1:t.action}));
+   let out=batches.map(({n,action})=>`${n} bytes: action ${action}, duration ${82+n+(t.counter?10:0)} ns`);
+   if(t.counter){
+    out.push('calls: '+batches.length*t.repeat);
+    counterRunReplay(t,batches)
+   }else if(t.i!==5)t.note='Synthetic test frames · 1 = XDP_DROP, 2 = XDP_PASS. Durations are illustrative.';
    if(t.i===4){registerRun(t,t.action,'gate.o');t.note+=' Times are simulated.'}
    return out.join('\n')
   }
