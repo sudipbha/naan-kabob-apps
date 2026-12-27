@@ -5040,7 +5040,7 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
- reads.push({cells,caption,sourceCall});
+ reads.push({cells,caption,sourceCall,streamPart:!udp&&!peek&&(eof?'EOF':chunk==='KE'||chunk==='RNEL'?chunk:null),fd:s.fd});
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
@@ -6739,6 +6739,17 @@ function terminalLine(t,line){
 
 
 
+
+ function streamHandoff(t){
+  if(!t.streamPrompt?.matched||t.python||t.pending)return '';
+  let r=currentLab===1&&currentTrial===1&&fieldResult;
+  if(!r)return 'Return to challenge';
+  if(r.ok)return 'Back to Lab 02 · Continue';
+  if(r.problem)return 'Back to Lab 02 · Retry the missed read';
+  if(eofReady(r))return 'Back to Lab 02 · Read once more for EOF';
+  return r.model.read.length?'Back to Lab 02 · Read RNEL next':'Back to Lab 02 · Read KE first'
+ }
+
 function streamEdit(t,body,end){
  if(t.kind!=='lab'||t.i!==1||t.repair||t.python||!t.streamEnd)return;
  let rows=body.trimEnd().split('\n');
@@ -6759,6 +6770,8 @@ function streamEdit(t,body,end){
  if(code.length>12000)return;
  let row=rows[at],from=[header,...rows.slice(0,at)].join('\n').length+1+row.lastIndexOf('(')+1;
  t.streamPrompt={code,line:at+2,from,to:from+row.slice(row.lastIndexOf('(')+1,-2).length,label};
+ let reads=t.replay?.reads;
+ if(t.part===1&&t.streamEnd.eof&&reads?.length===3&&reads.every((r,i)=>r.fd===reads[0].fd&&r.streamPart===['KE','RNEL','EOF'][i]))t.streamPrompt.matched=true;
  if(t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
 }
 
@@ -7045,7 +7058,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
  <small>Insert, edit, then Run · ${matchMedia("(pointer: coarse)").matches?"Return adds a line.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
- <button class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
+ <button id="shellReturn" class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
  $('#shellBox').value='';shellSize($('#shellBox'));t.cursor=0;t.edits=new Map();watchShell(t)
 }
 
@@ -7259,6 +7272,8 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let back=streamHandoff(t);
+  if(back&&t.menuButtons)return commandChoices('<button onclick="modal.close()">'+back+'</button>',suggested.join('')+t.menuButtons.join(''));
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))
  }
@@ -7373,6 +7388,7 @@ function shellKey(e){
 }
 function refreshCommands(t){
  let choices=$('#shellChoices'),menu=shellGuide(t);
+ $('#shellReturn').hidden=!!streamHandoff(t);
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
 }
 function shellSubmit(command){

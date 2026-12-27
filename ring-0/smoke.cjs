@@ -4602,4 +4602,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Tall terminal corrections reveal Run with minimal scrolling while visible controls stay still.')
  }
 
+
+ {
+ let orig=[currentLab,currentTrial,fieldResult],before=JSON.stringify(state.labStars);
+ currentLab=currentTrial=1;
+ for(let [taps,label] of [[[],'Read KE first'],[[1],'Read RNEL next'],[[1,3],'Read once more for EOF'],[[1,3,0],'Continue'],[[2],'Retry the missed read']]){
+  fieldResult=labEngine(1,1,taps);
+  openTerminal(1,'lab',1);let t=activeTerm;
+  shellSubmit(t.prompts[0]);assert.ok(shellGuide(t).split('<details')[0].includes(label));assert.ok($('#shellReturn').hidden);
+  assert.ok(shellGuide(t).includes('Edit first read size'));
+  shellSubmit('ss -xan');assert.ok(streamHandoff(t).includes(label));
+  shellSubmit(t.prompts[0].replace('recv(2)','recv(3)'));assert.equal(streamHandoff(t),'');assert.ok(!$('#shellReturn').hidden);
+  shellSubmit(t.prompts[0].replace('KERNEL','ABCDEF'));assert.equal(streamHandoff(t),'');
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult]=orig;
+ assert.equal(JSON.stringify(state.labStars),before);
+ console.log('A matching KE, RNEL and EOF trace leads to the current Lab 02 action without granting a star.')
+ }
+
 `);
