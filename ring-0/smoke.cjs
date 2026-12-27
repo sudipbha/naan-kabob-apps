@@ -7689,4 +7689,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('192 order designs recover each running mean and expose unequal second-position costs after balancing.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(17,'rig',p);let t=activeTerm,empty=p?240:120;
+  for(let n of [1,8,16,30,32,33,60,64,128])for(let sub of [0,120,240,999])for(let extra of [0,5,99]){
+   shellSubmit('./experiment --batch '+n+' '+sub+' '+extra);
+   let run=t.replay,row=run.reads[run.at];
+   assert.equal(row.cells[0][1],n);
+   assert.equal(row.cells[1][2],empty>4*n);
+   assert.ok(Math.abs(row.cells[2][1]-((p?15:10)+(n>32?extra:0)+(empty-sub)/n))<.00051);
+   assert.equal(run.reads.length,[8,16,32,64].includes(n)?4:5);
+   if(extra&&sub===empty&&n>32){
+    assert.ok(shellGuide(t).includes('Compare with 32 items'));
+    replayMoment(run.reads.findIndex(r=>r.cells[0][1]===32));
+    assert.ok(shellGuide(t).includes('Return to experiment'))
+   }
+   assert.ok(row.bar.includes('fixed overhead')&&!t.lastTrial)
+  }
+  for(let arg of ['','0 0','129 120','1 -1','32 120 100'])assert.ok(terminalRun(t,'./experiment --batch '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('216 batch models distinguish raw harness cost, baseline correction and changed work above 32 items.')
+ }
+
 `);

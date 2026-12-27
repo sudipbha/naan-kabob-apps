@@ -2256,6 +2256,46 @@ const rigBrief=[
   return panelFX(body,`Possible values ${reachable.join(', ')}. Input ${bin4(x)} AND ${bin4(mask)} OR ${bin4(fixed)} gives ${values[x]}.`,102)
  }
 
+
+ function batchRun(t,arg){
+  let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
+  if(!m||+m[1]<1||+m[1]>128){
+   t.note='Try 1–128 items, the baseline to subtract in ns, and an optional per-item cost above 32 items.';
+   return 'usage: ./experiment --batch SIZE SUBTRACT [EXTRA]   (1–128, 0–999 ns, 0–99 ns)'
+  }
+  let size=+m[1],sub=+m[2],extra=+(m[3]||0),base=t.part?15:10,empty=t.part?240:120;
+  let sizes=[...new Set([8,16,32,64,size])].sort((a,b)=>a-b),goal=[8,16,32,64].find(n=>empty<=4*n);
+  let lines=['items  total  tax/item  net/item'],reads=[],fmt=n=>Number(n.toFixed(3));
+  for(let n of sizes){
+   let penalty=n>32?extra:0,work=base+penalty,total=empty+work*n,tax=empty/n,net=(total-sub)/n;
+   let fixed=312*empty/total,body=labelFX(180,15,`Total ${total} ns · ${n} items`,iceFX);
+   body+=boxFX(24,24,fixed,16,goldFX,goldFX,2)+boxFX(24+fixed,24,312-fixed,16,mintFX,mintFX,2);
+   body+=labelFX(24,58,'Setup '+empty+' ns',goldFX,12,'start')+labelFX(336,58,'Work '+work*n+' ns',mintFX,12,'end');
+   let bar=panelFX(body,`${empty} ns fixed overhead and ${work*n} ns work, including ${penalty*n} ns extra batch cost.`,66);
+   let caption=sub!==empty?(sub>total?'A negative estimate flags an invalid correction. ':sub>empty?'Too much was subtracted. ':'Some setup cost remains. ')+`Subtract the ${empty} ns empty run once.`:
+    penalty?`Setup is removed, but work rose by ${penalty} ns per item above 32. Compare with 32 items.`:
+     tax>4?'The corrected estimate is accurate in this model, but raw setup still exceeds 4 ns per item.':
+     `The raw setup fits. The smallest qualifying lab choice is ${goal} items.`;
+   reads.push({cells:[['Items',n],['Tax ns',fmt(tax),tax>4],['Net ns',fmt(net),sub!==empty]],caption,sourceCall:`(${total} − ${sub}) / ${n} = ${fmt(net)} ns/item`,bar});
+   lines.push(String(n).padEnd(7)+String(total).padEnd(7)+String(fmt(tax)).padEnd(10)+fmt(net))
+  }
+  t.replay={unit:'Batch',count:sizes.length-1,start:sizes.indexOf(size),compare:true,reads,batchCost:{size,sub,extra,empty,goal}};
+  t.note=`Fixed setup ${empty} ns per batch. `+(extra?`Model adds ${extra} ns per item when the batch exceeds 32. Compare the corrected costs.`:'Move between sizes. Gold shows the share of time spent on setup.');
+  return lines.join('\n')+'\nAll times in ns. Tax is fixed setup divided by batch size.'
+ }
+ function batchNext(run){
+  let {size,sub,extra,empty,goal}=run.batchCost;
+  let link=(n,s,e,title)=>`<button onclick="shellWrite('./experiment --batch ${n} ${s} ${e}')">${title}</button>`;
+  if(sub!==empty)return link(size,empty,extra,'Subtract one empty run');
+  if(extra&&run.reads[run.at].cells[0][1]>32){
+   let at=run.reads.findIndex(r=>r.cells[0][1]===32);
+   return `<button onclick="replayMoment(${at});showShellWork(true)">Compare with 32 items</button>`
+  }
+  if(extra)return '<button onclick="modal.close()">Return to experiment · use fixed setup</button>';
+  if(size!==goal)return link(goal,sub,0,'Try the smallest qualifying lab batch');
+  return link(64,sub,5,'Add 5 ns per item above 32');
+ }
+
  function orderDesign(part){
   return part?{n:6,d:2,drift:10}:{n:4,d:-3,drift:6}
  }
@@ -7729,7 +7769,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8966,6 +9006,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===0&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bounds(?:\s+(.+))?$/)))return boundsRun(t,m[1]||'');
@@ -9432,6 +9473,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
  if(kind==='rig'&&i===0&&part<2)t.prompts.push('./experiment --bounds '+[3,5,7,11][x]+' '+[2,4,8][y]);
@@ -9764,6 +9806,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
   if(t.replay?.bounds&&t.menuButtons)return commandChoices(boundsNext(t.replay.bounds),t.menuButtons.join(''));
@@ -9949,6 +9992,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
    bounds:['Step through reads','Edit the index cap and stride. Blue squares mark the current read inside the buffer.'],
