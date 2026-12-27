@@ -3770,4 +3770,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Custom streams can reach EOF after draining an open writer across blocking, timed and nonblocking reads.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let i of [0,1]){
+  openTerminal(i,'lab',0);
+  let t=activeTerm,create='=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)';
+  for(let line of ['import socket','inbox'+create,'inbox.bind(("localhost",9100))','courier'+create])shellSubmit(line);
+  let send='courier.sendto(b"8000", ("localhost", 8000))';
+  shellSubmit(send);assert.ok(!customPortRetry(t));
+  shellSubmit('inbox.recvfrom(4)');shellSubmit('ss -lun');
+  let r=customPortRetry(t);
+  assert.equal(r.code,send);assert.equal(r.from,send.lastIndexOf('8000'));
+  assert.ok(shellGuide(t).includes('Edit port'));
+  shellSubmit(send.slice(0,r.from)+'9100'+send.slice(r.to));
+  assert.ok(!customPortRetry(t));assert.equal(t.python.watch.queue[0][0],'8000');
+  shellSubmit('inbox.recvfrom(4)');shellSubmit(send);shellSubmit('inbox.recvfrom(4)');
+  assert.ok(customPortRetry(t));shellSubmit('courier'+create);assert.ok(!customPortRetry(t));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Wrong-port edits select only the destination on custom UDP sends and expire on socket replacement.')
+ }
+
 `);

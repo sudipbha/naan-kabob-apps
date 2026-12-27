@@ -4984,7 +4984,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
-  if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port)ctx.udpSend={...py.lastSend,waiting:s.port};
+  if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port){
+   ctx.udpSend={...py.lastSend,waiting:s.port};
+   if(py.missedSend&&s!==py.missedSend.sender)py.missedSend.reader=s
+  }
   if(interactive)py.emptyRead=true;
   if(s.timeout===0){
    ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
@@ -5100,6 +5103,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(!s.port){assign(s,0);s.auto=true}
      py.lastPort=p;
      py.lastSend={port:p,size:payload.length,listener:py.ports.has(p)};
+     py.missedSend=interactive&&!py.lastSend.listener?{code:l,sender:s,name}:null;
      ctx.udpSend=py.lastSend;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
@@ -6642,9 +6646,21 @@ function queuePanel(t){
 
 
 
+
+function customPortRetry(t){
+ let py=t.python,miss=py?.missedSend,listener=py?.watch;
+ if(!py?.lastSend||!miss?.reader||listener!==miss.reader||listener.closed||listener.queue.length)return null;
+ let sender=py.names.get(miss.name);
+ if(sender!==miss.sender||sender.closed||py.ports.has(py.lastSend.port))return null;
+ return portSelection(miss.code,listener)
+}
+
 function retryDestination(t){
+ let custom=customPortRetry(t);if(custom)return custom;
  if(!t.python||t.step!==5||!t.retrySend)return null;
- let code=t.retrySend,listener=t.python.names.get('s');
+ return portSelection(t.retrySend,t.python.names.get('s'))
+}
+function portSelection(code,listener){
  let m=code.match(/,\s*\(\s*["'](?:localhost|127\.0\.0\.1)["']\s*,\s*(\d+)\s*\)\s*\)\s*\)?\s*$/);
  if(!m||!listener?.port||listener.closed||listener.port===+m[1])return null;
  let from=code.lastIndexOf(m[1]);
@@ -6732,6 +6748,8 @@ function shellGuide(t){
  if(alternate){
   let [label,code]=alternate;
   let offer=code==='ss -lun'&&!t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:code.startsWith('ss ')?'':code?`<button onclick="shellWrite(alternateQueue(activeTerm)[1])">${label} · ${esc(code)}</button>`:`<button onclick="modal.close()">${label} · Return to challenge</button>`;
+  let retry=customPortRetry(t);
+  if(!fix&&retry)offer='<button onclick="editSocketLine()">Edit port · '+esc(retry.code)+'</button>';
   return fix+offer+inspect+`<button onclick="shellSubmit('exit()')">Exit Python · return to lab commands</button><button onclick="shellSubmit('help')">help</button>`
  }
  let b=t.python.names.get('b');
@@ -6740,7 +6758,7 @@ function shellGuide(t){
  if(example)inspect=`<button onclick="shellWrite(duplexExample(activeTerm)[1])">${example[0]}</button>`+inspect;
  else if(t.kind==='lab'&&t.i===1&&b?.eof&&t.step===t.steps.length)inspect='<button onclick="modal.close()">Return to challenge</button>'+inspect;
  let line=shellExample(t);
- let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(line)}</button>`:'');
+ let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(retryDestination(t).code)}</button>`:'');
  return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${readPurpose(t,b)}${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
