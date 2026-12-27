@@ -3064,4 +3064,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Python typo recovery reruns complete standalone labs and only the unexecuted tail in interactive mode.')
  }
 
+
+ {
+ for(let i of [0,1]){
+  openTerminal(i,'lab',0);let t=activeTerm;
+  let editor=$('#shellBox'),before=editor.setSelectionRange;
+  editor.setSelectionRange=(a,b)=>{editor.selectionStart=a;editor.selectionEnd=b};
+  let original=t.prompts[0],lines=original.split(String.fromCharCode(10));
+  let j=lines.findIndex(l=>l.startsWith('print('));
+  for(let broken of [lines[j].slice(0,-1),lines[j]+')',lines[j]+' "']){
+   let source=original.replace(lines[j],broken);
+   shellWrite(source);shellSubmit();
+   assert.equal(t.repair.line,j+1);assert.ok(shellGuide(t).includes('Edit line '+(j+1)));
+   editSocketLine();let box=$('#shellBox');assert.equal(box.value,source);
+   assert.equal(box.selectionStart,source.indexOf(broken)+broken.length);
+   assert.equal(t.packets,0);
+   box.value='';box.selectionStart=0
+  }
+  editor.setSelectionRange=before;shellWrite(original);shellSubmit();assert.ok(!t.repair);modal.close();closeTerminal()
+ }
+ let t=labConsole(1);terminalRun(t,'python3');
+ let message=terminalRun(t,['import socket','a,b=socket.socketpair()','a.sendall(b"hi")','print(b.recv(2)'].join(String.fromCharCode(10)));
+ assert.ok(message.includes('SyntaxError'));assert.equal(t.repair.line,4);assert.equal(t.python.names.size,0);
+ console.log('Socket syntax errors locate the editable line in interactive, traced and standalone blocks without running a partial send.')
+ }
+
 `);

@@ -4826,10 +4826,15 @@ function packetBytes(raw,q){
 }
 
 function socketStatements(source){
+ let row=1,open=[];
+ function invalid(message,line=row){
+  let error=Error('SyntaxError: '+message);error.line=line;throw error
+ }
  let quote='',escaped=false,comment=false,depth=0,part='',lines=[];
  for(let c of source+'\n'){
   if(c==='\n'){
-   if(quote)throw Error('SyntaxError: unterminated string literal');
+   if(quote)invalid('unterminated string literal');
+   row++;
    comment=false;
    if(depth){part+=' ';continue}
    if(part.trim())lines.push(part.trim());
@@ -4842,17 +4847,18 @@ function socketStatements(source){
    else if(c===quote)quote='';
   }else if(c==='#'){comment=true;continue}
   else if(c==="'"||c==='"')quote=c;
-  else if(c==='(')depth++;
+  else if(c==='('){depth++;open.push(row)}
   else if(c===')'){
-   if(--depth<0)throw Error("SyntaxError: unmatched ')'")
+   if(--depth<0)invalid("unmatched ')'");
+   open.pop()
   }else if(c===';'){
-   if(depth)throw Error('SyntaxError: unexpected semicolon in call');
+   if(depth)invalid('unexpected semicolon in call');
    if(part.trim())lines.push(part.trim());
    part='';continue
   }
   part+=c
  }
- if(depth)throw Error("SyntaxError: '(' was never closed");
+ if(depth)invalid("'(' was never closed",open.at(-1));
  return lines
 }
 
@@ -5061,10 +5067,19 @@ function socketPython(ctx,source,trace=false,interactive=false){
    ctx.note="Final state · "+ctx.note
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){ctx.readSplit=null;if(interactive){
+ }catch(e){ctx.readSplit=null;
+  if(e.line){
+   let header=(trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'\n";
+   let code=interactive?source:header+source.trimEnd()+'\nPY',line=e.line+Number(!interactive);
+   let fits=code.length<=12000&&code.split('\n').length<=300;
+   if(fits)ctx.repair={code,line};
+   ctx.note= fits?'Nothing ran. Edit line '+line+' in the editor, then run again.':'Nothing ran. Check Python line '+e.line+' and split the script into smaller blocks.';
+   out.push('  File "<stdin>", line '+e.line)
+  }
+  if(interactive){
    py.guideLines.pop();
    if(e.message.startsWith('Practice input'))ctx.note='Check the bytes literal. Each hex escape represents one byte.';
-   else if(e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
+   else if(!e.line&&e.message.startsWith('SyntaxError'))ctx.note='No lines from this input ran. Tap ↑ to check the quotes and parentheses.';
    else if(e.message.startsWith('NameError')){
     let names=Array.from(py.names).filter(([,s])=>!s.closed).map(([name])=>name);
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
@@ -6181,9 +6196,25 @@ function queuePanel(t){
  return `<span class="queuePanel">${queue}<button type="button" aria-label="${label} · ${esc(offer[0])}" onclick="insertPeek()">${label}</button></span>`
 }
 
+
+function editSocketLine(){
+ let t=activeTerm,r=t?.repair;
+ if(!r?.line||inPause())return;
+ shellWrite(r.code);
+ let box=$('#shellBox'),rows=r.code.split('\n');
+ let end=rows.slice(0,r.line).join('\n').length;
+ box.setSelectionRange?.(end,end);
+ if(box.clientHeight&&box.scrollHeight>box.clientHeight){
+  let cols=Math.max(10,Math.floor(box.clientWidth/10)-2);
+  let spans=rows.map(line=>Math.max(1,Math.ceil(line.length/cols)));
+  let ratio=spans.slice(0,r.line).reduce((a,b)=>a+b,0)/spans.reduce((a,b)=>a+b,0);
+  box.scrollTop=Math.max(0,ratio*box.scrollHeight-box.clientHeight*.6)
+ }
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- let fix=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  if(!t.python)return fix+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
