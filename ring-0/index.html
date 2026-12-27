@@ -8238,7 +8238,7 @@ function terminalLine(t,line){
  if(t.kind==='rig'&&cmd==='./experiment --saved')return replaySavedTrials(t);
  if(t.kind==='rig'&&(m=cmd.match(/^\.\/experiment(?: (\d+) (\d+)| --help)?$/))){
   let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
-  if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}`;
+  if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}${experimentTip(t)?.help||''}`;
   let r=rig(t.i,Number(t.part===1),a,b);
   if(t.part>=2)t.note="First model · "+r.goal;
   let previous=t.selectedTrial??t.lastTrial??{a:t.x,b:t.y,r:rig(t.i,Number(t.part===1),t.x,t.y)};
@@ -9117,8 +9117,35 @@ function shellKey(e){
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||!matchMedia('(pointer: coarse)').matches)){e.preventDefault();shellSubmit()}
  else if(['ArrowUp','ArrowDown'].includes(e.key)&&!e.target.value.includes('\n')){e.preventDefault();shellHistory(e.key==='ArrowUp'?-1:1)}
 }
+
+ function experimentTip(t){
+  if(t.kind!=='rig'||t.part>=2)return;
+  let sample=t.prompts.find(line=>/^\.\/experiment --(?!help)/.test(line));
+  if(!sample)return;
+  let detail={
+   poll:['Replay polls','Watch a queue drain one poll at a time.'],
+   reclaim:['Follow frames','Track how many frames each queue owns.'],
+   wire:['Inspect line rate','Compare frame bytes with time spent on the wire.'],
+   rcu:['Track readers','Change the publish and reclaim ticks to see when the old object is safe to free.'],
+   layout:['Inspect slots','See where each CPU copy starts after padding.'],
+   ring:['Replay commits','See why the second record can finish first and still wait.'],
+   snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
+   backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   hist:['Edit a delay','Replace one delay in milliseconds. Compare the raw rank with cumulative counts.'],
+   sample:['Trace samples','Step through the visited phases and predict the next one.'],
+   flip:['Flip signs','Watch the statistic change as paired differences change sign.'],
+   upper:['Test a margin','Compare the upper endpoint with the proposed margin.']
+  }[sample.split(' ')[1].slice(2)];
+  if(detail)return {title:detail[0],help:'\n\n'+detail[1]+'\n'+sample}
+ }
+ function visibleCommands(t){
+  let menu=shellGuide(t),tip=experimentTip(t);
+  if(!tip||t.python||t.replay&&!t.replay.trials)return menu;
+  return menu.replace('More commands</summary>','More commands · '+tip.title+'</summary>')
+ }
+
 function refreshCommands(t){
- let choices=$('#shellChoices'),menu=shellGuide(t);
+ let choices=$('#shellChoices'),menu=visibleCommands(t);
  $('#shellReturn').hidden=menu.startsWith('<button onclick="modal.close()">');
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
 }

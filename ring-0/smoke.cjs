@@ -6915,4 +6915,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('128 delay replacements preserve rank order and distinguish raw milliseconds from cumulative counts.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),seen=0;
+ for(let i=0;i<24;i++)for(let part of [0,1]){
+  openTerminal(i,'rig',part);let t=activeTerm,tip=experimentTip(t);
+  let out=terminalRun(t,'./experiment --help');
+  assert.ok(out.includes('usage: ./experiment X Y'));
+  if(tip){
+   assert.ok(out.includes(tip.help));
+   let sample=tip.help.split(String.fromCharCode(10)).pop();
+   assert.ok(t.prompts.includes(sample));
+   assert.ok(visibleCommands(t).includes(tip.title));
+   shellSubmit(t.prompts[0]);assert.ok(visibleCommands(t).includes(tip.title));
+   shellSubmit(sample);assert.ok(t.replay&&!t.replay.trials);seen++
+  }
+  modal.close();closeTerminal()
+ }
+ assert.ok(seen>=24);assert.equal(before,JSON.stringify(capture()));
+ console.log(seen+' advanced terminal previews point to executable practice commands without changing saves.')
+ }
+
 `);
