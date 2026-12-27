@@ -5336,4 +5336,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Zero-byte recv bypasses the simulated syscall, preserves datagrams and never proves EOF.')
  }
 
+
+ {
+ let original=[currentLab,currentTrial,fieldResult],nl=String.fromCharCode(10);
+ currentLab=1;currentTrial=1;fieldResult=labEngine(1,1,[1,3]);
+ let snap=JSON.stringify([state,storage,fieldResult]);
+ openTerminal(1,'lab',1);let t=activeTerm;
+ let base=t.prompts[0].split(nl).slice(0,3).concat(['a.sendall(b"KERNEL")','a.close()','print(b.recv(2))','print(b.recv(8))']).join(nl);
+ for(let tail of ['print(b.recv(0))','print(len(b.recv( 0 )))','b.recv(0, 0)']){
+  let code=base+nl+tail+nl+'PY';shellSubmit(code);
+  let p=t.streamPrompt;assert.ok(p&&!p.matched&&p.label.includes('EOF'));assert.equal(streamHandoff(t),'');
+  assert.equal(p.code,code.replace(tail,tail.replace('0','1')));assert.equal(p.code.slice(p.from,p.to),'1');
+  shellSubmit('ss -xan');editSocketLine();assert.equal($('#shellBox').value,p.code);shellSubmit();
+  assert.ok(streamHandoff(t).includes('Read once more for EOF'))
+ }
+ for(let changed of [base.replace('a.close()',''),base.replace('b.recv(8)','b.recv(1)'),base+nl+'print(b.recv(1))']){
+  shellSubmit(changed+nl+'print(b.recv(0))'+nl+'PY');assert.ok(!t.streamPrompt)
+ }
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage,fieldResult]),snap);
+ ;[currentLab,currentTrial,fieldResult]=original;
+ console.log('Zero-size EOF repair changes only the final argument on drained, closed streams and leaves lab progress untouched.')
+ }
+
 `);

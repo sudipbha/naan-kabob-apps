@@ -5400,7 +5400,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
 
     if(!n&&op==='recv'){
      // CPython 3.12 sock_recv_guts returns before invoking the kernel for recv(0).
-     chunk='';peek=false;ctx.streamEnd=null;ctx.readSplit=null;
+     chunk='';peek=false;ctx.readSplit=null;
+     ctx.streamEnd=trace&&!interactive&&!s.udp&&!s.buf&&!s.eof&&(s.peer.closed||s.peer.shut)?{name,zero:true}:null;
      ctx.note='Python returned empty bytes without a system call. '+(s.udp?'No datagram was consumed. Request a positive size to read one.':'A zero-size request cannot confirm EOF. Try recv(1).');
      if(interactive&&!s.udp)streamOutcome(s,0,'No test');
      let left=s.udp?s.queue.length+' queued':s.buf.length+' B';
@@ -7136,7 +7137,12 @@ function streamEdit(t,body,end){
  if(rows.length>=298||!streamReadRange(rows.at(-1),name))return;
  let header="strace -e trace=socketpair,sendto,recvfrom python3 - <<'"+end+"'";
  let label,at;
- if(t.streamEnd.drained){
+ if(t.streamEnd.zero){
+  label='Replace 0 with 1 · Check EOF';
+  at=rows.length-1;
+  let row=rows[at],range=streamReadRange(row,name);
+  rows[at]=row.slice(0,range.start)+'1'+row.slice(range.start+range.length)
+ }else if(t.streamEnd.drained){
   label='Insert EOF check';
   at=rows.length;
   rows.push('print('+name+'.recv(1))')
