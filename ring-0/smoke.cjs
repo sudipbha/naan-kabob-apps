@@ -6936,4 +6936,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(seen+' advanced terminal previews point to executable practice commands without changing saves.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),checked=0;
+ for(let p of [0,1]){
+  openTerminal(0,'rig',p);
+  for(let x=0;x<4;x++)for(let y=0;y<3;y++){
+   let t=activeTerm;
+   shellSubmit('./experiment '+x+' '+y);
+   let model=t.lastTrial.r,m=model.byteMap;
+   assert.equal(m.visits.reduce((a,b)=>a+b,0)+m.outside,m.w*(m.last+1));
+   assert.equal(model.ok,!m.outside&&!m.missed&&!m.repeated);
+   assert.equal(m.outside===0,model.tests[2][1]);
+   assert.ok(experimentMoment(t.replay,t.replay.count).bar.includes('Reads per byte'));checked++
+  }
+  modal.close();closeTerminal()
+ }
+ let half=rig(0,0,2,0).byteMap;
+ assert.equal(half.repeated,14);assert.equal(half.missed,14);assert.equal(half.outside,0);
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(checked+' buffer diagrams distinguish skipped and overlapping bytes from proposed out-of-range reads.')
+ }
+
 `);

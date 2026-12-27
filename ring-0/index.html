@@ -7082,8 +7082,34 @@ function replaySavedTrials(t){
   let summary=`${parts}. ${lead?'Included':'Missing'} preamble and start delimiter. ${idle?'Included':'Missing'} interframe gap. Estimate ${fmtR(rate)} Mpps. Worker capacity ${capacity} Mpps.`;
   return panelFX(body+labelFX(180,129,'Million packets per second',paleFX,12),summary,136)
  }
+
+ function readMap(bytes,w,last,stride){
+  let visits=Array(bytes).fill(0),outside=0;
+  for(let i=0;i<=last;i++)for(let j=i*stride;j<i*stride+w;j++){
+   if(j>=bytes)outside++;
+   else visits[j]++
+  }
+  return {bytes,w,last,stride,visits,outside,missed:visits.filter(n=>!n).length,repeated:visits.filter(n=>n>1).length}
+ }
+ function readPicture(r){
+  if(!r.byteMap)return '';
+  let {bytes,w,last,stride,visits,outside,missed,repeated}=r.byteMap;
+  let body=labelFX(180,16,`${bytes} bytes · ${w} per read · stride ${stride}`,iceFX);
+  visits.forEach((n,j)=>{
+   let x=31+(j%16)*19.7,y=24+Math.floor(j/16)*24;
+   if(j%16===0)body+=labelFX(25,y+15,String(j),paleFX,12,'end');
+   let col=n>1?goldFX:n?mintFX:badFX;
+   body+=boxFX(x,y,18,20,col,n?'#132c39':'#30182a',3)+labelFX(x+9,y+15,String(n),col)
+  });
+  let y=24+bytes/16*24;
+  let end=last*stride+w,info=`${missed} missed · ${repeated} repeated`;
+  let bound=`Last read [${last*stride}, ${end}) · `+(outside?`${outside} B out overall`:'in bounds');
+  body+=labelFX(180,y+12,'Reads per byte',iceFX,12)+labelFX(180,y+31,info,missed||repeated?goldFX:mintFX)+labelFX(180,y+50,bound,outside?badFX:mintFX,12);
+  return panelFX(body,`Proposed reads per byte. ${info}. ${bound}.`,y+59)
+ }
+
  function rigPicture(r,previous){
-  return gracePicture(r)||wirePicture(r)||perCpuPicture(r)||poolPicture(r)||rssPicture(r,previous)
+  return readPicture(r)||gracePicture(r)||wirePicture(r)||perCpuPicture(r)||poolPicture(r)||rssPicture(r,previous)
  }
 
  function perCpuPicture(r){
@@ -10155,7 +10181,8 @@ function rig(i,b=0,x=0,y=0){return [rigA,rigB,rigC][Math.floor(i/8)](i,(a,c)=>b?
 function rigA(i,pick,x,y){
  if(i===0){
   let bytes=pick(32,48),w=pick(4,8),limits=[3,5,7,11],last=limits[x],stride=[2,4,8][y],end=last*stride+w;
-  return labR('Prove a safe read',`Read all ${bytes/w} adjacent ${w}-byte records from a ${bytes}-byte buffer. Keep indices 0 through the inclusive cap.`,'Index cap',limits,'Stride in bytes',[2,4,8],[['Last end',end],['Buffer',bytes],['Records',last+1]],[['Exact spacing',stride===w],['All records',last+1===bytes/w],['Within buffer',end<=bytes]],`offset = i × ${stride}   ·   last exclusive end = ${end}`,'Multiply the cap by the stride. Add the full read width. End may equal buffer size. Assume unsigned indices and no wraparound.','Why prove a bound on the whole range?','One sample says nothing about untested paths','The last legal byte is at the exclusive end','One successful read proves all indices safe','The verifier tracks possible states along paths. A proof must cover every feasible offset and the full width. Pointer types and alignment also matter.',0)
+  let r=labR('Prove a safe read',`Read all ${bytes/w} adjacent ${w}-byte records from a ${bytes}-byte buffer. Keep indices 0 through the inclusive cap.`,'Index cap',limits,'Stride in bytes',[2,4,8],[['Last end',end],['Buffer',bytes],['Records',last+1]],[['Exact spacing',stride===w],['All records',last+1===bytes/w],['Within buffer',end<=bytes]],`offset = i × ${stride}   ·   last exclusive end = ${end}`,'Multiply the cap by the stride. Add the full read width. End may equal buffer size. Assume unsigned indices and no wraparound.','Why prove a bound on the whole range?','One sample says nothing about untested paths','The last legal byte is at the exclusive end','One successful read proves all indices safe','The verifier tracks possible states along paths. A proof must cover every feasible offset and the full width. Pointer types and alignment also matter.',0)
+  r.byteMap=readMap(bytes,w,last,stride);return r
  }
  if(i===1){
   let mask=[15,7,3,1][x],fixed=[0,4,8,12][y],m=mask&~fixed,hi=fixed|m,base=pick(8,4),span=pick(3,1);
