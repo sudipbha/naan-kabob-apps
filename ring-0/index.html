@@ -6475,6 +6475,32 @@ function inspectRegister(index){
  math.textContent=registerStep(p,index);
  revealMath(modal,$('#registerStage'+index),math)
 }
+
+ function objectGuide(t,raw){
+  if(t.kind!=='lab'||t.i!==4||t.pending||t.python)return;
+  let source=t.files.get('gate.c').includes('return XDP_DROP')?1:2;
+  let action=v=>v===1?'DROP':'PASS';
+  let disassemble='llvm-objdump -d gate.o',last=raw.split('\n').at(-1).trim();
+  let write=t.wroteGate&&last==='EOF';
+  if(!write&&last!=='cat gate.c'&&last!==disassemble&&!['sudo ./run','./run'].includes(last)&&!last.startsWith('clang -target bpf '))return;
+  if(source!==t.action){
+   t.note=`gate.c says ${action(source)}, but gate.o still returns ${action(t.action)}. Editing C does not rebuild the object. Compile it, then check R0.`;
+   t.objectStep=['Rebuild gate.o','clang -target bpf -O2 -g -c gate.c -o gate.o']
+  }else if(!t.program){
+   if(last===disassemble){
+    t.note=`R0 holds ${t.action} (${action(t.action)}) at exit. Test the compiled object on three frames.`;
+    t.objectStep=['Test gate.o','sudo ./run']
+   }else{
+    t.note=`The source and object agree on ${action(source)}. Inspect the instructions to find the value in R0.`;
+    t.objectStep=['Inspect R0',disassemble]
+   }
+  }
+ }
+ function objectButton(t){
+  if(!t.objectStep)return '';
+  return `<button onclick="shellWrite(activeTerm.objectStep[1])">${t.objectStep[0]} · ${t.objectStep[1]}</button>`
+ }
+
 function programTiles(t){
  if(!t.program)return '';
  let {code,origin,action}=t.program;
@@ -7136,7 +7162,7 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===11&&/^\.\/pairs(?: |$)/.test(cmd))return pairOrder(t,cmd);
  if(t.files.has('gate.c')){
   if(cmd==='clang -target bpf -O2 -g -I/usr/include/$(gcc -dumpmachine) -c gate.c -o gate.o'||cmd==='clang -target bpf -O2 -g -c gate.c -o gate.o'){
-   let src=t.files.get('gate.c');if(t.i===4)t.action=src.includes('return XDP_DROP')?1:2;t.bound=/33 >=? end/.test(src)?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('>= end');return ''
+   let src=t.files.get('gate.c');if(t.i===4){t.action=src.includes('return XDP_DROP')?1:2;t.launchNote='The compiled gate.o returns '+(t.action===1?'DROP':'PASS')+'. Trace this challenge tests R0 separately.'}t.bound=/33 >=? end/.test(src)?33:34;t.guard=src.includes('p[33]');t.counter=src.includes('counts');t.exact=!src.includes('>= end');return ''
   }
   if(cmd==='cc -O2 -Wall run.c -lbpf -lelf -lz -o run'){
    let src=t.files.get('run.c');t.marker=Number(src.match(/frame\[33\] = (\d+)/)?.[1]??7);t.repeat=Number(src.match(/\.repeat = (\d+)/)?.[1]??1);return ''
@@ -7272,7 +7298,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
+ t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -7288,7 +7314,7 @@ function terminalRun(t,input,cleaned=false){
  t.decoded=null;
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
- let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
+ let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
  if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
@@ -7348,7 +7374,7 @@ function terminalRun(t,input,cleaned=false){
     let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
     if(t.i===5&&f==='gate.c'&&src.replace(/33 >=? end/,'34 > end')===base){t.files.set(f,src);continue}
     if(!base||(t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
-    t.files.set(f,src)
+    t.files.set(f,src);if(f==='gate.c')t.wroteGate=true
    }
    continue
   }
@@ -7731,8 +7757,8 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
+  let suggested=[fix,objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let back=streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
@@ -7913,6 +7939,7 @@ function shellSubmit(command){
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
+ if(!output.startsWith('Practice ')&&!output.includes('unsupported command'))objectGuide(t,raw.trim());
  socketGuide(t,raw,output);commandRepair(t,raw,output);
  if(t.commandFix)output='Unrecognized command or option. Try '+t.commandFix;
  loadReplay(t);

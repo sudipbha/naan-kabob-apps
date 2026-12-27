@@ -5460,4 +5460,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Mobile list edits select the correct offsets, slice lengths or incomplete source with custom Python delimiters.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(4,'lab',0);let t=activeTerm,base=t.sample.split('cat > run.c')[0].trim();
+ for(let target of [1,2]){
+  let old=t.action;
+  shellSubmit(target===1?base.replace('XDP_PASS','XDP_DROP'):base);
+  assert.equal(t.action,old);assert.ok(t.note.includes('still returns'));
+  shellSubmit('llvm-objdump -d gate.o');assert.ok($('#shellLog').textContent.includes('r0 = '+old));
+  shellSubmit('sudo ./run');assert.equal(t.program.code,old);assert.ok(shellGuide(t).split('</button>')[0].includes('Rebuild gate.o'));
+  shellSubmit(t.objectStep[1]);assert.equal(t.action,target);assert.equal(t.objectStep[0],'Inspect R0');
+  shellSubmit(t.objectStep[1]);assert.ok(t.note.includes('R0 holds '+target));assert.equal(t.objectStep[0],'Test gate.o');
+  shellSubmit(t.objectStep[1]);assert.equal(t.program.code,target);assert.ok(!t.objectStep)
+ }
+ for(let line of base.replace('XDP_PASS','XDP_DROP').split(String.fromCharCode(10)))shellSubmit(line);
+ assert.ok(t.note.includes('still returns'));shellSubmit('cat gate.c');shellSubmit('reset');assert.ok(!t.objectStep);
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 05 preserves compiled behavior until rebuild, then guides disassembly and test runs in both directions.')
+ }
+
 `);
