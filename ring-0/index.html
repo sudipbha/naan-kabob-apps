@@ -6454,18 +6454,48 @@ function secondShell(raw){
  return /^ip[ \t]+(?:-[46]|-br(?:ief)?|-s(?:tats|tatistics)?|a|addr|address|l|link|r|route)(?:[ \t]|$)/.test(line)&&!/[ \t](set|add|del|delete|flush)(?:[ \t]|$)/.test(line)
 }
 
+
+ function pingArgs(cmd){
+  let args=cmd.split(' ').slice(1),count,size,target;
+  while(args.length){
+   let word=args.shift();
+   if(word==='-4')continue;
+   if(word==='localhost'||word==='127.0.0.1'){
+    if(target)return;
+    target=word;continue
+   }
+   if(!/^-[cs]\d*$/.test(word))return;
+   let value=word.slice(2)||args.shift();
+   if(!/^\d{1,4}$/.test(value))return;
+   if(word[1]==='c'){
+    if(+value<1||+value>5)return;
+    count=+value
+   }else{
+    if(+value>1400)return;
+    size=+value
+   }
+  }
+  if(target)return {target,count,size}
+ }
+ function pingTiles(t){
+  let p=t.pingView;if(!p)return '';
+  return `<span class="wireDecode"><span>Payload<strong>${p.size} B</strong></span><span>+ ICMP<strong>${p.size+8} B</strong></span><span>+ IPv4<strong>${p.size+28} B</strong></span></span>`
+ }
+
 function localPing(t,cmd){
- let m=cmd.match(/^ping(?: -4)?(?: -c ?([1-5]))?(?: -s ?(\d{1,4}))? (127\.0\.0\.1|localhost)$/);
- if(!m||Number(m[2])>1400)return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -c 2 -s 32 localhost (1–5 requests, 0–1400 payload bytes).';
+ let m=pingArgs(cmd);
+ if(!m)
+return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -c 2 -s 32 localhost (1–5 requests, 0–1400 payload bytes).';
  if(t.ns&&!t.up)return 'ping: connect: Network is unreachable';
- let count=Number(m[1]||1),size=Number(m[2]??56),ip='127.0.0.1';
+ let count=m.count??1,size=m.size??56,ip='127.0.0.1';
  let times=[.036,.024,.030,.026,.034].slice(0,count),avg=times.reduce((a,b)=>a+b,0)/count;
  let dev=Math.sqrt(times.reduce((a,v)=>a+(v-avg)**2,0)/count);
  t.packets+=count*2;t.wire=(t.wire||0)+count*2*(size+28);
- t.note=(!m[1]?'Practice stops after one reply. ':'')+'Loopback works. Ping tests ICMP, not a UDP port. '+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
- let lines=[`PING ${m[3]} (${ip}) ${size}(${size+28}) bytes of data.`];
+ t.pingView={size};
+ t.note=(!m.count?'Practice stops after one reply. ':'')+`Each request and reply adds 8 ICMP bytes and 20 IPv4 bytes. ${count*2} packets add ${count*2*(size+28)} bytes to RX and TX each. Ping tests ICMP, not a UDP port. `+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
+ let lines=[`PING ${m.target} (${ip}) ${size}(${size+28}) bytes of data.`];
  for(let j=0;j<count;j++)lines.push(`${size+8} bytes from ${ip}: icmp_seq=${j+1} ttl=64`+(size>=16?' time='+times[j].toFixed(3)+' ms':''));
- lines.push('',`--- ${m[3]} ping statistics ---`,`${count} packets transmitted, ${count} received, 0% packet loss, time ${(count-1)*1000}ms`);
+ lines.push('',`--- ${m.target} ping statistics ---`,`${count} packets transmitted, ${count} received, 0% packet loss, time ${(count-1)*1000}ms`);
  if(size>=16)lines.push('rtt min/avg/max/mdev = '+[Math.min(...times),avg,Math.max(...times),dev].map(x=>x.toFixed(3)).join('/')+' ms');
  return lines.join('\n')
 }
@@ -6586,7 +6616,7 @@ function routeButton(t){
 }
 
 function terminalLine(t,line){
- t.routeView=null;t.nextRoute='';t.nextTable=false;t.nextTable=false;
+ t.pingView=null;t.routeView=null;t.nextRoute='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
  if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
@@ -6744,11 +6774,11 @@ function pastedCommand(t,input){
 function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
- if(!t.python||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
+ if(!t.python||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
  t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  t.readSplit=null;
  t.repair=null;
- t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
+ t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
  t.layoutView=null;
  t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
@@ -7331,7 +7361,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

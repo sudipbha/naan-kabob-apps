@@ -4516,4 +4516,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Due recall surfaces the saved step at the three-day boundary and releases it after success.')
  }
 
+
+ {
+ let t=labConsole(0),run=x=>terminalRun(t,x),total=0;
+ for(let size of [0,12,56,1400])for(let count of [1,3,5]){
+  let cmd='ping -c '+count+' -s '+size+' localhost',out=run(cmd);
+  assert.ok(out.includes((size+8)+' bytes from'));
+  for(let alt of ['ping -s'+size+' -4 -c'+count+' localhost','ping localhost -s '+size+' -c '+count]){
+   let bytes=t.wire;assert.equal(run(alt),out);assert.equal(t.wire-bytes,count*2*(size+28));
+   assert.ok(pingTiles(t).includes((size+28)+' B'));total++
+  }
+ }
+ let bytes=t.wire;
+ for(let bad of ['-c 0','-s 1401','-s','-6','-c9','localhost','-s -1']){
+  assert.ok(run('ping '+bad+' localhost').includes('Practice ping'));assert.equal(pingTiles(t),'')
+ }
+ assert.equal(bytes,t.wire);run('python3');run('ping -s 32 -c 2 localhost');
+ assert.ok(t.python&&pingTiles(t).includes('60 B'));run('ip -s link show lo');assert.equal(pingTiles(t),'');
+ console.log(total+' reordered ping commands match packet totals and show each layer of the echo.')
+ }
+
 `);
