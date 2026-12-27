@@ -2592,10 +2592,14 @@ function labResumeLine(i,t,taps){
  case 8:return r.problem?'The read missed its target. Check where count sits in each layout.':`${last} selected. Tap Read field to check the value of count.`;
  case 9:return t?(!m.pair?'Create the pair before enabling either end.':!m.left?'Enable end A.':!m.right?'Enable end B.':'Both ends are up. Test A to B.'):!m.guest?'Select Guest to check its own loopback.':!m.left?'In Guest, bring lo up.':'Guest loopback is up. Test local delivery.';
  case 10:{
+
   let [a,b]=m.positions,steps=['Free','FILL','RX','App','TX','Completion'];
-  if(t&&a===4&&b<2)return 'A is in TX. Move B to RX before completing A.';
-  if(t&&b===2&&a>=4&&m.frame)return 'B is in RX. Select A to finish its return.';
-  return `Frame ${m.frame?'B':'A'} is at ${steps[m.positions[m.frame]]}. Check who owns it before the next handoff.`
+  let next=frameNext(t,m),tap='Tap '+r.actions[next][0]+'.';
+  if(t&&a===4&&!m.observed)return `A is waiting in TX. B is at ${steps[b]}. ${tap}`;
+  if(t&&m.observed)return `B reached RX while A was in TX. A is at ${steps[a]}. ${tap}`;
+  if(t&&m.frame)return `A is at ${steps[a]}. ${tap}`;
+  return `Frame A is at ${steps[a]}. ${tap}`
+
  }
  case 11:
   if(t)return !m.paired?'Pair the times before choosing a summary.':m.median?'The median is selected. Report the paired difference.':'Check which summary resists the extreme value.';
@@ -6265,17 +6269,19 @@ function frameCustody(positions,part,id){
 }
 
 function handoffMoment(run,at){
- let {model:{positions,frame,observed},trace,problem}=labEngine(10,run.part,run.handoffs.slice(0,at));
+ let {model:{positions,frame,observed,firstRejected},trace,problem,ok}=labEngine(10,run.part,run.handoffs.slice(0,at));
  let names=['Free','FILL','RX','App','TX','Completion'],next=['fill','rx','app','tx','done','free'];
  let pos=positions[frame],id=run.id??(frame?'B':'A');
  let cells=run.part?positions.map((p,i)=>['Frame '+(i?'B':'A'),names[p],problem&&frame===i]):[['Frame',id],['Stage',names[pos],problem]];
  let wait=run.part&&frame===0&&pos===4&&!observed;
- cells.push(['Next · '+id,wait?'Use B':next[pos],problem]);
+ let move=frameNext(run.part,{positions,frame,observed});
+ cells.push(ok&&firstRejected==null&&at===run.count?['Cycle','Complete',false]:['Next · '+id,move===7?'Use B':move===6?'Use A':next[pos],problem]);
  let caption=trace.at(-1)||'Start with free frames. Supply one to FILL.';
  if(run.id!=null)caption=caption.replace(/^A moved/,'Frame '+id+' moved').replace(' A is at',' Frame '+id+' is at');
  if(wait&&!problem)caption+=' For this exercise, leave A in TX and move B to RX.';
+ else if(move===6&&!problem)caption+=' Select A to continue the handoff.';
  else if(!problem&&pos===4)caption+=' Wait for completion before recycling.';
- if(!problem&&pos===5)caption+=' The kernel returned the address. Recycle it now.';
+ if(!problem&&pos===5&&move!==6)caption+=' The kernel returned the address. Recycle it now.';
  return {cells,caption,bar:frameCustody(positions,run.part,run.id)}
 }
 

@@ -5821,4 +5821,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 06 artwork, Continue and feedback distinguish a blocked load from one incorrect exact-fit decision.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),total=0;
+ for(let p of [0,1]){
+  let queue=[[]],seen=new Set();
+  while(queue.length){
+   let taps=queue.shift(),r=labEngine(10,p,taps),m=r.model,k=JSON.stringify([m.positions,m.frame,m.observed]);
+   if(r.ok||seen.has(k))continue;
+   seen.add(k);total++;
+   for(let i=0;i<r.actions.length;i++)queue.push(taps.concat(i));
+   let path=taps.slice(),steps=0;
+   while(!r.ok&&steps++<17){
+    let i=frameNext(p,r.model);
+    if(path.length)assert.ok(labResumeLine(10,p,path).includes('Tap '+r.actions[i][0]+'.'));
+    let next=handoffMoment({part:p,handoffs:path},path.length).cells[2][1];
+    assert.equal(next,i===6?'Use A':i===7?'Use B':frameSteps[i]);
+    path.push(i);r=labEngine(10,p,path);assert.ok(!r.problem)
+   }
+   assert.ok(r.ok);assert.equal(handoffMoment({part:p,handoffs:path,count:path.length},path.length).cells[2][1],'Complete')
+  }
+ }
+ assert.ok(total>60);assert.equal(JSON.stringify([state,storage]),saved);
+ console.log(total+' reachable AF_XDP states converge on completion with matching home and terminal instructions.')
+ }
+
 `);
