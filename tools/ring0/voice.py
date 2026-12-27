@@ -9,7 +9,7 @@ which also writes the list of recorded lines into ring-0/index.html.
 import json,os,re,subprocess,sys
 HERE=os.path.dirname(os.path.abspath(__file__));GAME=os.path.join(HERE,'../../ring-0');OUT=os.path.join(GAME,'voice')
 LINES=json.loads(subprocess.run(['node',HERE+'/lines.cjs'],capture_output=True,text=True,check=True).stdout)
-SAY=[(r'▶ ',''),(r'\bA(?= (?:sends|and B|takes|saves|to B|runs|first|was|costs|then|waits|to T)\b|, B)','Eigh'),(r' \(lo\)',', called L O'),(r'0x([0-9A-Fa-f]+)',lambda m:'hex '+' '.join(m[1])),(r'\b0(\d) 00\b',r'zero \1, zero zero'),(r'127\.0\.0\.1','one twenty-seven, dot zero, dot zero, dot one'),
+SAY=[(r'▶ ',''),(r'\bA(?= (?:sends|and B|takes|saves|to B|runs|first|was|costs|then|waits|to TX)\b|, B)','Eigh'),(r' \(lo\)',', called L O'),(r'0x([0-9A-Fa-f]+)',lambda m:'hex '+' '.join(m[1])),(r'\b0(\d) 00\b',r'zero \1, zero zero'),(r'127\.0\.0\.1','one twenty-seven, dot zero, dot zero, dot one'),
  (r'recv\((\d+), (\d+)\)',r'receive, \1, \2'),(r'p\[(\d+)\]',r'p at \1'),(r'/sys/kernel/btf/vmlinux','the B T F file for v m linux'),
  (r'bpf_xdp_adjust_head','the X D P adjust head helper'),(r'bpf_ringbuf_reserve','ring buffer reserve'),(r'sk_buff','S K buff'),(r'data_end','data end'),
  (r'XDP_(PASS|DROP|TX)',lambda m:'X D P '+m[1].lower().replace('tx','T X')),(r'AF_XDP','A F X D P'),(r'cilium/ebpf','cilium e B P F'),
