@@ -2555,12 +2555,23 @@ function resumeReason(job,data=state){
  return job.why
 }
 
+
+ function recallStatus(a,s,time,now,data=state){
+  if(a?.review){
+   let label=a.j===0||needsRepair(proof(a.w,4,data))?'Retry ready':proof(a.w,4,data).first?'Recall ready':'Fresh check needed';
+   for(let w of weeks)for(let j of slots)if(!yearDone(w,j,data))return label+' · Saved place — Week '+(w+1)+', step '+(j+1);
+   return label+' · All 260 steps solved'
+  }
+  if(s.weak.length)return 'Practise again · '+pathJob(s.weak[0],4,data).topic;
+  return time&&a&&s.due<Infinity&&s.due>now?'Next recall · '+time:''
+ }
+
 function drawPathHome(){
  clearTimeout(recallAlarm);
- let a=nextPath(),s=pathStats(),job=a&&pathJob(a.w,a.j);
- if(s.due<Infinity&&s.due>Date.now())recallAlarm=setTimeout(refreshPath,s.due-Date.now()+50);
+ let now=Date.now(),a=nextPath(state,now),s=pathStats(),job=a&&pathJob(a.w,a.j);
+ if(s.due<Infinity&&s.due>now)recallAlarm=setTimeout(refreshPath,Math.min(2147483647,s.due-now+50));
  let time=s.due<Infinity?new Date(s.due).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
- let why=job&&resumeReason(job);
+ let why=job&&resumeReason(job),status=recallStatus(a,s,time,now);
  if(a?.review&&a.j===0)why='Your earlier solve is safe. Try a different example of card '+(job.index%5+1)+' to get back to your path.';
  else if(a?.review)why=needsRepair(proof(a.w))?'Your earlier solve is safe. Try one fresh example without hints to clear this miss.':proof(a.w).first?'Solve a different example from memory to confirm what stuck.':'Practise a new example without hints to start your three-day recall.';
 
@@ -2572,7 +2583,7 @@ function drawPathHome(){
  <p>${job?esc(why):time?'Your next memory check opens '+time+'.':'You solved every step and passed every delayed check.'}</p>
  ${job?`<button class="primary carry" onclick="followPath()">Continue ${icon('resume')}</button>`:''}
  <div class="wayInfo"><span>${s.learned.length} learned</span><span>${s.weak.length} weak</span><span>${s.pending.length} awaiting recall</span></div>
- ${s.weak.length?`<small>Practise again · ${esc(pathJob(s.weak[0],4).topic)}</small>`:time&&a?`<small>Next recall · ${time}</small>`:''}
+ ${status?`<small>${esc(status)}</small>`:""}
  <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`;
  if(lastHomeMarkup===html)return;
  let target=document.activeElement?.matches?.(".carry")?".carry":document.activeElement?.matches?.(".wayMore")?".wayMore":null;

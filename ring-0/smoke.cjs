@@ -4503,4 +4503,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' research terminal handoffs distinguish synthetic practice from notebook measurements and return to the current task.')
  }
 
+
+ {
+ let now=Date.now(),data={passed:[true,true,true,true,true],labStars:[1,1],defended:[1],quests:{proof4:{solved:true,first:now-delayPath+100}}};
+ let notice=(d,n)=>recallStatus(nextPath(d,n),pathStats(d),'10 AM',n,d);
+ assert.equal(notice({},now),'');assert.equal(notice(data,now),'Next recall · 10 AM');
+ assert.equal(notice(data,now+100),'Recall ready · Saved place — Week 2, step 1');
+ data.labStars[2]=1;data.passed.push(true,true,true,true,true);
+ assert.ok(notice(data,now+101).includes('Week 2, step 3'));
+ assert.equal(nextPath(data,now+101).w,0);
+ data.quests.proof4.learned=true;assert.equal(nextPath(data,now+101).j,2);
+ console.log('Due recall surfaces the saved step at the three-day boundary and releases it after success.')
+ }
+
 `);
