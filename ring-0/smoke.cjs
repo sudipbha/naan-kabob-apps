@@ -6514,4 +6514,37 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' RSS comparisons render all 16 packets and mark only buckets that move across queues.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let part of [0,1]){
+  openTerminal(10,'rig',part);let t=activeTerm;shellSubmit('./experiment --ring');
+  let run=t.replay;
+  assert.equal(run.at,part?6:3);assert.ok(run.reads[run.at].bar.includes('blocked'));
+  for(let i=0;i<4;i++){
+   let r=rig(10,part,i,1),tick=r.readings[2][1];
+   let frame=run.reads[Math.min(tick,run.count)];
+   assert.equal(frame.cells[1][1],r.readings[0][1]);assert.equal(frame.cells[2][1],r.readings[1][1])
+  }
+  for(let a=1;a<=9;a++)for(let b=1;b<=9;b++){
+   shellSubmit('./experiment --ring '+a+' '+b);run=t.replay;
+   assert.equal(run.at,Math.min(a,b));assert.equal(run.count,Math.max(a,b));
+   for(let j=0;j<=run.count;j++){
+    let row=run.reads[j];assert.equal(row.cells[2][1],j<a?0:j<b?1:2);
+    assert.equal(row.bar.includes('blocked'),j>=b&&j<a);
+    assert.equal(row.cells[1][1],Number(j>=b)+Number(j>=a));count++
+   }
+   replayMoment(0);assert.ok(shellGuide(t).includes('first commit'));
+   replayMoment(run.count);assert.ok(shellGuide(t).includes('Return to experiment'));
+   assert.equal(shellGuide(t).includes('Swap commit times'),a!==b)
+  }
+  for(let arg of ['1','0 4','3 10','4 5 6','1.1 2']){
+   assert.ok(terminalRun(t,'./experiment --ring '+arg).includes('usage'));assert.ok(!t.replay)
+  }
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' shared-ring ticks distinguish committed records from the readable prefix, including simultaneous commits.')
+ }
+
 `);

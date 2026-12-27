@@ -2193,6 +2193,42 @@ const rigBrief=[
  
 
 
+
+ function ringTimes(part){return part===1?[8,6]:[5,3]}
+ function ringRun(t,args){
+  let ticks=args?args.split(/\s+/):ringTimes(t.part).map(String);
+  if(ticks.length!==2||ticks.some(x=>!/^[1-9]$/.test(x))){
+   t.note='Both records are reserved at tick 0, A first. Give the commit tick of A, then B.';
+   return 'usage: ./experiment --ring A B   (commit ticks 1 to 9)'
+  }
+  let [a,b]=ticks.map(Number),end=Math.max(a,b),reads=[],lines=['tick  A      B      committed  readable'];
+  for(let tick=0;tick<=end;tick++){
+   let flags=[tick>=a,tick>=b],states=flags.map(v=>v?'ready':'busy');
+   let committed=Number(flags[0])+Number(flags[1]),visible=flags[0]?committed:0;
+   let caption=!committed?'A is busy. The consumer stops at the first reservation.':
+    !visible?'B committed first. A is still busy, so the consumer cannot skip ahead to B.':
+    visible===1?'A is readable. B is still busy, so the consumer stops there.':
+    'Both are readable in reservation order, A then B.';
+   let graph=states.map((v,i)=>{
+    let color=i<visible?mintFX:flags[i]?goldFX:paleFX,x=12+172*i;
+    return boxFX(x,4,163,43,color,'#0c2034',5)+labelFX(x+81,21,'AB'[i]+' · '+v,color)+labelFX(x+81,39,i<visible?'readable':flags[i]?'blocked':'writing',color)
+   }).join('');
+   reads.push({cells:[['Tick',tick],['Committed',committed],['Readable',visible,committed>visible]],caption,
+    sourceCall:`A reserved first · A commits t${a}, B t${b}`,bar:panelFX(graph,`A ${states[0]}, B ${states[1]}. ${caption}`,51)});
+   lines.push(String(tick).padEnd(6)+states.map(v=>v.padEnd(7)).join('')+String(committed).padEnd(11)+visible)
+  }
+  t.replay={unit:'Tick',reads,count:end,start:Math.min(a,b),ring:[a,b]};
+  t.note='The consumer inspects the queue without removing records. Ready means the producer has committed. Readable means the consumer can reach it.';
+  return lines.join('\n')
+ }
+ function ringControls(run){
+  let [a,b]=run.ring,first=Math.min(a,b);
+  let goto=tick=>`<button onclick="replayMoment(${tick});showShellWork(true)">Show tick ${tick} · ${tick===first?'first commit':'both ready'}</button>`;
+  let back='<button onclick="modal.close()">Return to experiment · test delivery order</button>';
+  let swap=`<button onclick="shellWrite('./experiment --ring ${b} ${a}')">Swap commit times</button>`;
+  return [run.at<first?goto(first):run.at<run.count?goto(run.count):back,a===b?'':swap]
+ }
+
  function sampleCommand(step,start,n){
   return `./experiment --sample ${step} ${start} ${n}`
  }
@@ -6738,7 +6774,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7740,6 +7776,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===10&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--ring(?:\s+(.+))?$/)))return ringRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===15&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--sample(?:\s+(.+))?$/)))return sampleRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===23&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--upper(?:\s+(.+))?$/)))return upperRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===22&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--flip(?:\s+(.+))?$/)))return signRun(t,m[1]);
@@ -8161,6 +8198,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===10&&part<2)t.prompts.push('./experiment --ring '+ringTimes(part).join(' '));
  if(kind==='rig'&&i===15&&part<2)t.prompts.push(sampleCommand([2,3,4,5][x],y,part?6:4));
  if(kind==='rig'&&i===23&&part<2)t.prompts.push(...[0,-.1,.1].map(d=>'./experiment --upper '+(marginCase(part).margin+d)));
  if(kind==='rig'&&i===22&&part<2){
@@ -8446,6 +8484,10 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.ring&&t.menuButtons){
+   let [next,swap]=ringControls(t.replay);
+   return commandChoices(next,swap+t.menuButtons.join(''))
+  }
   if(t.replay?.sampling&&t.menuButtons){
    let run=t.replay,more=run.at===run.count?samplePrediction(run):'<button onclick="replayMoment(activeTerm.replay.at+1)">Next sample · skip prediction</button>';
    return commandChoices(sampleNext(run),more+t.menuButtons.join(''))
@@ -9636,7 +9678,7 @@ function rigB(i,pick,x,y){
   return labR('Per-CPU layout',`One map lookup, ${n} possible CPUs, four online. Each value occupies ${bytes} bytes before padding. Allocate the exact user buffer for all copies.`,'Stride in bytes',[8,16,24,32],'CPU slots',[4,6,8,10],[['Allocated',stride*count],['Required',n*expected],['Delta',stride*count-n*expected]],[['Eight-byte rounding',stride===expected],['All possible CPUs',count===n]],`${count} slots × ${stride} B = ${count*stride} B`,'For this per-CPU lookup round a value up to an eight-byte stride and use the possible CPU count. Exclude map metadata and allocator costs.','What does this buffer size describe?','Values returned for a single key','All kernel memory used by the map','Only CPUs that handled one packet','Each per-CPU value occupies a padded slot. A process’s allowed CPU set and a machine’s possible CPU set need not match.',6)
  }
  if(i===10){
-  let a=pick(5,8),c=pick(3,6),time=[3,5,6,8][x],policy=['By finish','By reserve'][y],vis=y?(time>=a?2:0):Number(time>=a)+Number(time>=c);
+  let [a,c]=ringTimes(pick(0,1)),time=[3,5,6,8][x],policy=['By finish','By reserve'][y],vis=y?(time>=a?2:0):Number(time>=a)+Number(time>=c);
   return labR('Head of the ring',`Reserve A then B. B commits at t${c}, A at t${a}. Reproduce B waiting at its commit tick under a shared BPF ring.`,'Observe after tick',[3,5,6,8],'Delivery order',['By finish','By reserve'],[['Committed',Number(time>=a)+Number(time>=c)],['Readable',vis],['Time',time]],[['At B commit',time===c],['Kernel model',y===1],['Blocked behind A',vis===0&&time>=c]],`${policy} · A ${time>=a?'ready':'busy'} → B ${time>=c?'ready':'busy'}`,'Reservations have a single order even if producers complete out of order. The consumer stops at the first busy record.','What could reduce blocking at the head?','Shorten the interval between reservation and submit','Read uncommitted payloads','Sort arrived events by CPU and assume causal order','Keeping reservation lifetimes short reduces waiting. Sharding can also help but complicates cross-shard ordering. Reservation order alone is not causality.',1)
  }
  if(i===11){
