@@ -5010,4 +5010,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 48 unsupported research claims receive distinct feedback and only the supported claim advances the path.')
  }
 
+
+ {
+ let old=state.research,quests=state.quests;state.research={};state.quests={};
+ for(let i=0;i<24;i++){
+  let [v0,v1]=strategies[i].split(' ').map(v=>v.split('').map(Number)),choice=1+i%2;
+  state.research[i]={level:2,time:100,v0,v1};save();
+  trail=pathJob(12+i,3);openRig(i,2);assessRig(choice);
+  let miss=validSave(capture());assert.equal(miss.research[i].claimMiss,choice);
+  pathHome();trail=pathJob(12+i,3);openRig(i,2);
+  assert.equal(rWrong,choice);assert.ok(main.innerHTML.includes(esc(defenseHints[i][choice-1])));
+  assessRig(0);let done=validSave(capture());
+  assert.equal(done.research[i].level,3);assert.ok(!done.research[i].claimMiss);
+  miss.research[i].time=done.research[i].time+100;
+  for(let result of [reconcile(miss,done),reconcile(done,miss)]){
+   assert.equal(result.research[i].level,3);assert.ok(!result.research[i].claimMiss)
+  }
+ }
+ state.research=old;state.quests=quests;trail=null;save();pathHome();
+ console.log('24 saved defense retries recover the chosen explanation. Successful answers survive a later stale miss in either merge order.')
+ }
+
 `);

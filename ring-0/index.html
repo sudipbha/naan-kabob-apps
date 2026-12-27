@@ -7943,6 +7943,7 @@ function validSave(s){
  
  for(let [key,d] of Object.entries(s.research||{})){
   if(!index(d?.level,4)||!Number.isSafeInteger(d.time))throw Error('Invalid league result.');
+  if(d.claimMiss!=null&&![1,2].includes(d.claimMiss))throw Error('Invalid claim retry.');
   for(let b=0;b<2;b++){
    let f=rig(Number(key),b);
    for(let k of ['draft'+b,'v'+b]){
@@ -8023,6 +8024,8 @@ function reconcile(local,remote){
   let a=local.research?.[i],b=remote.research?.[i];if(!a&&!b)continue;
   let recent=(a?.time||0)>=(b?.time||0)?a:b,top=(a?.level||0)>(b?.level||0)?a:(b?.level||0)>(a?.level||0)?b:recent;
   let item=combined.research[i]={...recent,level:top.level};
+  if(top.level===2&&top.claimMiss)item.claimMiss=top.claimMiss;
+  else delete item.claimMiss;
   for(let j=0;j<2;j++)if(top['v'+j])item['v'+j]=top['v'+j];
  }
  for(let k=0;k<6;k++)if([0,1,2,3].every(j=>combined.research[4*k+j]?.level===3)&&!combined.skins.includes(k+8))combined.skins.push(k+8)
@@ -8751,6 +8754,10 @@ function openRig(i,view){
  if(!restoring){markPlace({kind:'rig',i:ri,view:rb});save()}
  if(trail?.kind==='rig'){
   [rx,ry]=experimentDraft(trail)||[0,0];
+  if(rb===2&&stageOf(i)===2){
+   let choice=state.research[i].claimMiss;
+   if(choice===1||choice===2){rWrong=choice;rFeedback=defenseHints[i][choice-1]}
+  }
   if(rb<2&&retryRigStep(trail.w)===trail.j)rFeedback=rig(ri,rb,rx,ry).tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ')
  }
  drawRig()
@@ -8774,6 +8781,8 @@ function stashRig(win=false){
  let d=state.research[ri]??={level:0};
  if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
  if(win)d.level=Math.max(d.level,rb+1);
+ if(d.level===3)delete d.claimMiss;
+ else if(rb===2&&d.level===2&&(rWrong===1||rWrong===2))d.claimMiss=rWrong;
  d.time=Math.max(Date.now(),(d.time||0)+1);markPlace({kind:'rig',i:ri,view:rb});save()
 }
 function rigChoice(g,v){
