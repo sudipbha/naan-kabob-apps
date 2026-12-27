@@ -5443,7 +5443,11 @@ function frameEdit(t,src,m,order){
   selectLabValue(t,code,/frame\[:(\d+)/,'Edit capture length')
  }else{
   selectLabValue(t,code,/unpack_from\(["']([!<>])(?=H)/,'Edit byte order');
-  if(order!=='<')t.note+=' Try <H to reverse the byte order.'
+  let target=t.part?tag&&off===16:off===12;
+  if(order!=='<'&&target&&t.decoded?.pair.join('')===(t.part?'86dd':'0800')&&t.fieldPrompt){
+   t.fieldPrompt.frameGoal=true;
+   t.note+=' Network order puts the first byte high. Test this decode in the challenge.'
+  }else if(order!=='<')t.note+=' Try <H to reverse the byte order.'
  }
 }
 
@@ -7296,7 +7300,12 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=selection?.pageGoal?'Back to Lab 03 · '+(currentLab===2&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Test your frame':'Test your split'):streamHandoff(t);
+  let back=streamHandoff(t);
+  if(selection?.pageGoal||selection?.frameGoal){
+   let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
+   let task=selection.frameGoal?'Decode the field':t.part?'Test your frame':'Test your split';
+   back='Back to Lab '+num(t.i+1)+' · '+(done?'Continue':task)
+  }
   if(back&&t.menuButtons)return commandChoices('<button onclick="modal.close()">'+back+'</button>',suggested.join('')+t.menuButtons.join(''));
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))

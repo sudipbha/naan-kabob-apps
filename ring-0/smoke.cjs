@@ -4657,4 +4657,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' four-byte traces target the actual page split and physical address, with no terminal credit.')
  }
 
+
+ {
+ let count=0,old=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(3,'lab',part);let t=activeTerm;
+  for(let order of ['<','!','>'])for(let off of [12,14,16])for(let n of [13,14,17,18]){
+   let code=t.prompts[0].replace('offset = 12','offset = '+off).replace(part?'[:18]':'[:13]','[:'+n+']').replace(part?'!H':'<H',order+'H');
+   shellSubmit(code);let ok=order!=='<'&&off===(part?16:12)&&n>=off+2;
+   assert.equal(shellGuide(t).split('<details')[0].includes('Back to Lab 04'),ok);
+   assert.equal($('#shellReturn').hidden,ok);
+   if(ok){assert.ok(t.note.includes(part?'IPv6':'IPv4')&&!t.note.includes('Try <H'));assert.ok(shellGuide(t).includes('Edit byte order'))}
+   count++
+  }
+  let edited=t.prompts[0].replace('[:13]','[:14]').replace('<H','!H').replace('offset = 12','offset = '+(part?16:12)).replace(part?'86dd':'0800','0806');
+  shellSubmit(edited);assert.ok(!$('#shellReturn').hidden);
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),old);
+ console.log(count+' Ethernet trace variations reserve the lab return for complete, correctly ordered IPv4 or tagged IPv6 fields.')
+ }
+
 `);
