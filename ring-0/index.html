@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='hotAudit')return hotReplay(trace);
  if(trace?.kind==='stallBudget')return stallReplay(trace);
  if(trace?.kind==='mixAudit')return mixAuditReplay(trace);
  if(trace?.kind==='planBalance')return balanceReplay(trace);
@@ -3559,6 +3560,33 @@ function stallReplay({rate,keep,free}){
  return panelFX(s,`${free} free. ${eq}. ${keep} must remain free. ${gap}.`,161)
 }
 
+
+function hotQueueAudit(a,b,n){
+ let cap=a+b+2,hot=n%2,local=a*3+b;
+ let rows=[0,1].map(i=>{
+  let start=i?20+b:120+a,initial=i===hot?b:0,arrived=i===hot?cap+a:cap-a;
+  return [start,start+arrived,initial]
+ });
+ let desc=rows.map(([lo,hi,initial],i)=>`Q${i}: ${lo} → ${hi}, ${initial} waiting at start`).join('. ');
+ return [`NIC arrival counters before and after one poll, with no drops or resets. ${desc}. Each queue serves ${cap} frames or all waiting frames if fewer. A guest also sends ${local} loopback packets. How many frames remain on the busier NIC queue?`,a+b,'Subtract each starting counter from its ending counter. Add the initial backlog, then subtract service on that queue only. Guest loopback never reaches this NIC.',{kind:'hotAudit',cap,rows,local}]
+}
+function hotReplay({rows,cap,local}){
+ let s=labelFX(180,21,`Guest lo · ${local} excluded from NIC`,paleFX,14);
+ let counts=rows.map(([lo,hi,initial])=>hi-lo+initial),unit=234/Math.max(...counts);
+ let note=[];
+ rows.forEach(([lo,hi,initial],i)=>{
+  let y=46+i*53,left=Math.max(0,counts[i]-cap);
+  s+=labelFX(20,y+17,'Q'+i,paleFX,15)+labelFX(164,y-5,`${hi} − ${lo} + ${initial} = ${counts[i]}`,paleFX,14);
+  s+=moverFX(boxFX(46,y,unit*Math.min(cap,counts[i]),22,mintFX,mintFX+'33'),-8,0);
+  if(left)s+=moverFX(boxFX(46+unit*cap,y,unit*left,22,goldFX,goldFX+'44'),-8,0,60);
+  s+=labelFX(317,y+16,left+' left',left?goldFX:mintFX,13);
+  note.push(`Q${i}: ${counts[i]} before service, ${left} left.`)
+ });
+ for(let y of [46,99])s+=lineFX(46+unit*cap,y,46+unit*cap,y+23,iceFX);
+ s+=labelFX(180,148,`Service cap · ${cap} per queue`,iceFX,15);
+ return panelFX(s,`Exclude ${local} loopback packets. ${note.join(' ')}`,165)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3581,7 +3609,8 @@ function challengeFor(w,n){
  case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.',{kind:'lookup',issued:a,failed:b}];
  case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.',{kind:'reserve',issued:2*c,submitted:c,discarded:b}];
  case 16:return pollQuestion(a,b,n);
- case 17:case 45:return queueBudget(a,b,n);
+ case 45:return hotQueueAudit(a,b,n);
+ case 17:return queueBudget(a,b,n);
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.',{kind:'wire',width:64+a,count:b}];
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.',{kind:'grace',start:b,ends:[c],inclusive:false}];
  case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];

@@ -2551,4 +2551,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 47 refill budgets agree with poll-by-poll depletion and protect the reserved frames on exact and partial final batches.')
  }
 
+
+ {
+ let hot=new Set(),wrong=new Set();
+ for(let n=0;n<238;n++){
+  let [q,v,h,t]=challengeFor(45,n);
+  let totals=t.rows.map(([lo,hi,pending])=>{
+   for(let j=lo;j<hi;j++)pending++;
+   for(let j=0;j<t.cap&&pending;j++)pending--;
+   return pending
+  });
+  assert.equal(v,Math.max(...totals));assert.equal(Math.min(...totals),0);
+  hot.add(totals.indexOf(v));wrong.add(t.rows[0][1]>t.rows[1][1]&&totals[0]===0);
+  assert.ok(q!==challengeFor(45,n+1)[0]&&q!==transferCheck(45,n)[0]);
+  assert.ok(readReplay(t).includes(v+' left.'))
+ }
+ assert.equal(hot.size,2);assert.equal(wrong.size,2);
+ console.log('Week 46 derives backlog from NIC counter changes, including misleading lifetime totals and independent guest traffic.')
+ }
+
 `);
