@@ -5281,7 +5281,7 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
- let py=interactive?ctx.python:freshSockets(),out=[],reads=[];
+ let py=interactive?ctx.python:freshSockets(),out=[],reads=[],matched=false;
  if(interactive){py.guideLines=[];py.emptyRead=false}
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
@@ -5545,6 +5545,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.readSplit=!peek&&n<packet.length?readSplit(true,chunk,packet.slice(n)):null;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length){
+      matched=!interactive&&ctx.i===0&&ctx.kind==='lab'&&s.port===9000&&fd!==s.fd&&packet===(ctx.part?'HELLO':'PING');
       const delivery=fd===s.fd?'One socket sent to itself on port '+s.port+'.':'Source port '+sourcePort+' → destination port '+s.port+'.';
       ctx.note=(packet.length?'The entire '+packet.length+'-byte datagram fit. ':'An empty UDP datagram arrived. This is not stream EOF. ')+delivery
      }
@@ -5587,7 +5588,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    ctx.note="Final state · "+ctx.note
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){ctx.streamEnd=null;ctx.readSplit=null;
+ }catch(e){matched=false;ctx.streamEnd=null;ctx.readSplit=null;
   if(e.line){
    let header=(trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'\n";
    let code=interactive?source:header+source.trimEnd()+'\nPY',line=e.line+Number(!interactive);
@@ -5605,6 +5606,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
    }else if(e.message.startsWith('Practice Python')&&!e.message.includes('[0]'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
   }out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
+ ctx.datagramMatch=matched&&reads.length===1;
  if(reads.length>1)ctx.replay={unit:'Read',reads,compare:true,count:reads.length-1};
  return out.join('\n')
 }
@@ -7556,6 +7558,15 @@ function terminalLine(t,line){
 
 
 
+ 
+ function datagramReturn(t){
+  if(!t.datagramMatch||t.kind!=='lab'||t.i!==0||t.python||t.pending||t.repair)return '';
+  let r=currentLab===0&&currentTrial===t.part&&fieldResult;
+  if(!r)return '';
+  let m=r.model,next=r.ok?'Continue':t.part&&m.cap<5?'5 bytes':m.pending?'Receive':!t.part&&m.dest!==9000?'Port 9000':'Send';
+  return 'Back to Lab 01 · '+next
+ }
+
  function streamHandoff(t){
   if(!t.streamPrompt?.matched||t.python||t.pending)return '';
   return streamReturnLabel()
@@ -7664,6 +7675,7 @@ function pastedCommand(t,input){
 }
 
 function terminalRun(t,input,cleaned=false){
+ t.datagramMatch=false;
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
@@ -8141,7 +8153,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
+  let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
   if(selection?.pageGoal||selection?.frameGoal){

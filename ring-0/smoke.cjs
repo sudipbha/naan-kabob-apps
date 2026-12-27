@@ -6081,4 +6081,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' memory and Ethernet return sequences reach a verified read or decode via real control labels.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult,labTaps];
+ currentLab=0;
+ for(let p of [0,1]){
+  currentTrial=p;openTerminal(0,'lab',p,9000,p?5:4);let t=activeTerm,code=t.prompts[0];
+  for(let [seq,next] of [[[],p?'5 bytes':'Port 9000'],[[2],p?'5 bytes':'Port 9000'],[[1],'Send'],[[1,2],'Receive'],[[1,2,0],p?'5 bytes':'Receive'],[[1,2,3],'Continue']]){
+   labTaps=seq;fieldResult=labEngine(0,p,seq);
+   shellSubmit(code);
+   assert.ok(shellGuide(t).split('</button>')[0].includes('Back to Lab 01 · '+next));
+   assert.ok($('#shellReturn').hidden)
+  }
+  for(let other of [code.replace(p?'HELLO':'PING','OTHER'),code.replaceAll('9000','9001'),code.replace(p?'recvfrom(5)':'recvfrom(4)','recvfrom(5, socket.MSG_PEEK)'),code.replace('s.close()','z.close()'),code.replace('t.sendto','s.sendto'),code.replace(p?'recvfrom(5)':'recvfrom(4)','recvfrom(3)'),code.replace(', 9000))'+String.fromCharCode(10)+'print',', 8000))'+String.fromCharCode(10)+'print'),'pwd']){
+   shellSubmit(code);shellSubmit(other);assert.ok(!datagramReturn(t));assert.ok(!$('#shellReturn').hidden)
+  }
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult,labTaps]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('Lab 01 returns after complete PING or HELLO only, preserving queued messages and excluding short, peek, wrong-port and error paths.')
+ }
+
 `);
