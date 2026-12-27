@@ -4045,4 +4045,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' queue phases show occupancy before arrival, at admission and after draining, including zero capacity.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),checks=0;
+ for(let part of [0,1]){
+  openTerminal(8,'lab',part);let t=activeTerm;
+  for(let cmd of ['pahole -C stats build-a.o',...(part?['pahole -C stats build-b.o']:[]),'./read-field 0','./read-field 4','./read-field 8','./read-field count']){
+   shellSubmit(cmd);
+   let log=$('#shellLog').textContent,original=JSON.stringify(t.layoutView);
+   for(let [row,r] of t.layoutView.rows.entries())for(let [i,name] of r.layout.entries()){
+    inspectField(row,i);
+    let view=$('#fieldMatch').innerHTML;
+    for(let b of t.layoutView.rows)assert.ok(view.includes('Build '+b.build+' · '+name+' at byte '+(4*b.layout.indexOf(name))));
+    if(t.layoutView.rows.length===2)assert.ok(view.includes('points to '+t.layoutView.rows[1-row].layout[i]));
+    else assert.ok(view.includes('bytes '+4*i+'–'+(4*i+3)));
+    assert.equal($('#shellLog').textContent,log);assert.equal(JSON.stringify(t.layoutView),original);
+    checks++
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(checks+' field inspections follow names across layouts without changing original reads or inventing metadata values.')
+ }
+
 `);

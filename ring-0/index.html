@@ -446,7 +446,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
 .guardRead{grid-template-columns:repeat(3,minmax(0,1fr))}
 .guardRead button.missing{background:#371d34;color:#ffd4dc}
-#registerMath,#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+.fieldGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffd684;background:#382f22}
+.fieldGrid button[aria-pressed=true] strong{color:#ffd684}
+#fieldMatch,#registerMath,#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -5995,17 +5997,33 @@ function checkReturn(t,arg){
 
 
 
+
+function inspectField(row,index){
+ let rows=activeTerm?.layoutView?.rows;
+ if(inPause()||!rows?.[row]?.layout[index])return;
+ let name=rows[row].layout[index],offset=index*4;
+ let summary=rows.map(r=>'Build '+r.build+' · '+name+' at byte '+r.layout.indexOf(name)*4).join('<br>');
+ let other=rows[1-row];
+ if(other)summary+='<br>Byte '+offset+' in '+other.build+' points to '+other.layout[index]+'.';
+ else summary+='<br>Occupies bytes '+offset+'–'+(offset+3)+' (4 bytes).';
+ for(let [j,r] of rows.entries())r.layout.forEach((field,k)=>$('#field'+j+'_'+k).setAttribute?.('aria-pressed',String(field===name)));
+ let view=$('#fieldMatch');
+ view.innerHTML=summary;
+ revealMath(modal,$('#field'+row+'_'+index),view)
+}
 function layoutTiles(t){
  let view=t.layoutView;
  if(!view)return '';
- return view.rows.map(({build,layout,offset,value})=>{
+ let cards=view.rows.map(({build,layout,offset,value},j)=>{
   let cells=layout.map((name,i)=>{
    let active=offset===4*i;
-   return `<span class="${active?(name==='count'?'picked':'missing'):'idle'}">${4*i}–${4*i+3}<strong>${name}${active?' = '+value:''}</strong></span>`
+   return `<button id="field${j}_${i}" aria-label="Build ${build}, ${name}, bytes ${4*i} to ${4*i+3}${active?', read '+value:''}" aria-pressed="false" onclick="inspectField(${j},${i})" class="${active?(name==='count'?'picked':'missing'):'idle'}">${4*i}–${4*i+3}<strong>${name}${active?' = '+value:''}</strong></button>`
   });
-  return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode">${cells.join('')}</span>`
- }).join('')
+  return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode orderRead guardRead fieldGrid">${cells.join('')}</span>`
+ }).join('');
+ return cards+'<span id="fieldMatch">'+(view.rows.length===2?'Tap a field to follow its name across builds.':'Tap a field to inspect its byte range.')+'</span>'
 }
+
 
 function layoutNote(view){
  let [a,b]=view.rows;
