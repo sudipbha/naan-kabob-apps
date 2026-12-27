@@ -5325,6 +5325,27 @@ function selectLabValue(t,code,pattern,label){
 function pageEdit(t,source,frame,width){
  if(t.i!==2||t.kind!=='lab')return;
  let code="python3 - <<'PY'\n"+source.trim()+"\nPY";
+ 
+ if(t.memory&&width===4){
+  let left=t.memory[0].page===0?t.memory[0].bytes.length:0;
+  if(left!==2){
+   selectLabValue(t,code,/start\s*=\s*(\d+)/,'Edit starting byte');
+   t.note=`${left} + ${4-left} bytes across pages 0 and 1. Aim for 2 + 2. Start ${left>2?'later':'earlier'} so two bytes come before 4096.`;
+   return
+  }
+  let address=t.memory[1].first;
+  if(t.part&&address!==12288){
+   selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+   t.note=`2 + 2 split. Byte three lands at ${address}. Its offset is zero. Which frame number times 4096 gives 12288?`;
+   return
+  }
+  t.note=t.part?'2 + 2 split. Byte three lands at 12288 because frame 3 starts there.':'2 + 2 split. Bytes 4094 and 4095 finish page 0. Bytes 4096 and 4097 start page 1.';
+  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+  if(!t.part)t.note+=frame===6?' The physical addresses also stay consecutive.':frame===5?' Both pages share a frame.':' The physical addresses jump at the split.';
+  if(t.fieldPrompt)t.fieldPrompt.pageGoal=true;
+  return
+ }
+
  if(!width||width>8||width===1&&t.memory){
   selectLabValue(t,code,/range\(start,\s*start\s*\+\s*(\d+)/,'Edit read length');
   if(width===1)t.note='One byte always fits on one page. Increase the length before testing a split.'
@@ -7275,7 +7296,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t);
+  let back=selection?.pageGoal?'Back to Lab 03 · '+(currentLab===2&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Test your frame':'Test your split'):streamHandoff(t);
   if(back&&t.menuButtons)return commandChoices('<button onclick="modal.close()">'+back+'</button>',suggested.join('')+t.menuButtons.join(''));
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))

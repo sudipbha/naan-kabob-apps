@@ -3131,7 +3131,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  {
  let before=JSON.stringify(capture());
  openTerminal(2,'lab',0);let t=activeTerm;
- for(let [start,frame,width,expected,label] of [[4092,8,4,4092,'starting byte'],[4095,8,4,8,'second frame'],[4095,6,4,6,'second frame'],[4095,5,4,5,'second frame'],[8191,6,4,8191,'starting byte'],[1,2,9,9,'read length'],[4095,50,1,1,'read length'],[0,65536,4,65536,'second frame']]){
+ for(let [start,frame,width,expected,label] of [[4092,8,4,4092,'starting byte'],[4095,8,4,4095,'starting byte'],[4095,6,4,4095,'starting byte'],[4095,5,4,4095,'starting byte'],[4094,8,4,8,'second frame'],[8191,6,4,8191,'starting byte'],[1,2,9,9,'read length'],[4095,50,1,1,'read length'],[0,65536,4,65536,'second frame']]){
   let code="python3 - <<'PY'"+String.fromCharCode(10)+pageExample(start,frame,width)+String.fromCharCode(10)+'PY';
   shellWrite(code);shellSubmit();
   let r=t.fieldPrompt;assert.equal(r.code,code);assert.equal(r.code.slice(r.from,r.to),String(expected));
@@ -4634,6 +4634,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  }
  ;[currentLab,currentTrial,fieldResult]=orig;
  console.log(count+' interactive Python walkthroughs show a single contextual challenge return and restore the footer on exit.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let part of [0,1]){
+  openTerminal(2,'lab',part);let t=activeTerm;
+  for(let start of [4092,4093,4094,4095,4096])for(let frame of [2,3,6,8]){
+   shellSubmit(t.prompts[0].replace('start = '+(part?4094:4092),'start = '+start).replace('[5, 8]','[5, '+frame+']'));
+   let primary=shellGuide(t).split('<details')[0];
+   if(start!==4094){
+    assert.ok(primary.includes('Edit starting byte'));assert.ok(t.note.includes(start>4094?'earlier':'later'))
+   }else if(part&&frame!==3){
+    assert.ok(primary.includes('Edit second frame')&&t.note.includes(String(frame*4096))&&t.note.includes('12288'))
+   }else assert.ok(primary.includes('Back to Lab 03')&&$('#shellReturn').hidden&&t.note.includes('2 + 2'));
+   n++
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(n+' four-byte traces target the actual page split and physical address, with no terminal credit.')
  }
 
 `);
