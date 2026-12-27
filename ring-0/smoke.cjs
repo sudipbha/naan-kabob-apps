@@ -3457,4 +3457,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Interactive timeout recovery selects only the UDP destination, even with a matching number in the payload.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let port of [8000,9000]){
+  openTerminal(0,'lab',0,port,4);let t=activeTerm;
+  shellSubmit(t.prompts[0]);
+  if(port===8000)assert.ok(udpSendTiles(t).includes('Port 9000')&&udpSendTiles(t).includes('8000'));
+  else assert.equal(udpSendTiles(t),'');
+  shellSubmit('python3');for(let line of t.steps.slice(0,6))shellSubmit(line);
+  let view=udpSendTiles(t);assert.ok(view.includes('4 B')&&view.includes(port===8000?'No listener':'Queued'));
+  assert.ok($('#shellNote').innerHTML.includes(view));
+  shellSubmit('s.recvfrom(4)');
+  if(port===8000)assert.ok(udpSendTiles(t).includes('Port 9000'));else assert.equal(udpSendTiles(t),'');
+  shellSubmit('t.sendto(b"",s.getsockname())');assert.ok(udpSendTiles(t).includes('0 B')&&udpSendTiles(t).includes('Queued'));
+  shellSubmit('ss -lun');assert.equal(udpSendTiles(t),'');
+  shellSubmit('s.recvfrom(1)');assert.equal(udpSendTiles(t),'');
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('UDP send tiles distinguish accepted byte counts, listener state, mismatched receive ports and empty datagrams.')
+ }
+
 `);

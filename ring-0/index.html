@@ -4770,6 +4770,15 @@ function splitTiles(t){
 }
 
 
+
+function udpSendTiles(t){
+ let sent=t.udpSend;
+ if(!sent)return '';
+ let {size,port,listener,waiting}=sent;
+ let status=listener?'Queued':'No listener';
+ return `<span class="wireDecode"><span>Sent<strong>${size} B</strong></span><span>To port<strong>${port}</strong></span><span class="${!waiting&&listener?'present':'missing'}">${waiting?'Reading on':'At send'}<strong>${waiting?'Port '+waiting:status}</strong></span></span>`
+}
+
 function nextDatagrams(s){
  if(!s.udp||s.queue.length<2)return '';
  let sizes=s.queue.slice(1,4).map(([payload])=>payload.length+' B');
@@ -4904,6 +4913,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,msg)=>{
+  if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port)ctx.udpSend={...py.lastSend,waiting:s.port};
   if(interactive)py.emptyRead=true;
   if(s.timeout===0){
    ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
@@ -5018,6 +5028,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
      if(!s.port){assign(s,0);s.auto=true}
      py.lastPort=p;
+     py.lastSend={port:p,size:payload.length,listener:py.ports.has(p)};
+     ctx.udpSend=py.lastSend;
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
      py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
@@ -5028,11 +5040,13 @@ function socketPython(ctx,source,trace=false,interactive=false){
     }
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&(m=args.match(/^(\d+)(?:\s*,\s*((?:socket\.)?MSG_PEEK|0))?$/))){
+    ctx.udpSend=null;
     py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
      if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
+     if(!peek&&py.lastSend?.port===s.port&&!s.queue.length)py.lastSend=null;
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
      captureRead(reads,s,n,peek,chunk,peek?packet:packet.slice(n));
@@ -6256,7 +6270,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
+ t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  t.readSplit=null;
  t.repair=null;
  t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
@@ -6701,7 +6715,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):udpSendTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)
