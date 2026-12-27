@@ -5738,4 +5738,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Thirty run schedules visualize the synthetic second-run cost without applying it to Python data.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(11,'lab',1);let t=activeTerm,nl=String.fromCharCode(10);
+ for(let side of ['A','B']){
+  let a=side==='A'?[9]:[9,8],b=side==='B'?[4]:[4,2];
+  let code=['python3 - <<TEST',statsExample(a,b,'median'),'TEST'].join(nl);
+  shellSubmit(code);assert.ok(!t.replay&&t.note.includes('No statistic'));
+  let p=t.fieldPrompt;assert.ok(p.label.endsWith(side));assert.equal(p.code,code);assert.equal(code.slice(p.from,p.to),side==='A'?'9':'4');
+  editSocketLine();let box=$('#shellBox');assert.equal(box.value,code);
+  let fixed=code.slice(0,p.to)+(side==='A'?', 8':', 2')+code.slice(p.to);box.value=fixed;shellSubmit();
+  assert.equal(t.replay.pairs.length,2);assert.equal(pairMoment(t.replay,2).cells[2][1],'-5.5');
+  assert.equal(t.fieldPrompt.code,fixed)
+ }
+ shellSubmit(statsExample([4,8],[5],'mean'));assert.ok(!t.replay&&t.fieldPrompt.label.endsWith('B'));
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Unequal timing lists highlight the shorter input, preserve custom script headers and calculate only after a valid retry.')
+ }
+
 `);

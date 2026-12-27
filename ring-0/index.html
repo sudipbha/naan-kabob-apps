@@ -5952,7 +5952,7 @@ function orderEdit(t,cmd,order){
  t.fieldPrompt={code:cmd,label:'Edit one run order',from,to:from+2,line:1};
  t.note=summary+(ab===ba?'Equal counts cancel the 6 ns second-run penalty in this model. Reverse one pair to see the bias.':`The second run costs 6 ns extra. Reverse one ${token} pair and compare the mean.`)
 }
-function metricEdit(t,source,metric,x,y,value){
+function metricEdit(t,source,metric,x,y,value,block){
  if(t.i!==11||t.kind!=='lab')return;
  let key=JSON.stringify([x,y]),previous=t.previousMetric;
  if(previous?.key===key&&previous.metric!==metric){
@@ -5960,7 +5960,7 @@ function metricEdit(t,source,metric,x,y,value){
   t.note=`Same pairs · ${previous.metric} ${fmtR(previous.value)} ns, ${metric} ${fmtR(value)} ns. `+(same?'The two summaries agree for these data.':'The mean uses every gap. The median uses the middle of the sorted gaps.')
  }
  t.previousMetric={key,metric,value};
- selectLabValue(t,"python3 - <<'PY'\n"+source+"\nPY",/statistics\.(mean|median)/,'Edit statistic');
+ selectLabValue(t,block?block.header+'\n'+block.body+block.end:"python3 - <<'PY'\n"+source+"\nPY",/statistics\.(mean|median)/,'Edit statistic');
  if(t.part&&metric==='median'&&t.fieldPrompt){
   let {aa,bb}=labEngine(11,1,[]).model;
   if(key===JSON.stringify([aa,bb])){
@@ -5989,16 +5989,27 @@ print(d)
 print(sorted(d))
 print(statistics.${metric}(d))`
 }
-function statsReplay(t,src){
+
+ function unequalTiming(t,src,x,y,block){
+  let aShort=x.length<y.length;
+  t.note=`A has ${x.length} values and B has ${y.length}. Check the original pair order before editing. No statistic was calculated.`;
+  if(t.kind==='lab'&&t.i===11){
+   let code=block?block.header+'\n'+block.body+block.end:"python3 - <<'PY'\n"+src+"\nPY";
+   selectLabValue(t,code,aShort?/\ba\s*=\s*\[([\d, ]*)/:/\bb\s*=\s*\[([\d, ]*)/,'Check shorter list · '+(aShort?'A':'B'))
+  }
+  return 'AssertionError: lists must have equal lengths'
+ }
+
+function statsReplay(t,src,block){
  let a=src.match(/\ba\s*=\s*\[([\d, ]{1,140})\]/),b=src.match(/\bb\s*=\s*\[([\d, ]{1,140})\]/),metric=src.match(/statistics\.(mean|median)\(d\)/)?.[1];
  let list=m=>m?m[1].split(',').map(Number):[],x=list(a),y=list(b),clean=s=>s.replace(/\s+/g,'');
  if(!metric||[x,y].some(v=>!v.length||v.length>20||v.some(n=>n>999999))||clean(src)!==clean(statsExample(x,y,metric)))return 'Practice Python: edit the two lists (1–20 whole numbers up to 999999) or switch between mean and median.';
- if(x.length!==y.length)return 'AssertionError: lists must have equal lengths';
+ if(x.length!==y.length)return unequalTiming(t,src,x,y,block);
  t.replay={unit:'Pair',pairs:x.map((a,i)=>[a,y[i]]),count:x.length};
  let d=y.map((n,i)=>n-x[i]),s=[...d].sort((a,b)=>a-b),k=Math.floor(s.length/2),even=s.length%2===0;
  let v=metric==='mean'?d.reduce((a,b)=>a+b,0)/d.length:even?(s[k-1]+s[k])/2:s[k];
  t.note='Candidate minus baseline in ns. '+(metric==='mean'?'The mean includes the full size of each outlier. Try median.':'The median uses the middle of the sorted differences. Try mean.');
- metricEdit(t,src,metric,x,y,v);
+ metricEdit(t,src,metric,x,y,v,block);
  return ['['+d.join(', ')+']','['+s.join(', ')+']',metric==='median'&&even&&Number.isInteger(v)?v.toFixed(1):String(v)].join('\n')
 }
 
@@ -6092,8 +6103,8 @@ function mappedAddresses(ctx,list){
   return out.join('\n')
  }
 
-function pythonFixture(ctx,src,trace){
- if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim());
+function pythonFixture(ctx,src,trace,block){
+ if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim(),block);
  if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
  if(src.includes('packet = frame['))return frameOutput(ctx,src);
  if(/^start\s*=/.test(src.trim()))return pageOutput(ctx,src.trim());
@@ -7578,7 +7589,7 @@ function terminalRun(t,input,cleaned=false){
     else out.push('Practice shell: use bash experiment.sh for the paired run.');
    }
    if(p.type==='py'){
-    out.push(pythonFixture(t,p.body,p.trace));
+    out.push(pythonFixture(t,p.body,p.trace,p));
     if(raw.endsWith('\n'+p.end)){
      if(t.i===1)streamEdit(t,p.body,p.end,p.header);
      else if(t.i===2||t.i===3||t.i===7||t.i===10)listEdit(t,p,out.at(-1));
