@@ -3202,4 +3202,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 08 distinguishes oversized bursts from previous backlog and compares only one-variable reruns.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(8,'lab',1);
+ let t=activeTerm;
+ for(let [arg,expected,next] of [['0','Both reads found id','4'],['4','count = 42 in A and flags = 1 in B','count'],['8','flags = 1 in A and count = 42 in B','count'],['count','byte 4 in A and byte 8 in B','4']]){
+  shellSubmit('./read-field '+arg);
+  assert.ok(t.note.includes(expected));assert.ok(layoutCompare(t).includes('./read-field '+next))
+ }
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),before);
+ console.log('Lab 09 distinguishes a stable ID from a moved count, then compares field-name resolution.')
+ }
+
 `);

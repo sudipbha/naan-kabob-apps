@@ -5703,9 +5703,20 @@ function layoutTiles(t){
   return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode">${cells.join('')}</span>`
  }).join('')
 }
+
+function layoutNote(view){
+ let [a,b]=view.rows;
+ let field=row=>row.layout[row.offset/4];
+ if(!b&&view.arg==='count')return `The helper found count by name. Compare a direct read at byte ${a.offset} in this same build.`;
+ if(!b)return field(a)==='count'?`Byte ${a.offset} starts count. Compare the next field at byte ${a.offset+4}.`:`Byte ${a.offset} starts ${field(a)}. Look for count in the layout before reading again.`;
+ if(view.arg==='count')return `Count is ${a.value} in both builds. The helper used byte ${a.offset} in A and byte ${b.offset} in B. CO-RE uses type metadata to relocate supported accesses.`;
+ if(field(a)===field(b))return `Both reads found ${field(a)}. A match here cannot tell you whether count moved. Compare byte 4 next.`;
+ return `Both reads fit. Byte ${a.offset} gives ${field(a)} = ${a.value} in A and ${field(b)} = ${b.value} in B. Try ./read-field count to follow the field.`
+}
+
 function layoutCompare(t){
  if(!t.layoutView)return '';
- let next=t.part&&t.layoutView.arg!=='count'?'count':t.layoutView.arg==='4'?'8':'4';
+ let arg=t.layoutView.arg,next=t.part&&['4','8'].includes(arg)?'count':arg==='4'?'8':'4';
  return `<button onclick="shellWrite('./read-field ${next}')">Compare · ./read-field ${next}</button>`
 }
 
@@ -5722,7 +5733,7 @@ function fieldReplay(t,cmd){
  if(index<0)return 'usage: ./read-field 0|4|8|count';
  let {layouts,values}=labEngine(8,t.part,[index]).model;
  t.layoutView={arg,rows:values.map(([offset,value],k)=>({build:k?'B':'A',layout:layouts[k],offset,value}))};
- t.note=index===3?'This helper resolves count separately using each layout. CO-RE can relocate supported field accesses using type metadata.':t.part?'A byte offset keeps its position across builds. Try ./read-field count to follow the field instead.':'Use pahole to compare the selected offset with the count field.';
+ t.note=layoutNote(t.layoutView);
  return ['build  byte  field  value',...values.map(([offset,v],k)=>`${k?'B':'A'}      ${offset}     ${layouts[k][offset/4].padEnd(6)} ${v}`)].join('\n')
 }
 
