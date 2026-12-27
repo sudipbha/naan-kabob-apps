@@ -5065,9 +5065,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let dest=sendArgs?.[3],tuple=dest&&/^(?:\(.+,.+\)|\w+\.getsockname\(\))$/.test(dest);
    let addressAsFlags=op!=='sendto'&&tuple;
    let streamTo=!s.udp&&op==='sendto'&&sendArgs;
-   let method=streamTo?'send':addressAsFlags?(s.udp?'sendto':op):nearMethod(op,s.udp);
+   let extra=args&&(['close','gettimeout','getblocking'].includes(op)||s.udp&&op==='getsockname');
+   let method=extra?op:streamTo?'send':addressAsFlags?(s.udp?'sendto':op):nearMethod(op,s.udp);
    if(method){
     let fixed=raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(');
+    if(extra){
+     fixed=name+'.'+op+'()';
+     if(print)fixed='print('+fixed+')'
+    }
     if(!s.udp&&(streamTo||addressAsFlags)){
      fixed=name+'.'+method+'('+sendArgs[1]+')';
      if(print)fixed='print('+fixed+')'
@@ -5083,6 +5088,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
     }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
 
+    if(extra){
+     ctx.note=op+'() takes no arguments. '+(op==='close'?'The socket is still open. ':'')+ctx.note;
+     fail('TypeError: '+op+'() takes no arguments')
+    }
     if(streamTo||addressAsFlags&&!s.udp){
      ctx.note='A stream pair already has a peer. Send just the bytes. '+ctx.note;
      if(streamTo)fail(dest?'[simulation] Use send or sendall on this connected pair.':'TypeError: sendto requires a destination address')

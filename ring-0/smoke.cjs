@@ -3830,4 +3830,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream send errors retain queued bytes and preserve payload commas and print wrappers in corrections.')
  }
 
+
+ {
+ for(let lab of [0,1]){
+  openTerminal(lab,'lab',0);let t=activeTerm;
+  for(let x of t.steps.slice(0,lab?3:6))shellSubmit(x);
+  let name=lab?'a':'s',s=t.python.names.get(name);
+  for(let method of ['gettimeout','getblocking',...(lab?[]:['getsockname']),'close']){
+   shellSubmit(name+'.'+method+'(1)');
+   assert.ok($('#shellLog').textContent.includes('TypeError'));
+   assert.equal(t.repair.code,name+'.'+method+'()');
+   assert.ok(!s.closed);assert.ok(!s.shut);
+   if(lab)assert.equal(s.peer.buf,'KERNEL');else assert.equal(s.queue.length,1)
+  }
+  shellSubmit(t.repair.code);assert.ok(s.closed);
+  if(lab){shellSubmit('b.recv(6)');assert.ok(!s.peer.eof);shellSubmit('b.recv(1)');assert.ok(s.peer.eof)}
+  else assert.ok(!t.python.ports.has(9000));
+  modal.close();closeTerminal()
+ }
+ console.log('An invalid close or getter leaves the socket open, preserving both UDP and stream data until correction.')
+ }
+
 `);
