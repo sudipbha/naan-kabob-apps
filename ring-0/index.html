@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='separateLoss')return counterAuditReplay(trace);
  if(trace?.kind==='stalledRing')return stalledRingReplay(trace);
  if(trace?.kind==='collector')return collectorReplay(trace);
  if(trace?.kind==='hotAudit')return hotReplay(trace);
@@ -3630,6 +3631,28 @@ function stalledRingReplay({old,large,used,attempts}){
  return panelFX(s,`${used} occupied. ${attempts} attempts. ${old} slots: ${failed[0]} failed. ${large} slots: ${failed[1]} failed. ${eq}. No records drained.`,169)
 }
 
+
+function separateLoss(a,b,n){
+ let moved=b,loss=(n+a)%9,early=2+a,late=3+b+n%7,reference=early+late+moved+loss;
+ return [`A and B start at zero and share ${reference} expected increments. Writers then stop. A reader sees B = ${early}. A rebalancer moves ${moved} counts from A to B. The reader then sees A = ${late}. No other changes occur. How many increments were actually missing before the transfer?`,loss,'Reading B too early and A too late misses the transferred counts. Reconstruct a consistent total, then compare it with the reference.',{kind:'separateLoss',moved,early,late,reference}]
+}
+function counterAuditReplay({moved,early,late,reference}){
+ let total=early+late+moved,missing=reference-total;
+ let s=labelFX(180,20,`Transfer ${moved} from A to B`,paleFX,15);
+ for(let [j,pair] of [[late+moved,early],[late,early+moved]].entries()){
+  let y=33+39*j;
+  s+=labelFX(48,y+20,j?'After':'Before',paleFX,14);
+  pair.forEach((v,i)=>{
+   let picked=i!==j,x=90+i*90,k=picked?goldFX:iceFX;
+   s+=moverFX(boxFX(x,y,83,30,k,k+(picked?'44':'15'))+labelFX(x+41,y+20,`${i?'B':'A'} = ${v}`,k,14),0,-6,j*65)
+  });
+  s+=labelFX(312,y+20,'= '+total,mintFX,15)
+ }
+ let mixed=`Mixed reads: ${early} + ${late} = ${early+late}`,eq=`Missing: ${reference} − ${total} = ${missing}`;
+ s+=labelFX(180,127,mixed,goldFX,15)+labelFX(180,153,eq,mintFX,16);
+ return panelFX(s,`Read B before transfer and A after. ${mixed}. Both snapshots sum to ${total}. ${eq}.`,172)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3660,7 +3683,8 @@ function challengeFor(w,n){
  case 21:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
  case 43:return stalledRing(a,b,n);
  case 22:case 37:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
- case 23:case 42:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
+ case 42:return separateLoss(a,b,n);
+ case 23:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:{let total=a*20+n%19;return [`Use nearest rank for p95 on ${total} sorted observations. What one-based rank is selected?`,Math.ceil(total*95/100),'Multiply by 0.95 and round up to a whole rank.',{kind:'rank',total,percent:95}]}
  case 27:{let step=n%2?a:c,period=n%2?a*b:c;return [`A pattern repeats every ${period} events. Sample every ${step} events starting at phase zero. How many phases are never sampled?`,period-period/step,'Count the visited phases before the first repeat and subtract from the period.',{kind:'phase',period,step}]}
  case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.',{kind:'runOrder',base:-c,penalty:b}];

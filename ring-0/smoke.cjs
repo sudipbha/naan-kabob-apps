@@ -2598,4 +2598,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 44 compares reservation failures with spare, exactly full and overloaded rings under the same head stall.')
  }
 
+
+ {
+ let counts=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(42,n);
+  let before=t.late+t.moved+t.early,after=t.early+t.moved+t.late;
+  assert.equal(before,after);assert.equal(v,t.reference-after);assert.ok(v>=0);
+  assert.ok(t.reference-t.early-t.late>v&&readReplay(t).includes('Both snapshots sum to '+after));
+  assert.ok(q!==challengeFor(42,n+1)[0]&&q!==transferCheck(42,n)[0]);counts.add(v)
+ }
+ assert.equal(counts.size,9);
+ console.log('Week 43 distinguishes mixed-time observations from actual losses across 476 transfers, including intact counts.')
+ }
+
 `);
