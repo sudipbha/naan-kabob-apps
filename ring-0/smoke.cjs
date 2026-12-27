@@ -4094,4 +4094,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' namespace inspections offer read-only evidence for isolated loopback and virtual link carrier states.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ openTerminal(10,'lab',1);let t=activeTerm;
+ for(let token of ['free','done','fill','rx','app','tx']){
+  shellSubmit('./handoff fill rx app tx '+token);
+  assert.ok(t.note.includes('Hold A in TX')&&!t.note.includes('Completion next'));
+  assert.equal(handoffMoment(t.replay,5).cells[2][1],'Use B');
+  assert.ok($('#traceValues').innerHTML.includes('TX pending'))
+ }
+ shellSubmit('./handoff fill rx app tx B fill rx A done free');
+ let r=t.replay;
+ for(let [at,name] of ['Free pool','Kernel can fill','Ready for app','App holds it','TX pending'].entries()){
+  assert.ok(handoffMoment(r,at).bar.includes('<b>A</b>'+name))
+ }
+ assert.ok(handoffMoment(r,7).bar.includes('<b>B</b>Ready for app'));
+ assert.ok(handoffMoment(r,9).bar.includes('Ready to reclaim'));
+ assert.ok(handoffMoment(r,10).bar.includes('<b>A</b>Free pool'));
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('AF_XDP replay identifies ownership at each stage and consistently directs premature A handoffs to B during overlap practice.')
+ }
+
 `);

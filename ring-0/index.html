@@ -409,6 +409,10 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.frameOwners{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 7px}
+.frameOwner{font-size:13px;padding:4px 7px;border-radius:5px;background:#132f39;color:var(--mint)}
+.frameOwner b{margin-right:6px}
+.frameOwner.pending{color:#ffcf80;background:#3c2e1b}
 .burstSteps{margin:6px 0}
 .fillTrack{display:block;height:7px;margin:6px 0;border-radius:4px;background:#394962;overflow:hidden}
 .fillTrack i{display:block;height:100%;background:#83baff}
@@ -1628,8 +1632,8 @@ function labEngine(i,stage,taps,practiceCounter=false){
   for(let a of taps){
    if(a>=6){frame=a-6;say('Controlling frame '+(frame?'B':'A')+'.');continue}
    let pos=positions[frame];
+   if(b&&frame===0&&pos===4&&!observed){firstRejected??=trace.length;say((a===4?'':'Invalid handoff. ')+'Hold A in TX. For this exercise, move B into RX before completing A.',true);continue}
    if(pos!==a){firstRejected??=trace.length;say('Invalid handoff. '+(frame?'B':'A')+' is at '+steps[pos]+'. Move it to '+steps[pos+1]+' next.',true);continue}
-   if(b&&frame===0&&a===4&&!observed){firstRejected??=trace.length;say('Hold A in TX. Move B into RX before completing A.',true);continue}
    positions[frame]=(a+1)%6;
    if(positions[0]===4&&positions[1]===2)observed=true;
    if(a===5&&frame===0)completed=true;
@@ -5766,6 +5770,16 @@ function counterMoment(run,at){
 }
 
 
+
+function frameCustody(positions,part,id){
+ let labels=['Free pool','Kernel can fill','Ready for app','App holds it','TX pending','Ready to reclaim'];
+ let rows=positions.slice(0,part?2:1).map((pos,i)=>{
+  let label=id??(i?'B':'A');
+  return `<span class="frameOwner ${pos===4?'pending':''}"><b>${esc(String(label))}</b>${labels[pos]}</span>`
+ });
+ return '<span class="frameOwners">'+rows.join('')+'</span>'
+}
+
 function handoffMoment(run,at){
  let {model:{positions,frame,observed},trace,problem}=labEngine(10,run.part,run.handoffs.slice(0,at));
  let names=['Free','FILL','RX','App','TX','Completion'],next=['fill','rx','app','tx','done','free'];
@@ -5775,9 +5789,10 @@ function handoffMoment(run,at){
  cells.push(['Next · '+id,wait?'Use B':next[pos],problem]);
  let caption=trace.at(-1)||'Start with free frames. Supply one to FILL.';
  if(run.id!=null)caption=caption.replace(/^A moved/,'Frame '+id+' moved').replace(' A is at',' Frame '+id+' is at');
- if(!problem&&pos===4)caption+=' Wait for completion before recycling.';
+ if(wait&&!problem)caption+=' For this exercise, leave A in TX and move B to RX.';
+ else if(!problem&&pos===4)caption+=' Wait for completion before recycling.';
  if(!problem&&pos===5)caption+=' The kernel returned the address. Recycle it now.';
- return {cells,caption}
+ return {cells,caption,bar:frameCustody(positions,run.part,run.id)}
 }
 
 
