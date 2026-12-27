@@ -3683,4 +3683,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Multiline input expands, shrinks and restores with shell history.')
  }
 
+
+ {
+ for(let part of [0,1]){
+  openTerminal(1,'lab',part);
+  let t=activeTerm;
+  for(let x of t.steps.slice(0,4))shellSubmit(x);
+  assert.ok(shellGuide(t).includes('First read · 6 B queued'));
+  shellSubmit('b.recv(1, socket.MSG_PEEK)');
+  assert.ok(shellGuide(t).includes('6 B queued'));
+  shellSubmit('b.recv(1)');
+  assert.ok(shellGuide(t).includes('Read more · 5 B queued'));
+  shellSubmit('b.recv(5)');
+  assert.ok(shellGuide(t).includes(part?'Check EOF · queue drained':'Check EOF'));
+  shellSubmit('b.recv(1)');
+  assert.ok(!shellGuide(t).includes('Check EOF'));
+  assert.ok(shellGuide(t).includes('Return to challenge'));
+  modal.close();closeTerminal()
+ }
+ console.log('Both stream challenges label queued reads and the distinct EOF check after custom splits.')
+ }
+
 `);

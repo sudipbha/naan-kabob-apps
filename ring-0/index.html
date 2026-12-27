@@ -6688,6 +6688,14 @@ function duplexExample(t){
  return ['Try a reply after EOF','b.sendall(b"ACK")\nprint(a.recv(3))']
 }
 
+
+function readPurpose(t,b){
+ if(t.kind!=='lab'||t.i!==1||t.step<4||!b?.peer||b.closed||b.peer!==t.python.names.get('a'))return '';
+ if(b.buf.length)return (b.startedRead?'Read more':'First read')+' · '+b.buf.length+' B queued · ';
+ if(!b.eof&&(b.peer.shut||b.peer.closed))return 'Check EOF · queue drained · ';
+ return ''
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
@@ -6704,7 +6712,7 @@ function shellGuide(t){
  else if(t.kind==='lab'&&t.i===1&&b?.eof&&t.step===t.steps.length)inspect='<button onclick="modal.close()">Return to challenge</button>'+inspect;
  let line=shellExample(t);
  let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(line)}</button>`:'');
- return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${readPurpose(t,b)}${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
