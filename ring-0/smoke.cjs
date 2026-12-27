@@ -8175,4 +8175,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Lab 03 shows proposed bytes beyond either edge, accepts exact fits and selects negative arguments for repair.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(3,'lab',p);let t=activeTerm,hex='00112233445566778899aabb'+(p?'8100000186dd':'0800');
+  let script=value=>frameExample(value,hex.length/2,p?16:12,'!');
+  for(let sep of [' ','  ',String.fromCharCode(9)]){
+   let bytes=hex.toUpperCase().match(/../g).join(sep);
+   shellSubmit(script(bytes));assert.equal(t.decoded.visible,hex);
+   assert.ok(t.fieldPrompt.frameGoal&&t.fieldPrompt.code.includes(bytes))
+  }
+  for(let [bad,selected] of [['00 1 2',' '],['11 Z3','Z'],['123',''],['',''],['ab'.repeat(65),'a']]){
+   shellSubmit(script(bad));let f=t.fieldPrompt;
+   assert.ok(!t.decoded&&f.label.includes('Edit hex byte'));
+   assert.equal(f.code.slice(f.from,f.to),selected);assert.ok(f.code.includes(script(bad)))
+  }
+  let short=p?'00 11 22 33 44 55 66 77 88 99 aa bb 81 00':'00 11';
+  shellSubmit(script(short));let f=t.fieldPrompt;assert.equal(f.code.slice(f.from,f.to),short);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Spaced hex frames decode in both challenges, preserve editable formatting and pinpoint split, invalid, missing or extra digits.')
+ }
+
 `);
