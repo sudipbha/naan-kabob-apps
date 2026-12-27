@@ -8759,6 +8759,7 @@ function inspectField(row,index){
  for(let [j,r] of rows.entries())r.layout.forEach((field,k)=>$('#field'+j+'_'+k).setAttribute?.('aria-pressed',String(field===name)));
  let view=$('#fieldMatch');
  if(other&&!activeTerm.layoutView.invalid)$('#fieldMap').innerHTML=fieldMap(activeTerm.layoutView,name);
+ if(activeTerm.layoutView.raw)summary+='<br>'+offset*8+' bits ÷ 8 = byte '+offset+'. <button onclick="shellWrite(\'./read-field '+offset+'\')">Insert ./read-field '+offset+'</button>';
  view.innerHTML=summary;
  revealMath(modal,$('#field'+row+'_'+index),view)
 }
@@ -8768,9 +8769,9 @@ function layoutTiles(t){
  let cards=view.rows.map(({build,layout,offset,value},j)=>{
   let cells=layout.map((name,i)=>{
    let active=offset===4*i;
-   return `<button id="field${j}_${i}" aria-label="Build ${build}, ${name}, bytes ${4*i} to ${4*i+3}${active?', read '+value:''}" aria-pressed="false" onclick="inspectField(${j},${i})" class="${active?(name==='count'?'picked':'missing'):'idle'}">${4*i}–${4*i+3}<strong>${name}${active?' = '+value:''}</strong></button>`
+   return `<button id="field${j}_${i}" aria-label="Build ${build}, ${name}, ${view.raw?32*i+' bits, ':''}bytes ${4*i} to ${4*i+3}${active?', read '+value:''}" aria-pressed="false" onclick="inspectField(${j},${i})" class="${active?(name==='count'?'picked':'missing'):'idle'}">${view.raw?32*i+" bits":4*i+"–"+(4*i+3)}<strong>${name}${active?' = '+value:''}</strong></button>`
   });
-  return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode orderRead guardRead fieldGrid">${cells.join('')}</span>`
+  return `<span class="guardLabel">Build ${build} · ${view.raw?'start offsets in bits':offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode orderRead guardRead fieldGrid">${cells.join('')}</span>`
  }).join('');
  return cards+'<span id="fieldMap">'+fieldMap(view)+'</span><span id="fieldMatch">'+(view.rows.length===2?'Tap a field to follow its name across builds.':'Tap a field to inspect its byte range.')+'</span>'
 }
@@ -8818,11 +8819,30 @@ function layoutHandoff(t){
   return `<button onclick="shellWrite(labs[8][3].split(String.fromCharCode(10))[${t.btfNext}])">${t.btfNext===1?'Inspect BTF sections':'Read raw field offsets'}</button>`
  }
 
+
+ function statsBtf(t,build){
+  let layout=labEngine(8,t.part,[]).model.layouts[Number(build==='b')];
+  if(!layout)return `build-${build}.o: No such file or directory`;
+  let at=layout.indexOf('count');
+  t.layoutView={raw:true,rows:[{build:build.toUpperCase(),layout}]};
+  t.note=`Build ${build.toUpperCase()} · count starts at bit ${at*32}. Divide by 8 before using ./read-field. Tap a field to convert its offset.`;
+  return ["[1] INT 'unsigned int' size=4 bits_offset=0 nr_bits=32 encoding=(none)","[2] STRUCT 'stats' size=12 vlen=3",...layout.map((field,i)=>`    '${field}' type_id=1 bits_offset=${32*i}`)].join('\n')
+ }
+ function statsBtfButton(view){
+  if(view.arg||view.rows.length!==1||view.invalid)return '';
+  let row=view.rows[0],build=row.build.toLowerCase();
+  if(view.raw){
+   let offset=4*row.layout.indexOf('count');
+   return `<button onclick="shellWrite('./read-field ${offset}')">Try byte ${offset} · ./read-field ${offset}</button>`
+  }
+  return `<button onclick="shellWrite('bpftool btf dump file build-${build}.o format raw')">Compare BTF offsets · Build ${row.build}</button>`
+ }
+
 function layoutCompare(t){
  if(!t.layoutView)return '';
  if(t.layoutView.invalid)return `<button onclick="shellWrite('pahole -C stats build-a.o')">Check offsets · pahole</button>`;
  let arg=t.layoutView.arg,next=t.part&&['4','8'].includes(arg)?'count':arg==='4'?'8':'4';
- return `<button onclick="shellWrite('./read-field ${next}')">Compare · ./read-field ${next}</button>`
+ return statsBtfButton(t.layoutView)||`<button onclick="shellWrite('./read-field ${next}')">Compare · ./read-field ${next}</button>`
 }
 
 
@@ -9620,6 +9640,7 @@ function terminalLine(t,line){
  if(t.kind==='lab'&&t.i===4&&/^\.\/check-r0(?: |$)/.test(cmd))return checkReturn(t,cmd.split(' ').slice(1).join(' '));
  if(t.kind==='lab'&&t.i===5&&/^\.\/check-bounds(?: |$)/.test(cmd))return checkBounds(t,cmd);
  if(t.kind==='lab'&&t.i===6&&/^\.\/counter(?: |$)/.test(cmd))return counterReplay(t,cmd);
+ if(t.kind==='lab'&&t.i===8&&/^bpftool btf dump file build-[ab]\.o(?: format raw)?$/.test(cmd))return statsBtf(t,cmd.split('build-')[1][0]);
  if(t.kind==='lab'&&t.i===8&&/^(?:\.\/read-field(?: |$)|pahole -C stats build-[ab]\.o$)/.test(cmd))return fieldReplay(t,cmd);
  if(t.kind==='lab'&&t.i===10&&/^\.\/handoff(?: |$)/.test(cmd))return frameReplay(t,cmd);
  if(t.kind==='lab'&&t.i===11&&/^\.\/pairs(?: |$)/.test(cmd))return pairOrder(t,cmd);

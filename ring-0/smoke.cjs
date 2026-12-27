@@ -8279,4 +8279,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));console.log('Python queue edits select the invalid tuple, missing burst, budget or total and recover in place.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(8,'lab',p);let t=activeTerm;
+  for(let b of ['a','b']){
+   let file='build-'+b+'.o',cmd='bpftool btf dump file '+file+' format raw';
+   if(!p&&b==='b'){shellSubmit(cmd);assert.ok(!t.layoutView&&$('#shellLog').textContent.endsWith('No such file or directory'));continue}
+   shellSubmit('pahole -C stats '+file);assert.ok(shellGuide(t).includes(cmd));
+   shellSubmit(cmd);
+   let v=t.layoutView;assert.ok(v.raw&&layoutTiles(t).includes('start offsets in bits'));
+   for(let [i,field] of v.rows[0].layout.entries()){
+    assert.ok($('#shellLog').textContent.includes(field+"' type_id=1 bits_offset="+32*i));
+    inspectField(0,i);assert.ok($('#fieldMatch').innerHTML.includes(32*i+' bits ÷ 8 = byte '+4*i))
+   }
+   let off=b==='a'?4:8;
+   assert.ok(shellGuide(t).includes('./read-field '+off));
+   shellSubmit('./read-field '+off);
+   assert.equal(t.layoutView.rows[Number(b==='b')].value,42)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Lab 09 raw stats BTF and byte offsets agree for both layouts and the missing object stays unavailable.')
+ }
+
 `);
