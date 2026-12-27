@@ -7118,4 +7118,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(saved,JSON.stringify(capture()));console.log(count+' stream syscall filters preserve Python output while distinguishing close from shutdown before EOF.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(1,'lab',1);let t=activeTerm;
+ for(let how of ['a.close()','a.shutdown(socket.SHUT_WR)']){
+  shellSubmit(t.prompts[0].replace('a.close()',how));let rows=t.replay.reads;
+  for(let k=0;k<3;k++){
+   let f=rows[k].streamFrame;
+   assert.equal(f.atStop,6);assert.equal(f.stop,how==='a.close()'?'close()':'SHUT_WR');
+   assert.equal(f.shown,['KERNEL','RNEL',''][k]);assert.equal(f.eof,k===2);
+   replayMoment(k);let art=$('#traceValues').innerHTML;
+   assert.ok(art.includes(['4 B still queued','Drained · check EOF next','EOF confirmed'][k]));
+   assert.equal(art.split('class="transitFX"').length-1,[2,4,0][k])
+  }
+ }
+ shellSubmit(t.prompts[0].replace('KERNEL','<>&ABCD').replace('recv(2)','recv(2,socket.MSG_PEEK)'));
+ replayMoment(0);let html=$('#traceValues').innerHTML;
+ assert.ok(html.includes('Peek · no bytes removed'));assert.ok(!html.includes('<>&'));assert.ok(html.includes('First 6 B'));
+ assert.equal(t.replay.reads[0].streamFrame.size,7);
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Stream replay shows bytes at writer stop, draining, peek and confirmed EOF without trusting payload markup.')
+ }
+
 `);

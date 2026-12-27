@@ -5831,6 +5831,36 @@ function byteRead(line){
 }
 
 
+
+ function streamFrame(s,chunk,left,peek,eof){
+  let from=s.peer,stop=from.shut?'SHUT_WR':from.closed?'close()':'open';
+  let size=left.length+(peek?0:chunk.length);
+  return {stop,atStop:from.atStop,size,shown:(peek?left:chunk.slice(0,6)+left.slice(0,6)).slice(0,6),peek,eof,taken:chunk.length,left:left.length}
+ }
+ function streamFrameArt(f){
+  let {stop,atStop,size,shown,peek,eof,taken,left}=f;
+  let header=stop==='open'?'Writer open':`${stop} · ${atStop} B queued at stop`;
+  let status=eof?'EOF confirmed':peek?'Peek · no bytes removed':left?`${left} B still queued`:stop==='open'?'Empty · writer open':'Drained · check EOF next';
+  let body=labelFX(180,17,header,stop==='open'?iceFX:goldFX,header.length>36?12:14);
+  if(size){
+   let width=324/shown.length;
+   for(let j=0;j<shown.length;j++){
+    let x=18+j*width,w=width-6,read=j<taken&&!peek,y=read?55:24;
+    let name=byteLiteral(shown[j]).slice(1,-1);
+    if(name===' ')name='␣';
+    body+=boxFX(x,24,w,26,'#435673')+boxFX(x,55,w,26,'#435673');
+    let tile=tileFX(x,y,w,name,read?mintFX:goldFX);
+    body+=read?moverFX(tile,0,-31,j*40):tile
+   }
+   body+=labelFX(180,99,(size>6?'First 6 B · ':'')+'Queue above · read below',paleFX,13)
+  }else{
+   body+=boxFX(27,26,306,27,eof?mintFX:iceFX)+labelFX(180,45,eof?'0 bytes returned':'Queue empty',mintFX,15)
+  }
+  let y=size?118:73;
+  body+=labelFX(180,y,status,eof?mintFX:iceFX,15);
+  return panelFX(body,`${header}. ${size} bytes before this read. ${status}.`,y+8)
+ }
+
 function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
  let size=chunk.length,udp=s.udp;
  const preview=bytes=>byteLiteral(bytes.slice(0,6)).slice(1,-1)+(bytes.length>6?'…':'');
@@ -5851,7 +5881,7 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
- reads.push({cells,caption,sourceCall,kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':['KE','RNEL','KER','NEL'].includes(chunk)?chunk:null),fd:s.fd});
+ reads.push({cells,caption,sourceCall,streamFrame:udp?null:streamFrame(s,chunk,remainder,peek,eof),kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':['KE','RNEL','KER','NEL'].includes(chunk)?chunk:null),fd:s.fd});
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
@@ -5910,6 +5940,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
 
  const release=s=>{
   if(s.closed)return;
+  if(s.peer&&!s.shut)s.atStop=s.peer.buf.length;
   s.closed=true;
   if(s.port&&py.ports.get(s.port)===s)py.ports.delete(s.port);
   s.queue.length=0;s.buf='';s.resend=null;
@@ -6035,7 +6066,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     log('close('+s.fd+') = 0');release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
    }
-   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){if(!s.udp)log('shutdown('+s.fd+', SHUT_WR) = 0');s.shut=true;if(interactive&&!s.udp){if(!s.peer.closed)py.watch=s.peer;ctx.note=s.peer.closed?'The other socket is closed.':name+' stopped sending but can still receive. '+(s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.')}}
+   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){if(!s.udp){log('shutdown('+s.fd+', SHUT_WR) = 0');if(!s.shut)s.atStop=s.peer.buf.length}s.shut=true;if(interactive&&!s.udp){if(!s.peer.closed)py.watch=s.peer;ctx.note=s.peer.closed?'The other socket is closed.':name+' stopped sending but can still receive. '+(s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.')}}
    else if((op==='setblocking'&&/^(True|False|1|0)$/.test(args))||(op==='settimeout'&&/^(None|-?(?:\d+\.?\d*|\.\d+))$/.test(args))){
     let timeout=op==='setblocking'?(['True','1'].includes(args)?null:0):args==='None'?null:Number(args);
     if(timeout!==null&&(timeout<0||!Number.isFinite(timeout)))fail('ValueError: Timeout value out of range');
@@ -7247,6 +7278,7 @@ function replayMoment(value){
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ if(t.kind==='lab'&&t.i===1&&run.reads?.[at]?.streamFrame)bar=streamFrameArt(run.reads[at].streamFrame);
  if(run.backlog)bar=backlogPicture(run,at);
  if(run.poll)bar=pollPicture(run,at);
  if(run.prediction){
