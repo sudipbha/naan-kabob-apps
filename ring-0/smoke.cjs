@@ -4721,4 +4721,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Counter commands distinguish matching totals from matching CPU assignments and preserve the shared-counter comparison.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let part of [0,1]){
+  openTerminal(7,'lab',part);let t=activeTerm,list=[8,8,2,4,part?12:20];
+  for(let x of (part?[2,4,6,8,12]:[4,16,28,32,64])){
+   shellSubmit(burstScript(part?16:x,part?x:4,list));
+   let ok=x===(part?8:32);
+   assert.equal(!!t.fieldPrompt.burstGoal,ok);assert.equal($('#shellReturn').hidden,ok);
+   assert.equal(t.fieldPrompt.label,part?'Edit read budget':'Edit queue capacity');
+   assert.equal(t.fieldPrompt.code.slice(t.fieldPrompt.from,t.fieldPrompt.to),String(x));
+   if(ok){assert.ok(t.note.includes('smallest offered')&&t.note.includes(part?'loses 2 events':'loses 10 events'))}
+   if(x===(part?12:64))assert.ok(t.note.includes('next smaller setting'));
+   n++
+  }
+  shellSubmit(burstScript(32,8,list));assert.ok(!t.fieldPrompt.burstGoal&&!$('#shellReturn').hidden);
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(n+' queue settings check the smallest lossless option without changing the fixed parameter or granting progress.')
+ }
+
 `);

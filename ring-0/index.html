@@ -5577,15 +5577,31 @@ function compareBursts(t,raw,budget){
 }
 
 
+
+ function burstTarget(t,cap,budget,list,lost){
+  let part=t.part;
+  if(list.join(',')!==(part?'8,8,2,4,12':'8,8,2,4,20')||(part?cap!==16:budget!==4))return;
+  let values=part?[2,4,8,12]:[4,16,32,64],value=part?budget:cap;
+  let noun=part?'read budget':'capacity',fixed=part?'Keep 16 slots.':'Keep the read budget at 4.';
+  let at=values.indexOf(value);
+  if(at<0)return {note:fixed+' Compare the offered '+noun+' settings of '+values.join(', ')+'.'};
+  if(lost)return {note:fixed+' Try a larger '+noun+'.'};
+  let smaller=values[at-1],other=burstSeries(part?cap:smaller,part?smaller:budget,list).at(-1);
+  return other.lost?{ok:true,note:`The next smaller ${noun} of ${smaller} loses ${other.lost} events. ${value} is the smallest offered setting with no loss. Queued events are safe.`}:
+   {note:`${value} works, but a smaller ${noun} also avoids loss. ${fixed} Try the next smaller setting.`}
+ }
+
 function burstEdit(t,code,frames,first,list){
  if(t.kind!=='lab'||t.i!==7)return;
  let {cap,budget,lost,used}=frames.at(-1),key=list.join(','),prev=t.previousBurst;
  let script="python3 - <<'PY'\n"+code.trim()+"\nPY";
- let capacity=first>0?frames[first].n>cap:!used;
+ let target=burstTarget(t,cap,budget,list,lost);
+ let capacity=target?!t.part:first>0?frames[first].n>cap:!used;
  if(first>0){
   let n=frames[first].n,waiting=frames[first-1].used;
   t.note+=capacity?` Even an empty queue with ${cap} slots cannot admit ${n} arrivals.`:` ${waiting} slots were still occupied when ${n} arrived. Try reading more between bursts.`
- }else if(used)t.note+=' Some events still need reading.';
+ }else if(target)t.note+=' '+target.note;
+ else if(used)t.note+=' Some events still need reading.';
  else if(cap&&list.some(Boolean))t.note+=' Try a smaller queue with the same arrivals.';
  else t.note+=' Increase the arrivals to test the queue.';
  if(prev?.key===key&&(prev.cap!==cap)!==(prev.budget!==budget)){
@@ -5593,9 +5609,11 @@ function burstEdit(t,code,frames,first,list){
   let change=prev.cap!==cap?`${prev.cap} → ${cap}`:`${prev.budget} → ${budget}`;
   t.note=`${name} ${change}. Lost ${prev.lost} → ${lost}. Queued ${prev.used} → ${used}. `+t.note
  }
+ if(first>0&&target)t.note=t.note.replace(' Try reading more between bursts.','')+' '+target.note;
  t.previousBurst={key,cap,budget,lost,used};
  if(capacity)selectLabValue(t,script,/^cap\s*=\s*(\d+)/m,'Edit queue capacity');
- else selectLabValue(t,script,/^\s*budget\s*=\s*(\d+)/m,'Edit read budget')
+ else selectLabValue(t,script,/^\s*budget\s*=\s*(\d+)/m,'Edit read budget');
+ if(target?.ok&&t.fieldPrompt)t.fieldPrompt.burstGoal=true
 }
 
 function burstOutput(t,code){
@@ -7341,6 +7359,7 @@ function shellGuide(t){
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||gateHandoff(t);
+  if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
    let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
