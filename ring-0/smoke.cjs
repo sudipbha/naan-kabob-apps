@@ -3332,4 +3332,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Clear removes stale feedback and leaves Python state, draft, queue and open block intact.')
  }
 
+
+ {
+ openTerminal(0,'lab',0);let t=activeTerm;
+ shellSubmit('python');assert.ok(t.python);
+ shellSubmit(t.steps.slice(0,6).join(';'));
+ let py=t.python,step=t.step,queue=py.names.get('s').queue;
+ for(let cmd of ['pwd','whoami','ls','uname -r','getconf PAGESIZE','ping -c 1 localhost','python3 --version']){
+  shellSubmit(cmd);assert.ok($('#shellLog').textContent.includes('[second shell] $ '+cmd));
+  assert.equal(t.python,py);assert.equal(t.step,step);assert.equal(queue.length,1)
+ }
+ assert.equal(t.packets,3);
+ for(let cmd of ['python','python3','exit','quit','sudo ./run','ip link set lo up']){
+  let out=terminalRun(t,cmd);assert.ok(out.includes('exit()'));
+  assert.equal(t.python,py);assert.equal(queue.length,1)
+ }
+ assert.ok(!secondShell('pwd'+String.fromCharCode(10)+'s.close()'));
+ shellSubmit('s.recv(4)');assert.ok($('#shellLog').textContent.includes("b'PING'"));
+ shellSubmit('exit()');assert.ok(!t.python);
+ modal.close();closeTerminal();
+ console.log('Python preserves the socket queue during second-shell diagnostics and explains how to return to the shell.')
+ }
+
 `);

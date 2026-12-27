@@ -5914,9 +5914,13 @@ function socketListing(t,cmd){
 }
 function inspectSockets(raw){return /^ss(?:[ \t]|$)/.test(raw.trim())&&!/[\r\n]/.test(raw.trim())}
 
+
 function secondShell(raw){
  let line=raw.trim();
- return inspectSockets(line)||(/^ip[ \t]+(?:-[46]|-br(?:ief)?|-s(?:tats|tatistics)?|a|addr|address|l|link|r|route)(?:[ \t]|$)/.test(line)&&!/[\r\n]/.test(line)&&!/[ \t](set|add|del|delete|flush)(?:[ \t]|$)/.test(line))
+ if(/[\r\n]/.test(line))return false;
+ if(inspectSockets(line)||/^(?:pwd|ls(?: -1)?|whoami|uname -r|getconf PAGE_?SIZE|python3 (?:-V|--version)|(?:cat|head|tail) [\w.]+)$/.test(line))return true;
+ if(/^ping(?:[ \t]|$)/.test(line))return true;
+ return /^ip[ \t]+(?:-[46]|-br(?:ief)?|-s(?:tats|tatistics)?|a|addr|address|l|link|r|route)(?:[ \t]|$)/.test(line)&&!/[ \t](set|add|del|delete|flush)(?:[ \t]|$)/.test(line)
 }
 
 function localPing(t,cmd){
@@ -6027,7 +6031,7 @@ function terminalLine(t,line){
   return 'Practice ip: try ip -br addr, ip addr show dev lo, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
  }
  if(inspectSockets(cmd))return socketListing(t,cmd);
- if(cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}
+ if(cmd==='python'||cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}
  if(m=cmd.match(/^python3 -c (['"])(.*)\1$/))return pythonFixture(t,m[2],false);
  if(cmd==='python3 -V'||cmd==='python3 --version')return 'Python 3.12.3';
  if(m=cmd.match(/^(cat|head|tail) ([\w.]+)$/)){
@@ -6179,8 +6183,19 @@ function terminalRun(t,input,cleaned=false){
   return ''
  }
  if(!raw)return '';
- if(t.python&&secondShell(raw))return terminalLine(t,raw);
- if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
+ if(t.python&&secondShell(raw)){
+  t.note='The second shell ran this command. Your Python prompt and sockets are still open.';
+  return terminalLine(t,raw)
+ }
+ if(t.python&&/^(?:python3?|exit|quit)$/.test(raw)){
+  t.note='The >>> prompt means Python is running. Use exit() to return to the $ shell. Leaving Python closes its simulated sockets.';
+  return raw==='exit'||raw==='quit'?'Use exit() or quit() to return to the shell.':'Already in Python. Use exit() to return to the shell.'
+ }
+ if(t.python&&/^(?:sudo |ip |\.\/|bash |python3? )/.test(raw)){
+  t.note='This command needs the $ shell. Leaving Python closes its simulated sockets.';
+  return 'Use exit() first, then run the shell command.'
+ }
+ if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use pwd, ls or ping -c 1 localhost in a simulated second shell. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
  if(!t.pending&&/^(import statistics|cap\s*=|start\s*=|import mmap|import struct|for cap in|free = set)/.test(raw))return pythonFixture(t,raw,false);
  if(t.python){
   if(raw==='exit()'||raw==='quit()'){t.python=null;t.note=t.launchNote??t.baseNote;return ''}
