@@ -5634,4 +5634,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 09 explains 26 invalid offsets, mixed fields, partial reads and bit conversions without reporting a successful lookup.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let part of [0,1]){
+  openTerminal(9,'lab',part);let t=activeTerm,run=x=>terminalRun(t,x);
+  for(let ns of part?['A','B']:['guest']){
+   let local='ip -n '+ns+' route show table local',ip=part?(ns==='A'?'10.0.0.1':'10.0.0.2'):'127.0.0.1';
+   let dev=part?(ns==='A'?'va':'vb'):'lo',set='ip -n '+ns+' link set '+dev;
+   assert.equal(run(local),'');if(part&&!t.net.pair)run(pairCmd);
+   run(set+' up');let text=run(local);assert.ok(text.includes('local '+ip+' dev '+dev));
+   assert.equal(text,run('ip netns exec '+ns+' ip -4 r list table 255'));
+   assert.ok(!text.includes('eth0')&&!text.includes('192.0.2.10'));assert.ok(!t.netVerified);
+   if(!part){shellSubmit('ip -n guest route');assert.ok(t.note.includes('ip -n guest route show table local'));assert.equal(run('ip -n guest route'),'')}
+   run(set+' down');assert.equal(run(local),'');assert.ok(run('ip route show table local').includes('192.0.2.10'))
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Local route tables follow guest and both veth namespaces without leaking host routes or passing a ping check.')
+ }
+
 `);

@@ -6772,7 +6772,9 @@ function namespaceGuide(t,action=""){
  let title=t.part?['','Create pair','Enable A · va','Enable B · vb','Ping B']:['','Enable guest lo','Ping guest lo'];
  let end=t.part?4:2;
  let first=`<button onclick="shellInsert(${next})">Next · ${title[next]}</button>`;
- let more=t.menuButtons.slice(end+1).join('');
+ let local=t.part?['A','B']:['guest'];
+ let extra=local.map(ns=>`<button onclick="shellWrite('ip -n ${ns} route show table local')">Local routes · ${ns}</button>`).join('');
+ let more=t.menuButtons.slice(end+1).join('')+extra;
  if(t.netVerified)first='<button onclick="modal.close()">'+namespaceReturn(t)+'</button>';
  return commandChoices(first,t.menuButtons[0]+more)
 }
@@ -6823,13 +6825,30 @@ function namespaceInterfaces(t,ns,op){
 }
 
 
+
+ function namespaceLocal(t,ns){
+  let s=t.net;
+  if(ns==='guest'){
+   t.note=s.left?'Guest owns 127.0.0.1 on its own lo. The main table can be empty and this local route can still deliver.':'Guest lo is down. Its local table is empty even though the host has a loopback route.';
+   return routeTable({ns:true,up:s.left},'local')
+  }
+  let a=ns==='A',dev=a?'va':'vb',src=a?'10.0.0.1':'10.0.0.2';
+  if(!s.pair||!(a?s.left:s.right)){
+   t.note=s.pair?`${dev} is down in ${ns}. Enable it before checking the local address.`:'Create the pair before checking the assigned addresses.';
+   return ''
+  }
+  t.note=`${ns} owns ${src}. This local route alone cannot confirm that the peer is reachable.`;
+  return `local ${src} dev ${dev} proto kernel scope host src ${src}\nbroadcast 10.0.0.255 dev ${dev} proto kernel scope link src ${src}`
+ }
+
 function namespaceRoute(t,ns,op){
+ if(/^(?:-4 )?(?:r|route)(?: (?:show|ls|list))? table (?:local|255)$/.test(op))return namespaceLocal(t,ns);
  let m=op.match(/^(?:-4 )?(?:r|route)(?: (?:show|ls|list))?(?: table (main|254)| get (\S+))?$/);
  if(!m)return;
  let ip=m[2],s=t.net,guest=ns==='guest',a=ns==='A';
  let missing='RTNETLINK answers: Network is unreachable';
  if(guest){
-  if(!ip){t.note='Guest has no main routes. Its loopback address uses the local table.';return ''}
+  if(!ip){t.note='Guest has no main routes. Check the local table with ip -n guest route show table local.';return ''}
   if(ip!=='127.0.0.1'||!s.left){
    t.note=ip==='127.0.0.1'?'Guest lo is down. Host loopback cannot deliver for it.':'No default gateway exists in guest.';
    return missing
