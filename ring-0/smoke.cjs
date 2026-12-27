@@ -6723,4 +6723,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('32 per-CPU layouts show byte padding and slot count separately, including the equal-total wrong-stride case.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ openTerminal(9,'rig',0);let t=activeTerm;
+ for(let bytes=1;bytes<=32;bytes++)for(let n=4;n<=12;n++){
+  let out=terminalRun(t,'./experiment --layout '+bytes+' '+n),run=t.replay;
+  let stride=(bytes+7)&~7;
+  assert.ok(out.includes('Total '+n*stride+' B'));
+  for(let i=0;i<n;i++){
+   let row=run.reads[i],base=i*stride;
+   assert.equal(row.cells[1][1],base);assert.equal(row.cells[2][1],(stride-bytes)+' B');
+   assert.ok(row.caption.includes('Data '+base+'..'+(base+bytes-1)+'.'));
+   assert.equal(row.sourceCall.includes('offline'),i>=4);count++
+  }
+ }
+ for(let args of ['0 6','1 3','9 13','33 6','9','9 6 1','-1 6']){
+  assert.ok(terminalRun(t,'./experiment --layout '+args).includes('usage'));assert.ok(!t.replay)
+ }
+ shellSubmit('./experiment --layout 9 6');assert.ok(shellGuide(t).includes('Inspect CPU 1'));
+ replayMoment(1);assert.ok(shellGuide(t).includes('Inspect CPU 4'));
+ replayMoment(4);assert.ok(shellGuide(t).includes('Return to experiment')&&shellGuide(t).includes('--layout 8 6'));
+ assert.ok(!t.lastTrial);modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' per-CPU terminal rows verify inclusive data ranges, stride, padding and offline slots.')
+ }
+
 `);
