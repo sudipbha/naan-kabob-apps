@@ -6151,7 +6151,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   shellSubmit('b.recv(1)');assert.ok(shellGuide(t).split('<details')[0].includes(p?'Read once more for EOF':'recv(3) for NEL'));
   if(!p){
    for(let cmd of t.steps.slice(1,4))shellSubmit(cmd);
-   shellSubmit('b.recv(6)');assert.ok(shellGuide(t).split('<details')[0].includes('Check EOF'))
+   shellSubmit('b.recv(6)');assert.ok(shellGuide(t).split('<details')[0].includes('Fresh stream')&&shellGuide(t).includes('Check EOF'))
   }
   modal.close();closeTerminal()
  }
@@ -6182,6 +6182,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  modal.close();closeTerminal();
  assert.equal(JSON.stringify(capture()),before);
  console.log(n+' first-challenge stream variants repair the earliest wrong split before offering an EOF check.')
+ }
+
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1])for(let j of [0,1])for(let n of [1,2,3,4,5,6,10]){
+  let sizes=p?[2,4]:[3,3];if(j?n>=sizes[1]:n===sizes[0])continue;
+  openTerminal(1,'lab',p);let t=activeTerm;
+  shellSubmit('python3');for(let cmd of t.steps.slice(0,4+j))shellSubmit(cmd);
+  let b=t.python.names.get('b');
+  shellSubmit('b.recv(1, socket.MSG_PEEK)');assert.ok(!restartSplit(t));
+  shellSubmit('b.recv(0)');assert.ok(!restartSplit(t));
+  shellSubmit('b.recv('+n+')');assert.ok(t.note.includes('Fresh stream'));
+  assert.ok(shellGuide(t).split('<details')[0].includes('Fresh stream'));
+  assert.ok(shellGuide(t).includes('ss -xan'));
+  shellSubmit('ss -xan');assert.ok(restartSplit(t));
+  insertSplitRetry();assert.ok(!b.closed);assert.equal($('#shellBox').value,restartSplit(t));
+  shellSubmit();let next=t.python.names.get('b');
+  assert.ok(b.closed&&next!==b);assert.equal(next.buf,j?p?'RNEL':'NEL':'KERNEL');
+  assert.equal(t.step,4+j);assert.ok(!restartSplit(t));
+  for(let cmd of t.steps.slice(4+j))shellSubmit(cmd);
+  assert.ok(shellGuide(t).split('<details')[0].includes('Return to challenge'));
+  count++;modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' incorrect interactive splits can rebuild the stream and replay only the correct prefix without lab credit.')
  }
 
 `);

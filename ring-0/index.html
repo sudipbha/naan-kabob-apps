@@ -5560,15 +5560,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(!interactive)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
      if(interactive)streamOutcome(s,n,!n?'No test':!chunk?'EOF':peek?'Peek '+chunk.length:chunk.length+' B read');
-     if(interactive&&ctx.i===1&&!ctx.part&&n&&!peek&&chunk){
-      s.splitStage=!s.startedRead&&chunk==='KER'&&s.buf==='NEL'?1:s.splitStage===1&&chunk==='NEL'&&!s.buf?2:-1
-     }
+     if(interactive&&n&&!peek&&chunk)trackSplit(ctx,s,chunk);
      if(n&&!peek)s.startedRead=true;
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
      else if(peek)ctx.note='MSG_PEEK left all '+s.buf.length+' bytes queued. Read again without the flag and compare.';
-     else if(s.splitStage===2&&(s.peer.closed||s.peer.shut))ctx.note='KER + NEL accounts for all six bytes. In Challenge 1 one more read to check EOF is optional.';
+     else if(s.splitMiss)ctx.note='Read '+(s.splitMiss.at+1)+' returned '+s.splitMiss.got+' instead of '+s.splitMiss.wanted+'. Consumed bytes cannot be reread. Fresh stream inserts a new socket pair'+(s.splitMiss.at?' and repeats the correct first read.':'.');
+     else if(!ctx.part&&s.splitStage===2&&(s.peer.closed||s.peer.shut))ctx.note='KER + NEL accounts for all six bytes. In Challenge 1 one more read to check EOF is optional.';
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
      else if(s.shut&&s.peer.eof)ctx.note='The peer saw EOF in the opposite direction. This socket can still receive replies after SHUT_WR.';
      else ctx.note=`${chunk.length} ${chunk.length===1?'byte':'bytes'} read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
@@ -7950,6 +7949,29 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 
 
 
+
+ function trackSplit(t,s,chunk){
+  if(t.i!==1||t.kind!=='lab'||s!==t.python.names.get('b')||s.peer!==t.python.names.get('a')||!s.peer.closed)return;
+  if(!s.startedRead&&chunk+s.buf==='KERNEL')s.splitStage=0;
+  if(s.splitStage!==0&&s.splitStage!==1)return;
+  let wanted=(t.part?['KE','RNEL']:['KER','NEL'])[s.splitStage];
+  if(chunk===wanted)s.splitStage++;
+  else{
+   s.splitMiss={at:s.splitStage,got:chunk,wanted};
+   s.splitStage=-1
+  }
+ }
+ function restartSplit(t){
+  let b=t?.python?.names.get('b'),a=t?.python?.names.get('a');
+  if(!b?.splitMiss||b.closed||b.peer!==a||!a?.closed)return '';
+  return ['b.close()',...t.steps.slice(1,4+b.splitMiss.at)].join('\n')
+ }
+ function insertSplitRetry(){
+  let t=activeTerm,code=restartSplit(t);
+  if(!code||inPause())return;
+  shellWrite(code,true)
+ }
+
 function guideStreamRead(t){
  if(t.kind!=='lab'||t.i!==1||!t.python||t.step<2)return;
  const b=t.python.names.get('b'),a=t.python.names.get('a');
@@ -8219,7 +8241,8 @@ function shellGuide(t){
  let line=shellExample(t),retry=retryDestination(t);
  let repair=fix||(retry?`<button onclick="editSocketLine()">Edit port · ${esc(retry.code)}</button>`:'');
  let insert=!repair&&line?`<button class="pyStep" onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(pythonPurpose(t,b))}<code>${esc(line)}</code></button>`:'';
- return pythonChoices(repair,resend,insert,next,routeButton(t),...inspect)
+ let retrySplit=restartSplit(t)?'<button onclick="insertSplitRetry()">Fresh stream · retry read '+(b.splitMiss.at+1)+'</button>':'';
+ return pythonChoices(repair,retrySplit,resend,insert,next,routeButton(t),...inspect)
 
 }
 function shellCancel(){
