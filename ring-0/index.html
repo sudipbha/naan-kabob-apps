@@ -4453,9 +4453,57 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function concurrencyFeedback(t,v){
+  switch(t.kind){
+  case 'bits':{
+   if(t.mode!=='audit')break;
+   if(v===64)return 'That counts six-bit inputs. Many map to the same return code. Count each distinct invalid output once.';
+   let free=(t.mask&~t.force).toString(2).replaceAll('0','').length;
+   if(v===2**free)return 'That includes all distinct outputs. Exclude the return codes from 0 through 3 that can actually occur.';
+   if(v===free)return 'That counts variable bits. Each can take two values, and only codes above 3 violate the rule.';
+   break
+  }
+  case 'inputs':
+   if(v===256)return 'That counts all byte values. The retained low bits must match the target, so only the discarded positions can vary.';
+   if(v===2**t.bits)return 'That counts possible outputs. For one fixed output, vary only the discarded bits.';
+   if(v===8-t.bits)return 'That counts discarded positions. Each discarded bit doubles the number of matching inputs.';
+   break;
+  case 'lookupAudit':
+   if(v===t.rows.filter(([p])=>p!=null).length)return 'That counts all successful lookups. Check the full read width against the packet length on every hit.';
+   if(v===t.rows.filter(([p,n])=>p!=null&&p+t.width<n).length)return 'That excludes exact fits. A read ending exactly at the exclusive boundary is valid.';
+   break;
+  case 'joint':
+   if(v===t.all-t.miss-t.short)return 'That subtracts overlapping failures twice. Restore one copy of the overlap.';
+   if(v===t.all)return 'That counts all trials. Remove the failures from either check, counting shared failures once.';
+   if(v===t.short+t.miss-t.both)return 'That counts trials failing at least one check. Take the complement to find the passes.';
+   break;
+  case 'separateLoss':
+   if(v===t.reference-t.early-t.late)return `That includes ${t.moved} transferred counts missing from the split reading. Restore them before measuring loss.`;
+   if(v===t.early+t.late+t.moved)return 'That reconstructs the total after the writers stopped. Compare it to the expected count.';
+   break;
+  case 'workers':
+   if(v===t.expected-t.actual)return `That is the combined loss. Divide it across ${t.workers} workers for the average.`;
+   if(v===t.expected/t.workers)return 'That is the expected count per worker. First find the gap between the counters.';
+   break;
+  case 'stalledRing':{
+   let demand=t.used+t.attempts;
+   if(v===demand)return 'That is total slot demand. Compare the excess over each capacity to find failures prevented.';
+   if(v===t.large-t.old)return 'That counts extra slots. Added space helps only when the smaller ring would have rejected a reservation.';
+   if(v===Math.max(0,demand-t.old))return 'That counts failures on the smaller ring. Subtract any failures that still occur on the larger one.';
+   break
+  }
+  case 'drain':
+   if(v===t.total-t.taken-1)return 'The head became readable and is already included in the consumed count. Remove it only once.';
+   if(v===t.total)return 'That counts all records before consumption. Subtract the records the consumer took.';
+   break
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value)||concurrencyFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

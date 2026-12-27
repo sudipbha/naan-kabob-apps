@@ -2929,4 +2929,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  openProof();assert.ok(liveCheck.prompt!==initial);
  console.log(checked+' queue overflow, publication, page split and parser mistakes checked.')
  }
+
+ {
+ let checked=0;
+ for(let w=40;w<44;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===40?t.mode?64:256:w===41?t.rows?t.rows.filter(([p])=>p!=null).length:t.all:w===42?t.workers?t.expected-t.actual:t.reference-t.early-t.late:t.used?t.used+t.attempts:t.total;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(40,4);openProof();let initial=liveCheck.prompt,t=liveCheck.trace,w=40,answer=liveCheck.answer;
+ judgeProof(w===40?t.mode?64:256:w===41?t.rows?t.rows.filter(([p])=>p!=null).length:t.all:w===42?t.workers?t.expected-t.actual:t.reference-t.early-t.late:t.used?t.used+t.attempts:t.total);
+ assert.ok(main.innerHTML.includes('six-bit inputs')&&!proof(40).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' bit mask, bounds, split read and stalled ring mistakes checked.')
+ }
 `);
