@@ -4743,4 +4743,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' queue settings check the smallest lossless option without changing the fixed parameter or granting progress.')
  }
 
+
+ {
+ let prior=[currentLab,currentTrial,fieldResult],saved=JSON.stringify(capture()),n=0;
+ for(let p of [0,1])for(let stage of [0,1,2]){
+  currentLab=8;currentTrial=p;fieldResult=labEngine(8,p,[p?3:1,4].slice(0,stage));
+  openTerminal(8,'lab',p);let t=activeTerm;
+  for(let arg of ['0','4','8','count']){
+   shellSubmit('./read-field '+arg);
+   let head=shellGuide(t).split('<details')[0],ok=arg===(p?'count':'4');
+   assert.equal(head.includes('Back to Lab 09'),ok);assert.equal($('#shellReturn').hidden,ok);
+   if(ok)assert.ok(head.includes(stage===2?'Continue':stage?'Read field':p?'Choose By name':'Select the offset'));
+   n++
+  }
+  shellSubmit('pahole -C stats build-a.o');assert.ok(!$('#shellReturn').hidden);
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' field lookups distinguish fixed-offset practice from following count by name across builds.')
+ }
+
 `);

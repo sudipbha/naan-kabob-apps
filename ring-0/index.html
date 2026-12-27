@@ -6284,12 +6284,18 @@ function layoutNote(view){
  let [a,b]=view.rows;
  let field=row=>row.layout[row.offset/4];
  if(!b&&view.arg==='count')return `The helper found count by name. Compare a direct read at byte ${a.offset} in this same build.`;
- if(!b)return field(a)==='count'?`Byte ${a.offset} starts count. Compare the next field at byte ${a.offset+4}.`:`Byte ${a.offset} starts ${field(a)}. Look for count in the layout before reading again.`;
+ if(!b)return field(a)==='count'?`Byte ${a.offset} starts count. This fixed offset reads ${a.value} on build A. Test the same offset in the challenge.`:`Byte ${a.offset} starts ${field(a)}. Look for count in the layout before reading again.`;
  if(view.arg==='count')return `Count is ${a.value} in both builds. The helper used byte ${a.offset} in A and byte ${b.offset} in B. CO-RE uses type metadata to relocate supported accesses.`;
  if(field(a)===field(b))return `Both reads found ${field(a)}. A match here cannot tell you whether count moved. Compare byte 4 next.`;
  return `Both reads fit. Byte ${a.offset} gives ${field(a)} = ${a.value} in A and ${field(b)} = ${b.value} in B. Try ./read-field count to follow the field.`
 }
 
+function layoutHandoff(t){
+ if(t.i!==8||t.kind!=='lab'||t.layoutView?.arg!==(t.part?'count':'4'))return '';
+ let r=currentLab===8&&currentTrial===t.part&&fieldResult;
+ let task=r?.ok?'Continue':r?.model?.idx===(t.part?3:1)?'Read field':t.part?'Choose By name':'Select the offset';
+ return 'Back to Lab 09 · '+task
+}
 function layoutCompare(t){
  if(!t.layoutView)return '';
  let arg=t.layoutView.arg,next=t.part&&['4','8'].includes(arg)?'count':arg==='4'?'8':'4';
@@ -7358,7 +7364,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t)||gateHandoff(t);
+  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
