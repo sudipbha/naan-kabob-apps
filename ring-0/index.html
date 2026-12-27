@@ -8781,6 +8781,34 @@ function rigChoice(g,v){
  if(g)ry=v;else rx=v;
  rFeedback='';stashRig();drawRig(g+'-'+v);playCue('scan')
 }
+
+ const defenseHints=[
+  ['An exclusive end points just past the buffer. Which byte comes immediately before it?','Try the largest allowed index. Can a smaller successful read tell you where that record ends?'],
+  ['A bit mask describes possible values. What observation would tell you how often each occurs?','A known bit pattern still needs a valid base address and an access bound.'],
+  ['The next lookup can miss. Which individual result did the branch check?','A present entry can still contain an out-of-range slot. Which test checks that number?'],
+  ['Discard needs an actual reservation. A failed reserve gave you no record to release.','The consumer may be delayed. How can the producer record the failure and keep moving?'],
+  ['The queue is empty. Think about what the return value tells the scheduler.','This limit counts receive packets. Check which work is charged against it.'],
+  ['Follow two packets with the same flow hash through the same table. Where do they land?','Changing the queue assignment leaves the frame length unchanged. Follow the busiest bucket.'],
+  ['Publishing TX hands the address to the kernel. What tells the app the kernel has finished?','An RX arrival tells you about another address. Track ownership of the transmitted frame.'],
+  ['Adding workers can introduce contention. What did the capacity calculation assume about scaling?','Which hardware queues did the synthetic test actually exercise?'],
+  ['A new reader can use the replacement. Which readers may still hold the old pointer?','An earlier reader may still be using the old object after publication.'],
+  ['A lookup copies values into user space. Does that include kernel bookkeeping or other keys?','Even idle possible CPUs have slots. Compare possible CPUs with active ones.'],
+  ['An unfinished record can contain incomplete data. Can the producer shorten the reservation instead?','Sorting after delivery cannot unblock an earlier reservation that has yet to commit.'],
+  ['Both values already fit. The transfer happened between the two reads.','A shorter gap still allows a transfer. What could detect a change between reads?'],
+  ['You used the supplied field layout to find the offset. Could the field’s meaning have changed?','The two layouts already show different offsets. What if the field now uses different units?'],
+  ['Subtract the drain rate from the arrival rate. How long can finite space absorb a positive remainder?','As backlog grows, what happens to the wait for a newly queued record?'],
+  ['An edge bounds a bucket. Could two different observations both fall inside it?','Move all samples toward the upper edge. The counts stay the same. Could the percentile move?'],
+  ['If every sample hits the same phase, a longer run may repeat the same blind spot.','What if the workload repeats every ten packets? Check which phases you would miss.'],
+  ['Swap the order and trace the sign of the fixed penalty in B minus A. Then average the pair.','A zero difference is an outcome. What could make the second run depend on the first?'],
+  ['Subtracting a constant leaves batch-dependent effects. Think about cache behavior.','An empty call measures harness cost. Which packet processing costs are still missing?'],
+  ['Compare A and B separately for small and large frames before mixing their results.','If A sees mostly small packets and B mostly large ones, are their weights equal?'],
+  ['A timed-out probe exceeded a deadline. A typical response time could put it below that deadline.','Removing the slowest attempts changes the population. How many probes were scheduled?'],
+  ['Count the machines that received independent assignments. Repeating a measurement keeps it on the same machine.','Precision affects measurement noise. It cannot create independent treatment assignments.'],
+  ['The interval uses differences. Requiring every pair to match would eliminate their variation.','Your inputs are paired differences. Which observations need to be independent across pairs?'],
+  ['The test assumes the null and counts extreme assignments. How many distinct assignments are possible?','Choosing a tail after seeing the signs changes the test. Count both tails under the original rule.'],
+  ['Read the lower endpoint too. Does the interval rule out every improvement?','Failing to establish a safety margin does not establish equality. Check the range of plausible effects.']
+ ];
+
 function assessRig(choice){
  if(newerRig())return;
  rigTarget=null;
@@ -8789,7 +8817,7 @@ function assessRig(choice){
  recordPlay('checks');
  if(!right){
   if(trail?.kind==='rig'&&!yearDone(trail.w,trail.j))(state.quests??={})['retry'+receipt(trail.w,trail.j)]=true;
-  rWrong=choice;rFeedback=rb===2?'That claim goes beyond the model. Review both runs and try again.':r.tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ');
+  rWrong=choice;rFeedback=rb===2?(defenseHints[ri]?.[choice-1]||'Review both runs and try again.'):r.tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ');
   stashRig();drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
  }
  let fresh=stageOf(ri)===rb,k=Math.floor(ri/4);
@@ -8825,7 +8853,7 @@ function drawRig(focus){
   body=`<strong class="rGoal">${r.question}</strong>`;
   if(!done){
    body+=rOrder.map((j)=>`<button class="rAnswer" onclick="assessRig(${j})" ${rWrong===j?'disabled':''}>${r.choices[j]}</button>`).join('');
-   if(rWrong>=0){body+=`<div id="rIssue" class="rError" role="status">${feedback}</div>`;feedback=''}
+   if(rWrong>=0){body+=`<div id="rIssue" class="rError" role="status">${esc(feedback)}</div>`;feedback=''}
   }else{
    body+=`<div class="clearbox stack"><strong>✓ ${r.choices[0]}</strong><p>${r.why}</p>${earnedField(k)===12?`<button onclick="equip(${k+8});this.textContent='Equipped'">Equip ${meta[4]}</button>`:''}</div>${teachBlock('Explain what changed in the replication and why. '+r.question,r.choices[0]+' '+r.why,i===23?'project()':'openRig('+(i+1)+')',i===23?'Thesis studio':'Next lab')}<div><button class="secondary" onclick="league()">Finish</button></div>`
   }

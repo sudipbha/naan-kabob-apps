@@ -4992,4 +4992,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 24 replication introductions name the changed input while preserving saved settings and the defense step.')
  }
 
+
+ {
+ let prior=state.research,old=state.quests;
+ state.research={};state.quests={};
+ assert.equal(new Set(defenseHints.flat()).size,48);
+ for(let i=0;i<24;i++){
+  trail=pathJob(i+12,3);openRig(i,2);
+  for(let choice of [1,2]){
+   assessRig(choice);assert.ok(main.innerHTML.includes(esc(defenseHints[i][choice-1])));
+   assert.ok(!yearDone(i+12,3)&&pathStats().weak.includes(i+12));
+   assert.ok(defenseHints[i][choice-1].length<155)
+  }
+  assessRig(0);assert.ok(yearDone(i+12,3))
+ }
+ state.research=prior;state.quests=old;trail=null;save();pathHome();
+ console.log('All 48 unsupported research claims receive distinct feedback and only the supported claim advances the path.')
+ }
+
 `);
