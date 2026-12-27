@@ -2200,6 +2200,23 @@ const rigBrief=[
  function backlogInputs(part){
   return part===1?{burst:31,cost:3,need:16}:{burst:20,cost:2,need:12}
  }
+
+ function backlogComparison(previous,current){
+  let {space,drain,turns,first,total}=current;
+  if(!previous)return '';
+  let keys=['space','drain','turns'].filter(k=>current[k]!==previous[k]);
+  if(keys.length>1)return 'Several inputs changed. Keep two fixed to isolate one effect.';
+  if(!keys.length)return 'Same inputs. This deterministic model repeats the same result.';
+  if(keys[0]==='turns'){
+   let shorter=Math.min(previous.turns,turns),longer=Math.max(previous.turns,turns);
+   let observed=Math.max(first,previous.first);
+   return `Same queue. Runs end at turns ${shorter} and ${longer}. `+(observed>shorter?`Only the longer run reveals loss at turn ${observed}.`:observed<0?'Neither window shows a loss.':`Both show the first loss at turn ${observed}.`)
+  }
+  let change=keys[0]==='space'?`Capacity ${previous.space} → ${space} units`:`Drain ${previous.drain} → ${drain} per turn`;
+  let label=n=>n<0?'none observed':'turn '+n;
+  return `${change}. First loss: ${label(previous.first)} → ${label(first)}. Lost by turn ${turns}: ${previous.total} → ${total}.`
+ }
+
  function backlogRun(t,args){
   let match=args.match(/^(16|32|64|128)\s+(4|8|12|16)(?:\s+([1-9]|1\d|2[0-4]))?$/);
   if(!match){
@@ -2223,7 +2240,15 @@ const rigBrief=[
   }
   t.replay={unit:'Turn',count:turns,start:first<0?turns:first,reads,backlog:{slots,space,drain,turns,first,need}};
   t.note=`${space} units ÷ ${cost} per record = ${slots} whole slots. Turn 0 is the burst. Then drain before each arrival. The log shows loss per turn.`;
-  return lines.join('\n')+'\n'+(first<0?'No loss in this window.':`First loss at turn ${first}. Total lost: ${total}.`)
+  let current={space,drain,turns,first,total},compare=backlogComparison(t.backlogPrior,current);
+  t.backlogPrior=current;
+  let outcome=first<0?'No loss in this window.':`First loss at turn ${first}. Total lost: ${total}.`;
+  if(first<0&&need>drain){
+   let warning='Arrival rate still exceeds drain by '+(need-drain)+' per turn. Extend the run to see the first loss.';
+   outcome+=' '+warning;
+   reads[turns].caption=warning
+  }
+  return [...lines,outcome,compare].filter(Boolean).join('\n')
  }
  function backlogPicture(run,at){
   let {slots}=run.backlog,{kept,accepted}=run.reads[at],w=312/slots;
@@ -8101,7 +8126,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.seenWorks=0;t.backlogPrior=null;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''

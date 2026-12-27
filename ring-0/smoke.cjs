@@ -6630,4 +6630,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' backlog turns conserve every record and match the analytical first-loss time for both workloads.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(13,'rig',p);let t=activeTerm;
+  for(let space of [16,32,64,128])for(let rate of [4,8,12,16])for(let turns of [1,2,4,8,12,24]){
+   let out=terminalRun(t,'./experiment --backlog '+space+' '+rate+' '+turns);
+   let r=t.replay.backlog;
+   assert.equal(out.includes('still exceeds'),r.first<0&&rate<r.need);
+   if(r.first<0&&rate<r.need){
+    let longer=terminalRun(t,'./experiment --backlog '+space+' '+rate+' 24');
+    assert.ok(longer.includes('Only the longer run reveals loss at turn '+t.replay.backlog.first));
+    assert.ok(t.replay.backlog.first>turns)
+   }
+   count++
+  }
+  terminalRun(t,'reset');assert.ok(!t.backlogPrior);modal.close();closeTerminal()
+ }
+ openTerminal(13,'rig',0);let t=activeTerm;
+ terminalRun(t,'./experiment --backlog 64 8');
+ let wide=terminalRun(t,'./experiment --backlog 128 8');
+ assert.ok(wide.includes('turn 4 → turn 12')&&wide.includes('36 → 4'));
+ assert.ok(terminalRun(t,'./experiment --backlog 128 12').includes('turn 12 → none observed'));
+ assert.ok(terminalRun(t,'./experiment --backlog 64 8').includes('Several inputs changed'));
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' observation windows distinguish hidden backlog growth from steady service and compare only like-for-like loss totals.')
+ }
+
 `);
