@@ -5874,11 +5874,17 @@ function experimentCompare(t){
  if(!t.replay?.trials)return [];
  let selected=t.replay.trials[t.replay.at]??t.lastTrial;
  let {a,b,r}=selected,[x,y]=nextSetting(selected);
- let options=[[x,y],x===a?[(a+1)%r.opts.length,b]:[a,(b+1)%r.alts.length]];
+
+ let previous=t.replay.trials[0];
+ let mixed=previous.a!==a&&previous.b!==b;
+ let options=mixed?[[previous.a,b],[a,previous.b]]:[[x,y],x===a?[(a+1)%r.opts.length,b]:[a,(b+1)%r.alts.length]];
  let buttons=options.map(([u,v])=>{
   let key=u===a?r.two:r.one,value=u===a?r.alts[v]:r.opts[u];
-  return `<button onclick="shellWrite('./experiment ${u} ${v}')">Try ${esc(key)} · ${esc(String(value))}</button>`
+  let held=u===a?r.one:r.two;
+  let title=mixed?'Restore '+key+' to '+value+' · keep '+held+' fixed':'Try '+key+' · '+value;
+  return `<button onclick="shellWrite('./experiment ${u} ${v}')">${esc(title)}</button>`
  });
+
  if(r.ok)buttons.unshift('<button onclick="modal.close()">Return to experiment</button>');
  return buttons
 }

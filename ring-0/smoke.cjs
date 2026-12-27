@@ -4325,4 +4325,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' experiment replays use the displayed settings for recommendations and the next comparison, including rewind and reset.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let i=0;i<24;i++)for(let part of [0,1]){
+  openTerminal(i,'rig',part,0,0);let t=activeTerm,r=rig(i,part,0,0);
+  let a=r.opts.length-1,b=r.alts.length-1;
+  shellSubmit('./experiment 0 0');shellSubmit('./experiment '+a+' '+b);
+  let menu=shellGuide(t);
+  assert.ok(menu.includes('Restore '+esc(r.one)+' to '+esc(String(r.opts[0]))));
+  assert.ok(menu.includes('Restore '+esc(r.two)+' to '+esc(String(r.alts[0]))));
+  assert.ok(menu.includes('./experiment 0 '+b)&&menu.includes('./experiment '+a+' 0'));
+  replayMoment(0);assert.ok(!shellGuide(t).includes('Restore '));
+  replayMoment(1);shellSubmit('./experiment 0 '+b);
+  assert.ok(!shellGuide(t).includes('Restore '));
+  assert.ok(!experimentMoment(t.replay,1).caption.includes('Both controls changed'));
+  modal.close();closeTerminal();count++
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' mixed comparisons offer both controlled reruns, each restoring exactly one prior setting.')
+ }
+
 `);
