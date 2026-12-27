@@ -3501,4 +3501,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Half-closed streams guide reads through EOF and still carry replies in the reverse direction.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(1,'lab',part);let t=activeTerm;
+  shellSubmit('python3');for(let cmd of t.steps.slice(0,3))shellSubmit(cmd);
+  assert.ok(shellGuide(t).includes('only the write side'));
+  shellWrite(duplexExample(t)[1]);shellSubmit();assert.ok(!duplexExample(t));
+  shellSubmit('b.recv(10)');assert.ok(!duplexExample(t));
+  shellSubmit('b.recv(1)');assert.ok(shellGuide(t).includes('reply after EOF'));
+  shellWrite(duplexExample(t)[1]);shellSubmit();
+  assert.ok($('#shellLog').textContent.includes("b'ACK'"));assert.ok(t.note.includes('opposite direction'));
+  assert.ok(!duplexExample(t));assert.ok(shellGuide(t).includes('Return to challenge'));
+  modal.close();closeTerminal()
+ }
+ openTerminal(1,'lab',1);let t=activeTerm;
+ shellSubmit('python3');for(let cmd of t.steps)shellSubmit(cmd);
+ assert.ok(!duplexExample(t)&&shellGuide(t).includes('Return to challenge'));
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+
+ console.log('Lab 02 offers an editable reverse reply after a write shutdown and a clear return after both stream paths.')
+ }
+
 `);

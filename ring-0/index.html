@@ -5071,6 +5071,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
      else if(peek)ctx.note='MSG_PEEK left all '+s.buf.length+' bytes queued. Read again without the flag and compare.';
      else if(!s.buf&&(s.peer.closed||s.peer.shut))ctx.note='All bytes drained. Make one more read with a positive size to observe EOF.';
+     else if(s.shut&&s.peer.eof)ctx.note='The peer saw EOF in the opposite direction. This socket can still receive replies after SHUT_WR.';
      else ctx.note=`${chunk.length} ${chunk.length===1?'byte':'bytes'} read · ${s.buf.length} still queued. A short read alone does not prove EOF.`
     }
     s.peekView=peek?(view?.mode||'bytes'):null;
@@ -6594,6 +6595,16 @@ function editSocketLine(){
  }
 }
 
+
+function duplexExample(t){
+ if(t.kind!=='lab'||t.i!==1||!t.python)return;
+ let a=t.python.names.get('a'),b=t.python.names.get('b');
+ if(!a||!b||a.peer!==b||a.closed||b.closed||b.shut)return;
+ if(t.step===3&&!a.shut)return ['Try closing only the write side','a.shutdown(socket.SHUT_WR)'];
+ if(!a.shut||!b.eof||a.startedRead||a.buf)return;
+ return ['Try a reply after EOF','b.sendall(b"ACK")\nprint(a.recv(3))']
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
@@ -6605,6 +6616,9 @@ function shellGuide(t){
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
+ let example=duplexExample(t);
+ if(example)inspect=`<button onclick="shellWrite(duplexExample(activeTerm)[1])">${example[0]}</button>`+inspect;
+ else if(t.kind==='lab'&&t.i===1&&b?.eof&&t.step===t.steps.length)inspect='<button onclick="modal.close()">Return to challenge</button>'+inspect;
  let line=shellExample(t);
  let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(line)}</button>`:'');
  return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
