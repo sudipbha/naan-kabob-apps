@@ -3415,4 +3415,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Namespace routing follows both veth endpoints independently and never inherits the host gateway.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(0,'lab',part,9000,part?3:4);let t=activeTerm;
+  shellSubmit('python3');for(let line of t.steps.slice(0,6))shellSubmit(line);
+  for(let body of ['HELLO','','ABC','FOUR'])shellSubmit('t.sendto(b"'+body+'",s.getsockname())');
+  assert.ok(socketQueue(t).includes('Then 5 B → 0 B → 3 B · +1 more'));
+  shellSubmit('s.recv(2, socket.MSG_PEEK)');assert.equal(t.python.watch.queue.length,5);
+  for(let count of [4,3,2,1,0]){
+   shellSubmit(count===4?'s.recv(2)':'s.recvfrom(20)');
+   assert.equal(t.python.watch.queue.length,count);
+   if(count){
+    assert.equal(t.step,6);assert.ok(shellExample(t).includes('recvfrom'));
+    assert.ok(t.note.includes('next datagram'));
+   }else assert.equal(shellExample(t),'s.close()')
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('UDP queue preview separates datagrams, including empty messages, and guides reads before closing the receiver.')
+ }
+
 `);

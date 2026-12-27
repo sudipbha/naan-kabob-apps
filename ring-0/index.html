@@ -443,6 +443,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .queuePanel .receiveQ{margin-bottom:0}
 .queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
 .receiveQ{display:grid;gap:4px;margin-bottom:5px;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+.udpLater{color:#cde6ff;font-size:12px}
 .receiveQ b{display:inline-block;background:#123b3d;border:1px solid #388882;border-radius:4px;min-width:1.38em;text-align:center;margin:0 2px 2px 0}
 .shellUI small{color:#afbed5;font-size:13px;line-height:1.35}
 .shellUI p{font-size:15px;line-height:1.4;margin:0;color:#ecf3ff}
@@ -4768,6 +4769,14 @@ function splitTiles(t){
  return '<span class="wireDecode readSplit">'+part('Read',r.chunk,false)+part(r.udp?'Discarded':'Left to read',r.rest,r.udp)+'</span>'
 }
 
+
+function nextDatagrams(s){
+ if(!s.udp||s.queue.length<2)return '';
+ let sizes=s.queue.slice(1,4).map(([payload])=>payload.length+' B');
+ let extra=s.queue.length-1-sizes.length;
+ return '<span class="udpLater">Then '+sizes.join(' → ')+(extra?' · +'+extra+' more':'')+'</span>'
+}
+
 function socketQueue(t){
  const py=t.python,s=py?.watch;
  if(!s||s.closed)return '';
@@ -4778,7 +4787,7 @@ function socketQueue(t){
   s.eof?'EOF observed':bytes.length?bytes.length+' B queued':s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
  const label=s.udp?name+' :'+(s.port||0):name+' · stream';
  const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c.charCodeAt(0)<32||c.charCodeAt(0)>=127?byteLiteral(c).slice(1,-1):c)+'</b>').join('')+(bytes.length>10?'…':'');
- return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+'</span>'
+ return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+nextDatagrams(s)+'</span>'
 }
 
 
@@ -5034,6 +5043,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
       ctx.note=(packet.length?'The entire '+packet.length+'-byte datagram fit. ':'An empty UDP datagram arrived. This is not stream EOF. ')+delivery
      }
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`+(interactive&&resendExample(ctx)?' Resend to try a new datagram.':'')
+     if(!peek&&s.queue.length)ctx.note+=' The next datagram is '+s.queue[0][0].length+' B and stays separate.';
     }else{
      if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
@@ -6500,6 +6510,7 @@ function socketGuide(t,raw,out){
  }
  py.guideLines=[];
  guideStreamRead(t);
+ if(t.i===0&&t.step===7&&py.names.get('s')?.queue.length)t.step=6;
  if(t.i===0&&t.steps[t.step-1]?.startsWith("t.sendto(")&&py.emptyRead){
   let target=py.names.get('s')?.port;
   if(target&&t.retrySend){
