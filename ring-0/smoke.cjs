@@ -8529,4 +8529,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Blitz uses due material, Packet Shift predicts before action, 30-day memory XP and weekly totals passed.')
  }
 
+
+ {
+ let before=JSON.stringify(state),savedBefore=JSON.stringify(storage);
+ focusMode();let b=routerBoard;
+ assert.ok(inPause()&&b.until>Date.now()+178000);
+ let layouts=new Set();
+ for(let j=0;j<250;j++){
+  let old=b.target;
+  layouts.add([b.gate,b.gateRow,b.target,b.pair,b.goal,b.wide].join());
+  for(let k=0;k<6&&b.x!==b.gate;k++)laneMove(Math.sign(b.gate-b.x));
+  laneMove(2);assert.ok(b.y>b.gateRow);
+  for(let k=0;k<6&&b.x!==b.target;k++)laneMove(Math.sign(b.target-b.x));
+  if(b.pair[0]!==b.goal[0])laneMove(0);laneMove(2);
+  assert.ok(b.target!==old);assert.equal(b.y,0)
+ }
+ assert.ok(layouts.size>100);laneTick(b.until);assert.equal(routerBoard,null);
+ assert.ok($('#breather').innerHTML.includes('One question'));
+ laneQuestion();laneExplain(true);closeRide();
+ assert.equal(JSON.stringify(state),before);assert.equal(JSON.stringify(storage),savedBefore);
+ $('#devicePlan').value='test plan only on device';writeIntention();
+ assert.equal(readIntention(),'test plan only on device');assert.ok(!JSON.stringify(capture()).includes('test plan only'));
+ delete storage[planStore];$('#devicePlan').value='';
+ console.log('250 routed pairs, three-minute end, local-only plan, unchanged save, storage and pause checks passed.')
+ }
+
 `);

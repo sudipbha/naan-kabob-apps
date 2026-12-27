@@ -544,7 +544,8 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
 .proofNote ol{padding-left:22px;margin:0}.proofNote>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.proofNote button{flex:1;min-height:44px}.proofNote [aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#10352f}.proofNote [aria-pressed="true"]::before{content:"✓ "}.reviewRefs summary,.reviewRefs a{display:block;padding:12px 0;min-height:44px;cursor:pointer;color:var(--mint)}
 .reviewRefs summary{list-style:inside;display:list-item}
-.dockFloor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;width:100%;margin:10px 0 6px}.dockFloor span{text-align:center;font:12px/24px monospace;background:#1f3240;color:#b9ccd7;border-radius:5px}.dockFloor .online{background:#7cf8cc;color:#06231f;font-weight:bold}@media(max-width:430px){.dockFloor{grid-template-columns:repeat(6,minmax(0,1fr))}}.recallLight{background:#123d35;border:1px solid #66f1b9;color:#a5ffdb;border-radius:12px;padding:14px;font-weight:bold}#blitzClock:empty{display:none}@media(prefers-reduced-motion:no-preference){html:not([data-still="yes"]) .recallLight{animation:recallOn .5s ease-out}}@keyframes recallOn{from{box-shadow:0 0 0 0 #66f1b986}to{box-shadow:0 0 0 14px transparent}}</style></head><body>
+.dockFloor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;width:100%;margin:10px 0 6px}.dockFloor span{text-align:center;font:12px/24px monospace;background:#1f3240;color:#b9ccd7;border-radius:5px}.dockFloor .online{background:#7cf8cc;color:#06231f;font-weight:bold}@media(max-width:430px){.dockFloor{grid-template-columns:repeat(6,minmax(0,1fr))}}.recallLight{background:#123d35;border:1px solid #66f1b9;color:#a5ffdb;border-radius:12px;padding:14px;font-weight:bold}#blitzClock:empty{display:none}@media(prefers-reduced-motion:no-preference){html:not([data-still="yes"]) .recallLight{animation:recallOn .5s ease-out}}@keyframes recallOn{from{box-shadow:0 0 0 0 #66f1b986}to{box-shadow:0 0 0 14px transparent}}#switchBoard{width:100%;max-height:49vh;max-height:49dvh;min-height:140px;touch-action:none;display:block;user-select:none;border-radius:14px}.laneControls,.laneFoot{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.laneFoot{grid-template-columns:1fr 1fr}.laneControls button,.laneFoot button{touch-action:manipulation;font-size:16px;font-weight:700;min-height:48px;padding:7px}.laneControls button{background:#173d51;color:#c8fff2}.laneControls button:not(:nth-child(2)){font-size:23px}.savedIntention p{overflow-wrap:anywhere}.savedIntention summary{padding:6px;cursor:pointer}#routeHint{font-size:15px;min-height:36px;color:#cfe1ee}#breather{max-height:94dvh;overscroll-behavior:contain}#breather:has(.laneFoot) .pauseUI{gap:7px}#breather:has([onclick="laneQuestion()"]) [aria-label="Return to game"]{display:none}@media(max-height:640px){#switchBoard{max-height:37dvh}.laneControls button,.laneFoot button{min-height:44px}}
+ </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
@@ -11992,16 +11993,138 @@ function resumeEditor(restore){
  el.scrollTop=top;el.scrollLeft=left
 }
 
+let routerBoard=null;
+const planStore='ring0-device-intention-v1';
+function readIntention(){
+ try{return (localStorage.getItem(planStore)||'').slice(0,180)}catch{return ''}
+}
+function editIntention(){
+ let field=$('#devicePlan');if(field)field.value=readIntention()
+}
+function writeIntention(){
+ let input=$('#devicePlan'),msg=$('#devicePlanStatus');
+ try{
+  let value=input.value.trim().slice(0,180);
+  if(value)localStorage.setItem(planStore,value);else localStorage.removeItem(planStore);
+  msg.textContent=value?'Saved only in this browser.':'Removed from this browser.'
+ }catch{msg.textContent='Local storage is unavailable.'}
+}
+function intentionForm(){
+ return `<details class="stack"><summary onclick="editIntention()">My if–then plan · this device only</summary><p>If I notice an automatic reach for my phone, then I’ll pause and choose what to do next.</p><textarea id="devicePlan" aria-label="My local plan" maxlength="180" autocomplete="off" autocorrect="off" spellcheck="false" rows="3" style="width:100%;font-size:17px" placeholder="If … then …"></textarea><button class="secondary" onclick="writeIntention()">Save here</button><button class="secondary" onclick="document.querySelector('#devicePlan').value='';writeIntention()">Remove plan</button><small id="devicePlanStatus" role="status"></small></details>`
+}
+function lanePair(board){
+ let roll=n=>Math.floor(Math.random()*n),last=board.target;
+ board.x=roll(6);board.y=0;board.gate=roll(6);
+ board.target=last==null?roll(6):(last+1+roll(5))%6;
+ board.pair=mix([0,1,2,3]).slice(0,2);
+ board.goal=roll(2)?board.pair.slice().reverse():board.pair.slice();
+ board.gateRow=3+roll(3);board.wide=roll(2)?1:0;
+ board.step=470+roll(4)*35;board.fall=Date.now()+board.step;board.ready=false
+}
+function tileShape(kind,x,y,ghost=false){
+ let color=['#49e4c1','#ffbc70','#b69aff','#76bdff'][kind];
+ let mark=['<circle cx="0" cy="0" r="7"/>','<path d="M0 -9L9 7H-9Z"/>','<path d="M0 -9L9 0L0 9L-9 0Z"/>','<path d="M-8 -2H-2V-8H2V-2H8V2H2V8H-2V2H-8Z"/>'][kind];
+ return `<g transform="translate(${x} ${y})"><rect x="-16" y="-16" width="32" height="32" rx="8" fill="${ghost?'#0f2038':color}" stroke="${color}" stroke-width="2" ${ghost?'stroke-dasharray="4 2"':''}/><g fill="${ghost?color:'#0c1931'}">${mark}</g></g>`
+}
+function paintRouter(){
+ let b=routerBoard;if(!b)return;
+ let center=x=>24+x*40,line=y=>21+35*y;
+ let svg='<rect width="288" height="390" rx="16" fill="#081526"/>';
+ for(let j=0;j<7;j++){
+  let x=center(j),g=j>=Math.max(0,b.gate-b.wide)&&j<=Math.min(6,b.gate+1+b.wide);
+  svg+='<path d="M'+x+' 14V335" stroke="#253851" stroke-width="1" stroke-dasharray="2 7"/>';
+  if(!g&&b.y<=b.gateRow)svg+='<rect x="'+(x-18)+'" y="'+(line(b.gateRow)-7)+'" width="36" height="14" rx="4" fill="#9b5560"/><path d="M'+(x-6)+' '+(line(b.gateRow)+3)+'l6 -6m2 6l6 -6" stroke="#ffc7ac" stroke-width="2"/>';
+  if(j===b.target||j===b.target+1)svg+=tileShape(b.goal[j-b.target],x,365,true);
+  else svg+='<path d="M'+(x-12)+' 365h24" stroke="#31445f" stroke-width="3"/>';
+ }
+ let row=line(b.y),stop=b.y<b.gateRow?line(b.gateRow)-17:342;
+ if(stop>row+16)svg+='<rect x="'+(center(b.x)-15)+'" y="'+(row+16)+'" width="70" height="'+(stop-row-16)+'" fill="#52b4ff" opacity=".09"/>';
+ svg+=b.pair.map((kind,j)=>tileShape(kind,center(b.x+j),row)).join('');
+ let board=$('#switchBoard');if(board)board.innerHTML=svg;
+ let dir=b.y<b.gateRow?'guide':'match';
+ $('#routeHint').textContent=b.note||(dir==='guide'?'Guide both blocks through the gap.':'Match the two symbols below.');
+ $('#fastLane').textContent=dir==='guide'?'Pass gate ↓':'Land ↓'
+}
+function advanceLane(fast=false){
+ let b=routerBoard;
+ if(!b||!inPause())return;
+ let waiting=b.y<b.gateRow,goal=waiting?b.gateRow:10;
+ b.y=fast?goal:b.y+1;
+ b.note='';
+ if(waiting&&b.y===b.gateRow){
+  if(Math.abs(b.x-b.gate)>b.wide){
+   b.y=Math.max(0,b.gateRow-2);b.note='Gate closed there. Slide toward the gap.';touchCue('truncated',$('#switchBoard'))
+  }else{
+   b.y++;b.note='Through. Now line up both symbols.';touchCue('queued',$('#switchBoard'))
+  }
+ }else if(b.y>=10){
+  let same=b.x===b.target,right=same&&b.pair[0]===b.goal[0];
+  if(right){lanePair(b);b.note='Delivered. Find the next opening.';touchCue('delivered',$('#switchBoard'))}
+  else{b.y=7;b.note=same?'Right lane. Swap the two blocks.':'Move above the matching outlines.';touchCue('truncated',$('#switchBoard'))}
+ }
+ b.fall=Date.now()+b.step;paintRouter()
+}
+function laneMove(op){
+ let b=routerBoard;if(!b||!inPause())return;
+ if(Date.now()>=b.until)return finishLane();
+ if(op===2)return advanceLane(true);
+ if(op===0)b.pair.reverse();
+ else if(Math.abs(op)===1)b.x=Math.min(5,Math.max(0,b.x+op));
+ b.note='';paintRouter()
+}
+function laneTick(now=Date.now()){
+ let b=routerBoard;if(!b||!inPause())return;
+ if(now>=b.until)return finishLane();
+ let s=Math.ceil((b.until-now)/1000),el=$('#routeClock');
+ if(el&&s!==b.remaining){el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');b.remaining=s}
+ if(now>=b.fall)advanceLane(false)
+}
+function finishLane(){
+ clearInterval(focusTimer);routerBoard=null;stopFX();
+ breatheView(`<h2>Choose your next step</h2><p>You can let a feeling pass without having to act on it.</p>
+ <button class="secondary" onclick="closeRide()">Continue</button>
+ <button class="secondary" onclick="laneQuestion()">One question</button>
+ <button class="secondary" onclick="parkFX()">Stop for now</button>`)
+}
+function laneQuestion(){
+ let ids=Array.from({length:260},(_,i)=>i).filter(i=>state.quests?.[ideaKey(i)]),i=mix(ids)[0]??0,item=reviewPacks[i].items[7];
+ bridgeCard=item;
+ breatheView(`<h2>${esc(item.prompt)}</h2>${mix([item.answer,...item.traps]).map(value=>incidentButton('laneExplain()',value)).join('')}`);
+ $('#breather').querySelectorAll('button[onclick="laneExplain()"]').forEach(b=>b.onclick=()=>laneExplain(b.textContent===item.answer))
+}
+function laneExplain(ok){
+ let item=bridgeCard;if(!item)return;
+ breatheView(`<h2>${ok?'That fits':'Compare the evidence'}</h2><p>${esc(item.answer)}</p><button class="secondary" onclick="closeRide()">Continue</button><button class="secondary" onclick="parkFX()">Stop for now</button>`)
+}
+function startLanes(){
+ clearInterval(focusTimer);
+ let b=routerBoard={until:Date.now()+180000};lanePair(b);
+ let plan=readIntention();
+ breatheView(`<div class="between"><strong>Route the pair</strong><span class="mono mint" id="routeClock">3:00</span></div>
+ ${plan?'<details class="savedIntention"><summary>My plan</summary><p>'+esc(plan)+'</p></details>':''}
+ <svg id="switchBoard" viewBox="0 0 288 390" role="img" aria-label="Falling packet pair and two matching slots"></svg>
+ <span id="routeHint"></span>
+ <div class="laneControls"><button aria-label="Move left" onclick="laneMove(-1)">←</button><button onclick="laneMove(0)">Swap</button><button aria-label="Move right" onclick="laneMove(1)">→</button></div>
+ <div class="laneFoot"><button class="secondary" id="fastLane" onclick="laneMove(2)">Pass gate ↓</button><button class="secondary" onclick="finishLane()">End early</button></div>`);
+ let canvas=$('#switchBoard');let start=null;
+ canvas?.addEventListener?.('pointerdown',e=>{start=[e.clientX,e.clientY];canvas.setPointerCapture?.(e.pointerId)});
+ canvas?.addEventListener?.('pointerup',e=>{
+  if(!start)return;
+  let dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
+  laneMove(Math.abs(dx)>16&&Math.abs(dx)>Math.abs(dy)?Math.sign(dx):dy>16?2:0)
+ });
+ paintRouter();focusTimer=setInterval(()=>laneTick(),90)
+}
 function focusMode(){
  const dlg=$('#breather');if(!dlg||dlg.open)return;
  if(!pendingEditor||Date.now()-pendingEditor.at>1800)rememberEditor(document.activeElement);
  pausedEditor=pendingEditor;pendingEditor=null;
- wasPaused=paused;hold();stopFX();dlg.showModal();waveClock();beginRide(45)
+ wasPaused=paused;hold();stopFX();dlg.showModal();waveClock();startLanes()
 }
 function breatheView(inner){
  let d=$('#breather');d.innerHTML=`<div class="pauseUI"><div class="between"><span class="label">Signal break</span><button aria-label="Return to game" onclick="closeRide()">✕</button></div>${inner}</div>`;d.scrollTop=0
 }
-function clearRide(){
+function clearRide(){routerBoard=null;
  bridgeCard=null;
  clearInterval(focusTimer);stopFX();let d=$('#breather');d.innerHTML='';
  waveClock();gateFlip=0;intervalStart=0;paused=wasPaused;if(!paused)redraw?.()
@@ -12069,10 +12192,15 @@ function recallFX(ok){
  if(!ok){$('#bridgeMsg').textContent='Try the other idea or take a break.';return}
  let task=bridgeCard;if(!task)return;sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">${focusReturn('Resume where I was')}</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
 }
-function parkFX(){
+function parkFX(){routerBoard=null;
  clearInterval(focusTimer);stopFX();breatheView('<h2>Good place to stop</h2><p>Put the phone down if you’d like. Your game is paused here. No streak is at risk.</p><button class="secondary" onclick="closeRide()">'+focusReturn('Return when ready')+'</button>')
 }
 function setupPause(){
+ document.addEventListener('keydown',e=>{
+  if(!inPause()||!routerBoard||e.altKey||e.ctrlKey||e.metaKey)return;
+  let command={ArrowLeft:-1,ArrowRight:1,ArrowDown:2,ArrowUp:0}[e.key];
+  if(command!=null){e.preventDefault();laneMove(command)}
+ });
  const d=$('#breather');if(!d?.addEventListener)return;
  d.addEventListener('cancel',e=>{e.preventDefault();closeRide()});
  const isBreakButton=el=>el?.closest?.('.focusNav,.focusDlg');
@@ -12444,7 +12572,10 @@ function initResume(){
  importCheckpoint();syncReady=true;if(seedIdeas(state,Date.now(),true))save();pathHome();
  if(typeof location==='undefined')return;
  let mode=new URLSearchParams(location.search).get('mode');
- if(mode==='reset')focusMode();
+ if(mode==='reset'){
+  focusMode();
+  try{let clean=new URL(location.href);clean.searchParams.delete('mode');history.replaceState(history.state,'',clean.href)}catch{}
+ }
  if(mode==='sync')syncPanel();
  if(room)syncNow();
  window.addEventListener('online',()=>syncNow());
@@ -12583,7 +12714,7 @@ function sessionBoard(){
 function settings(){
  hold();dialog('Settings',`<button class="secondary" onclick="syncPanel()">${icon('shuffle')}Device sync · ${esc(syncStatus)}</button><p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
  ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" id="device-${k}" ${state[k]?'checked':''} onchange="state.${k}=this.checked;storeState();quiet();stopFX();reflectMotion();head();sound()"></label>`).join('')}
- <small id="motionStatus">${motionQuery.matches?'Device Reduce Motion is active.':''}</small>${fxSettings()}
+ ${intentionForm()}<small id="motionStatus">${motionQuery.matches?'Device Reduce Motion is active.':''}</small>${fxSettings()}
  <h3>Packet skins · ${state.skins.length}/${skins.length}</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
  <p class="sub">First clears earn 25 XP per mission. Skins change appearance only. A missed day costs nothing. Read-aloud depends on browser speech support.</p>
