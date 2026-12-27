@@ -3394,7 +3394,7 @@ function wayResult(title,explain,art=''){
 }
 function yearDoor(){return ''}
 function openYear(w){pathExplore(w)}
-function eofReady(r){return r.model?.read?.join('|')==='KE|RNEL'&&!r.ok}
+function eofReady(r){return !r.problem&&!r.ok&&r.model?.read?.join('|')==='KE|RNEL'}
 
 // Each line is a small independent fixture. Quantities are local to this simulation.
 function challengeFor(w,n){

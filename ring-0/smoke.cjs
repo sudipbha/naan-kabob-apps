@@ -2406,4 +2406,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Terminal return labels match all 24 lab challenges, waiting packets and EOF checkpoints without granting progress.')
  }
 
+
+ {
+ let checked=0,before=JSON.stringify(capture());
+ for(let part of [0,1])for(let length of [1,2,3])for(let code=0;code<4**length;code++){
+  let taps=Array.from({length},(_,j)=>code>>(2*j)&3);
+  let r=labEngine(1,part,taps),message=labResumeLine(1,part,taps);
+  let wait=part===1&&length===2&&taps[0]===1&&taps[1]===3;
+  assert.equal(eofReady(r),wait);assert.equal(message.includes('One more read'),wait);
+  if(r.problem)assert.ok(message.includes('Retry')||message.includes('retry')||message.includes('Undo'));
+  if(r.ok)assert.equal(message,'');
+  checked++
+ }
+ assert.ok(labResumeLine(1,0,[1,3]).includes('Aim for KER'));
+ assert.ok(labResumeLine(1,1,[1,3]).includes('One more read'));
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(checked+' stream sequences distinguish a wrong first split from a pending EOF check on resume.')
+ }
+
 `);
