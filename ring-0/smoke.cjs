@@ -7235,4 +7235,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(seen+' VLAN tag values decode into priority, drop eligibility and ID independently of the inner EtherType.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(4,'lab',part);let t=activeTerm,old=t.action;
+  shellSubmit('./check-r0 unset');assert.ok(shellGuide(t).includes('./check-r0 0'));assert.equal(t.program.code,null);
+  let result=terminalRun(t,'./check-r0 0');assert.equal(result.split('action 0').length,4);assert.ok(result.includes('Load accepted'));
+  assert.equal(t.program.code,0);assert.ok(programTiles(t).includes('R0 0'));assert.ok(programTiles(t).includes('3 × ABORTED'));assert.ok(shellGuide(t).includes('./check-r0 unset'));
+  inspectRegister(2);assert.ok($('#registerMath').textContent.includes('XDP_ABORTED'));
+  assert.equal(t.action,old);shellSubmit('sudo ./run');assert.equal(t.program.code,old);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Explicit R0 zero loads with XDP_ABORTED while unset fails before execution. Both preserve the compiled object.')
+ }
+
 `);

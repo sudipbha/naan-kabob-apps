@@ -7567,15 +7567,16 @@ function checkBounds(t,cmd){
 }
 
 function registerRun(t,code,origin){
- let action=code===1?'DROP':code===2?'PASS':'No test';
+ let action=code===1?'DROP':code===2?'PASS':code===0?'ABORTED':'No test';
  t.program={code,origin,action};
- t.note=(!code?'Exit needs a value in R0. The verifier stops this load before a packet runs.':
+ t.note=(code===0?'R0 holds zero. The load succeeds, but XDP_ABORTED signals an error for each frame.':code==null?'Exit needs a value in R0. The verifier stops this load before a packet runs.':
   code===1?'The verifier accepted the program. Every test frame stops at this hook.':'The verifier accepted the program. Every test frame continues into Linux. Delivery is still a separate question.')+
   (origin==='Helper'?' This test leaves gate.o unchanged.':' This run uses the compiled gate.o.')
 }
 
 function registerStep(p,j){
  let c=p.code;
+ if(c===0)return ['r0 = 0 · Zero is a value. An unset register has no value to return.','At load time R0 is readable. This program can run even though the action signals an error.','XDP_ABORTED · On an XDP receive path the packet is discarded as an exception. DROP is the normal discard action.'][j];
  if(!j)return c?'r0 = '+c+' · Write the return value before exit. This example returns the same value for every packet.':'exit · No instruction wrote the return register R0. Unset is different from writing 0.';
  if(j===1)return c?'At load time the verifier checks that exit can read R0. Both DROP and PASS satisfy this check.':'R0 !read_ok · The verifier cannot prove that R0 holds a value at exit. Linux refuses to load the program.';
  if(!c)return 'No program ran. None of the three test packets received a verdict.';
@@ -7658,7 +7659,8 @@ function objectGuide(t,raw){
 function programTiles(t){
  if(!t.program)return '';
  let {code,origin,action}=t.program;
- let stages=[[origin,'R0 '+(code||'unset'),!code],['Load',code?'OK':'Rejected',!code],['Frames',(code?'3 × ':'')+action,code===1]];
+ let loaded=code!=null;
+ let stages=[[origin,'R0 '+(code??'unset'),!loaded],['Load',loaded?'OK':'Rejected',!loaded],['Frames',(loaded?'3 × ':'')+action,code===1||code===0]];
  let cells=stages.map(([label,value,warn],i)=>`<button id="registerStage${i}" aria-pressed="${i===0}" onclick="inspectRegister(${i})" class="${warn?'missing':'present'}">${label}<strong>${value}</strong></button>`).join('');
  return `<span class="wireDecode orderRead guardRead">${cells}</span><small>Tap each stage to follow the return value</small><span id="registerMath">${registerStep(t.program,0)}</span>`
 }
@@ -7677,6 +7679,11 @@ function programTiles(t){
   return 'Back to Lab '+num(t.i+1)+' · '+(r?.ok?'Continue':action)
  }
 
+function zeroComparison(t){
+ if(!t.program||t.i!==4)return '';
+ let zero=t.program.code===0,arg=zero?'unset':'0',label=zero?'Compare with unset R0':'Try writing zero to R0';
+ return '<button onclick="shellWrite(\'./check-r0 '+arg+'\')">'+label+'</button>'
+}
 function programCompare(t){
  if(!t.program)return '';
  let code=t.program.code===2?1:2;
@@ -7684,12 +7691,12 @@ function programCompare(t){
 }
 
 function checkReturn(t,arg){
- if(!['unset','1','2'].includes(arg))return 'usage: ./check-r0 unset|1|2';
+ if(!['unset','0','1','2'].includes(arg))return 'usage: ./check-r0 unset|0|1|2';
  if(arg==='unset'){
-  registerRun(t,0,'Helper');
+  registerRun(t,null,'Helper');
   return '0: (95) exit\nR0 !read_ok\nLoad rejected · no frames tested'
  }
- let code=Number(arg),model=labEngine(4,0,[code-1,2,3]).model;
+ let code=Number(arg),model=code===0?{runs:[33,34,35].map(n=>({n,action:0}))}:labEngine(4,0,[code-1,2,3]).model;
  registerRun(t,code,'Helper');
  return ['0: (b7) r0 = '+code,'1: (95) exit','Load accepted',...model.runs.map(r=>r.n+' bytes: action '+r.action)].join('\n')
 }
@@ -9223,7 +9230,7 @@ function shellGuide(t){
   }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
-  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),tagCompare(t),comparePage(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),tagCompare(t),comparePage(t),layoutCompare(t),boundaryCompare(t),programCompare(t),zeroComparison(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
