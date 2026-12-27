@@ -6551,12 +6551,12 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <p id="shellNote" role="status">${esc(t.note)}</p>
  <div class="consolePane"><pre id="shellLog" tabindex="0" aria-label="Terminal output" role="log" aria-live="polite">Linux 6.8.0-ring0 · type help for commands</pre>
  <label for="shellBox" id="shellPS">student@ring0:~/ring0$</label>
- <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" onkeydown="shellKey(event)"></textarea></div>
+ <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" oninput="shellSize(this)" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
- <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
+ <small>Insert and edit · ${matchMedia("(pointer: coarse)").matches?"Return adds a line. Tap Run to execute.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
- $('#shellBox').value='';t.cursor=0;t.edits=new Map();watchShell(t)
+ $('#shellBox').value='';shellSize($('#shellBox'));t.cursor=0;t.edits=new Map();watchShell(t)
 }
 
 
@@ -6714,6 +6714,10 @@ function shellCancel(){
 function shellInsert(i){
  shellWrite(activeTerm.prompts[i],true)
 }
+function shellSize(box){
+ let rows=Math.min(8,box.value.split('\n',7).length+1);
+ if(box.rows!==rows)box.rows=rows
+}
 function shellWrite(code,start=false,peek=false){
  let t=activeTerm,box=$('#shellBox');
  if(!t||inPause())return;
@@ -6722,7 +6726,7 @@ function shellWrite(code,start=false,peek=false){
   $('#peekRestore').hidden=false
  }
  t.inserted=code;
- box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
+ box.value=code;shellSize(box);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
 }
 
 
@@ -6740,7 +6744,7 @@ function followsExample(line,example){
 
 function shellRestore(box,entry){
  box.value=entry.text;
- box.rows=Math.min(8,entry.text.split('\n').length+1);
+ shellSize(box);
  let end=entry.end??entry.text.length;
  box.setSelectionRange?.(entry.start??end,end,entry.direction||'none');
  box.scrollTop=entry.top??box.scrollHeight;

@@ -3668,4 +3668,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(comparisons+' notebook merges retain completed stages across clock skew without splicing two plans together.')
  }
 
+
+ {
+ openTerminal(0,'lab',0);
+ let box=$('#shellBox'),nl=String.fromCharCode(10);
+ for(let n of [1,2,3,7,8,90,2,1]){
+  box.value=Array(n).fill('import socket').join(nl);
+  shellSize(box);assert.equal(box.rows,Math.min(n+1,8));assert.equal(box.value.split(nl).length,n)
+ }
+ box.value='ip -br addr'+nl+'ip -br addr'+nl+'ip -br addr';
+ shellSize(box);shellSubmit();assert.equal(box.rows,2);
+ shellHistory(-1);assert.equal(box.rows,4);shellHistory(1);assert.equal(box.rows,2);
+ closeTerminal();modal.close();
+ console.log('Multiline input expands, shrinks and restores with shell history.')
+ }
+
 `);
