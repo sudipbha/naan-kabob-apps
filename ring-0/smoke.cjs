@@ -7994,4 +7994,34 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Unknown socket names point to the original token across comments, several statements and wrapped Python calls.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [0,1])for(let bad of ['-1','1.5',"'3'",'65537','']){
+  openTerminal(i,'lab',0,i?0:9000,4);let t=activeTerm,read=i?'b.recv':'s.recvfrom',width=i?'3':'4';
+  let cmd=t.prompts[0].replace(read+'('+width+')',()=>read+'('+bad+')');
+  shellSubmit(cmd);let f=t.repair;
+  assert.equal(f.code,cmd);assert.equal(f.code.slice(f.from,f.to),bad);
+  shellSubmit(f.code.slice(0,f.from)+width+f.code.slice(f.to));
+  assert.ok(i?t.streamPrompt.matched:t.datagramMatch);
+  shellSubmit('python3');
+  shellSubmit(t.steps.slice(0,i?4:6).join(nl));
+  let sock=t.python.names.get(i?'b':'s');
+  shellSubmit(read+'('+bad+')');f=t.repair;
+  assert.equal(f.code.slice(f.from,f.to),bad);
+  assert.equal(i?sock.buf:sock.queue.length,i?'KERNEL':1);
+  shellSubmit(f.code.slice(0,f.from)+width+f.code.slice(f.to));
+  assert.equal(i?sock.buf:sock.queue.length,i?'NEL':0);
+  modal.close();closeTerminal()
+ }
+ openTerminal(1,'lab',1);let t=activeTerm;
+ shellSubmit('python3');shellSubmit(t.steps.slice(0,4).join(nl));
+ shellSubmit(['b.recv(2)','b.recv(-1)','b.recv(6)'].join(nl));
+ assert.equal(t.python.names.get('b').buf,'RNEL');
+ assert.equal(t.repair.code,'b.recv(-1)'+nl+'b.recv(6)');
+ shellSubmit(t.repair.code.replace('-1','6'));assert.ok(t.python.names.get('b').eof);
+ modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Invalid receive sizes can be edited in scripts or retried in Python without consuming UDP or stream data.')
+ }
+
 `);

@@ -6270,7 +6270,26 @@ function packetBytes(raw,q){
 }
 
 
- function nameRepair(ctx,source,block,error,start,py){
+ 
+ function badReadSize(ctx,source,block,start,name,op,args){
+  let m=args.match(/^(-?\d+(?:\.\d+)?|"[^"]*"|'[^']*'|)(?:\s*,\s*(?:0|(?:socket\.)?MSG_PEEK))?$/);
+  if(!m)return;
+  let size=m[1],error=!size?'TypeError: '+op+'() needs a buffer size':/^["']/.test(size)?"TypeError: 'str' object cannot be interpreted as an integer":size.includes('.')?"TypeError: 'float' object cannot be interpreted as an integer":+size<0?'ValueError: negative buffersize in '+op+'()':+size>65536?'Practice read limit is 65536 bytes.':'';
+  if(!error)return;
+  let tail=source.slice(start),call=tail.indexOf(name+'.'+op+'(');
+  let head=block?block.header+'\n':'',code=block?head+source+block.end:tail;
+  let begin=call+name.length+op.length+2;
+  let skip=tail.slice(begin).match(/^\s*/)[0].length;
+  let from=head.length+(block?start:0)+begin+skip;
+  if(call>=0&&code.slice(from,from+size.length)===size&&code.length<=12000&&code.split('\n').length<=300){
+   let line=code.slice(0,from).split('\n').length;
+   ctx.repair={line,code,from,to:from+size.length}
+  }
+  ctx.note='Use a whole number of bytes from 0 to 65536 in this simulator. Choose a positive size to read data. '+(block?'Rerun the script with fresh sockets.':'This call left the queue unchanged. Retry just the remaining lines.');
+  return error
+ }
+
+function nameRepair(ctx,source,block,error,start,py){
   let m=error.match(/^NameError: name '(\w+)' is not defined$/);
   if(!m||!block?.header||!Number.isInteger(start))return;
   let name=m[1],names=Array.from(py.names.keys());
@@ -6531,7 +6550,10 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
    let [,name,op,args]=call,value=null;args=args.trim();
    if(op==='close'&&!args&&py.names.get(name)?.closed){if(print)out.push('None');continue}
    let s=lookup(name);
-
+   if(op==='recv'||op==='recvfrom'){
+    let error=badReadSize(ctx,source,block,statementStart,name,op,args);
+    if(error)fail(error)
+   }
 
    let sendArgs=['send','sendall','sendto'].includes(op)&&args.match(/^(b(["'])(?:\\.|(?!\2)[^\\])*\2)(?:\s*,\s*(.+))?$/);
    let dest=sendArgs?.[3],tuple=dest&&/^(?:\(.+,.+\)|\w+\.getsockname\(\))$/.test(dest);
