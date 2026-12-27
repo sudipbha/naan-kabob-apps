@@ -3028,4 +3028,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Loopback RX and TX columns fit in 24 characters and stay aligned across changing digit widths.')
  }
 
+
+ {
+ for(let i=0;i<12;i++){
+  openTerminal(i,'lab',0);
+  let t=activeTerm,box=$('#shellBox');
+  box.value='ip -br addr';box.selectionStart=3;box.selectionEnd=6;box.scrollTop=9;
+  shellInsert(0);assert.ok(t.peekDraft);shellInsert(1);
+  assert.equal(t.peekDraft.entry.text,'ip -br addr');
+  restorePeek();assert.equal(box.value,'ip -br addr');assert.equal(box.selectionStart,3);assert.equal(box.selectionEnd,6);assert.equal(box.scrollTop,9);
+  shellInsert(0);shellSubmit();assert.equal(box.value,'ip -br addr');assert.ok(!t.peekDraft);
+  shellSubmit();assert.equal(box.value,'');
+  shellInsert(0);shellInsert(1);assert.ok(!t.peekDraft);
+  box.value='ip -6 addr';shellInsert(0);assert.ok(t.peekDraft);
+  modal.close();closeTerminal();assert.equal(activeTerm,null)
+ }
+ console.log('All 12 labs protect typed drafts when inserting examples and restore selection before or after running.')
+ }
+
 `);

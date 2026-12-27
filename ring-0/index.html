@@ -6087,7 +6087,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
  <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
- t.cursor=0;t.edits=new Map();watchShell(t)
+ $('#shellBox').value='';t.cursor=0;t.edits=new Map();watchShell(t)
 }
 
 
@@ -6192,8 +6192,15 @@ function shellCancel(){
 function shellInsert(i){
  shellWrite(activeTerm.prompts[i],true)
 }
-function shellWrite(code,start=false){
- let box=$('#shellBox');box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
+function shellWrite(code,start=false,peek=false){
+ let t=activeTerm,box=$('#shellBox');
+ if(!t||inPause())return;
+ if(!t.peekDraft&&box.value.trim()&&box.value!==code&&(peek||box.value!==t.inserted&&box.value!==t.history[t.cursor])){
+  t.peekDraft={entry:shellEntry(box),cursor:t.cursor};
+  $('#peekRestore').hidden=false
+ }
+ t.inserted=code;
+ box.value=code;box.rows=Math.min(8,code.split('\n').length+1);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
 }
 
 
@@ -6226,16 +6233,12 @@ function insertPeek(){
  if(!t||inPause())return;
  let offer=peekPrompt(t);
  if(!offer)return;
- if(!t.peekDraft&&box.value.trim()&&box.value!==offer[1]){
-  t.peekDraft={entry:shellEntry(box),cursor:t.cursor};
-  $('#peekRestore').hidden=false
- }
- shellWrite(offer[1])
+ shellWrite(offer[1],false,true)
 }
 function restorePeek(){
  let t=activeTerm;if(!t?.peekDraft||inPause())return;
  let box=$('#shellBox');
- t.cursor=t.peekDraft.cursor;
+ t.inserted=null;t.cursor=t.peekDraft.cursor;
  shellRestore(box,t.peekDraft.entry);t.peekDraft=null;
  $('#peekRestore').hidden=true;box.focus();showShellWork()
 }
@@ -6244,7 +6247,7 @@ function shellHistory(delta){
  let t=activeTerm;if(!t||inPause())return;
  let box=$('#shellBox'),next=Math.min(t.history.length,Math.max(0,t.cursor+delta));
  if(next!==t.cursor){
-  t.edits.set(t.cursor,shellEntry(box));
+  t.inserted=null;t.edits.set(t.cursor,shellEntry(box));
   t.cursor=next;
   shellRestore(box,t.edits.get(next)??{text:t.history[next]??''})
  }
@@ -6262,6 +6265,7 @@ function shellSubmit(command){
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
  if(!raw.trim())return;
  if(!command){
+  t.inserted=null;
   let draft=raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
   if(t.peekDraft){t.peekDraft=null;$('#peekRestore').hidden=true}
   t.history.push(raw);if(t.history.length>20)t.history.shift();
