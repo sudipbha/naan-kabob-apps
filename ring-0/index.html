@@ -2342,6 +2342,43 @@ const rigBrief=[
   return '<button onclick="modal.close()">Return to experiment · use the full group</button>'
  }
 
+
+ function hostsPicture(h,r){
+  let body=labelFX(180,15,`${h} independent hosts × ${r} repeats`,iceFX,12);
+  for(let i=0;i<h;i++){
+   let x=9+(i%8)*43,y=23+Math.floor(i/8)*32;
+   body+=boxFX(x,y,40,28,iceFX,'#122640',4)+labelFX(x+20,y+13,'H'+(i+1),mintFX,11);
+   let width=4;
+   for(let j=0;j<Math.min(8,r);j++)body+=boxFX(x+4+j*width,y+18,width-2,4,goldFX,goldFX,1)
+  }
+  let bottom=23+Math.ceil(h/8)*32;
+  return panelFX(body+labelFX(180,bottom+12,'Up to 8 repeats shown per host',paleFX,12),`${h} independent hosts. Each contributes one mean from ${r} measurements.`,bottom+20)
+ }
+ function hostsRun(t,arg){
+  let m=arg.match(/^([2-8])\s+([1-9]\d{0,2}|1000)$/);
+  if(!m){
+   t.note='Set the number of independent hosts and the repeat count on each.';
+   return 'usage: ./experiment --hosts HOSTS REPEATS   (2–8 hosts, 1–1000 repeats)'
+  }
+  let h=+m[1],r=+m[2],sd=t.part?8:6;
+  let lines=['plan      rows    hosts   SE(ns)'];
+  let reads=[[h,r],[h,2*r],[2*h,r]].map(([n,reps],j)=>{
+   let rows=n*reps,se=rndR(sd/Math.sqrt(n)),name=['Original','Repeats','Hosts'][j];
+   lines.push(name.padEnd(10)+String(rows).padEnd(8)+String(n).padEnd(8)+se);
+   let caption=[r===1?'Each host contributes one measurement. Now take two on each host.':`Using √${rows} with the host SD would give ${rndR(sd/Math.sqrt(rows))} ns. That treats repeated rows as independent hosts.`,
+    'Twice as many rows on the same hosts. Repeats can refine a host mean. Here the spread of host means stays fixed.',
+    'Same row count as doubling repeats, but twice as many independent hosts. The standard error falls by a factor of √2.'][j];
+   return {cells:[['Rows',rows],['Hosts',n],['SE ns',se]],caption,bar:hostsPicture(n,reps),sourceCall:`${name} · ${sd} / √${n} ≈ ${se} ns`}
+  });
+  t.replay={unit:'Design',count:2,start:0,compare:true,reads,hosts:{h,r}};
+  t.note=`Compare two ways to double the rows. The model fixes the sample standard deviation of host means at ${sd} ns. SE means standard error.`;
+  return lines.join('\n')+'\nEach independent host contributes one mean.'
+ }
+ function hostsNext(run){
+  if(run.at===2)return '<button onclick="modal.close()">Return to experiment · count independent hosts</button>';
+  return `<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.at?'Double hosts instead':'Double repeats on each host'}</button>`
+ }
+
  function batchRun(t,arg){
   let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
   if(!m||+m[1]<1||+m[1]>128){
@@ -7854,7 +7891,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -9093,6 +9130,7 @@ function terminalLine(t,line){
  }
  if(t.kind==='rig'&&t.i===18&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--mix(?:\s+(.+))?$/)))return mixRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===19&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--tail(?:\s+(.+))?$/)))return tailRun(t,m[1]||'');
+ if(t.kind==='rig'&&t.i===20&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hosts(?:\s+(.+))?$/)))return hostsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
@@ -9563,6 +9601,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  if(kind==='rig'&&i===18&&part<2)t.prompts.push('./experiment --mix '+[10,25,75,90][x]+' '+[10,25,75,90][y]);
  if(kind==='rig'&&i===18&&part<2&&(x!==3||y!==0))t.prompts.push('./experiment --mix 90 10');
  if(kind==='rig'&&i===19&&part<2)t.prompts.push('./experiment --tail '+[50,95,99][y]+' '+(x?(part?50:20):5));
+ if(kind==='rig'&&i===20&&part<2)t.prompts.push('./experiment --hosts '+(part?'8 50':'4 100'));
  if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
@@ -9898,6 +9937,7 @@ function shellGuide(t){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
   if(t.replay?.mix&&t.menuButtons)return commandChoices(mixNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.tail&&t.menuButtons)return commandChoices(tailNext(t.replay),t.menuButtons.join(''));
+  if(t.replay?.hosts&&t.menuButtons)return commandChoices(hostsNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
@@ -10086,6 +10126,7 @@ function shellKey(e){
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
    mix:['Compare traffic','Enter the small-frame percentages for A and B. Try 90 10 for a reversal.'],
    tail:['Follow late probes','Set the percentile and observation window in ms. Compare completed results, pending probes and full follow-up.'],
+   hosts:['Compare hosts','Set independent hosts and repeats per host. Compare two ways to double the data.'],
    batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],

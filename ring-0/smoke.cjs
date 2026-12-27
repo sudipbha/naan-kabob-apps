@@ -7762,4 +7762,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('70 latency scenarios preserve exact known ranks, report bounds on unresolved probes and count responses at the cutoff.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(20,'rig',p);let t=activeTerm;
+  for(let h=2;h<=8;h++)for(let r of [1,2,50,100,1000]){
+   shellSubmit('./experiment --hosts '+h+' '+r);
+   let [original,repeat,hosts]=t.replay.reads.map(row=>row.cells);
+   assert.equal(repeat[0][1],2*h*r);assert.equal(repeat[0][1],hosts[0][1]);
+   assert.equal(repeat[1][1],h);assert.equal(hosts[1][1],2*h);
+   assert.equal(repeat[2][1],original[2][1]);
+   assert.ok(Math.abs(hosts[2][1]-(p?8:6)/Math.sqrt(2*h))<.00051);
+   replayMoment(2);assert.ok(shellGuide(t).includes('Return to experiment'));
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','1 5','2 0','8 1001','4 -1','9 3'])assert.ok(terminalRun(t,'./experiment --hosts '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('70 host designs hold host spread fixed and compare equal-budget repeats against independent machines.')
+ }
+
 `);
