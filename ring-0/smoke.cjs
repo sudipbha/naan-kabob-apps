@@ -3145,4 +3145,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 03 keeps the current script and selects the relevant byte, length or frame for the next experiment.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),hex='000102030405060708090a0b8100000786dd';
+ openTerminal(3,'lab',1);let t=activeTerm;
+ for(let [n,off,order,label,pick,out] of [[13,12,'<','capture length','13','short 13 need 14'],[14,12,'<','byte order','<','0x81'],[14,12,'!','field offset','12','0x8100'],[17,16,'!','capture length','17','short 17 need 18'],[18,16,'!','byte order','!','0x86dd'],[18,16,'<','byte order','<','0xdd86'],[18,26,'!','field offset','26','short 18 need 28']]){
+  let code=frameExample(hex,n,off,order);
+  assert.equal(terminalRun(t,code),out);
+  let r=t.fieldPrompt;assert.equal(r.code.slice(r.from,r.to),pick);
+  assert.ok(shellGuide(t).includes('Edit '+label));editSocketLine();assert.equal($('#shellBox').value,r.code);
+  assert.equal(terminalRun(t,r.code),out);$('#shellBox').value=''
+ }
+ terminalRun(t,frameExample(hex.slice(0,26),14,12,'!'));assert.equal(t.fieldPrompt.label,'Edit source bytes');
+ terminalRun(t,'clear');assert.ok(!t.fieldPrompt);
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('Lab 04 selects the capture length, offset, source bytes or endian flag without changing other fields.')
+ }
+
 `);
