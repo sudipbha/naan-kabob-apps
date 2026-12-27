@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='marginAudit')return marginReplay(trace);
  if(trace?.kind==='signAudit')return signAuditReplay(trace);
  if(['patterns','span','limits'].includes(trace?.kind))return finalReplay(trace);
  if(trace?.kind==='compare')return projectCompare(trace);
@@ -3447,6 +3448,29 @@ function signAuditReplay({values,limit}){
  return panelFX(s,`Sums in ns: ${sums.join(', ')}. Include both tails and ties at ±${limit}. ${eq}`,166)
 }
 
+
+function marginAudit(a,b,n){
+ let edge=-(a+(n%3===0?0:.5)),other=edge-b,high=n%2?[edge,other]:[other,edge];
+ let rows=high.map((hi,i)=>[hi-2*(2+(b+i+n)%5),hi]);
+ let margin=Math.ceil(-edge)-1;
+ return [`Two simulated workloads give 95% intervals for B − A in ns. First [${rows[0].join(', ')}], replication [${rows[1].join(', ')}]. Both upper endpoints must be strictly below −M. What is the largest whole number M in ns that these results clear?`,margin,'Use the higher upper endpoint. Equality fails. This sensitivity check describes the simulation only. Keep the original decision tied to the margin chosen before testing.',{kind:'marginAudit',rows,margin}]
+}
+function marginReplay({rows,margin}){
+ let min=Math.min(...rows.flat())-1,point=v=>49+280*(v-min)/-min;
+ let s=labelFX(180,18,'B − A · upper ends must clear gold',paleFX,14);
+ for(let [i,[lo,hi]] of rows.entries()){
+  let y=53+i*46;
+  s+=labelFX(22,y+5,i+1,paleFX,15);
+  s+=moverFX(lineFX(point(lo),y,point(hi),y,iceFX)+lineFX(point(lo),y-6,point(lo),y+6,iceFX)+lineFX(point(hi),y-7,point(hi),y+7,mintFX),0,-6,i*75);
+  s+=labelFX(point(lo)+6,y-12,lo,paleFX,13,'end')+labelFX(point(hi)+10,y-12,hi,mintFX,13)
+ }
+ let worst=Math.max(...rows.map(row=>row[1]));
+ for(let y of [53,99])s+=lineFX(point(-margin),y-9,point(-margin),y+9,goldFX);
+ s+=labelFX(180,131,`Worst upper end ${worst} < ${-margin} ns`,mintFX,15);
+ s+=labelFX(180,155,`${margin} ns clears both · ${margin+1} ns fails`,goldFX,15);
+ return panelFX(s,`Intervals ${rows.join(' and ')} ns. Higher endpoint ${worst}. Largest whole margin ${margin} ns.`,172)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3484,7 +3508,8 @@ function challengeFor(w,n){
  case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
  case 50:return signAudit(n);
  case 34:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.',{kind:'signs',pairs:d+2}];
- case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.',{kind:'decision',limit:c,upper:b}]
+ case 51:return marginAudit(a,b,n);
+ case 35:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.',{kind:'decision',limit:c,upper:b}]
  }
 }
 function proofTask(w,j,n){

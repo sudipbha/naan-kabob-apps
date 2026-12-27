@@ -2479,4 +2479,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 51 exact paired tests enumerate both tails and retain ties across 160 trials.')
  }
 
+
+ {
+ let ties=0,sets=new Set();
+ for(let n=0;n<238;n++){
+  let [q,v,h,t]=challengeFor(51,n),best=-1;
+  for(let k=0;k<=30;k++)if(t.rows.every(row=>row[1]< -k))best=k;
+  assert.equal(v,best);assert.ok(t.rows.every(row=>row[0]<row[1]));
+  if(t.rows.some(row=>row[1]===-v-1))ties++;
+  assert.ok(q!==challengeFor(35,n)[0]&&q!==challengeFor(51,n+1)[0]&&q!==transferCheck(51,n)[0]);
+  let svg=readReplay(t);assert.ok(svg.includes('Largest whole margin '+best)&&!svg.includes('NaN'));sets.add(q)
+ }
+ assert.ok(sets.size>100&&ties>50);console.log('Week 52 report margins verified by direct comparison across 238 scenarios with strict ties and fractional endpoints.')
+ }
+
 `);
