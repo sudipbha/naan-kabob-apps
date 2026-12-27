@@ -6958,4 +6958,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' buffer diagrams distinguish skipped and overlapping bytes from proposed out-of-range reads.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let part of [0,1]){
+  openTerminal(0,'lab',part);
+  let t=activeTerm;
+  for(let cmd of ['ip -br addr','ip -brief address show lo','ip -4 a ls dev lo','ip -6 addr','ip -br -6 addr show dev lo','ip addr show dev eth0','ip -6 addr show dev eth0']){
+   shellSubmit(cmd);
+   if(cmd==='ip -6 addr show dev eth0'){
+    assert.ok(t.note.includes('IPv4 only'));assert.ok(routeButton(t).includes('Remove filters'));assert.ok(!t.nextRoute)
+   }else{
+    let addr=cmd.includes('eth0')?'192.0.2.10':cmd.includes('-6')?'::1':'127.0.0.1';
+    assert.equal(t.nextRoute,addr);assert.ok(t.note.includes(addr));
+    if(!cmd.includes('eth0'))assert.ok(t.note.includes('UNKNOWN'));
+    shellSubmit('ip route get '+addr);assert.equal(t.routeView.dev,'lo')
+   }
+   n++
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(n+' Lab 01 address forms explain loopback state and lead to the matching route or filter reset.')
+ }
+
 `);

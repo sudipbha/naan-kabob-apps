@@ -8088,7 +8088,7 @@ function interfaceReport(t,cmd){
   t.note='Use ip -br link to see the interfaces in this network namespace.';
   return `Device "${only}" does not exist.`
  }
- if(!t.ns&&t.i===0&&t.kind==='lab')t.note=stats&&only!=='eth0'?'Compare the lo counters before and after a local send. Both RX and TX move on loopback.':only==='eth0'?'eth0 belongs to the simulated network. Try ip addr show lo for local delivery.':link?'The UP flag on lo means it is enabled. UNKNOWN is its operational state, not a failed delivery.':family===6?'::1 is the IPv6 loopback address. The Python lab uses IPv4.':'127.0.0.1 is on lo. Traffic to that address stays on this computer.';
+ if(!t.ns&&t.i===0&&t.kind==='lab'&&(stats||link))t.note=only==='eth0'?'eth0 belongs to the simulated network. Try ip addr show lo for local delivery.':stats?'Compare the lo counters before and after a local send. Both RX and TX move on loopback.':'The UP flag on lo means it is enabled. UNKNOWN is its operational state, not a failed delivery.';
  let out=[];
  for(let name of devices){
   let local=name==='lo',peer=!local&&t.ns&&t.peer,down=local?t.ns&&!t.up:peer&&!peer.up;
@@ -8123,7 +8123,18 @@ function interfaceReport(t,cmd){
    for(let side of ['RX','TX'])out.push(side+': '+'bytes'.padStart(bw-4)+' '+'pkts'.padStart(pw)+' err drop',String(bytes).padStart(bw)+' '+String(packets).padStart(pw)+'   0    0')
   }
  }
- if(family===6&&!scope&&!link&&!stats&&out.length&&!t.ns&&t.kind==='lab'&&t.i===0)t.nextRoute='::1';
+
+ if(!scope&&!link&&!t.ns&&t.kind==='lab'&&t.i===0){
+  if(!out.length){
+   t.note='No address matches these filters. This simulated eth0 has IPv4 only. Remove the filters to see both devices.';
+   t.scopeNext='ip -br addr'
+  }else if(!stats){
+   t.nextRoute=only==='eth0'?'192.0.2.10':family===6?'::1':'127.0.0.1';
+   if(only==='eth0')t.note='192.0.2.10 belongs to eth0. If you send to your own address, which device actually carries the packet?';
+   else t.note=(family===6?'::1 is IPv6 loopback.':'127.0.0.1 is on lo, the loopback interface.')+' Traffic stays on this computer. UNKNOWN is a link state. Loopback is enabled here.'
+  }
+ }
+
  if(scope&&!t.ns&&t.kind==='lab'&&t.i===0){
   if(!out.length)t.scopeNext='ip -br addr';
   else if(scope==='host')t.scopeNext='ip -br addr scope global';
@@ -8235,7 +8246,7 @@ function terminalLine(t,line){
  if(m=cmd.match(/^ip (?:-4 )?(?:route|r)(?: (?:show|list|ls))?(?: table (local|main|254|255))?$/))return routeTable(t,m[1]);
  if(cmd==='ip link set lo up'){t.up=true;return ''}
  if(cmd.startsWith('ip ')){
-  if(cmd==='ip -br addr'&&!t.ns)t.nextRoute='127.0.0.1';
+
   let result=interfaceReport(t,cmd);
   if(result!==undefined)return result;
   return 'Practice ip: try ip -br addr, ip addr show dev lo, ip addr scope host, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
