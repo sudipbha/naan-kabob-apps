@@ -6742,6 +6742,9 @@ function terminalLine(t,line){
 
  function streamHandoff(t){
   if(!t.streamPrompt?.matched||t.python||t.pending)return '';
+  return streamReturnLabel()
+ }
+ function streamReturnLabel(){
   let r=currentLab===1&&currentTrial===1&&fieldResult;
   if(!r)return 'Return to challenge';
   if(r.ok)return 'Back to Lab 02 · Continue';
@@ -7297,7 +7300,14 @@ function shellGuide(t){
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))next=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`;
  let example=duplexExample(t);
  if(example)next=`<button onclick="shellWrite(duplexExample(activeTerm)[1])">${example[0]}</button>`;
- else if(t.kind==='lab'&&t.steps.length&&t.step===t.steps.length&&(t.i===0||t.i===1&&b?.eof))next='<button onclick="modal.close()">Return to challenge</button>';
+ else if(t.kind==='lab'&&t.steps.length&&t.step===t.steps.length&&(t.i===0||t.i===1&&b?.eof)){
+  let label='Return to challenge';
+  if(currentLab===t.i&&currentTrial===t.part&&fieldResult){
+   let destination=t.i===1&&t.part?streamReturnLabel():terminalReturn(t);
+   label+=' · '+destination.slice(destination.indexOf(' · ')+3)
+  }
+  next='<button onclick="modal.close()">'+esc(label)+'</button>'
+ }
  let line=shellExample(t),retry=retryDestination(t);
  let repair=fix||(retry?`<button onclick="editSocketLine()">Edit port · ${esc(retry.code)}</button>`:'');
  let insert=!repair&&line?`<button class="pyStep" onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(pythonPurpose(t,b))}<code>${esc(line)}</code></button>`:'';
@@ -7388,7 +7398,7 @@ function shellKey(e){
 }
 function refreshCommands(t){
  let choices=$('#shellChoices'),menu=shellGuide(t);
- $('#shellReturn').hidden=!!streamHandoff(t);
+ $('#shellReturn').hidden=menu.startsWith('<button onclick="modal.close()">');
  if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
 }
 function shellSubmit(command){

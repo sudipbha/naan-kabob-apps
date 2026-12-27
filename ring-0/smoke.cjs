@@ -4621,4 +4621,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('A matching KE, RNEL and EOF trace leads to the current Lab 02 action without granting a star.')
  }
 
+
+ {
+ let orig=[currentLab,currentTrial,fieldResult],count=0;
+ for(let [i,p,taps,msg] of [[1,1,[],'Read KE first'],[1,1,[1],'Read RNEL next'],[1,1,[1,3],'Read once more for EOF'],[0,0,[1,2],'Receive the waiting message']]){
+  currentLab=i;currentTrial=p;fieldResult=labEngine(i,p,taps);openTerminal(i,'lab',p);let t=activeTerm;
+  shellSubmit('python3');for(let l of t.steps)shellSubmit(l);
+  let first=shellGuide(t).split('<details')[0];
+  assert.ok(first.includes(msg));assert.ok($('#shellReturn').hidden);
+  shellSubmit('exit()');assert.ok(!$('#shellReturn').hidden);
+  modal.close();closeTerminal();count++
+ }
+ ;[currentLab,currentTrial,fieldResult]=orig;
+ console.log(count+' interactive Python walkthroughs show a single contextual challenge return and restore the footer on exit.')
+ }
+
 `);
