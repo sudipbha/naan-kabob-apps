@@ -7465,4 +7465,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log(n+' numbered frame positions and parallel handoffs keep ownership visible during rejected moves and frame selection.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let cmd of ['./handoff fill rx app tx done free','./handoff fill rx app tx B fill rx A done free','./frames 2 fill rx app tx done free']){
+  openTerminal(10,'lab',cmd.includes(' B ')?1:0);let t=activeTerm;shellSubmit(cmd);
+  let run=t.replay,log=$('#shellLog').textContent,base=cmd.startsWith('./frames')?2:1;
+  assert.equal(handoffDraft(t),'');
+  for(let i=0;i<run.count;i++){
+   replayMoment(i);assert.ok(shellGuide(t).split('<details')[0].includes('handoffBranch'));
+   handoffBranch();assert.equal($('#shellBox').value,cmd.split(' ').slice(0,base+i).join(' ')+' ');
+   assert.equal($('#shellLog').textContent,log);assert.equal(t.replay,run);count++
+  }
+  replayMoment(run.count);assert.ok(!shellGuide(t).includes('handoffBranch'));
+  modal.close();closeTerminal()
+ }
+ openTerminal(10);shellSubmit('./handoff fill tx rx app');assert.ok(shellGuide(activeTerm).split('<details')[0].includes('Edit step 2'));replayMoment(3);assert.equal(handoffDraft(activeTerm),'./handoff fill ');
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' rewound AF_XDP steps become editable command prefixes without rerunning, replacing the trace or awarding credit.')
+ }
+
 `);
