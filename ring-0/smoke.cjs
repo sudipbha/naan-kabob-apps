@@ -3982,4 +3982,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' guard explanations distinguish rejected reads, early returns and marker verdicts across 33–35 bytes.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(4,'lab',0);let t=activeTerm;
+ for(let cmd of ['./check-r0 unset','./check-r0 1','./check-r0 2','sudo ./run']){
+  shellSubmit(cmd);let code=t.program.code,log=$('#shellLog').textContent;
+  assert.equal(programTiles(t).split('aria-pressed="true"').length,2);
+  inspectRegister(0);assert.ok($('#registerMath').textContent.includes(code?'r0 = '+code:'writing 0'));
+  inspectRegister(1);assert.ok($('#registerMath').textContent.includes(code?'load time':'R0 !read_ok'));
+  inspectRegister(2);assert.ok($('#registerMath').textContent.includes(code===1?'XDP_DROP':code===2?'XDP_PASS':'No program ran'));
+  assert.equal($('#shellLog').textContent,log)
+ }
+ assert.equal(t.program.origin,'gate.o');modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('R0, load and frame inspections distinguish unset from numeric zero and verification from delivery.')
+ }
+
 `);

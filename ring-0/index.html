@@ -442,7 +442,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
 .guardRead{grid-template-columns:repeat(3,minmax(0,1fr))}
 .guardRead button.missing{background:#371d34;color:#ffd4dc}
-#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+#registerMath,#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -5915,11 +5915,31 @@ function registerRun(t,code,origin){
   code===1?'The verifier accepted the program. Every test frame stops at this hook.':'The verifier accepted the program. Every test frame continues into Linux. Delivery is still a separate question.')+
   (origin==='Helper'?' This test leaves gate.o unchanged.':' This run uses the compiled gate.o.')
 }
+
+function registerStep(p,j){
+ let c=p.code;
+ if(!j)return c?'r0 = '+c+' · Write the return value before exit. This example returns the same value for every packet.':'exit · No instruction wrote the return register R0. Unset is different from writing 0.';
+ if(j===1)return c?'At load time the verifier checks that exit can read R0. Both DROP and PASS satisfy this check.':'R0 !read_ok · The verifier cannot prove that R0 holds a value at exit. Linux refuses to load the program.';
+ if(!c)return 'No program ran. None of the three test packets received a verdict.';
+ return c===1?'XDP_DROP · The hook stops each test packet before it reaches the network stack.':'XDP_PASS · Each test packet continues into the network stack. A listening socket is still needed for delivery to an app.'
+}
+function inspectRegister(index){
+ let p=activeTerm?.program;
+ if(!p||inPause()||![0,1,2].includes(index))return;
+ for(let j=0;j<3;j++)$('#registerStage'+j).setAttribute?.('aria-pressed',String(j===index));
+ let math=$('#registerMath');
+ math.textContent=registerStep(p,index);
+ revealMath(modal,$('#registerStage'+index),math)
+}
 function programTiles(t){
  if(!t.program)return '';
  let {code,origin,action}=t.program;
- return `<span class="wireDecode"><span class="${code?'present':'missing'}">${origin}<strong>R0 ${code||'unset'}</strong></span><span class="${code?'present':'missing'}">Load<strong>${code?'OK':'Rejected'}</strong></span><span class="${code===1?'missing':'present'}">Frames<strong>${code?'3 × ':''}${action}</strong></span></span>`
+ let stages=[[origin,'R0 '+(code||'unset'),!code],['Load',code?'OK':'Rejected',!code],['Frames',(code?'3 × ':'')+action,code===1]];
+ let cells=stages.map(([label,value,warn],i)=>`<button id="registerStage${i}" aria-pressed="${i===0}" onclick="inspectRegister(${i})" class="${warn?'missing':'present'}">${label}<strong>${value}</strong></button>`).join('');
+ return `<span class="wireDecode orderRead guardRead">${cells}</span><small>Tap each stage to follow the return value</small><span id="registerMath">${registerStep(t.program,0)}</span>`
 }
+
+
 function programCompare(t){
  if(!t.program)return '';
  let code=t.program.code===2?1:2;
