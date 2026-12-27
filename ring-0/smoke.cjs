@@ -7068,4 +7068,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 01 detects address mismatches on matching ports, selects the IP for repair and queues only a fresh resend.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let part of [0,1])for(let port of [8000,9000])for(let ip of ['127.0.0.1','127.0.0.2','127.6.7.8']){
+  openTerminal(0,'lab',part,port);let t=activeTerm;
+  shellSubmit('ip route get '+ip);let menu=shellGuide(t);
+  assert.ok(menu.includes('Test UDP'));assert.equal(menu.split('<details')[0].split('<button').length,2);
+  assert.equal(menu.split('<details')[0].includes('Test UDP'),ip!=='127.0.0.1');
+  shellWrite(aliasExample(t),true);let script=$('#shellBox').value;
+  assert.ok(script.includes(t.steps[2]));assert.ok(!script.includes('8000'));shellSubmit();
+  let a=t.udpPrompt;assert.ok(a);assert.equal(a.code.slice(a.from,a.to),ip==='127.0.0.1'?'127.0.0.2':ip);
+  assert.equal(t.udpStats.UdpNoPorts,1);
+  shellSubmit('ip route get 192.0.2.11');assert.equal(aliasExample(t),'');
+  modal.close();closeTerminal();count++
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' route-to-UDP rehearsals hold the destination port fixed and leave the original challenge untouched.')
+ }
+
 `);

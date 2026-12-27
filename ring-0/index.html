@@ -8206,6 +8206,18 @@ function routeLookup(t,ip){
   if(gateway)return 'default via 192.0.2.1 dev eth0';
   return (local?'local ':'')+prefix+' dev '+dev+(local?' table local':'')+' proto kernel scope '+(local?'host':'link')+' src '+r.src
  }
+
+ function aliasExample(t){
+  let ip=t.routeView?.dest;
+  if(!ip?.startsWith('127.')||t.python||t.ns||t.kind!=='lab'||t.i!==0)return '';
+  let dest=ip==='127.0.0.1'?'127.0.0.2':ip;
+  return t.prompts[0].replace(/(t\.sendto\(b"\w+", )\("127\.0\.0\.1", \d+\)/,(_,prefix)=>prefix+'("'+dest+'", 9000)')
+ }
+ function aliasOffer(t){
+  if(!aliasExample(t))return '';
+  return '<button onclick="shellWrite(aliasExample(activeTerm),true)">Test UDP · same port, different IP</button>'
+ }
+
  function fibButton(t){
   let ip=t.routeView?.dest;
   if(!ip||ip==='::1'||t.ns||t.i!==0||t.kind!=='lab')return '';
@@ -9076,7 +9088,7 @@ function shellGuide(t){
   }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
-  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
@@ -9101,7 +9113,7 @@ function shellGuide(t){
   let retry=customPortRetry(t);
   let offer=code.startsWith('ss ')?'':code?`<button onclick="shellWrite(alternateQueue(activeTerm)[1])">${label} · ${esc(code)}</button>`:`<button onclick="modal.close()">${label} · Return to challenge</button>`;
   if(code==='ss -lun'&&!t.python.ports.size)inspect.unshift(`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`);
-  if(retry)offer='<button onclick="editSocketLine()">Edit port · '+esc(retry.code)+'</button>';
+  if(retry)offer='<button onclick="editSocketLine()">Edit '+(retry.ip?'IP':'port')+' · '+esc(retry.code)+'</button>';
   return pythonChoices(fix,offer,resend,...inspect)
  }
  let b=t.python.names.get('b'),next='';
