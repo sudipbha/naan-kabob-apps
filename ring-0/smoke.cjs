@@ -6706,4 +6706,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' TX ownership stages conserve the pool and '+blocked+' impossible allocations are rejected before any return.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),same=0;
+ for(let p of [0,1])for(let a=0;a<4;a++)for(let b=0;b<4;b++){
+  let r=rig(9,p,a,b),m=experimentMoment({trials:[{a,b,r}]},0);
+  let n=p?10:6,value=p?17:9,step=p?24:16;
+  assert.equal(m.bar,plotRig(9,r,a,b,!!p));
+  assert.ok(m.bar.includes(value+' data + 7 padding')&&m.bar.includes('required '+step+' B'));
+  assert.equal(m.bar.includes('All CPU slots present'),r.alts[b]===n);
+  assert.equal(r.ok,r.alts[b]===n&&r.opts[a]===step);
+  if(!r.ok&&r.readings[2][1]===0){assert.ok(r.trace.includes('CPU 1')&&r.trace.includes('byte 16'));same++}
+ }
+ assert.equal(same,1);
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('32 per-CPU layouts show byte padding and slot count separately, including the equal-total wrong-stride case.')
+ }
+
 `);

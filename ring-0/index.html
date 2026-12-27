@@ -2591,7 +2591,7 @@ function plotRig(i,r,x,y,b=rb===1){
  case 6:return poolPicture(r)
  case 7:title='Millions of packets / second';bars([['Wire',a],['Workers',d]]);break;
  case 8:title='Reader vs reclaim · ticks';bar(30,39,d*29,c);line(30+a*29,31,30+a*29,65,g);dot(30+f*29,45,f<=d?e:p);txt(180,85,'Publish '+a+' · end '+d+' · free '+f);break;
- case 9:title='Space in bytes · '+v+' slots';bars([['Reserved',a],['Need',d]]);break;
+ case 9:return perCpuPicture(r)
  case 10:title='Record state · tick '+f;cells([f>=(b?8:5)?'A ready':'A busy',f>=(b?6:3)?'B ready':'B busy'],(_,q)=>q.endsWith('busy')?g:c);txt(180,90,v+' → '+d+' visible',p);break;
  case 11:title='Move at tick '+(b?5:3)+' · total '+(b?60:40);cells(['A@'+u+' = '+a,'B@'+v+' = '+d],()=>c);txt(180,90,'Observed '+f,f===(b?60:40)?p:e);break;
  case 12:{
@@ -6844,6 +6844,29 @@ function replaySavedTrials(t){
 
 
  
+
+ function perCpuPicture(r){
+  if(!r.perCpu)return '';
+  let {n,bytes,stride,count,expected}=r.perCpu;
+  let width=320/Math.max(stride,expected),body=labelFX(180,16,`One copy · ${bytes} data + ${expected-bytes} padding`,iceFX);
+  for(let j=0;j<Math.max(stride,expected);j++){
+   let col=j<bytes?mintFX:j<expected?goldFX:paleFX;
+   body+=boxFX(20+j*width,24,width-2,14,col,j<expected?col:'#101a30',2)
+  }
+  let marker=20+stride*width;
+  body+=lineFX(marker,21,marker,44,stride===expected?mintFX:badFX);
+  body+=labelFX(180,59,`Your stride ${stride} B · required ${expected} B`,stride===expected?mintFX:badFX);
+  let cell=320/Math.max(count,n);
+  for(let j=0;j<Math.max(count,n);j++){
+   let col=j>=count||j>=n?badFX:j<4?mintFX:iceFX;
+   let name=j>=n?'extra':j>=count?'−':String(j);
+   body+=boxFX(20+j*cell,67,cell-3,21,col,'#0d1b31',4)+labelFX(20+(j+.5)*cell-1,82,name,col,name==='extra'?10:13)
+  }
+  let slots=count===n?'All CPU slots present':count<n?`${n-count} CPU slots missing`:`${count-n} extra CPU slots`;
+  body+=labelFX(180,105,`0–3 online · ${slots}`,paleFX,12);
+  return panelFX(body,`${bytes} data bytes plus ${expected-bytes} padding bytes per CPU. Selected stride ${stride}, required ${expected}. CPUs 0 through 3 online. ${slots}.`,113)
+ }
+
  function poolPicture(r){
   if(!r.pool)return '';
   let {n,batch,held,free}=r.pool;
@@ -6892,7 +6915,7 @@ function experimentMoment(run,at){
   let base=run.trials[0].r.readings;
   let sourceCall=at?'Replication · first run below each result':'First run';
   let summary=at?'First run: '+base.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. ':'';
-  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:poolPicture(r)||rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:perCpuPicture(r)||poolPicture(r)||rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),!!r.pool&&i===2&&v<4,at?trialChange(previous.r.readings[i][1],v,key):'']);
@@ -6903,7 +6926,7 @@ function experimentMoment(run,at){
  if(r.ok)caption+='All model checks pass. Practice only. Return to the lab.';
  else if(missed.length)caption+='Check '+missed.join(', ')+'.';
  caption=caption.trim();
- return {cells,caption,bar:poolPicture(r)||rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
+ return {cells,caption,bar:perCpuPicture(r)||poolPicture(r)||rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
@@ -9878,7 +9901,10 @@ function rigB(i,pick,x,y){
  }
  if(i===9){
   let n=pick(6,10),bytes=pick(9,17),stride=[8,16,24,32][x],count=[4,6,8,10][y],expected=Math.ceil(bytes/8)*8;
-  return labR('Per-CPU layout',`One map lookup, ${n} possible CPUs, four online. Each value occupies ${bytes} bytes before padding. Allocate the exact user buffer for all copies.`,'Stride in bytes',[8,16,24,32],'CPU slots',[4,6,8,10],[['Allocated',stride*count],['Required',n*expected],['Delta',stride*count-n*expected]],[['Eight-byte rounding',stride===expected],['All possible CPUs',count===n]],`${count} slots × ${stride} B = ${count*stride} B`,'For this per-CPU lookup round a value up to an eight-byte stride and use the possible CPU count. Exclude map metadata and allocator costs.','What does this buffer size describe?','Values returned for a single key','All kernel memory used by the map','Only CPUs that handled one packet','Each per-CPU value occupies a padded slot. A process’s allowed CPU set and a machine’s possible CPU set need not match.',6)
+  let model=labR('Per-CPU layout',`One map lookup, ${n} possible CPUs, four online. Each value occupies ${bytes} bytes before padding. Choose the correct distance between copies (stride) and the number of CPU slots for the lookup buffer.`,'Stride in bytes',[8,16,24,32],'CPU slots',[4,6,8,10],[['Allocated',stride*count],['Required',n*expected],['Delta',stride*count-n*expected]],[['Eight-byte rounding',stride===expected],['All possible CPUs',count===n]],`${count} slots × ${stride} B = ${count*stride} B`,'For this per-CPU lookup round a value up to an eight-byte stride and use the possible CPU count. Exclude map metadata and allocator costs.','What does this buffer size describe?','Values returned for a single key','All kernel memory used by the map','Only CPUs that handled one packet','Each per-CPU value occupies a padded slot. A process’s allowed CPU set and a machine’s possible CPU set need not match.',6)
+  model.perCpu={n,bytes,stride,count,expected};
+  if(count*stride===n*expected&&!model.ok)model.trace+=`. Total fits. Your layout places CPU 1 at byte ${stride}. Its value starts at byte ${expected}.`;
+  return model
  }
  if(i===10){
   let [a,c]=ringTimes(pick(0,1)),time=[3,5,6,8][x],policy=['By finish','By reserve'][y],vis=y?(time>=a?2:0):Number(time>=a)+Number(time>=c);
