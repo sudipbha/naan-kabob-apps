@@ -5397,4 +5397,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Seven wrong KERNEL splits reopen the first mismatched read and keep earlier correct bytes intact.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),nl=String.fromCharCode(10);
+ openTerminal(2,'lab');let t=activeTerm,base=t.prompts.find(p=>p.includes('mmap.PAGESIZE'));
+ let cmd=list=>base.replace('0, n-1, n, n+7',list);
+ let src=cmd('n - 1, n, n + 1, 8191, 0,');shellSubmit(src);
+ assert.equal(t.replay.reads.length,5);
+ for(let [idx,d] of [4095,4096,4097,8191,0].entries()){
+  replayMoment(idx);assert.equal(t.replay.reads[idx].cells[2][1],d%4096);
+  assert.ok($('#traceValues').innerHTML.includes(d<4096?'First':'Second'));
+  let addr=0x7f1020400000+d;assert.ok($('#shellLog').textContent.includes('4096 0x'+addr.toString(16)+' ('+Math.floor(addr/4096)+', '+d%4096+')'))
+ }
+ for(let expr of ['n+4096','0-1','n+bad','1,,2','01','0,'.repeat(13)]){
+  assert.ok(terminalRun(t,cmd(expr)).includes('Practice mmap'));assert.ok(!t.replay)
+ }
+ assert.equal(terminalRun(t,base).split(nl).length,4);
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Editable mmap offsets and address replays cover both pages, boundary bytes and invalid input.')
+ }
+
 `);

@@ -5962,6 +5962,26 @@ function statsReplay(t,src){
  return ['['+d.join(', ')+']','['+s.join(', ')+']',metric==='median'&&even&&Number.isInteger(v)?v.toFixed(1):String(v)].join('\n')
 }
 
+
+ function mappedAddresses(ctx,list){
+  const n=4096,base=0x7f1020400000,items=list.trim().replace(/,$/,'').split(',');
+  if(items.length>12)return 'Practice mmap: choose at most 12 offsets.';
+  let reads=[],out=[];
+  for(let item of items){
+   let expr=item.trim(),m=expr.match(/^(n|0|[1-9]\d{0,4})(?:\s*([+-])\s*(0|[1-9]\d{0,4}))?$/);
+   if(!m)return 'Practice mmap: use offsets like 0, n-1, n, n+7 or 8191.';
+   let d=(m[1]==='n'?n:+m[1])+(m[2]==='-'?-1:1)*Number(m[3]||0);
+   if(d<0||d>=2*n)return 'Practice mmap: the two mapped pages cover offsets 0 through 8191. Try n-1, n or n+1.';
+   let addr=base+d,page=Math.floor(addr/n),off=addr%n,hex='0x'+addr.toString(16);
+   out.push(`${n} ${hex} (${page}, ${off})`);
+   let caption=(off===0?'First byte of ':off===n-1?'Last byte of ':'Inside ')+(d<n?'the first':'the second')+' mapped page. '+(off===n-1?'The next byte has offset 0.':'The offset is the remainder after division by 4096.');
+   reads.push({sourceCall:`i = ${expr} · ${hex}`,cells:[['Byte',d],['Page',d<n?'First':'Second'],['Offset',off]],caption})
+  }
+  ctx.replay={unit:'Address',reads,count:reads.length-1,compare:true,start:Math.max(0,reads.findIndex(r=>r.cells[2][1]===4095))};
+  ctx.note='Each tuple shows a virtual page number and its byte offset. The address is simulated. Physical frames are hidden.';
+  return out.join('\n')
+ }
+
 function pythonFixture(ctx,src,trace){
  if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim());
  if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
@@ -5969,10 +5989,8 @@ function pythonFixture(ctx,src,trace){
  if(/^start\s*=/.test(src.trim()))return pageOutput(ctx,src.trim());
  let i=ctx.i,clean=s=>s.trim().replace(/\s+/g,' '),model=l=>labs[l][3].split("<<'PY'\n")[1]?.split('\nPY')[0]||'';
  if(/(?:import socket|socketpair\(|socket\.socket\()/.test(src))return socketPython(ctx,src,trace);
- if(clean(src)===clean(model(2))){
-  let p=0x7f1020400000;
-  return [0,4095,4096,4103].map(d=>`4096 0x${(p+d).toString(16)} (${Math.floor((p+d)/4096)}, ${d%4096})`).join('\n')
- }
+ let offsets=src.match(/for i in \[([^\]\n]*)\]:/);
+ if(offsets&&clean(src.replace(offsets[0],'for i in [0, n-1, n, n+7]:'))===clean(model(2)))return mappedAddresses(ctx,offsets[1]);
  let hex=src.match(/bytes\.fromhex\(["']([0-9a-f]{28})["']\)/i)?.[1];
  if(hex&&clean(src.replace(hex,'00112233445566778899aabb0800'))===clean(model(3)))return `12 short\n13 short\n14 0x${parseInt(hex.slice(-4),16).toString(16)}`;
  let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
