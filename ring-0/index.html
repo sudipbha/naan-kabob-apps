@@ -1954,6 +1954,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
+ if(i===4&&!r.ok&&labTaps.length)msg=registerDirection(r);
  if(i===2&&r.problem)msg=pageDirection(t,r);
  if(i===3&&!r.ok&&labTaps.length)msg=decodeDirection(t,r);
  if(i===6&&!r.ok&&labTaps.length){
@@ -2572,7 +2573,18 @@ function pathHome(){
 
  
  
- function decodeDirection(part,r){
+ 
+ function registerDirection(r){
+  let {imm,loaded,runs}=r.model;
+  if(imm===null)return 'R0 has no value at exit. Tap R0 = 2 to return PASS.';
+  if(imm===1){
+   let what=runs.length?'All three frames returned DROP.':loaded===1?'DROP passed verification, but the service needs PASS.':'This edit returns DROP.';
+   return what+' Tap R0 = 2 to choose PASS.'
+  }
+  return loaded===2?'PASS is loaded. Tap Test run to check all three frames.':'You selected PASS. This version still needs verification. Tap Load.'
+ }
+
+function decodeDirection(part,r){
   let {n,off,little,value}=r.model;
   if(value===null)return `Only ${n} bytes available. Byte 13 is missing. Tap 14 bytes to include it.`;
   if(part&&off===12)return 'Offset 12 is the outer VLAN tag. Tap Offset 16 to reach the inner type.';
@@ -2622,7 +2634,7 @@ function labResumeLine(i,t,taps){
   return `You read ${m.read.join(' then ')}. ${m.source} is still queued. Choose a read large enough to take it.`;
  case 2:return pageDirection(t,r);
  case 3:return decodeDirection(t,r);
- case 4:return m.imm!==2?'Set R0 to the PASS action, then load the new instruction.':m.loaded===2?'PASS is loaded. Tap Test run to check the frames.':'The instruction changed. Load it before testing.';
+ case 4:return registerDirection(r);
  case 5:return m.blocked?'Load rejected. Increase the minimum length to protect byte 33, then tap Run tests.':r.problem?'The 34-byte frame passed when it should drop. Check equality, then tap Run tests.':`${last} selected. Run tests to check the exact fit.`;
  case 6:return counterDirection(t,m);
  case 7:{

@@ -5903,4 +5903,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' Ethernet resume paths fix missing bytes, field position and wire order one control at a time.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),total=0;
+ for(let p of [0,1])for(let n=0;n<256;n++){
+  let taps=[],mask=n;
+  for(let k=0;k<4;k++){
+   taps.push(mask%4);mask=Math.floor(mask/4);
+   if(labEngine(4,p,taps).ok)break
+  }
+  let job=pathJob(4,p+1),key=8+p,device={time:102,taps},other={time:101,taps:[0,2]},data={labSteps:{[key]:mergeLabSteps(device,other)}};
+  assert.equal(mergeLabSteps(other,device),device);
+  let path=taps.slice();for(let step=0;step<3;step++){
+   let r=labEngine(4,p,path);if(r.ok)break;
+   let line=labResumeLine(4,p,path);
+   if(!step)assert.equal(resumeReason(job,data),line);
+   let action=r.actions.findIndex(a=>line.includes('Tap '+a[0]));
+   assert.equal(action,r.model.imm!==2?1:r.model.loaded!==2?2:3);
+   if(r.model.runs.length)assert.ok(line.includes('three frames returned DROP'));
+   path.push(action)
+  }
+  assert.ok(labEngine(4,p,path).ok);total++
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log(total+' saved Lab 05 action sequences restore the right R0 edit, verification or test step.')
+ }
+
 `);
