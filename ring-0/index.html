@@ -5212,6 +5212,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      py.lastSend={port:p,size:payload.length,listener:py.ports.has(p)};
      py.missedSend=interactive&&!py.lastSend.listener?{code:l,sender:s,name}:null;
      ctx.udpSend=py.lastSend;
+     if(ctx.udpStats){ctx.udpStats.UdpOutDatagrams++;if(!py.lastSend.listener)ctx.udpStats.UdpNoPorts++}
      if(py.ports.has(p))py.watch=py.ports.get(p);
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
      py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
@@ -5233,6 +5234,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(s.udp){
      if(!s.queue.length)unavailable(s,n,sourceCall,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
+     if(!peek&&ctx.udpStats)ctx.udpStats.UdpInDatagrams++;
      if(!peek&&py.lastSend?.port===s.port&&!s.queue.length)py.lastSend=null;
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
@@ -5739,7 +5741,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
  let sample=advanced?`./experiment ${x} ${y}`:report?'./compare':labs[i][3];
  let py=sample.match(/(?:strace .*? )?python3 - <<'PY'[\s\S]*?\nPY/);
  let prompts=advanced?[sample,'./experiment --help','./experiment 0 0']:report?['./compare','./compare 2']:[
-  ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1'],
+  ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1','nstat -az'],
   [py?.[0],'python3','ss -xan'],
   ['getconf PAGESIZE',py?.[0]],
   [py?.[0],'ip -s link show lo'],
@@ -5831,7 +5833,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
    note=(actual?'Replay your order. ':'Try two example pairs. ')+'AB runs A first. BA runs B first. This simulated helper accepts up to four pairs.'
   }
  }
- return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
+ return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],udpStats:{UdpInDatagrams:0,UdpNoPorts:0,UdpOutDatagrams:0},packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
 
@@ -6449,7 +6451,7 @@ function inspectSockets(raw){return /^ss(?:[ \t]|$)/.test(raw.trim())&&!/[\r\n]/
 function secondShell(raw){
  let line=raw.trim();
  if(/[\r\n]/.test(line))return false;
- if(inspectSockets(line)||/^(?:pwd|ls(?: -1)?|whoami|uname -r|getconf PAGE_?SIZE|python3 (?:-V|--version)|(?:cat|head|tail) [\w.]+)$/.test(line))return true;
+ if(/^nstat(?:[ \t]|$)/.test(line)||inspectSockets(line)||/^(?:pwd|ls(?: -1)?|whoami|uname -r|getconf PAGE_?SIZE|python3 (?:-V|--version)|(?:cat|head|tail) [\w.]+)$/.test(line))return true;
  if(/^ping(?:[ \t]|$)/.test(line))return true;
  return /^ip[ \t]+(?:-[46]|-br(?:ief)?|-s(?:tats|tatistics)?|a|addr|address|l|link|r|route)(?:[ \t]|$)/.test(line)&&!/[ \t](set|add|del|delete|flush)(?:[ \t]|$)/.test(line)
 }
@@ -6615,6 +6617,15 @@ function routeButton(t){
  return `<button onclick="shellWrite('ip route get ${t.nextRoute}')">${t.routeView?'Compare':'Try'} · ip route get ${t.nextRoute}</button>`
 }
 
+
+ function udpStats(t,cmd){
+  let [,flags,...keys]=cmd.split(/\s+/),counts=t.udpStats;
+  if(!['-az','-za'].includes(flags)||keys.some(k=>!Object.hasOwn(counts,k)))return 'Practice counters: try nstat -az UdpNoPorts or nstat -az for all three UDP counters.';
+  let seen=counts.UdpNoPorts;
+  t.note='UDP totals since terminal reset. '+(seen?seen+' send'+(seen===1?'':'s')+' reached a closed port. A later success does not erase that count.':'No closed ports hit so far. Out counts sends. In counts datagrams consumed, even with a short read.');
+  return ['#kernel',...Object.entries(counts).filter(([k])=>!keys.length||keys.includes(k)).map(([k,v])=>k.padEnd(22)+String(v).padStart(5)+'   0.0')].join('\n')
+ }
+
 function terminalLine(t,line){
  t.pingView=null;t.routeView=null;t.nextRoute='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
@@ -6622,6 +6633,7 @@ function terminalLine(t,line){
  if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
+ if(/^nstat(?:\s|$)/.test(cmd))return udpStats(t,cmd);
  if(cmd==='pwd')return '/home/student/ring0';
  if(cmd==='whoami')return 'student';
  if(cmd==='ls'||cmd==='ls -1')return [...t.files.keys()].sort().join(cmd==='ls'?'  ':'\n');
@@ -7222,6 +7234,7 @@ function shellGuide(t){
  }
 
  let inspect=[];
+ if(t.udpStats?.UdpOutDatagrams)inspect.push(`<button onclick="shellSubmit('nstat -az')">Second shell · nstat -az</button>`);
  if(t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`);
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect.push(`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`);
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`);

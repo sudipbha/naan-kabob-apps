@@ -4536,4 +4536,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(total+' reordered ping commands match packet totals and show each layer of the echo.')
  }
 
+
+ {
+ let t=labConsole(0),run=x=>terminalRun(t,x);
+ let check=(sent,missed,read)=>{
+  let out=run('nstat -az');
+  for(let [key,n] of [['UdpOutDatagrams',sent],['UdpNoPorts',missed],['UdpInDatagrams',read]]){
+   let line=run('nstat -za '+key).split(String.fromCharCode(10))[1];
+   assert.ok(out.includes(line)&&line.startsWith(key)&&line.trim().endsWith(n+'   0.0'))
+  }
+ };
+ check(0,0,0);run('python3');run('import socket');run('s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)');run('s.bind(("127.0.0.1",9000))');
+ assert.equal(run('s.sendto(b"HELLO", ("127.0.0.1",8000))'),'5');check(1,1,0);
+ assert.equal(run('s.sendto(b"HELLO", s.getsockname())'),'5');check(2,1,0);
+ run('s.recvfrom(3, socket.MSG_PEEK)');check(2,1,0);run('s.recvfrom(2)');check(2,1,1);
+ run('exit()');run('ping -c 3 localhost');check(2,1,1);run(t.prompts[1]);check(3,1,2);
+ run('reset');check(0,0,0);assert.ok(run('nstat -az constructor').includes('Practice counters'));
+ console.log('UDP statistics separate a closed port from a queued datagram, peek and short read across Python sessions.')
+ }
+
 `);
