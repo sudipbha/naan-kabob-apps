@@ -3438,4 +3438,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('UDP queue preview separates datagrams, including empty messages, and guides reads before closing the receiver.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ openTerminal(0,'lab',0,8000,4);let t=activeTerm,box=$('#shellBox'),old=box.setSelectionRange;
+ box.setSelectionRange=(a,b)=>{box.selectionStart=a;box.selectionEnd=b};
+ shellSubmit('python3');for(let c of t.steps.slice(0,5))shellSubmit(c);
+ let cmd='t.sendto(b"8000", ("127.0.0.1", 8000))';
+ shellSubmit(cmd);assert.equal(retryDestination(t),null);
+ shellSubmit('s.recv(4)');assert.ok(shellGuide(t).includes('Edit port'));
+ shellSubmit('ss -lun');assert.ok(shellGuide(t).includes('Edit port'));
+ editSocketLine();assert.equal(box.selectionStart,cmd.lastIndexOf('8000'));
+ assert.equal(box.value.slice(box.selectionStart,box.selectionEnd),'8000');
+ box.value=box.value.slice(0,box.selectionStart)+'9000'+box.value.slice(box.selectionEnd);
+ shellSubmit();assert.ok(!retryDestination(t));shellSubmit('s.recv(4)');
+ assert.ok($('#shellLog').textContent.includes("b'8000'"));assert.equal(t.packets,2);
+ box.setSelectionRange=old;modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log('Interactive timeout recovery selects only the UDP destination, even with a matching number in the payload.')
+ }
+
 `);

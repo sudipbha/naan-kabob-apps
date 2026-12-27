@@ -6555,8 +6555,18 @@ function queuePanel(t){
 }
 
 
+
+function retryDestination(t){
+ if(!t.python||t.step!==5||!t.retrySend)return null;
+ let code=t.retrySend,listener=t.python.names.get('s');
+ let m=code.match(/,\s*\(\s*["'](?:localhost|127\.0\.0\.1)["']\s*,\s*(\d+)\s*\)\s*\)\s*\)?\s*$/);
+ if(!m||!listener?.port||listener.closed||listener.port===+m[1])return null;
+ let from=code.lastIndexOf(m[1]);
+ return {code,line:1,from,to:from+m[1].length}
+}
+
 function editSocketLine(){
- let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt||t?.fieldPrompt;
+ let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt||t?.fieldPrompt||(t&&retryDestination(t));
  if(!r?.line||inPause())return;
  shellWrite(r.code);
  let box=$('#shellBox'),rows=r.code.split('\n');
@@ -6582,7 +6592,7 @@ function shellGuide(t){
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t);
- let repair=fix;
+ let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(line)}</button>`:'');
  return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
