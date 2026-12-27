@@ -4228,9 +4228,57 @@ function throughputFeedback(t,v){
  return ''
 }
 
+
+function sharedFeedback(t,v){
+ switch(t.kind){
+ case 'grace':{
+  let end=Math.max(...t.ends);
+  if(t.inclusive){
+   if(v===end)return `The last old reader is still active through tick ${end}. Move to the next tick.`;
+   if(v===Math.min(...t.ends)+1)return 'The earlier reader has finished, but the other reader still holds the old object.';
+   if(v===end+1-t.start)return 'That is the wait duration. Give the tick on the original clock.'
+  }else{
+   if(v===end)return 'That is the exit tick. Measure the wait from publication.';
+   if(v===end-t.start+1)return 'The reader leaves at the stated tick. This model permits reclamation at that instant.'
+  }
+  break
+ }
+ case 'stride':{
+  let stride=Math.ceil(t.size/8)*8;
+  if(t.online!=null){
+   if(v===stride*t.slots)return 'That is the full allocation. Subtract the space already reserved for online CPUs.';
+   if(v===stride*t.online)return 'That is the existing buffer. Count only the missing slots.';
+   if(v===t.slots-t.online)return 'That counts missing CPUs. Convert the missing slots to bytes using the padded stride.';
+   if(v===(t.slots-t.online)*t.size)return 'That skips padding in the missing slots. Each slot uses a multiple of eight bytes.'
+  }else{
+   if(v===t.size*t.slots)return 'That packs values back to back. Each CPU slot must include its own padding.';
+   if(v===stride)return 'That is one padded slot. Allocate one slot per CPU.';
+   if(v===Math.ceil(t.size*t.slots/8)*8)return 'That rounds the whole allocation once. Round each slot first.'
+  }
+  break
+ }
+ case 'busy':
+  if(t.commit!=null){
+   if(v===t.release)return 'That is the tick when the head clears. Measure B’s wait from its own commit.';
+   if(v===0)return 'B has committed, but A still holds the earlier position. The reader must wait for A.'
+  }else{
+   if(v===t.total-t.ready)return 'That includes the busy record. Only ready records behind it are trapped.';
+   if(v===t.ready)return 'Those records precede the busy slot. The reader can already take them.';
+   if(v===t.total-1)return 'That counts all ready records, including the ones the reader can already reach.'
+  }
+  break;
+ case 'snapshot':
+  if(v===t.total)return t.reverse?'That is the conserved total. Reading B before and A after the move misses the transferred units.':'That is the conserved total. The question asks how far the combined reads exceed it.';
+  if(t.reverse&&v===t.moved)return 'That is the amount transferred. The reader saw B before the transfer and only the remainder in A.';
+  if(!t.reverse&&v===t.total+t.moved)return 'That is the combined reading. Subtract the true total to find the overcount.';
+  if(!t.reverse&&v===0)return 'The transfer conserves the total, but the two observations were taken at different times.'
+ }
+ return ''
+}
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

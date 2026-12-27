@@ -2848,4 +2848,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Weeks 17–20 explain packet budgets, bucket moves, TX reclamation and wire-rate rounding after a miss.')
  }
 
+
+ {
+ let checked=0;
+ for(let w=20;w<=23;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===20?Math.max(...t.ends):w===21?t.online!=null?t.slots-t.online:t.size*t.slots:w===22?t.commit!=null?t.release:t.total-t.ready:t.total;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(23,4);openProof();let initial=liveCheck.prompt;
+ judgeProof(liveCheck.trace.total+liveCheck.trace.moved);
+ assert.ok(main.innerHTML.includes('combined reading')&&!proof(23).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' grace period, padded allocation, reservation order and snapshot mistakes checked without changing recall rules.')
+ }
+
 `);
