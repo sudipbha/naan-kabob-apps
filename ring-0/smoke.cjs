@@ -3614,4 +3614,40 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Study return refreshes updated notebook text and respects a newly locked plan without advancing a second phase.')
  }
 
+
+ {
+ pathHome();state.study={time:101,phase:0,hyp:'Original',setup:'Inputs fixed',batch:4,margin:2,real:0};
+ trail=pathJob(48,3);project();
+ let other=JSON.parse(storage[key]);other.study.hyp='Different prediction';other.study.time=102;
+ let raw=storage[key]=JSON.stringify(other);studyNext();
+ assert.equal(state.study.phase,0);assert.equal(state.study.hyp,'Different prediction');
+ assert.ok($('#studyWarn').textContent.includes('Newer notebook'));assert.equal(storage[key],raw);
+ studyNext();assert.equal(state.study.phase,1);
+ trail=pathJob(49,3);project();let d={...state.study,time:state.study.time+1,verdict:0};
+ Object.assign(state,reconcile(capture(),{study:d}));storeState();raw=storage[key];
+ studySet('verdict',1,true);assert.equal(state.study.verdict,0);assert.equal(raw,storage[key]);
+ let next={...d,time:d.time+1,phase:2};delete next.verdict;
+ Object.assign(state,reconcile(capture(),{study:next}));storeState();raw=storage[key];
+ studyNext();assert.equal(state.study.phase,2);assert.equal(screen,'outcome');assert.equal(storage[key],raw);
+ assert.ok(main.innerHTML.includes('Next'));pathHome();
+ console.log('A stale notebook cannot lock an unseen plan or grade an answer against the wrong workload.')
+ }
+
+
+ {
+ pathHome();state.study={phase:0,time:101,hyp:'Original',setup:'Controls',real:0,margin:2,batch:4};
+ trail=pathJob(48,3);project();
+ let other=JSON.parse(storage[key]);other.study.hyp='Updated elsewhere';other.study.time=102;
+ storage[key]=JSON.stringify(other);studySet('setup','New controls');
+ assert.equal(state.study.hyp,'Updated elsewhere');assert.equal(state.study.setup,'New controls');
+ assert.ok(main.innerHTML.includes('Updated elsewhere')&&main.innerHTML.includes('New controls'));
+ let next={...state.study,time:state.study.time+1,setup:'Other controls'};
+ Object.assign(state,reconcile(capture(),{study:next}));storeState();
+ let raw=storage[key];studySet('setup','<unsaved>');
+ assert.equal(state.study.setup,'Other controls');assert.equal(storage[key],raw);
+ assert.ok(modal.open&&modal.innerHTML.includes('&lt;unsaved&gt;')&&!modal.innerHTML.includes('<unsaved>'));
+ assert.ok(!JSON.stringify(capture()).includes('unsaved'));modal.close();modal.onclose();pathHome();
+ console.log('Separate notebook text fields merge, while conflicting edits remain available locally without overwriting the save.')
+ }
+
 `);
