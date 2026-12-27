@@ -7714,4 +7714,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('216 batch models distinguish raw harness cost, baseline correction and changed work above 32 items.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let a=0;a<=100;a++)for(let b=0;b<=100;b++){
+  let [A,B,d]=mixValues(a,b);
+  assert.equal(A,(20*a+100*(100-a))/100);
+  assert.equal(B,(10*b+90*(100-b))/100);
+  assert.equal(d>0,a-b>=13);
+  assert.ok(Math.abs(B-A-d)<1e-10)
+ }
+ for(let p of [0,1]){
+  openTerminal(18,'rig',p,3,0);let t=activeTerm;
+  shellSubmit(t.prompts.at(-1));
+  assert.equal(t.replay.reads[0].cells[2][1],54);
+  for(let j=1;j<=3;j++){
+   replayMoment(j);assert.equal(t.replay.reads[j].cells[2][1],-10);
+   assert.ok($('#traceValues').innerHTML.includes('Share of small frames'))
+  }
+  assert.ok(shellGuide(t).includes('Match both'));
+  shellSubmit(p?'./experiment --mix 75 75':'./experiment --mix 25 25');
+  replayMoment(3);assert.ok(shellGuide(t).includes('Return to experiment'));
+  for(let arg of ['','-1 5','101 0','10 110','20.5 0'])assert.ok(terminalRun(t,'./experiment --mix '+arg).includes('usage'));
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('10,201 workload mixes verify pooled reversal and recover both within-class effects at the target weights.')
+ }
+
 `);

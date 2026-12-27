@@ -2257,6 +2257,50 @@ const rigBrief=[
  }
 
 
+
+ function mixValues(a,b){
+  let A=(1000-8*a)/10,B=(900-8*b)/10;
+  return [A,B,(8*(a-b)-100)/10]
+ }
+ function mixPicture(a,b){
+  let body=labelFX(180,15,'Small frames / large frames',iceFX,12);
+  for(let [name,v,y] of [['A',a,24],['B',b,49]]){
+   body+=labelFX(21,y+13,name)+labelFX(68,y+13,v+'%',mintFX,12,'end');
+   if(v)body+=boxFX(75,y,2.1*v,16,mintFX,mintFX,1);
+   if(v<100)body+=boxFX(75+2.1*v,y,2.1*(100-v),16,goldFX,goldFX,1);
+   body+=labelFX(293,y+13,(100-v)+'%',goldFX,12,'start')
+  }
+  return panelFX(body,`Share of small frames, A ${a} percent and B ${b} percent. The rest are large.`,74)
+ }
+ function mixRun(t,arg){
+  let m=arg.match(/^(100|\d{1,2})\s+(100|\d{1,2})$/);
+  if(!m){
+   t.note='Use two percentages of small frames, one for each program. Large frames make up the rest.';
+   return 'usage: ./experiment --mix A_SMALL B_SMALL   (0–100 each)'
+  }
+  let a=+m[1],b=+m[2],target=t.part?75:25,lines=['mix     A ns   B ns   B-A'],inputs=[[a,b],[100,100],[0,0],[target,target]];
+  let reads=inputs.map(([x,y],j)=>{
+   let [A,B,d]=mixValues(x,y),label=['Pooled','Small','Large','Target'][j];
+   lines.push(label.padEnd(8)+String(A).padEnd(7)+String(B).padEnd(7)+d);
+   let caption=[
+    d>0?'A looks faster overall. Does it win within either frame size?':a!==b?'B looks faster overall, but the traffic differs. Compare like sizes.':'The mix is matched. Check each frame size separately.',
+    'Small frames only. B takes 10 ns less than A.',
+    'Large frames only. B again takes 10 ns less. Now give both programs the same target traffic.',
+    `At ${target}% small frames, B takes 10 ns less on average. Both means use the same weights.`
+   ][j];
+   return {sourceCall:`${label} · A ${x}% small · B ${y}% small`,cells:[['A ns',A],['B ns',B],['B−A',d,d>0]],caption,bar:mixPicture(x,y)}
+  });
+  t.replay={unit:'Mix',count:3,start:0,compare:true,reads,mix:{a,b,target}};
+  t.note='Lower time wins. Compare the pooled result with each size, then the target mix.';
+  return lines.join('\n')+'\nTimes in ns per frame. A: 20 small / 100 large. B: 10 small / 90 large.'
+ }
+ function mixNext(run){
+  if(run.at<3)return `<button onclick="replayMoment(${run.at+1});showShellWork(true)">${['Compare small frames','Compare large frames','Apply the target mix'][run.at]}</button>`;
+  let {a,b,target}=run.mix;
+  if(a!==target||b!==target)return `<button onclick="shellWrite('./experiment --mix ${target} ${target}')">Match both to ${target}% small</button>`;
+  return '<button onclick="modal.close()">Return to experiment · use target shares</button>'
+ }
+
  function batchRun(t,arg){
   let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
   if(!m||+m[1]<1||+m[1]>128){
@@ -7769,7 +7813,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.mix||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -9006,6 +9050,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===18&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--mix(?:\s+(.+))?$/)))return mixRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
@@ -9473,6 +9518,8 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===18&&part<2)t.prompts.push('./experiment --mix '+[10,25,75,90][x]+' '+[10,25,75,90][y]);
+ if(kind==='rig'&&i===18&&part<2&&(x!==3||y!==0))t.prompts.push('./experiment --mix 90 10');
  if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
@@ -9806,6 +9853,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.mix&&t.menuButtons)return commandChoices(mixNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
@@ -9992,6 +10040,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   mix:['Compare traffic','Enter the small-frame percentages for A and B. Try 90 10 for a reversal.'],
    batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
@@ -11108,7 +11157,7 @@ function rigC(i,pick,x,y){
   return labR('Harness cost',`An empty invocation takes ${overhead} ns. Pick the smallest batch with ≤4 ns raw harness cost per item. Subtract the empty run once per batch.`,'Batch size',[8,16,32,64],'Subtract ns',[0,120,240],[['Total ns',total],['Tax/item',overhead/n],['Net/item',(total-removed)/n]],[['Minimum batch',n===pick(32,64)],['Empty run removed',removed===overhead]],`(${total} − ${removed}) / ${n} ns per item`,'Divide the fixed invocation cost by batch size. Subtract the measured baseline from total elapsed time before dividing.','Why repeat at other batch sizes?','Batching may alter caches and per-item work','Subtraction always removes all interactions','A single empty call proves line rate','A baseline correction assumes additive overhead. Validate that assumption across batch sizes and separate a program microbenchmark from full-path latency.',8)
  }
  if(i===18){
-  let target=pick(25,75),wa=[10,25,75,90][x],wb=[10,25,75,90][y],A=100-.8*wa,B=90-.8*wb;
+  let target=pick(25,75),wa=[10,25,75,90][x],wb=[10,25,75,90][y],[A,B]=mixValues(wa,wb);
   return labR('Mix reversal',`A takes 20/100 ns for small/large frames. B takes 10/90 ns. Estimate both means for a target with ${target}% small frames.`,'A small %',[10,25,75,90],'B small %',[10,25,75,90],[['A ns',A],['B ns',B],['B − A',B-A]],[['A matched',wa===target],['B matched',wb===target]],`A = 20 × ${wa}% + 100 × ${100-wa}% · B uses ${wb}% small`,'Set A to 90% and B to 10% to see a reversal. Then weight both strata by the same target distribution.','Why could the pooled result favor A?','Different proportions of easy and difficult frames','B must be slower in one stratum','A weighted mean cannot reverse a comparison','The aggregate can reverse the within-group pattern under a different mix. Publish per-class effects and justify the target weights.',8)
  }
  if(i===19){
