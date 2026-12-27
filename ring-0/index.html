@@ -5149,7 +5149,7 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
- reads.push({cells,caption,sourceCall,streamPart:!udp&&!peek&&(eof?'EOF':chunk==='KE'||chunk==='RNEL'?chunk:null),fd:s.fd});
+ reads.push({cells,caption,sourceCall,kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':chunk==='KE'||chunk==='RNEL'?chunk:null),fd:s.fd});
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
@@ -7130,13 +7130,29 @@ function terminalLine(t,line){
   return {start:row.indexOf(call)+size.index+size[0].length-size[1].length,length:size[1].length}
  }
 
+
+ function splitRetry(t,rows,name){
+  let reads=t.replay?.reads;
+  if(t.part!==1||!reads?.[0]?.kernelQueue||reads.length>3||!reads.every(r=>r.fd===reads[0].fd&&r.simpleStream))return;
+  let positions=[];
+  rows.forEach((row,i)=>{if(streamReadRange(row,name))positions.push(i)});
+  if(positions.length!==reads.length)return;
+  let index=reads[0].streamPart!=='KE'?0:reads[1]?.streamPart!=='RNEL'?1:-1;
+  if(index<0)return;
+  let row=reads[index],target=index?'RNEL':'KE';
+  let note=(index?'Keep KE. ':'')+'Read '+(index+1)+' returned '+row.cells[1][1]+'. Aim for '+target+'.';
+  row.caption=note;t.replay.start=index;t.note='Select Edit to highlight the size in read '+(index+1)+'. Change it and rerun the script.';
+  return {at:positions[index],label:index?'Edit second read size':'Edit first read size'}
+ }
+
 function streamEdit(t,body,end,header){
  if(t.kind!=='lab'||t.i!==1||t.repair||t.python||!t.streamEnd)return;
  let rows=body.trimEnd().split('\n');
  let name=t.streamEnd.name;
  if(rows.length>=298||!streamReadRange(rows.at(-1),name))return;
- let label,at;
- if(t.streamEnd.zero){
+ let label,at,retry=splitRetry(t,rows,name);
+ if(retry){({label,at}=retry)}
+ else if(t.streamEnd.zero){
   label='Replace 0 with 1 · Check EOF';
   at=rows.length-1;
   let row=rows[at],range=streamReadRange(row,name);
@@ -7156,7 +7172,7 @@ function streamEdit(t,body,end,header){
  t.streamPrompt={code,line:at+2,from,to:from+range.length,label};
  let reads=t.replay?.reads;
  if(t.part===1&&t.streamEnd.eof&&reads?.length===3&&reads.every((r,i)=>r.fd===reads[0].fd&&r.streamPart===['KE','RNEL','EOF'][i]))t.streamPrompt.matched=true;
- if(t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
+ if(!retry&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
 }
 
 function udpEdit(t,body,end){

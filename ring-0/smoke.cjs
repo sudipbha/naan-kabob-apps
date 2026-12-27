@@ -5378,4 +5378,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Six plain Python EOF retries keep custom socket names, heredoc markers and clean output.')
  }
 
+
+ {
+ let snapshot=JSON.stringify([state,storage]);openTerminal(1,'lab',1);let t=activeTerm;
+ for(let [idx,size] of [[0,1],[0,3],[0,6],[0,12],[1,1],[1,2],[1,3]]){
+  let base=t.prompts[0],cmd=base.replace(idx?'recv(6)':'recv(2)','recv('+size+')');
+  shellSubmit(cmd);let p=t.streamPrompt;
+  assert.equal(t.replay.at,idx);assert.ok(t.replay.reads[idx].caption.includes(idx?'Keep KE':'Aim for KE'));
+  assert.equal(p.line,6+idx);assert.equal(p.code.slice(p.from,p.to),String(size));assert.ok(!streamHandoff(t));
+  assert.ok(!p.code.includes('recv(1))'+String.fromCharCode(10)+'PY'));
+  editSocketLine();let box=$('#shellBox');box.value=box.value.slice(0,p.from)+(idx?'6':'2')+box.value.slice(p.to);
+  assert.equal(box.value,base);shellSubmit();assert.ok(t.streamPrompt.matched)
+ }
+ for(let changed of ['ABCDEF','KERNELS','KE']){
+  shellSubmit(t.prompts[0].replace('KERNEL',changed));assert.ok(!t.note.includes('Select Edit'))
+ }
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),snapshot);
+ console.log('Seven wrong KERNEL splits reopen the first mismatched read and keep earlier correct bytes intact.')
+ }
+
 `);
