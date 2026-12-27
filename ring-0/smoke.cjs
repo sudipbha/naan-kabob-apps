@@ -5846,4 +5846,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(total+' reachable AF_XDP states converge on completion with matching home and terminal instructions.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),count=0;
+ for(let part of [0,1]){
+  let choices=part?3:4;
+  for(let n=0;n<choices**5;n++){
+   let taps=[],id=n;
+   for(let k=0;k<5;k++){taps.push(id%choices);id=Math.floor(id/choices);if(labEngine(6,part,taps).ok)break}
+   for(let step=0;step<14;step++){
+    let r=labEngine(6,part,taps);if(r.ok)break;
+    let msg=counterDirection(part,r.model);
+    if(taps.length)assert.equal(labResumeLine(6,part,taps),msg);
+    if(msg.includes('Tap Undo')){assert.ok(taps.length);taps.pop()}
+    else{let action=r.actions.findIndex(a=>msg.includes('Tap '+a[0]));assert.ok(action>=0);taps.push(action)}
+   }
+   assert.ok(labEngine(6,part,taps).ok);count++
+  }
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log(count+' counter paths recover from early writes or over-counting using only visible actions and Undo.')
+ }
+
 `);

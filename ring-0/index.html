@@ -1954,6 +1954,10 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
+ if(i===6&&!r.ok&&labTaps.length){
+  let direction=counterDirection(t,r.model);
+  if(counterNeedsUndo(t,r.model)||initial)msg=direction
+ }
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
  if(i===1){
   if(!labTaps.length)msg='The sender has closed. All six queued bytes are still readable.';
@@ -2560,6 +2564,22 @@ function pathHome(){
  lastHomeMarkup='';readHomeCheckpoint();drawPathHome()
 }
 
+ function counterNeedsUndo(part,m){
+  return part?m.slots[0]>2||m.slots[1]>3:m.shared!==10&&m.reg.some(x=>x!==10)
+ }
+
+ function counterDirection(part,m){
+  if(part){
+   let [a,b]=m.slots,counts=`CPU 0 has ${a} of 2. CPU 1 has ${b} of 3. `;
+   if(counterNeedsUndo(part,m))return counts+'Tap Undo until both counts fit their targets.';
+   return counts+(a<2?'Tap CPU 0 +1.':b<3?'Tap CPU 1 +1.':'Tap Sum slots.')
+  }
+  if(counterNeedsUndo(part,m))return 'The shared value changed too early. Tap Undo until it returns to 10.';
+  let waiting=m.reg.indexOf(null);
+  if(waiting!==-1)return `CPU ${waiting} still needs the original value. Tap Read ${waiting}.`;
+  return `Both CPUs copied 10. Tap Write ${m.wrote.indexOf(false)} to store a cached increment.`
+ }
+
 function labResumeLine(i,t,taps){
  if(!taps?.length)return '';
  let r=labEngine(i,t,taps),m=r.model;
@@ -2578,11 +2598,7 @@ function labResumeLine(i,t,taps){
  case 3:return r.problem?'Check the field position and byte order before decoding again.':`${t?'Offset '+m.off:m.n+' bytes'} · ${m.little?'little':'big'}-endian. Tap Decode to inspect the field.`;
  case 4:return m.imm!==2?'Set R0 to the PASS action, then load the new instruction.':m.loaded===2?'PASS is loaded. Tap Test run to check the frames.':'The instruction changed. Load it before testing.';
  case 5:return m.blocked?'Load rejected. Increase the minimum length to protect byte 33, then tap Run tests.':r.problem?'The 34-byte frame passed when it should drop. Check equality, then tap Run tests.':`${last} selected. Run tests to check the exact fit.`;
- case 6:
-  if(t)return `CPU 0 has ${m.slots[0]} of 2 events, CPU 1 has ${m.slots[1]} of 3. ${m.slots[0]>2||m.slots[1]>3?'Undo the extra events.':m.slots[0]===2&&m.slots[1]===3?'Sum the slots now.':'Complete both counts before adding.'}`;
-  if(m.shared!==10&&m.reg.some(v=>v!==10))return 'A write came too early. Restart and let both CPUs read before either writes.';
-  return m.reg.includes(null)?'Have both CPUs read the original value before either writes.':`Both CPUs read 10. Write the remaining cached results to expose the lost update.`;
-
+ case 6:return counterDirection(t,m);
  case 7:{
   let {lost,cap,budget}=m.r,setting=t?'Read budget '+budget:'Capacity '+cap;
   if(!r.problem)return setting+' selected. Run bursts to see if the queue overflows.';
