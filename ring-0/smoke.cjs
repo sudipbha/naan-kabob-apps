@@ -3751,4 +3751,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Custom socket names keep working within the original lab as well as across transport types.')
  }
 
+
+ {
+ for(let option of ['','read.setblocking(False)','read.settimeout(1)']){
+  openTerminal(1,'lab',1);
+  let t=activeTerm;
+  for(let line of ['import socket','write,read=socket.socketpair()','write.sendall(b"AB")','read.recv(2)'])shellSubmit(line);
+  assert.equal(alternateQueue(t)[1],'write.shutdown(socket.SHUT_WR)');
+  if(option)shellSubmit(option);
+  shellSubmit('read.recv(1)');
+  assert.ok(!t.python.watch.eof);
+  assert.ok(shellGuide(t).includes('End writes'));
+  shellSubmit(alternateQueue(t)[1]);assert.equal(alternateQueue(t)[1],'read.recv(1)');
+  shellSubmit(alternateQueue(t)[1]);assert.ok(t.python.watch.eof);
+  shellSubmit('read.sendall(b"ACK")');assert.equal(t.python.watch.buf,'ACK');
+  modal.close();closeTerminal()
+ }
+ console.log('Custom streams can reach EOF after draining an open writer across blocking, timed and nonblocking reads.')
+ }
+
 `);

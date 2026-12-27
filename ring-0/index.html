@@ -6714,6 +6714,8 @@ function alternateQueue(t){
  if(s.eof)return ['Stream EOF observed',''];
  if(s.peer.closed||s.peer.shut)return ['Check stream EOF',name+'.recv(1)'];
  if(!py.watch&&!s.shut&&!s.peer.buf.length)return ['Send sample bytes',name+'.sendall(b"KERNEL")'];
+ let sender=entries.find(([,socket])=>socket===s.peer)?.[0];
+ if(sender&&s.startedRead)return ['End writes to test EOF',sender+'.shutdown(socket.SHUT_WR)'];
  return ['Inspect stream','ss -xan']
 }
 
