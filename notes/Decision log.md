@@ -6,6 +6,19 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: right or wrong, plain words and short rounds
+
+Four small additions to last night's version, all asked for by the owner.
+
+- **Right or wrong, every time**, with the answer and one plain reason.
+- **Warehouse pictures** before the question on the first 20 cards. The
+  technical wording is still there for anyone who taps for it.
+- **A small reward:** stars, XP and a list of what you now know.
+- **Short rounds:** three right answers and the game says stop.
+
+It still gets harder, but step by step. Topics 5 and up get plain words only
+after the owner has played these and says they help.
+
 ## 2026-12-27 — RING-0 goes back to the version from last night
 
 Overnight, the game was rebuilt around daily shifts, long reviews and a

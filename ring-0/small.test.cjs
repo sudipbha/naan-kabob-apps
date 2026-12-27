@@ -1,0 +1,20 @@
+// Checks for clear answers, plain words and short rounds. Run from this folder: node small.test.cjs
+const fs=require('node:fs');
+const top=fs.readFileSync(__dirname+'/smoke.cjs','utf8').split('\neval(src+`')[0].replace("process.argv[2]||'index.html'",'__dirname+"/index.html"');
+const checks=String.raw`
+assert.equal(pictureThis.length,20);assert.equal(plainAsk.length,20);
+for(let [i,[a,b]] of pictureThis.entries()){for(let t of [a,b,plainAsk[i]])assert.ok(t.split(' ').length<=32,'too long '+i)}
+let wipe=()=>{for(let k of Object.keys(state))if(!['skin','skins','audio','motion','bonus','pins'].includes(k))delete state[k];Object.assign(state,{id:0,passed:{},due:{},labs:{},notes:{},labSteps:{},labStars:{},labMemo:{},defended:{},defenseDraft:{},quests:{},research:{},study:{},activity:{},sessionLog:{},pins:[]})};
+let right=()=>{let el=()=>Object.assign(node(),{querySelector:()=>node(),valueAsNumber:Number(answers[0])});if(q[5]==='order')answers.forEach((v,i)=>answer(i,el()));else answer(0,el())};
+let wrong=()=>answer(1,Object.assign(node(),{valueAsNumber:-7}));
+wipe();for(let i=0;i<5;i++)state.passed[i]=true;for(let k=0;k<4;k++)state.labStars[k]=1;state.defended={0:1,1:1};state.quests.proof4={solved:true,first:Date.now(),time:Date.now(),n:1,sample:0};save();
+beginRound();assert.equal(screen,'play');assert.equal(id,5);assert.ok(main.innerHTML.includes(esc(pictureThis[5][0]))&&main.innerHTML.includes(esc(plainAsk[5])));
+wrong();let seen=$('#feedback').innerHTML;assert.ok(seen.includes('Not quite')&&seen.includes('Answer: <b>User space')&&seen.includes(esc(pictureThis[5][1])));
+advance();for(let k=0;k<3;k++){assert.equal(screen,'play');right();assert.ok($('#feedback').innerHTML.includes('✓ Right'));advance()}
+assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Done for today')&&main.innerHTML.includes('+75 XP'));
+pathHome();assert.ok(main.innerHTML.includes('Done for today. Anything more'));
+beginRound();right();advance();right();advance();assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Done for today'));
+beginRound();if(liveCheck){judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('✓ Right'));nextStep();assert.ok(main.innerHTML.includes('Done for today'))}
+validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Saves stay valid.');process.exit(0)
+`;
+eval(top+'\neval(src+checks)');
