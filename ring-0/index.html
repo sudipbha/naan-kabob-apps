@@ -6792,7 +6792,8 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
      if(interactive&&n&&!peek&&chunk)trackSplit(ctx,s,chunk);
      if(n&&!peek)s.startedRead=true;
      if(n&&!chunk)s.eof=true;
-     if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
+     if(n&&!chunk&&s.splitMiss)ctx.note='EOF confirmed. Read '+(s.splitMiss.at+1)+' missed '+s.splitMiss.wanted+'. Use Fresh stream to retry the split.';
+     else if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
      else if(peek)ctx.note='MSG_PEEK left all '+s.buf.length+' bytes queued. Read again without the flag and compare.';
      else if(s.splitMiss)ctx.note='Read '+(s.splitMiss.at+1)+' returned '+s.splitMiss.got+' instead of '+s.splitMiss.wanted+'. Consumed bytes cannot be reread. Fresh stream inserts a new socket pair'+(s.splitMiss.at?' and repeats the correct first read.':'.');
@@ -9980,7 +9981,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 
 
  function trackSplit(t,s,chunk){
-  if(t.i!==1||t.kind!=='lab'||s!==t.python.names.get('b')||s.peer!==t.python.names.get('a')||!s.peer.closed)return;
+  if(t.i!==1||t.kind!=='lab'||s!==t.python.names.get('b')||s.peer!==t.python.names.get('a')||!(s.peer.closed||s.peer.shut))return;
   if(!s.startedRead&&chunk+s.buf==='KERNEL')s.splitStage=0;
   if(s.splitStage!==0&&s.splitStage!==1)return;
   let wanted=(t.part?['KE','RNEL']:['KER','NEL'])[s.splitStage];
@@ -9995,8 +9996,13 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  }
  function restartSplit(t){
   let b=t?.python?.names.get('b'),a=t?.python?.names.get('a');
-  if(!b?.splitMiss||b.closed||b.peer!==a||!a?.closed)return '';
-  return ['b.close()',...t.steps.slice(1,4+b.splitMiss.at)].join('\n')
+  if(!b?.splitMiss||b.closed||b.peer!==a||!(a?.closed||a?.shut))return '';
+  let lines=t.steps.slice(1,4+b.splitMiss.at);
+  if(!a.closed){
+   lines[2]='a.shutdown(socket.SHUT_WR)';
+   lines.unshift('a.close()')
+  }
+  return ['b.close()',...lines].join('\n')
  }
  function insertSplitRetry(){
   let t=activeTerm,code=restartSplit(t);

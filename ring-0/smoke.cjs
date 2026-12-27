@@ -8127,4 +8127,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Interactive stream art distinguishes optional EOF, required EOF, skipped calls and a missed split.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1])for(let at of [0,1]){
+  openTerminal(1,'lab',part);let t=activeTerm;
+  shellSubmit('python3');for(let cmd of t.steps.slice(0,3))shellSubmit(cmd);
+  shellSubmit('a.shutdown(socket.SHUT_WR)');
+  if(at)shellSubmit(t.steps[4]);
+  shellSubmit('b.recv(1)');
+  let old=t.python.names.get('b');
+  assert.ok(restartSplit(t).includes('a.shutdown(socket.SHUT_WR)'));
+  assert.ok(shellGuide(t).split('<details')[0].includes('Fresh stream'));
+  insertSplitRetry();assert.ok(!old.closed&&!old.peer.closed);
+  shellSubmit();assert.ok(old.closed&&old.peer.closed);
+  assert.equal(t.step,4+at);assert.ok(!restartSplit(t));
+  for(let line of t.steps.slice(4+at))shellSubmit(line);
+  if(!part)shellSubmit('b.recv(1)');
+  assert.ok(duplexExample(t)&&t.python.names.get('a').shut);
+  shellSubmit(duplexExample(t)[1]);assert.ok(shellGuide(t).includes('Return to challenge'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Half-close retries rebuild both sockets, preserve the requested split and still allow a reply after EOF.')
+ }
+
 `);
