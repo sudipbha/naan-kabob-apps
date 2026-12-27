@@ -2089,7 +2089,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    shellSubmit('./experiment '+a+' '+b);let run=t.replay,m=experimentMoment(run,run.count),r=rig(i,part,a,b);
    assert.equal(m.cells.length,3);assert.equal(m.caption.includes('All model checks pass'),r.ok);
    assert.equal(m.caption.includes('Both controls changed'),prev.a!==a&&prev.b!==b);
-   if(run.count){replayMoment(0);assert.equal(run.trials[0],prev);assert.equal(t.lastTrial,run.trials[1])}
+   if(run.count){replayMoment(0);assert.equal(run.trials[0],prev);assert.equal(t.lastTrial,run.trials[1]);replayMoment(run.count)}
    runs++
   }
   shellSubmit('./experiment --help');assert.ok($('#shellReplay').hidden);
@@ -4299,6 +4299,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  shellSubmit('./experiment 2 2');assert.ok($('#traceValues').innerHTML.includes('Both controls changed'));
  modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
  console.log(checks+' signed reading differences match the underlying experiment models and stay off baseline replays.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let i=0;i<24;i++)for(let p of [0,1]){
+  openTerminal(i,'rig',p,0,0);let t=activeTerm;
+  shellSubmit('./experiment 0 0');let first=t.lastTrial;
+  shellSubmit('./experiment 1 1');let second=t.lastTrial;
+  replayMoment(0);assert.equal(t.lastTrial,second);
+  assert.ok($('#traceValues').innerHTML.includes('Baseline'));
+  let [x,y]=nextSetting(first);
+  assert.ok($('#shellChoices').innerHTML.includes('./experiment '+x+' '+y));
+  shellSubmit('./experiment '+x+' '+y);
+  assert.equal(t.replay.trials[0],first);
+  assert.ok(!experimentMoment(t.replay,1).caption.includes('Both controls changed'));
+  let latest=t.lastTrial;
+  replayMoment(0);replayMoment(1);shellSubmit('./experiment 1 1');
+  assert.equal(t.replay.trials[0],latest);
+  replayMoment(0);shellSubmit('reset');assert.ok(!t.selectedTrial&&!t.lastTrial);
+  modal.close();closeTerminal();count++
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' experiment replays use the displayed settings for recommendations and the next comparison, including rewind and reset.')
  }
 
 `);

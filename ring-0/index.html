@@ -5853,7 +5853,7 @@ function experimentMoment(run,at){
   caption+=a!==previous.a&&b!==previous.b?'Both controls changed. Vary one to isolate its effect. ':changes.length?'Changed: '+changes.join(', ')+'. ':'Readings unchanged. '
  }
  caption+=missed.length?'Check '+missed.join(', ')+'.':'All model checks pass. Practice only. Return to the lab.';
- return {cells,caption,sourceCall:at?'Change from Trial 1 below each value':''}
+ return {cells,caption,sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
@@ -5872,7 +5872,8 @@ function nextSetting({a,b,r}){
 }
 function experimentCompare(t){
  if(!t.replay?.trials)return [];
- let {a,b,r}=t.lastTrial,[x,y]=nextSetting(t.lastTrial);
+ let selected=t.replay.trials[t.replay.at]??t.lastTrial;
+ let {a,b,r}=selected,[x,y]=nextSetting(selected);
  let options=[[x,y],x===a?[(a+1)%r.opts.length,b]:[a,(b+1)%r.alts.length]];
  let buttons=options.map(([u,v])=>{
   let key=u===a?r.two:r.one,value=u===a?r.alts[v]:r.opts[u];
@@ -5892,7 +5893,8 @@ function replayMoment(value){
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+caption);
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
- $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count
+ $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
+ if(run.trials)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -6532,7 +6534,8 @@ function terminalLine(t,line){
   let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
   if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}`;
   let r=rig(t.i,Number(t.part===1),a,b);
-  let previous=t.lastTrial??{a:t.x,b:t.y,r:rig(t.i,Number(t.part===1),t.x,t.y)};
+  let previous=t.selectedTrial??t.lastTrial??{a:t.x,b:t.y,r:rig(t.i,Number(t.part===1),t.x,t.y)};
+  t.selectedTrial=null;
   let current=t.lastTrial={r,a,b},trials=previous.a===a&&previous.b===b?[current]:[previous,current];
   t.replay={unit:'Trial',trials,compare:true,count:trials.length-1};
   return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
@@ -6659,6 +6662,7 @@ function terminalRun(t,input,cleaned=false){
  t.repair=null;
  t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
  t.layoutView=null;
+ t.selectedTrial=t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
  t.boundary=null;
  t.program=null;
@@ -6666,7 +6670,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''
@@ -7191,6 +7195,10 @@ function shellKey(e){
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey||!matchMedia('(pointer: coarse)').matches)){e.preventDefault();shellSubmit()}
  else if(['ArrowUp','ArrowDown'].includes(e.key)&&!e.target.value.includes('\n')){e.preventDefault();shellHistory(e.key==='ArrowUp'?-1:1)}
 }
+function refreshCommands(t){
+ let choices=$('#shellChoices'),menu=shellGuide(t);
+ if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
+}
 function shellSubmit(command){
  let t=activeTerm;if(!t||inPause())return;
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
@@ -7216,8 +7224,7 @@ function shellSubmit(command){
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
  socketGuide(t,raw,output);loadReplay(t);
- let choices=$('#shellChoices'),menu=shellGuide(t);
- if(t.lastMenu!==menu){choices.innerHTML=menu;t.lastMenu=menu}
+ if(!t.replay?.trials)refreshCommands(t)
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
