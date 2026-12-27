@@ -7250,4 +7250,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Explicit R0 zero loads with XDP_ABORTED while unset fails before execution. Both preserve the compiled object.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(4);let t=activeTerm;
+ for(let [arg,msg] of [['unset','0 frames tested'],['0','3 errors'],['1','3 discarded'],['2','delivery unknown']]){
+  shellSubmit('./check-r0 '+arg);let log=$('#shellLog').textContent;
+  for(let i=0;i<3;i++){
+   inspectRegister(i);let svg=$('#verdictMap').innerHTML;
+   assert.ok(svg.includes(msg));assert.equal(svg.includes('>35B<'),arg!=='unset');
+   assert.equal(svg.includes('>Rejected<'),arg==='unset');assert.equal(log,$('#shellLog').textContent)
+  }
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Twelve return-register views distinguish rejected loads from abort, discard and pass across all three test frames.')
+ }
+
 `);

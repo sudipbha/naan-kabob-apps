@@ -7588,6 +7588,7 @@ function inspectRegister(index){
  for(let j=0;j<3;j++)$('#registerStage'+j).setAttribute?.('aria-pressed',String(j===index));
  let math=$('#registerMath');
  math.textContent=registerStep(p,index);
+ $('#verdictMap').innerHTML=verdictMap(p,index);
  revealMath(modal,$('#registerStage'+index),math)
 }
 
@@ -7656,13 +7657,34 @@ function objectGuide(t,raw){
   return `<button onclick="shellWrite(activeTerm.objectStep[1])">${t.objectStep[0]} · ${t.objectStep[1]}</button>`
  }
 
+
+ function verdictMap(p,index){
+  let loaded=p.code!=null,pass=p.code===2,abort=p.code===0;
+  let label=loaded?pass?'Network stack':abort?'Exception':'Discard':'No test';
+  let col=!loaded||abort?badFX:pass?mintFX:goldFX;
+  let caption=!loaded?'Load blocked · 0 frames tested':pass?'3 frames continue · delivery unknown':abort?'3 errors · 0 reach the stack':'3 discarded · 0 reach the stack';
+  let body=labelFX(57,17,'Exit',index===0?mintFX:paleFX,15)+labelFX(166,17,'Verifier',index===1?mintFX:paleFX,15)+labelFX(286,17,label,index===2?mintFX:paleFX,15);
+  body+=lineFX(98,43,116,43,iceFX)+boxFX(7,26,95,34,index===0?mintFX:iceFX)+labelFX(55,48,loaded?'R0 = '+p.code:'R0 unset',loaded?iceFX:badFX,15);
+  body+=boxFX(116,26,100,34,loaded?mintFX:badFX)+labelFX(166,48,loaded?'Accepted':'Rejected',loaded?mintFX:badFX,15);
+  if(loaded){
+   body+=lineFX(216,43,233,43,col);
+   for(let j=0;j<3;j++){
+    let x=236+39*j;
+    body+=moverFX(boxFX(x,28,34,30,col)+labelFX(x+17,48,(33+j)+'B',col,14),-15,0,100*j)
+   }
+  }else{
+   body+=lineFX(232,30,232,56,badFX)+labelFX(290,48,'Stopped',badFX,15)
+  }
+  return panelFX(body+labelFX(180,82,caption,col,15),`Exit with ${loaded?'R0 equal to '+p.code:'R0 unset'}. ${caption}.`+(loaded?' Test lengths 33, 34 and 35 bytes.':''),91)
+ }
+
 function programTiles(t){
  if(!t.program)return '';
  let {code,origin,action}=t.program;
  let loaded=code!=null;
  let stages=[[origin,'R0 '+(code??'unset'),!loaded],['Load',loaded?'OK':'Rejected',!loaded],['Frames',(loaded?'3 × ':'')+action,code===1||code===0]];
  let cells=stages.map(([label,value,warn],i)=>`<button id="registerStage${i}" aria-pressed="${i===0}" onclick="inspectRegister(${i})" class="${warn?'missing':'present'}">${label}<strong>${value}</strong></button>`).join('');
- return `<span class="wireDecode orderRead guardRead">${cells}</span><small>Tap each stage to follow the return value</small><span id="registerMath">${registerStep(t.program,0)}</span>`
+ return `<span id="verdictMap">${verdictMap(t.program,0)}</span><span class="wireDecode orderRead guardRead">${cells}</span><small>Tap each stage to follow the return value</small><span id="registerMath">${registerStep(t.program,0)}</span>`
 }
 
 
