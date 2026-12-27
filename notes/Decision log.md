@@ -6,6 +6,17 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: the lab button you couldn't see
+
+The owner picked 4094 in Lab 03. That was the right answer, and nothing
+happened. The lab was waiting for another button, "Read 4 bytes", but it
+looked just like the answers, and the text only said "test it".
+
+- **The test button now looks different.** It has a ▶, a green outline, and
+  it glows once you've picked something. This applies in every lab that has one.
+- **Lab 03 says it in plain words** and names the button to press.
+- **Winning a lab now has the chime and burst** that cards already had.
+
 ## 2026-12-27 — RING-0: a short code to link the phone
 
 The owner opened the game on his iPhone and saw no progress. Nothing was
