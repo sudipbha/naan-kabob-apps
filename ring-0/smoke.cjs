@@ -8072,4 +8072,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('16 bind and send examples separate address format, simulation scope, broadcast and valid loopback aliases.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let [port,part,width,title] of [[8000,0,4,'No listener'],[9000,0,4,'Complete datagram'],[9000,1,3,'2 B discarded'],[9000,1,5,'Complete datagram']]){
+  openTerminal(0,'lab',part,port,width);let t=activeTerm;shellSubmit(t.prompts[0]);
+  assert.ok(udpVisual(t).includes(title)&&udpVisual(t).includes('from port 41000 via lo to port '+port));
+  shellSubmit('ip -br addr');assert.equal(udpVisual(t),'');modal.close();closeTerminal()
+ }
+ openTerminal(0,'lab',1,9000,3);let t=activeTerm;
+ shellSubmit(t.udpResendScript);replayMoment(0);assert.ok($('#traceValues').innerHTML.includes('2 B discarded'));
+ replayMoment(1);assert.ok($('#traceValues').innerHTML.includes('Complete datagram'));
+ shellSubmit('python3');shellSubmit(t.steps.slice(0,6).join(String.fromCharCode(10)));
+ assert.ok(udpVisual(t).includes('Waiting for a read'));
+ shellSubmit('s.recvfrom(2, socket.MSG_PEEK)');assert.ok(udpVisual(t).includes('5 B remain queued'));
+ shellSubmit('s.recvfrom(0)');assert.ok(udpVisual(t).includes('5 B discarded'));
+ shellSubmit('s.recvfrom(1)');assert.equal(udpVisual(t),'');
+ modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Lab 01 terminal draws actual sender and destination ports, queue, peek, miss, cut and fresh delivery.')
+ }
+
 `);

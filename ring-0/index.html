@@ -360,7 +360,9 @@ body:has(#breather[open]){overflow:hidden}
 
 .waveGrid{display:grid;align-items:center;grid-template-columns:minmax(0,1fr);gap:12px}.waveGrid .stack{gap:12px}.waveGrid .choice{display:flex;justify-content:center;align-items:center;gap:8px;text-align:center;min-height:58px;padding:10px 6px;font:700 15px var(--mono);touch-action:manipulation}.waveKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.waveControls button{min-height:44px}
 .waveControls h2{font-size:clamp(21px,4vw,28px);min-height:2.5em;line-height:1.22;margin:0}.waveControls #verdict{min-height:3.8em;line-height:1.4;color:#c5daee;background:#0c1629;border-radius:10px;padding:10px}.waveControls .label{font-size:13px;letter-spacing:.45px}
-.waveGrid .scopeFX{max-height:240px}.moving .routeOrb{animation:waveOrb .33s ease-out both}
+.waveGrid .scopeFX{max-height:240px}@keyframes udpTrip{from{transform:translateX(var(--trip))}to{transform:translateX(0)}}
+.moving .udpMarker{animation:udpTrip .46s ease-out both}
+.moving .routeOrb{animation:waveOrb .33s ease-out both}
 @keyframes waveOrb{0%{transform:translate(-178px,var(--dy))}60%{transform:translate(-52px,var(--dy))}to{transform:none}}
 @media(min-width:920px){.waveShell.labShell{max-width:1050px}.waveGrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}.waveKeys .choice{flex-direction:column}}
 @media(max-width:600px){.waveGrid .choice{font-size:clamp(12px,3.55vw,15px)}.waveGrid .choice kbd{display:none}.waveGrid .stack{gap:9px}.waveGrid .waveKeys{gap:5px}.waveShell .waveGrid{padding:12px}.waveControls .secondary{padding:8px 13px}}
@@ -6169,6 +6171,27 @@ function splitTiles(t){
 
 
 
+
+ function udpJourney(event){
+  let {sourcePort,port,size,listener,wrongIP,peek,copied}=event;
+  let read=copied!=null,cut=read&&!peek&&copied<size,stop=!listener;
+  let status=stop?wrongIP?'IP miss':'Closed':!read?'Queued':peek?'Peek':cut?'Short':'App';
+  let end=stop?177:read?316:217,c=stop?badFX:cut?goldFX:mintFX;
+  let svg=lineFX(42,33,316,33,'#435572','stroke-dasharray="4 5"')+lineFX(42,33,end,33,c);
+  for(let [x,title,value,color] of [[42,'Source',':'+sourcePort,iceFX],[126,'lo',size+' B',iceFX],[217,'Target',':'+port,stop?badFX:mintFX],[316,status,read?copied+' B':stop?'×':'…',c]]){
+   svg+=labelFX(x,15,title,color,13)+boxFX(x-34,21,68,24,color,'#11233a',5)+labelFX(x,38,value,color,14)
+  }
+  let detail=stop?wrongIP?'No matching address':'No listener':!read?'Waiting for a read':peek?size+' B remain queued':cut?(size-copied)+' B discarded':'Complete datagram';
+  if(event.waiting)detail+=' · Reading on Port '+event.waiting;
+  svg+=labelFX(180,62,detail,c,13);
+  svg+=`<g transform="translate(${end} 48)"><circle class="udpMarker" style="--trip:${42-end}px" r="4" fill="${c}"/></g>`;
+  return panelFX(svg,`UDP from port ${sourcePort} via lo to port ${port}. ${size} bytes. ${status}. ${detail}.`,69)
+ }
+ function udpVisual(t){
+  if(t.kind!=='lab'||t.i!==0||t.replay||t.repair||t.udpSend?.wrongIP)return udpSendTiles(t);
+  return !t.udpSend&&t.udpReceived?udpJourney(t.udpReceived):udpSendTiles(t)
+ }
+
 function udpSendTiles(t){
  if(t.repair?.portCall){
   let bind=t.repair.portCall==='bind';
@@ -6178,6 +6201,7 @@ function udpSendTiles(t){
  if(!sent)return '';
  let {size,port,listener,waiting}=sent;
  if(sent.wrongIP)return '<span class="wireDecode"><span>Port<strong>'+port+'</strong></span><span class="missing">Sent to<strong>'+sent.dest+'</strong></span><span>Bound to<strong>127.0.0.1</strong></span></span>';
+ if(t.kind==='lab'&&t.i===0&&!t.replay&&sent.sourcePort)return udpJourney(sent);
  let status=listener?'Queued':'No listener';
  return `<span class="wireDecode"><span>Sent<strong>${size} B</strong></span><span>To port<strong>${port}</strong></span><span class="${!waiting&&listener?'present':'missing'}">${waiting?'Reading on':'At send'}<strong>${waiting?'Port '+waiting:status}</strong></span></span>`
 }
@@ -6694,7 +6718,7 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
      if(!s.port){assign(s,0);s.auto=true}
      py.lastPort=p;
      let bound=py.ports.get(p),wrongIP=!!bound&&!bound.auto&&dest!=='127.0.0.1',recipient=wrongIP?null:bound;
-     py.lastSend={port:p,size:payload.length,listener:!!recipient,dest,wrongIP};
+     py.lastSend={sourcePort:s.port,port:p,size:payload.length,listener:!!recipient,dest,wrongIP};
      py.missedSend=interactive&&!py.lastSend.listener?{code:l,sender:s,name}:null;
      ctx.udpSend=py.lastSend;
      if(ctx.udpStats){ctx.udpStats.UdpOutDatagrams++;if(!py.lastSend.listener)ctx.udpStats.UdpNoPorts++}
@@ -6712,7 +6736,7 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
     }
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&(m=args.match(/^(\d+)(?:\s*,\s*((?:socket\.)?MSG_PEEK|0))?$/))){
-    ctx.udpSend=null;
+    ctx.udpReceived=null;ctx.udpSend=null;
     let sourceCall='Statement '+(index+1)+' · '+(l.length>72?l.slice(0,69)+'…':l);
     py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
@@ -6734,6 +6758,10 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
      captureRead(reads,s,n,peek,chunk,peek?packet:packet.slice(n),sourceCall);
+     if(ctx.kind==='lab'&&ctx.i===0){
+      ctx.udpReceived={sourcePort,port:s.port,size:packet.length,listener:true,peek,copied:chunk.length};
+      reads.at(-1).datagram=ctx.udpReceived
+     }
      ctx.readSplit=!peek&&n<packet.length?readSplit(true,chunk,packet.slice(n)):null;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length){
@@ -8097,6 +8125,7 @@ function replayMoment(value){
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  if(t.kind==='lab'&&t.i===1&&run.reads?.[at]?.streamFrame)bar=streamFrameArt(run.reads[at].streamFrame);
+ if(run.reads?.[at]?.datagram)bar=udpJourney(run.reads[at].datagram);
  if(run.bits)bar=bitPicture(run.bits,at);
  if(run.bounds){let {bytes,w,stride}=run.bounds;bar=readPicture({byteMap:readMap(bytes,w,at,stride),highlight:true})}
  if(run.backlog)bar=backlogPicture(run,at);
@@ -9615,7 +9644,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
+ t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.udpReceived=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -10532,7 +10561,7 @@ function shellSubmit(command){
  if(!closing&&(raw.trim()==='clear'||raw.trim()==='reset'))log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
  if(log.dataset){if(!closing&&raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
