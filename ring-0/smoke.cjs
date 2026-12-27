@@ -7043,4 +7043,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Five FIB matches resolve to the correct delivery device and clear cleanly without generating traffic.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(0,'lab',part);let t=activeTerm;
+  for(let alias of ['127.0.0.2','127.32.4.7','127.255.255.254']){
+   let line=t.steps[5].replace('127.0.0.1',alias),script=t.prompts[0].replace(t.steps[5],line);
+   shellSubmit(script);
+   let a=t.udpPrompt;assert.ok(a);assert.equal(a.code.slice(a.from,a.to),alias);
+   assert.ok(t.note.includes('port matches'));assert.ok(udpSendTiles(t).includes(alias));assert.ok(shellGuide(t).includes('Edit destination IP'));
+   let received=t.udpStats.UdpInDatagrams;shellSubmit(a.code.slice(0,a.from)+'127.0.0.1'+a.code.slice(a.to));assert.equal(t.udpStats.UdpInDatagrams,received+1);assert.ok(!t.missedAddress)
+  }
+  shellSubmit('reset');shellSubmit('python3');for(let line of t.steps.slice(0,5))shellSubmit(line);
+  let s=t.python.names.get('s');
+  shellSubmit('t.sendto(b"BAD", ("127.0.0.2", 9000))');assert.equal(s.queue.length,0);assert.equal(t.udpStats.UdpNoPorts,1);
+  shellSubmit('s.recvfrom(4)');let fix=retryDestination(t);assert.ok(fix.ip);assert.equal(fix.code.slice(fix.from,fix.to),'127.0.0.2');assert.ok(shellGuide(t).includes('Edit IP'));
+  shellSubmit('t.sendto(b"GOOD", ("127.0.0.1", 9000))');assert.equal(s.queue.length,1);assert.equal(s.queue[0][0],'GOOD');
+  shellSubmit('s.recvfrom(4)');assert.equal(s.queue.length,0);assert.equal(t.udpStats.UdpInDatagrams,1);assert.equal(t.udpStats.UdpOutDatagrams,2);
+  for(let bad of ['127.0.0.300','127.255.255.255','127.0.0.02','192.0.2.10'])shellSubmit('t.sendto(b"BAD", ("'+bad+'", 9000))');
+  assert.equal(t.udpStats.UdpOutDatagrams,2);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Lab 01 detects address mismatches on matching ports, selects the IP for repair and queues only a fresh resend.')
+ }
+
 `);

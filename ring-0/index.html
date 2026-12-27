@@ -5687,6 +5687,7 @@ function udpSendTiles(t){
  let sent=t.udpSend;
  if(!sent)return '';
  let {size,port,listener,waiting}=sent;
+ if(sent.wrongIP)return '<span class="wireDecode"><span>Port<strong>'+port+'</strong></span><span class="missing">Sent to<strong>'+sent.dest+'</strong></span><span>Bound to<strong>127.0.0.1</strong></span></span>';
  let status=listener?'Queued':'No listener';
  return `<span class="wireDecode"><span>Sent<strong>${size} B</strong></span><span>To port<strong>${port}</strong></span><span class="${!waiting&&listener?'present':'missing'}">${waiting?'Reading on':'At send'}<strong>${waiting?'Port '+waiting:status}</strong></span></span>`
 }
@@ -5867,23 +5868,26 @@ function socketPython(ctx,source,trace=false,interactive=false){
    reads.push({sourceCall,cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption})
   }
 
-  if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port){
+  let aliasMiss=s.udp&&s.port&&py.lastSend?.port===s.port&&py.lastSend.wrongIP&&!s.auto;
+  if(aliasMiss&&!interactive)ctx.missedAddress=py.lastSend.dest;
+  let mismatch=aliasMiss?'The port matches. You sent to '+py.lastSend.dest+' but the listener uses 127.0.0.1. ':'';
+  if(s.udp&&s.port&&py.lastSend&&(aliasMiss||py.lastSend.port!==s.port)){
    ctx.udpSend={...py.lastSend,waiting:s.port};
    if(py.missedSend&&s!==py.missedSend.sender)py.missedSend.reader=s
   }
   if(interactive)py.emptyRead=true;
   if(interactive&&!s.udp)streamOutcome(s,n,s.timeout===0?'EAGAIN':s.timeout?'Timeout':'Wait');
   if(s.timeout===0){
-   ctx.note='EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
+   ctx.note=mismatch+'EAGAIN means no data is ready yet. '+(interactive?'Send a message and retry the read.':'The script ended. Send before reading and run again.');
    fail('BlockingIOError: [Errno 11] Resource temporarily unavailable')
   }
   if(s.timeout){
    let ports=s.udp&&s.port&&py.lastPort&&py.lastPort!==s.port?'Last UDP send targeted '+py.lastPort+'. This socket listens on '+s.port+'. ':'';
    if(!interactive&&ports)ctx.missedPort=py.lastPort;
-   ctx.note='The read timed out. '+ports+(interactive?'The socket is still open. Check the sender and retry.':'The script ended. Tap ↑ to edit the last command and run it again.');
+   ctx.note='The read timed out. '+mismatch+ports+(interactive?'The socket is still open. Check the sender and retry.':'The script ended. Tap ↑ to edit the last command and run it again.');
    fail('TimeoutError: timed out')
   }
-  ctx.note=s.udp?'No datagram reached the listener. Compare the destination port with the bound port.':'No bytes yet. The sender is still open. Send bytes or close the sending end.';
+  ctx.note=aliasMiss?mismatch:s.udp?'No datagram reached the listener. Compare the destination port with the bound port.':'No bytes yet. The sender is still open. Send bytes or close the sending end.';
   fail('[simulation] '+msg)
  };
  const assign=(s,p)=>{
@@ -6070,19 +6074,23 @@ function socketPython(ctx,source,trace=false,interactive=false){
       ctx.note='This UDP socket has no connected destination. Use sendto with the listener address.';
       fail('OSError: [Errno 89] Destination address required')
      }
-     let p,target;
+     let p,target,dest='127.0.0.1';
      if(target=to?.match(/^(\w+)\.getsockname\(\)$/))p=lookup(target[1]).port;
-     else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
+     else if(target=to?.match(/^\(\s*["'](127\.[\d.]+|localhost)['"]\s*,\s*(\d+)\s*\)$/)){
+      if(target[1]!=='localhost')dest=target[1];
+      if(validQuad(dest)&&dest!=='127.255.255.255')p=+target[2]
+     }
      if(!p||p>65535)fail('Use a loopback address and a port from 1 to 65535.');
      if(!s.port){assign(s,0);s.auto=true}
      py.lastPort=p;
-     py.lastSend={port:p,size:payload.length,listener:py.ports.has(p)};
+     let bound=py.ports.get(p),wrongIP=!!bound&&!bound.auto&&dest!=='127.0.0.1',recipient=wrongIP?null:bound;
+     py.lastSend={port:p,size:payload.length,listener:!!recipient,dest,wrongIP};
      py.missedSend=interactive&&!py.lastSend.listener?{code:l,sender:s,name}:null;
      ctx.udpSend=py.lastSend;
      if(ctx.udpStats){ctx.udpStats.UdpOutDatagrams++;if(!py.lastSend.listener)ctx.udpStats.UdpNoPorts++}
-     if(py.ports.has(p))py.watch=py.ports.get(p);
-     if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
-     py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
+     if(recipient)py.watch=recipient;
+     if(interactive)ctx.note=wrongIP?'Port '+p+' matches, but the socket is bound to 127.0.0.1. You sent to '+dest+'.':recipient?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
+     recipient?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
      if(to&&to!=='0'){
       ctx.note='This simulation supports stream sends with flags omitted or zero. Your bytes are still queued as before.';
@@ -8168,8 +8176,9 @@ function routeTable(t,which){
  return rows.join('\n')
 }
 
+function validQuad(ip){let parts=ip.split('.');return parts.length===4&&parts.every(o=>/^(0|[1-9]\d{0,2})$/.test(o)&&+o<=255)}
 function routeLookup(t,ip){
- let parts=ip.split('.'),valid=parts.length===4&&parts.every(o=>/^(0|[1-9]\d{0,2})$/.test(o)&&+o<=255);
+ let parts=ip.split('.'),valid=validQuad(ip);
  let loop=valid&&parts[0]==='127'&&ip!=='127.255.255.255',self=ip==='192.0.2.10';
  let network=parts.slice(0,3).join('.'),host=valid&&+parts[3]>0&&+parts[3]<255;
  let direct=host&&network==='192.0.2',remote=host&&['198.51.100','203.0.113'].includes(network);
@@ -8468,20 +8477,20 @@ function streamEdit(t,body,end,header){
 
 function udpEdit(t,body,end){
  if(t.kind!=='lab'||t.i!==0||t.repair||t.python)return;
- let port=t.missedPort,short=t.readSplit?.udp;
- if(!port&&!short)return;
+ let port=t.missedPort,short=t.readSplit?.udp,alias=t.missedAddress;
+ if(!alias&&!port&&!short)return;
  let rows=body.trimEnd().split('\n');
  if(rows.length>298||rows.some(row=>row.includes(';'))||rows.filter(row=>row.includes('.sendto(')).length!==1||rows.filter(row=>/\.recv(?:from)?\(/.test(row)).length!==1)return;
- let re=port?/^\s*\w+\.sendto\(.*,\s*\(\s*["'](?:localhost|127\.0\.0\.1)["']\s*,\s*(\d+)\s*\)\s*\)\s*$/:/\.recv(?:from)?\(\s*(\d+)\s*\)\s*\)*\s*$/;
+ let re=alias?/^\s*\w+\.sendto\(.*,\s*\(\s*["'](127\.[\d.]+)["']\s*,\s*\d+\s*\)\s*\)\s*$/:port?/^\s*\w+\.sendto\(.*,\s*\(\s*["'](?:localhost|127\.0\.0\.1)["']\s*,\s*(\d+)\s*\)\s*\)\s*$/:/\.recv(?:from)?\(\s*(\d+)\s*\)\s*\)*\s*$/;
  let at=rows.findIndex(row=>re.test(row));
  if(at<0)return;
  let row=rows[at],match=row.match(re),value=match[1];
- if(+value!==(port||t.readSplit.chunk.length))return;
+ if(alias?value!==alias:+value!==(port||t.readSplit.chunk.length))return;
  let code=["python3 - <<'"+end+"'",...rows,end].join('\n');
  if(code.length>12000)return;
  let from=code.split('\n').slice(0,at+1).join('\n').length+1+row.lastIndexOf(value);
- t.udpPrompt={code,line:at+2,from,to:from+value.length,label:port?'Edit destination port':'Edit receive size'};
- if(port)t.note=t.note.replace('Tap ↑ to edit the last command and run it again.','Change the destination and run again.');
+ t.udpPrompt={code,line:at+2,from,to:from+value.length,label:alias?'Edit destination IP':port?'Edit destination port':'Edit receive size'};
+ if(alias||port)t.note=t.note.replace('Tap ↑ to edit the last command and run it again.','Change the destination and run again.');
  else t.note+=' Change the receive size and send a fresh datagram.'
 }
 
@@ -8509,7 +8518,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
+ t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -8849,7 +8858,7 @@ function socketGuide(t,raw,out){
   let target=py.names.get('s')?.port;
   if(target&&t.retrySend){
    t.step--;
-   t.note='No message is queued on port '+target+'. Edit the destination in sendto and resend before reading again.'
+   t.note=customPortRetry(t)?.ip?'The port matches but the addresses differ. Edit the destination IP, resend, then read again.':'No message is queued on port '+target+'. Edit the destination in sendto and resend before reading again.'
   }
  }
 }
@@ -8895,7 +8904,12 @@ function customPortRetry(t){
  let py=t.python,miss=py?.missedSend,listener=py?.watch;
  if(!py?.lastSend||!miss?.reader||listener!==miss.reader||listener.closed||listener.queue.length)return null;
  let sender=py.names.get(miss.name);
- if(sender!==miss.sender||sender.closed||py.ports.has(py.lastSend.port))return null;
+ if(sender!==miss.sender||sender.closed)return null;
+ if(py.lastSend.wrongIP&&py.ports.get(py.lastSend.port)===listener){
+  let code=miss.code,from=code.lastIndexOf(py.lastSend.dest);
+  if(from>=0)return {code,from,to:from+py.lastSend.dest.length,line:1,ip:true}
+ }
+ if(py.ports.has(py.lastSend.port))return null;
  return portSelection(miss.code,listener)
 }
 
@@ -9105,7 +9119,7 @@ function shellGuide(t){
   next='<button onclick="modal.close()">'+esc(label)+'</button>'
  }
  let line=shellExample(t),retry=retryDestination(t);
- let repair=fix||(retry?`<button onclick="editSocketLine()">Edit port · ${esc(retry.code)}</button>`:'');
+ let repair=fix||(retry?`<button onclick="editSocketLine()">Edit ${retry.ip?'IP':'port'} · ${esc(retry.code)}</button>`:'');
  let insert=!repair&&line?`<button class="pyStep" onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(pythonPurpose(t,b))}<code>${esc(line)}</code></button>`:'';
  let retrySplit=restartSplit(t)?'<button onclick="insertSplitRetry()">Fresh stream · retry read '+(b.splitMiss.at+1)+'</button>':'';
  return pythonChoices(repair,retrySplit,resend,insert,next,routeButton(t),...inspect)
