@@ -6476,13 +6476,28 @@ function inspectRegister(index){
  revealMath(modal,$('#registerStage'+index),math)
 }
 
- function objectGuide(t,raw){
-  if(t.kind!=='lab'||t.i!==4||t.pending||t.python)return;
+ 
+ function guardBuildGuide(t){
+  let src=t.files.get('gate.c'),guard=src.match(/p \+ (3[34] >=?) end/)?.[1];
+  if(!guard)return;
+  let compiled=t.bound+(t.exact?' >':' >=');
+  if(guard!==compiled){
+   t.note=`gate.c uses ${guard} but gate.o still uses ${compiled}. Rebuild before testing the new guard.`;
+   t.objectStep=['Rebuild gate.o','clang -target bpf -O2 -g -c gate.c -o gate.o']
+  }else if(!t.boundary){
+   t.note=`gate.o uses p + ${guard} end. Compiling creates instructions. Run the loader to see whether the verifier accepts them.`;
+   t.objectStep=['Load and test','sudo ./run']
+  }
+ }
+
+function objectGuide(t,raw){
+  if(t.kind!=='lab'||![4,5].includes(t.i)||t.pending||t.python)return;
   let source=t.files.get('gate.c').includes('return XDP_DROP')?1:2;
   let action=v=>v===1?'DROP':'PASS';
   let disassemble='llvm-objdump -d gate.o',last=raw.split('\n').at(-1).trim();
   let write=t.wroteGate&&last==='EOF';
   if(!write&&last!=='cat gate.c'&&last!==disassemble&&!['sudo ./run','./run'].includes(last)&&!last.startsWith('clang -target bpf '))return;
+  if(t.i===5)return guardBuildGuide(t);
   if(source!==t.action){
    t.note=`gate.c says ${action(source)}, but gate.o still returns ${action(t.action)}. Editing C does not rebuild the object. Compile it, then check R0.`;
    t.objectStep=['Rebuild gate.o','clang -target bpf -O2 -g -c gate.c -o gate.o']
@@ -7372,7 +7387,7 @@ function terminalRun(t,input,cleaned=false){
    }
    if(p.type==='file'){
     let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
-    if(t.i===5&&f==='gate.c'&&src.replace(/33 >=? end/,'34 > end')===base){t.files.set(f,src);continue}
+    if(t.i===5&&f==='gate.c'&&src.replace(/33 >=? end/,'34 > end')===base){t.files.set(f,src);t.wroteGate=true;continue}
     if(!base||(t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
     t.files.set(f,src);if(f==='gate.c')t.wroteGate=true
    }

@@ -5479,4 +5479,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 05 preserves compiled behavior until rebuild, then guides disassembly and test runs in both directions.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let part of [0,1]){
+  openTerminal(5,'lab',part);let t=activeTerm,src=t.sample.split('cat > run.c')[0].trim();
+  for(let op of ['33 >','33 >=','34 >=','34 >']){
+   let old=t.bound+(t.exact?' >':' >=');
+   shellSubmit(src.replace('34 > end',op+' end'));
+   assert.ok(t.note.includes('still uses '+old));assert.equal(t.objectStep[0],'Rebuild gate.o');
+   shellSubmit('sudo ./run');assert.equal(t.boundary.bound+(t.boundary.ge?' >=':' >'),old);
+   assert.ok(shellGuide(t).split('</button>')[0].includes('Rebuild gate.o'));
+   shellSubmit(t.objectStep[1]);assert.equal(t.objectStep[0],'Load and test');assert.ok(!t.boundary);
+   shellSubmit(t.objectStep[1]);assert.equal(t.boundary.blocked,op==='33 >');
+   assert.equal(t.boundary.cases[1].actual,op==='34 >='?'PASS':'DROP');assert.ok(!t.objectStep);
+   shellSubmit('./check-bounds 34 gt');assert.ok(!t.objectStep);assert.equal(t.bound+(t.exact?' >':' >='),op)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Eight Lab 06 guard rebuilds keep source, object, load rejection and exact-fit results distinct.')
+ }
+
 `);
