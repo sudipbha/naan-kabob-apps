@@ -3793,4 +3793,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Wrong-port edits select only the destination on custom UDP sends and expire on socket replacement.')
  }
 
+
+ {
+ for(let op of ['send','sendall']){
+  openTerminal(0,'lab',1);
+  let t=activeTerm;
+  for(let x of t.steps.slice(0,5))shellSubmit(x);
+  let rx=t.python.names.get('s'),tx=t.python.names.get('t'),nl=String.fromCharCode(10);
+  shellSubmit('t.'+op+'(b"A,B", s.getsockname())'+nl+'s.recvfrom(3)');
+  assert.equal(rx.queue.length,0);assert.ok(!tx.port);
+  assert.ok($('#shellLog').textContent.includes('TypeError'));
+  assert.equal(t.repair.method,'sendto');
+  assert.ok(t.repair.code.includes('s.recvfrom(3)'));
+  shellSubmit(t.repair.code);assert.ok($('#shellLog').textContent.includes("b'A,B'"));assert.equal(rx.queue.length,0);
+  shellSubmit('t.'+op+'(b"B")');assert.ok($('#shellLog').textContent.includes('Destination address required'));
+  shellSubmit('t.'+op+'(b"B", ("127.0.0.1", 9000))');assert.equal(t.repair.method,'sendto');assert.equal(rx.queue.length,0);
+  modal.close();closeTerminal()
+ }
+ console.log('UDP send and sendall reject address tuples before delivery and offer a runnable sendto correction.')
+ }
+
 `);

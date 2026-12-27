@@ -5060,7 +5060,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(op==='close'&&!args&&py.names.get(name)?.closed){if(print)out.push('None');continue}
    let s=lookup(name);
 
-   let method=nearMethod(op,s.udp);
+
+   let addressAsFlags=s.udp&&(op==='send'||op==='sendall')&&/^b(["'])(?:\\.|(?!\1)[^\\])*\1\s*,\s*(?:\(.+\)|\w+\.getsockname\(\))$/.test(args);
+   let method=addressAsFlags?'sendto':nearMethod(op,s.udp);
+
    if(method){
     let fixed=raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(');
     let tail=statements.slice(index+1);
@@ -5072,6 +5075,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.repair={method,code};
      ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
     }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
+    if(addressAsFlags){
+     ctx.note='The second argument to '+op+' is a flags number. Use sendto for a destination address. '+ctx.note;
+     fail("TypeError: 'tuple' object cannot be interpreted as an integer")
+    }
     fail("AttributeError: 'socket' object has no attribute '"+op+"'")
    }
 
@@ -5096,6 +5103,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
    else if(['sendto','sendall','send'].includes(op)&&(m=args.match(/^b(["'])([\x20-\x7e]*?)\1\s*(?:,\s*(.+))?$/))){
     let payload=packetBytes(m[2],m[1]),to=m[3];
     if(s.udp){
+     if(op!=='sendto'){
+      ctx.note='This UDP socket has no connected destination. Use sendto with the listener address.';
+      fail('OSError: [Errno 89] Destination address required')
+     }
      let p,target;
      if(target=to?.match(/^(\w+)\.getsockname\(\)$/))p=lookup(target[1]).port;
      else if(target=to?.match(/^\(\s*["'](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))p=+target[1];
