@@ -4364,9 +4364,47 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function inferenceFeedback(t,v){
+  switch(t.kind){
+  case 'hosts':
+   if(t.doubled&&v===t.hosts*2)return 'The trial count doubled on the same machines. Count the hosts that received separate assignments.';
+   if(v===t.hosts*t.reps||t.doubled&&v===t.hosts*t.reps*2)return 'That counts observations. Group the trials by the host that received the treatment.';
+   if(v===t.reps)return 'That is the number of original observations per host. Divide the original total by that group size.';
+   break;
+  case 'stderr':
+   if(v===t.sd)return 'That measures spread across the paired differences. Divide by the square root of the pair count for the mean.';
+   if(v===t.sd/(t.root*t.root))return 'That divides by the full count. Standard error uses the square root of the number of independent pairs.';
+   if(v===t.root)return 'That is the square root of the pair count. Use it as the divisor for the standard deviation.';
+   break;
+  case 'interval':
+   if(v===t.se*t.mult)return 'That is the margin on one side. Add it to the estimated difference to locate the upper endpoint.';
+   if(v===t.center)return 'That is the center of the interval. Move up by the supplied multiple of the standard error.';
+   if(v===t.center-t.se*t.mult)return 'That gives the lower endpoint. Move the same distance above the estimate.';
+   break;
+  case 'signs':
+   if(t.zeros){
+    if(v===2**(t.pairs+t.zeros))return 'That includes all sign assignments. A mix of positive and negative nonzero terms cannot maximize the absolute sum.';
+    if(v===2)return 'Both directions count. Each zero also has two sign choices that leave the sum unchanged.';
+    if(v===2**t.zeros)return 'That counts the zero choices for one direction. The opposite direction has the same absolute sum.'
+   }else{
+    if(v===2*t.pairs)return 'That adds two choices per pair. Each new pair doubles every assignment already possible.';
+    if(v===2**(t.pairs-1))return 'That fixes one pair. Its reverse label order also counts in complete enumeration.'
+   }
+   break;
+  case 'decision':
+   if(t.strict&&v===t.upper-t.limit)return `That lands exactly at ${t.limit} ns. The rule requires a value strictly below this limit.`;
+   if(t.strict&&v===t.limit-1)return 'That is the highest passing endpoint. Give the distance from the current upper bound to that endpoint.';
+   if(!t.strict&&v===t.limit-t.upper-1)return 'That is the largest whole increase that would still pass. Headroom measures the entire gap to the limit.';
+   if(v===t.upper)return 'That is the measured upper bound. Compare it with the release threshold to find the requested distance.';
+   break
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

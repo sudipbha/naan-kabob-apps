@@ -2898,4 +2898,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' run order, amortization, weighted mix and omitted probe errors checked.')
  }
 
+
+ {
+ let checked=0;
+ for(let w=32;w<=35;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===32?t.hosts*t.reps:w===33?t.sd||t.se*t.mult:w===34?t.zeros?2:2*t.pairs:answer-1;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(32,4);openProof();let initial=liveCheck.prompt;
+ judgeProof(liveCheck.trace.hosts*liveCheck.trace.reps);
+ assert.ok(main.innerHTML.includes('counts observations')&&!proof(32).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' independent host, uncertainty, sign and release threshold mistakes checked.')
+ }
+
 `);
