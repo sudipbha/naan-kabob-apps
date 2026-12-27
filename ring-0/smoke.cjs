@@ -6263,4 +6263,35 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' single-setting comparisons explain changed checks, including '+flat+' with identical readings.')
  }
 
+
+ {
+ let prior=state.research,count=0;
+ for(let i=0;i<24;i++){
+  let winning=[0,1].map(p=>{
+   let r=rig(i,p,0,0),opts=[];
+   r.opts.forEach((_,a)=>r.alts.forEach((_,b)=>{if(rig(i,p,a,b).ok)opts.push([a,b])}));
+   return opts
+  });
+  for(let v0 of winning[0])for(let v1 of winning[1]){
+   state.research={[i]:{level:2,v0,v1}};let saved=JSON.stringify(capture());
+   openTerminal(i,'rig',2);let t=activeTerm;shellSubmit('./experiment --saved');
+   replayMoment(1);let html=$('#traceValues').innerHTML,m=experimentMoment(t.replay,1);
+   let base=rig(i,0,...v0),repeat=rig(i,1,...v1);
+   assert.ok(!html.includes('trialChange')&&html.split('firstReading').length===4);
+   for(let j=0;j<3;j++){
+    let [key,value]=base.readings[j];
+    assert.equal(key,repeat.readings[j][0]);
+    assert.ok(html.includes('First '+fmtR(value)+'</small>'));
+    assert.ok(m.summary.includes(key+' '+fmtR(value)));
+    assert.ok(m.summary.includes(key+' '+fmtR(repeat.readings[j][1])));assert.equal(m.cells[j][1],fmtR(repeat.readings[j][1]))
+   }
+   assert.ok(t.note.includes('inputs differ'));
+   replayMoment(0);assert.ok(!$('#traceValues').innerHTML.includes('firstReading'));
+   modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));count++
+  }
+ }
+ state.research=prior;
+ console.log(count+' saved replication pairs show the first value under each reading and describe both runs without implying a single cause.')
+ }
+
 `);

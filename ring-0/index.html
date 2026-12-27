@@ -450,7 +450,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .traceRail label{display:grid;text-align:center;font:13px var(--mono);color:var(--mint)}
 .traceRail button{min-height:44px;background:#242f46;font-size:23px;color:#dfebff}
 .traceRail input{width:100%;height:32px;accent-color:var(--mint);padding:0;margin:0}
-.trialChange{display:block;font:13px/1.35 var(--mono);color:#c8d8ff}
+.firstReading,.trialChange{display:block;font:13px/1.35 var(--mono);color:#c8d8ff}
 .traceCall{display:block;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere;white-space:normal}
 #traceValues{font-size:14px;line-height:1.4;color:#dce7ff}
 #traceValues .wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -6433,7 +6433,7 @@ function replaySavedTrials(t){
  let trials=savedTrials(t);
  if(!trials)return 'No verified pair of runs available for this exercise.';
  t.replay={unit:'Run',compare:true,saved:true,trials,count:1,start:0};
- t.note='Compare the two saved runs. The inputs can differ between runs. Which conclusion holds for both?';
+ t.note='Compare the two saved runs. The inputs differ. Compare the readings without attributing a difference to one setting. Which conclusion holds for both?';
  return trials.map(({r,a,b},j)=>[
   j?'Replication':'First run',r.goal,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,
   ...r.readings.map(([k,v])=>k+' = '+fmtR(v))
@@ -6460,7 +6460,10 @@ function replaySavedTrials(t){
 function experimentMoment(run,at){
  if(run.saved){
   let {r,a,b}=run.trials[at];
-  return {cells:r.readings.map(([k,v])=>[k,fmtR(v)]),sourceCall:at?"Replication":"First run",caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  let base=run.trials[0].r.readings;
+  let sourceCall=at?'Replication · first run below each result':'First run';
+  let summary=at?'First run: '+base.map(([k,v])=>k+' '+fmtR(v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+fmtR(v)).join(', ')+'. ':'';
+  return {cells:r.readings.map(([k,v])=>[k,fmtR(v)]),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,fmtR(v),false,at?trialChange(previous.r.readings[i][1],v):'']);
@@ -6513,11 +6516,11 @@ function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar='',sourceCall=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
- range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+caption);
+ range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+summary+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
+ $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(String(fmtR(run.trials[0].r.readings[index][1])))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
  if(run.trials)refreshCommands(t)
 }
