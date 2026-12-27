@@ -3107,4 +3107,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 01 selects only the wrong destination or short receive size. Editing and rerunning sends one fresh packet without credit.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ openTerminal(1,'lab',0);
+ let t=activeTerm,box=$('#shellBox');
+ shellWrite(t.prompts[0]);shellSubmit();assert.ok(t.streamPrompt.label.includes('EOF'));
+ editSocketLine();assert.ok(box.value.endsWith('print(b.recv(1))'+String.fromCharCode(10)+'PY'));
+ shellSubmit();assert.equal(t.replay.reads.length,3);assert.equal(t.replay.reads[2].cells[1][0],'EOF');
+ assert.equal(t.streamPrompt.label,'Edit first read size');
+ assert.equal(t.streamPrompt.code.slice(t.streamPrompt.from,t.streamPrompt.to),'3');
+ shellWrite(t.prompts[0].replace('b.recv(3)','b.recv(1)'));shellSubmit();assert.ok(!t.streamPrompt);
+ shellWrite(t.prompts[0].replace('b.recv(3)','b.recv(0)'));shellSubmit();assert.ok(!t.streamPrompt);
+ modal.close();closeTerminal();
+ openTerminal(1,'lab',1);t=activeTerm;shellWrite(t.prompts[0]);shellSubmit();
+ assert.equal(t.streamPrompt.code.slice(t.streamPrompt.from,t.streamPrompt.to),'2');
+ assert.equal(t.streamPrompt.label,'Edit first read size');
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('Stream traces offer one extra EOF read only after draining a closed stream. Completed traces let learners vary the split.')
+ }
+
 `);

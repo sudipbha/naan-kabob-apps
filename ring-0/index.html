@@ -5040,6 +5040,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      captureRead(reads,s,n,peek,chunk,s.buf);
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
+     if(!interactive&&trace)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
@@ -5068,7 +5069,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
    ctx.note="Final state · "+ctx.note
   }
   if(trace)out.push('+++ exited with 0 +++')
- }catch(e){ctx.readSplit=null;
+ }catch(e){ctx.streamEnd=null;ctx.readSplit=null;
   if(e.line){
    let header=(trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'\n";
    let code=interactive?source:header+source.trimEnd()+'\nPY',line=e.line+Number(!interactive);
@@ -5924,6 +5925,30 @@ function terminalLine(t,line){
 }
 
 
+
+function streamEdit(t,body,end){
+ if(t.kind!=='lab'||t.i!==1||t.repair||t.python||!t.streamEnd)return;
+ let rows=body.trimEnd().split('\n');
+ let last=rows.at(-1)?.match(/^print\((\w+)\.recv\((\d+)\)\)$/);
+ if(!last||last[1]!==t.streamEnd.name||rows.length>=298)return;
+ let header="strace -e trace=socketpair,sendto,recvfrom python3 - <<'"+end+"'";
+ let label,at;
+ if(t.streamEnd.drained){
+  label='Insert EOF check';
+  at=rows.length;
+  rows.push('print('+last[1]+'.recv(1))')
+ }else if(t.streamEnd.eof){
+  label='Edit first read size';
+  at=rows.findIndex(l=>l.startsWith('print('+last[1]+'.recv(')&&/^print\(\w+\.recv\(\d+\)\)$/.test(l))
+ }else return;
+ if(at<0)return;
+ let code=[header,...rows,end].join('\n');
+ if(code.length>12000)return;
+ let row=rows[at],from=[header,...rows.slice(0,at)].join('\n').length+1+row.lastIndexOf('(')+1;
+ t.streamPrompt={code,line:at+2,from,to:from+row.slice(row.lastIndexOf('(')+1,-2).length,label};
+ if(t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
+}
+
 function udpEdit(t,body,end){
  if(t.kind!=='lab'||t.i!==0||t.repair||t.python)return;
  let port=t.missedPort,short=t.readSplit?.udp;
@@ -5944,7 +5969,7 @@ function udpEdit(t,body,end){
 }
 
 function terminalRun(t,input){
- t.missedPort=null;t.udpPrompt=null;
+ t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  if(t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
  t.readSplit=null;
  t.repair=null;
@@ -5986,7 +6011,10 @@ function terminalRun(t,input){
    }
    if(p.type==='py'){
     out.push(pythonFixture(t,p.body,p.trace));
-    if(!p.trace&&raw.endsWith('\n'+p.end))udpEdit(t,p.body,p.end)
+    if(raw.endsWith('\n'+p.end)){
+     if(p.trace)streamEdit(t,p.body,p.end);
+     else udpEdit(t,p.body,p.end)
+    }
    }
    if(p.type==='ns'){
     let copy={...t,ns:true,up:false};
@@ -6223,7 +6251,7 @@ function queuePanel(t){
 
 
 function editSocketLine(){
- let t=activeTerm,r=t?.repair||t?.udpPrompt;
+ let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt;
  if(!r?.line||inPause())return;
  shellWrite(r.code);
  let box=$('#shellBox'),rows=r.code.split('\n');
@@ -6240,7 +6268,8 @@ function editSocketLine(){
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
- if(!t.python)return fix+(t.udpPrompt?`<button onclick="editSocketLine()">${t.udpPrompt.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ let selection=t.udpPrompt||t.streamPrompt;
+ if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
