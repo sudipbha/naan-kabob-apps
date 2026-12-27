@@ -534,7 +534,10 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short] .shellUI:has(#shellLog[data-ran])>small{order:2}
 #modal[data-shell-fit=short] .shellKeys button{padding-inline:8px}
 #modal[data-shell-fit=short] #shellNote{grid-row:3;font-size:14px}
-@media(max-height:740px){#modal[data-shell-fit=full] #shellLog{max-height:22dvh}}
+@media(max-height:740px){
+ #modal[data-shell-fit=full] #shellLog{max-height:22dvh}
+ #modal[data-shell-fit=full] .shellUI:has(#shellLog[data-ran])>.shellTip{order:3}
+}
 #modal[data-shell-fit=short] #shellLog{max-height:var(--shell-log);min-height:42px;line-height:1.36}
 #modal[data-shell-fit=short] #shellBox{max-height:var(--shell-editor);padding:5px}
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
@@ -9600,7 +9603,8 @@ function udpEdit(t,body,end){
  if(code.length>12000)return;
  let from=code.split('\n').slice(0,at+1).join('\n').length+1+row.lastIndexOf(value);
  t.udpPrompt={code,line:at+2,from,to:from+value.length,label:alias?'Edit destination IP':port?'Edit destination port':'Edit receive size'};
- if(alias||port)t.note=t.note.replace('Tap ↑ to edit the last command and run it again.','Change the destination and run again.');
+ if(port&&t.udpSend?.waiting&&t.note.startsWith('The read timed out.'))t.note='Timeout · script ended. Change '+port+' to '+t.udpSend.waiting+' and run again.';
+ else if(alias||port)t.note=t.note.replace('Tap ↑ to edit the last command and run it again.','Change the destination and run again.');
  else t.note+=' Change the receive size and send a fresh datagram.'
 }
 
@@ -9952,7 +9956,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" oninput="shellSize(this)" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
- <small>Insert, edit, then Run · ${matchMedia("(pointer: coarse)").matches?"Return adds a line.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
+ <small class="shellTip">Insert, edit, then Run · ${matchMedia("(pointer: coarse)").matches?"Return adds a line.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button id="shellReturn" class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
  $('#shellBox').value='';shellSize($('#shellBox'));t.cursor=0;t.edits=new Map();watchShell(t)
 }

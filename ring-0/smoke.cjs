@@ -8092,4 +8092,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Lab 01 terminal draws actual sender and destination ports, queue, peek, miss, cut and fresh delivery.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(0,'lab',0,8000,4);let t=activeTerm;
+ shellSubmit(t.prompts[0]);
+ assert.ok(t.note.includes('8000')&&t.note.includes('9000')&&t.note.length<=75);
+ assert.ok(t.note.includes('script ended')&&shellGuide(t).includes('Edit destination port'));
+ shellSubmit(t.prompts[0].replace('settimeout(2)','setblocking(False)'));
+ assert.ok(t.note.includes('EAGAIN')&&!t.note.includes('Timeout'));
+ modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('The compact port timeout keeps both port numbers and the edit action without changing nonblocking feedback.')
+ }
+
 `);
