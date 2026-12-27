@@ -432,6 +432,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .traceRail label{display:grid;text-align:center;font:13px var(--mono);color:var(--mint)}
 .traceRail button{min-height:44px;background:#242f46;font-size:23px;color:#dfebff}
 .traceRail input{width:100%;height:32px;accent-color:var(--mint);padding:0;margin:0}
+.trialChange{display:block;font:13px/1.35 var(--mono);color:#c8d8ff}
 .traceCall{display:block;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere;white-space:normal}
 #traceValues{font-size:14px;line-height:1.4;color:#dce7ff}
 #traceValues .wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -5835,9 +5836,16 @@ function handoffMoment(run,at){
 }
 
 
+
+function trialChange(before,after){
+ let diff=rndR(after-before);
+ if(!diff)return before===after?'Same':'<0.001 change';
+ return (diff>0?'+':'')+diff
+}
+
 function experimentMoment(run,at){
  let {r,a,b}=run.trials[at],previous=run.trials[0];
- let cells=r.readings.map(([key,v])=>[key,fmtR(v)]);
+ let cells=r.readings.map(([key,v],i)=>[key,fmtR(v),false,at?trialChange(previous.r.readings[i][1],v):'']);
  let missed=r.tests.filter(([,ok])=>!ok).map(([key])=>key);
  let caption=`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
  if(at){
@@ -5845,9 +5853,8 @@ function experimentMoment(run,at){
   caption+=a!==previous.a&&b!==previous.b?'Both controls changed. Vary one to isolate its effect. ':changes.length?'Changed: '+changes.join(', ')+'. ':'Readings unchanged. '
  }
  caption+=missed.length?'Check '+missed.join(', ')+'.':'All model checks pass. Practice only. Return to the lab.';
- return {cells,caption}
+ return {cells,caption,sourceCall:at?'Change from Trial 1 below each value':''}
 }
-
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
  // Alternate direction across rows. On an odd-by-odd grid, rotate the
@@ -5884,7 +5891,7 @@ function replayMoment(value){
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+bar+esc(caption);
+ $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count
 }
 function loadReplay(t){

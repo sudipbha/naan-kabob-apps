@@ -4273,4 +4273,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' experiment settings form single-control comparisons, with one recommendation and a secondary option.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),checks=0;
+ for(let i=0;i<24;i++)for(let part of [0,1]){
+  let a=0,b=0,r=rig(i,part,0,0);
+  for(let k=0;k<r.opts.length*r.alts.length;k++){
+   let [x,y]=nextSetting({a,b,r}),q=rig(i,part,x,y);
+   let run={trials:[{a,b,r},{a:x,b:y,r:q}]};
+   let previous=experimentMoment(run,0),current=experimentMoment(run,1);
+   for(let j=0;j<3;j++){
+    assert.ok(!previous.cells[j][3]);
+    let change=current.cells[j][3],diff=q.readings[j][1]-r.readings[j][1];
+    assert.equal(q.readings[j][0],r.readings[j][0]);
+    assert.ok(diff===0?change==='Same':Math.abs(Number(change)-diff)<0.00051);
+    if(diff>0)assert.ok(change.startsWith('+'));checks++
+   }
+   a=x;b=y;r=q
+  }
+ }
+ openTerminal(0,'rig',0,0,0);let t=activeTerm;
+ shellSubmit('./experiment 0 0');shellSubmit('./experiment 0 1');
+ assert.ok($('#traceValues').innerHTML.includes('+6')&&$('#traceValues').innerHTML.includes('Same'));
+ replayMoment(0);assert.ok(!$('#traceValues').innerHTML.includes('trialChange'));
+ shellSubmit('./experiment 2 2');assert.ok($('#traceValues').innerHTML.includes('Both controls changed'));
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(checks+' signed reading differences match the underlying experiment models and stay off baseline replays.')
+ }
+
 `);
