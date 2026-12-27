@@ -3890,4 +3890,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Multi-read replay retains successful bytes and distinguishes timeout, EAGAIN and blocking from EOF or empty UDP.')
  }
 
+
+ {
+ openTerminal(1,'lab',1);
+ let t=activeTerm;
+ shellSubmit('import socket;a,b=socket.socketpair();a.sendall(b"ABC");print(b.recv(1,socket.MSG_PEEK));b.recv(3);b.recv(1)');
+ for(let [j,call] of ['b.recv(1,socket.MSG_PEEK)','b.recv(3)','b.recv(1)'].entries()){
+  replayMoment(j);
+  assert.ok($('#traceValues').innerHTML.includes('Statement '+(j+4)+' · '+call));
+  assert.equal($('#tracePosition').textContent,'Read '+(j+1)+' / 3')
+ }
+ shellSubmit('a.close();b.recv(1);b.recv(1)');replayMoment(0);
+ assert.ok($('#traceValues').innerHTML.includes('Statement 2 · b.recv(1)'));
+ modal.close();closeTerminal();
+ console.log('Each read replay maps the event to its Python statement, including peek, repeated EOF checks and blocking reads.')
+ }
+
 `);

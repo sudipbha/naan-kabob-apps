@@ -419,6 +419,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .traceRail label{display:grid;text-align:center;font:13px var(--mono);color:var(--mint)}
 .traceRail button{min-height:44px;background:#242f46;font-size:23px;color:#dfebff}
 .traceRail input{width:100%;height:32px;accent-color:var(--mint);padding:0;margin:0}
+.traceCall{display:block;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere;white-space:normal}
 #traceValues{font-size:14px;line-height:1.4;color:#dce7ff}
 #traceValues .wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
 #modal[data-shell-fit=short] #shellReplay{grid-row:3}
@@ -4962,7 +4963,7 @@ function byteRead(line){
 }
 
 
-function captureRead(reads,s,n,peek,chunk,remainder){
+function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
  let size=chunk.length,udp=s.udp;
  const preview=bytes=>byteLiteral(bytes.slice(0,6)).slice(1,-1)+(bytes.length>6?'…':'');
  let eof=!udp&&n>0&&!size&&(s.peer.closed||s.peer.shut);
@@ -4982,7 +4983,7 @@ function captureRead(reads,s,n,peek,chunk,remainder){
 
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
- reads.push({cells,caption});
+ reads.push({cells,caption,sourceCall});
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
@@ -4991,12 +4992,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
- const unavailable=(s,n,msg)=>{
+ const unavailable=(s,n,sourceCall,msg)=>{
 
   if(reads.length){
    let outcome=s.timeout===0?'EAGAIN':s.timeout?'Timeout':'Would block';
    let caption=s.udp?'No datagram was waiting. An empty datagram would return bytes of length zero.':'No bytes were waiting. The writer is open, so this is not EOF.';
-   reads.push({cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption})
+   reads.push({sourceCall,cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption})
   }
 
   if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port){
@@ -5169,15 +5170,16 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(op!=='sendall')value=String(payload.length)
    }else if(['recv','recvfrom'].includes(op)&&(m=args.match(/^(\d+)(?:\s*,\s*((?:socket\.)?MSG_PEEK|0))?$/))){
     ctx.udpSend=null;
+    let sourceCall='Statement '+(index+1)+' · '+(l.length>72?l.slice(0,69)+'…':l);
     py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
-     if(!s.queue.length)unavailable(s,n,'Waiting for a datagram. Check the destination port.');
+     if(!s.queue.length)unavailable(s,n,sourceCall,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek&&py.lastSend?.port===s.port&&!s.queue.length)py.lastSend=null;
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
      chunk=packet.slice(0,n);from=peer;
-     captureRead(reads,s,n,peek,chunk,peek?packet:packet.slice(n));
+     captureRead(reads,s,n,peek,chunk,peek?packet:packet.slice(n),sourceCall);
      ctx.readSplit=!peek&&n<packet.length?readSplit(true,chunk,packet.slice(n)):null;
      if(peek)ctx.note='MSG_PEEK left the entire '+packet.length+'-byte datagram queued. Try the same read without the flag.';
      else if(n>=packet.length){
@@ -5187,9 +5189,9 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`+(interactive&&resendExample(ctx)?' Resend to try a new datagram.':'')
      if(!peek&&s.queue.length)ctx.note+=' The next datagram is '+s.queue[0][0].length+' B and stays separate.';
     }else{
-     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,n,'Read would block. The sending side is still open.');
+     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,n,sourceCall,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
-     captureRead(reads,s,n,peek,chunk,s.buf);
+     captureRead(reads,s,n,peek,chunk,s.buf,sourceCall);
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(!interactive&&trace)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
@@ -5717,11 +5719,11 @@ function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
- let {cells,caption,bar=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ let {cells,caption,bar='',sourceCall=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
- range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+caption);
+ range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML='<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+bar+esc(caption);
+ $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss])=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong></span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count
 }
 function loadReplay(t){
