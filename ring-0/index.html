@@ -5963,7 +5963,27 @@ function statsReplay(t,src){
 }
 
 
- function mappedAddresses(ctx,list){
+ 
+ function listEdit(t,p,out){
+  if(t.kind!=='lab'||t.repair||t.fieldPrompt||p.trace)return;
+  let code=p.header+'\n'+p.body+p.end;
+  if(t.i===2&&(t.replay?.unit==='Address'||out.startsWith('Practice mmap:'))){
+   selectLabValue(t,code,/for i in \[([^\]\n]*)/,'Edit offsets');
+   if(t.fieldPrompt)t.note=out.startsWith('Practice mmap:')?'Use n for the page size. Try n-1, n, n+1.':'The tuple shows a virtual page number and offset. Try n-1, n, n+1 to see the offset reset.'
+  }
+  if(t.i===3&&(t.replay?.unit==='Slice'||out.startsWith('Practice frame:'))){
+   let hex=code.match(/bytes\.fromhex\(["']([a-fA-F0-9]*)/);
+   if(hex&&(hex[1].length<28||hex[1].length>128||hex[1].length%2)){
+    selectLabValue(t,code,/bytes\.fromhex\(["']([a-fA-F0-9]*)/,'Edit source bytes');
+    if(t.fieldPrompt)t.note=hex[1].length>128?'Use up to 64 bytes.':hex[1].length%2?'Each byte needs two hex digits.':'The source needs at least 14 bytes. Extending a slice cannot create missing bytes.'
+   }else{
+    selectLabValue(t,code,/for n in \[([^\]\n]*)/,'Edit slice lengths');
+    if(t.fieldPrompt)t.note='Try 13, 14, 15. Which slices contain both bytes at positions 12 and 13?'
+   }
+  }
+ }
+
+function mappedAddresses(ctx,list){
   const n=4096,base=0x7f1020400000,items=list.trim().replace(/,$/,'').split(',');
   if(items.length>12)return 'Practice mmap: choose at most 12 offsets.';
   let reads=[],out=[];
@@ -7315,6 +7335,7 @@ function terminalRun(t,input,cleaned=false){
     out.push(pythonFixture(t,p.body,p.trace));
     if(raw.endsWith('\n'+p.end)){
      if(t.i===1)streamEdit(t,p.body,p.end,p.header);
+     else if(t.i===2||t.i===3)listEdit(t,p,out.at(-1));
      else if(!p.trace)udpEdit(t,p.body,p.end)
     }
    }

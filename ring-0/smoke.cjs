@@ -5439,4 +5439,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 04 replays missing Ethernet bytes, source limits, VLAN tags and three byte-order formats.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let i of [2,3]){
+  openTerminal(i,'lab');let t=activeTerm,box=$('#shellBox'),base=t.prompts.find(p=>p.includes(i===2?'mmap.PAGESIZE':'for n in [12')).replaceAll('PY','CUSTOM');
+  let list=i===2?'0, n-1, n, n+7':'12, 13, 14';
+  for(let value of [list,'',i===2?'n+4096':'1000',i===2?'n-1, n, n+1':'13,14,15']){
+   let code=base.replace(list,value);shellSubmit(code);
+   let p=t.fieldPrompt;assert.ok(p);assert.equal(p.code,code);assert.equal(p.code.slice(p.from,p.to),value);assert.ok(shellGuide(t).includes(p.label));
+   editSocketLine();assert.equal(box.value,code)
+  }
+  if(i===3)for(let hex of ['','00112233445566778899aabb08','abc','00'.repeat(65)]){
+   let code=base.replace('00112233445566778899aabb0800',hex);shellSubmit(code);
+   let p=t.fieldPrompt;assert.equal(p.label,'Edit source bytes');assert.equal(p.code.slice(p.from,p.to),hex)
+  }
+  shellSubmit('reset');assert.ok(!t.fieldPrompt);modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Mobile list edits select the correct offsets, slice lengths or incomplete source with custom Python delimiters.')
+ }
+
 `);
