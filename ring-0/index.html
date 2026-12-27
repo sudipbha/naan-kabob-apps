@@ -5798,7 +5798,8 @@ function interfaceReport(t,cmd){
   if(stats){
    if(local&&!t.ns&&t.kind==='lab'&&t.i===0)t.note=loopbackChange(t);
    let bytes=local?(t.ns?0:5120+(t.wire||0)):0,packets=local&&!t.ns?64+t.packets:0;
-   for(let side of ['RX','TX'])out.push('    '+side+': bytes  packets errors dropped','        '+bytes+'   '+packets+'      0      0')
+   let bw=Math.max(9,String(bytes).length),pw=Math.max(4,String(packets).length);
+   for(let side of ['RX','TX'])out.push(side+': '+'bytes'.padStart(bw-4)+' '+'pkts'.padStart(pw)+' err drop',String(bytes).padStart(bw)+' '+String(packets).padStart(pw)+'   0    0')
   }
  }
  return out.join('\n')

@@ -3010,4 +3010,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  modal.close();closeTerminal();console.log('Loopback counter deltas distinguish header bytes, multiple pings, reads, resets and unrelated interfaces.')
  }
 
+
+ {
+ let t=labConsole(0);
+ for(let i=0;i<6;i++){
+  let report=terminalRun(t,'ip -s link show lo').split(String.fromCharCode(10));
+  for(let j of [2,4]){
+   let heading=report[j],values=report[j+1];
+   assert.ok(heading.length<=24&&heading.length===values.length);
+   assert.ok(heading.endsWith('pkts err drop'));
+   assert.equal(Number(values.slice(0,9)),5120+14280*i);
+   assert.equal(Number(values.slice(10,14)),64+i*10);
+   assert.equal(values.slice(14).trim(),'0    0')
+  }
+  terminalRun(t,'ping -c 5 -s 1400 localhost')
+ }
+ console.log('Loopback RX and TX columns fit in 24 characters and stay aligned across changing digit widths.')
+ }
+
 `);
