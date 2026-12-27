@@ -7500,4 +7500,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Paired sensitivity checks preserve every reported observation and handle negative gaps, ties and partial replays.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(11);let t=activeTerm,seen=0;
+ for(let n=1;n<=4;n++)for(let mask=0;mask<1<<n;mask++){
+  let order=Array.from({length:n},(_,i)=>mask>>i&1?'BA':'AB');
+  shellSubmit('./pairs '+order.join(' '));let run=t.replay;
+  for(let at=1;at<=n;at++){
+   replayMoment(at);
+   for(let j=0;j<at;j++){
+    inspectGap(j);let i=sortedPairs(run.pairs.slice(0,at))[j].i;
+    insertReverse();let words=$('#shellBox').value.split(' ').slice(1);
+    assert.equal(words.length,at);assert.equal(words.filter((x,k)=>x!==order[k]).length,1);assert.ok(words[i]!==order[i]);
+    let projected=words.reduce((a,x)=>a+(x==='AB'?10:-2),0)/at;
+    assert.ok($('#gapDetail').textContent.includes('to '+fmtR(projected)+' ns.'));assert.equal(t.replay,run);seen++
+   }
+  }
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(seen+' order reversals target the selected original pair, respect the visible prefix and predict the new mean.')
+ }
+
 `);

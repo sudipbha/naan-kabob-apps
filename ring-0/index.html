@@ -6737,6 +6737,22 @@ function gapStrip(rows,influence=false){
   return ` Without pair ${sorted[j].i+1} only, mean ${mean} → ${next} ns and median ${median} → ${center} ns. Sensitivity check only. All pairs stay in the report.`
  }
 
+
+ function reverseTiming(t,index){
+  let run=t?.replay;
+  if(t?.kind!=='lab'||t.i!==11||!run?.order||!Number.isInteger(index)||index<0||index>=run.at)return null;
+  let order=run.order.slice(0,run.at),before=order[index];
+  order[index]=before==='AB'?'BA':'AB';
+  let mean=run.pairs.slice(0,run.at).reduce((sum,[a,b])=>sum+b-a,0)/run.at;
+  let change=(before==='AB'?-12:12)/run.at;
+  return {code:'./pairs '+order.join(' '),label:`Reverse pair ${index+1} · ${before} → ${order[index]}`,note:` In this model the 6 ns penalty switches sides. Reversing just this pair changes the mean for the first ${run.at} ${run.at===1?'pair':'pairs'} from ${fmtR(mean)} to ${fmtR(mean+change)} ns.`}
+ }
+ function insertReverse(){
+  let t=activeTerm,choice=reverseTiming(t,t?.replay?.reverseIndex);
+  if(!choice||inPause())return;
+  shellWrite(choice.code,false,true)
+ }
+
 function inspectGap(j){
  let run=activeTerm?.replay;
  if(!run?.pairs||inPause()||!Number.isInteger(j)||j<0||j>=run.at)return;
@@ -6746,6 +6762,11 @@ function inspectGap(j){
  let order=run.order?' · '+run.order[i]:'';
  detail.textContent=`Pair ${i+1}${order} · ${fmtR(b)} − ${fmtR(a)} = ${fmtR(d)} ns. `+(pairMiddle(j,run.at)?'Median position.':'Outside the middle.');
  if(activeTerm.kind==='lab'&&activeTerm.i===11&&!run.order&&!run.study)detail.textContent+=gapInfluence(sorted,j);
+ let choice=reverseTiming(activeTerm,i);
+ if(choice){
+  run.reverseIndex=i;detail.textContent+=choice.note;
+  $('#reverseOrder').innerHTML='<button onclick="insertReverse()">'+choice.label+'</button>'
+ }
  revealMath(modal,$('#gap'+j),detail)
 }
 
@@ -6796,7 +6817,7 @@ function pairMoment(run,at){
   caption+=at%2?`Middle gap: ${fmtR(median)} ns.`:`Middle gaps: ${fmtR(gaps[k-1])} and ${fmtR(gaps[k])} ns.`;
   if(at>2&&fmtR(mean)!==fmtR(median))caption+=' Large gaps pull the mean.'
  }
- return {cells,caption,bar:timingBars(run,at)+gapStrip(rows,!run.order&&activeTerm?.kind==='lab'&&activeTerm.i===11)}
+ return {cells,caption,bar:timingBars(run,at)+gapStrip(rows,!run.order&&activeTerm?.kind==='lab'&&activeTerm.i===11)+(run.order?'<span id="reverseOrder" class="shellPicks"></span>':'')}
 }
 
 
@@ -7499,6 +7520,7 @@ function experimentCompare(t){
 function replayMoment(value){
  let t=activeTerm,run=t?.replay;
  if(!run||inPause())return;
+ if(run.order)delete run.reverseIndex;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  if(t.kind==='lab'&&t.i===1&&run.reads?.[at]?.streamFrame)bar=streamFrameArt(run.reads[at].streamFrame);
