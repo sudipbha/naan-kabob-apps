@@ -7848,4 +7848,14 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('168 packed reads check target and alternate layouts. All 48 guided experiment stages have a trace.')
  }
 
+
+ {
+  let top=32,keys=322,host={scrollTop:260,clientHeight:600,clientTop:1,getBoundingClientRect:()=>({top:15}),querySelector:q=>({getBoundingClientRect:()=>q==='#shellBox'?{top}:{bottom:q==='.shellKeys'?keys:72}})};
+  revealRun(host);assert.equal(host.scrollTop,212);
+  top=80;keys=370;revealRun(host);assert.equal(host.scrollTop,212);
+  top=25;keys=607;revealRun(host);assert.equal(host.scrollTop,211);
+  top=200;keys=681;revealRun(host);assert.equal(host.scrollTop,284);
+  console.log('Scrolled terminal menus bring the editor below the sticky header and keep Run visible.')
+ }
+
 `);

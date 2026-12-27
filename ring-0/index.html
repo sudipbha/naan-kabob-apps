@@ -409,6 +409,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayRow{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:50px;border-bottom:1px solid #32425f;padding:10px 0}
 .wayRow:disabled{opacity:.6}
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
+#modal[data-shell-fit]{scroll-padding-block:68px 8px}
+#modal[data-shell-fit]>.stack>.between:first-child{box-shadow:0 -24px 0 #131623}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
@@ -9639,7 +9641,13 @@ function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
   const row=host.querySelector?.('.shellKeys')?.getBoundingClientRect?.();
   if(!row||!host.clientHeight)return;
   const bottom=host.getBoundingClientRect().top+host.clientTop+host.clientHeight;
-  if(row.bottom>bottom-8)host.scrollTop+=Math.ceil(row.bottom-bottom+8)
+  const editor=host.querySelector?.('#shellBox')?.getBoundingClientRect?.();
+  const header=host.querySelector?.('.stack > .between:first-child')?.getBoundingClientRect?.();
+  if(row.bottom>bottom-8)host.scrollTop+=Math.ceil(row.bottom-bottom+8);
+  else if(editor&&header&&editor.top<header.bottom+8){
+   const lift=Math.min(header.bottom+8-editor.top,bottom-8-row.bottom);
+   host.scrollTop=Math.max(0,host.scrollTop-Math.floor(lift))
+  }
  }
 
 function showShellWork(result=false){
