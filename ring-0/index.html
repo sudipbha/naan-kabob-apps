@@ -4972,6 +4972,14 @@ function captureRead(reads,s,n,peek,chunk,remainder){
   !n?'A zero-size request cannot confirm EOF.':
   remainder?'These bytes remain available for another read.':
   s.peer.closed||s.peer.shut?'Drained. Read again to confirm EOF.':'Drained. The sender is still open.';
+
+ if(udp&&s.queue.length){
+  let next=s.queue[0][0];
+  let sample=next.length?preview(next):"b''";
+  caption+=' '+(peek?'Still first':'Next message')+' · '+next.length+' B · '+sample+'.';
+  if(s.queue.length>1)caption+=' '+(s.queue.length-1)+' more behind it.'
+ }
+
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
  reads.push({cells,caption});

@@ -3851,4 +3851,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('An invalid close or getter leaves the socket open, preserving both UDP and stream data until correction.')
  }
 
+
+ {
+ openTerminal(0,'lab',1);let t=activeTerm;
+ for(let x of t.steps.slice(0,5))shellSubmit(x);
+ let send=msg=>'t.sendto(b"'+msg+'",s.getsockname())';
+ shellSubmit([send('HELLO'),send('<NEXT>'),send(''),'s.recvfrom(2,socket.MSG_PEEK)','s.recvfrom(3)','s.recvfrom(8)','s.recvfrom(2)'].join(';'));
+ let r=t.replay.reads;
+ assert.ok(r[0].caption.includes('Still first · 5 B · HELLO')&&r[0].caption.includes('2 more'));
+ assert.equal(r[1].cells[2][1],'LO');
+ assert.ok(r[1].caption.includes('Next message · 6 B · <NEXT>'));
+ replayMoment(1);let view=$('#traceValues').innerHTML;
+ assert.ok(view.includes('&lt;NEXT&gt;')&&!view.includes('<NEXT>'));
+ assert.ok(r[2].caption.includes("Next message · 0 B · b''"));
+ assert.ok(!r[3].caption.includes('Next message'));assert.equal(t.python.watch.queue.length,0);
+ modal.close();closeTerminal();
+ console.log('UDP replay distinguishes a discarded suffix from the next independent message, including peek and empty packets.')
+ }
+
 `);
