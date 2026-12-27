@@ -5528,6 +5528,40 @@ function loadReplay(t){
  replayMoment(run.count)
 }
 
+
+function counterCompare(t){
+ let run=t.replay;
+ if(run?.unit!=='Operation'||!run.compareCommand)return '';
+ return `<button onclick="shellWrite('${run.compareCommand}')">${run.compareLabel}</button>`
+}
+function compareSchedule(t,part,tokens,m,rows){
+ let run=t.replay;
+ if(!run)return;
+ let prev=t.previousCounter;
+ if(part){
+  let total=m.slots[0]+m.slots[1];
+  if(!total||tokens.at(-1)!=='sum')return;
+  if(prev?.part===part&&prev.total===total&&prev.split!==m.slots[0]){
+   rows.push(`Same total ${total}: [${prev.split}, ${total-prev.split}] → [${m.slots.join(', ')}]`);
+   t.note='The total stayed at '+total+'. Check which CPU handled the event that moved.'
+  }
+  t.previousCounter={part,total,split:m.slots[0]};
+  let next=tokens.slice(),i=next.findIndex(x=>x==='0'||x==='1');
+  next[i]=next[i]==='0'?'1':'0';
+  run.compareCommand='./counter slots '+next.join(' ');
+  run.compareLabel='Compare · move one event'
+ }else if(m.wrote.every(Boolean)){
+  if(prev?.part===part&&prev.final!==m.shared){
+   rows.push(`Two writes: ${prev.final} → ${m.shared}`);
+   t.note=m.shared===11?'Both CPUs read 10 this time. The second write replaced 11 with 11.':'This time the second CPU read 11 after the first write. Both increments survived.'
+  }
+  t.previousCounter={part,final:m.shared};
+  let first=tokens.find(x=>x==='r0'||x==='r1')==='r1'?1:0,other=1-first;
+  run.compareCommand='./counter shared '+(m.shared===11?`r${first} w${first} r${other} w${other}`:`r${first} r${other} w${first} w${other}`);
+  run.compareLabel=m.shared===11?'Compare · finish one CPU first':'Compare · both CPUs read first'
+ }
+}
+
 function counterReplay(t,cmd){
  let [,mode,...tokens]=cmd.split(/\s+/),part=Number(mode==='slots'),words=counterWords(part),taps=tokens.map(x=>words.indexOf(x));
  if(!['slots','shared'].includes(mode)||taps.includes(-1)||taps.length>80)return 'usage: ./counter shared r0 r1 w0 w1  OR  ./counter slots 0 1 sum  (up to 80 events)';
@@ -5542,6 +5576,7 @@ function counterReplay(t,cmd){
   rows.push(`shared = ${m.shared}   writes = ${count}   lost = ${lost}`);
   t.note=count===2?(lost?'Both writes used the same old value. Compare with r0 w0 r1 w1.':'Now try both reads before the writes. Which value gets reused?'):'Each CPU reads before it writes. Append a read (r0 or r1) or a write (w0 or w1).'
  }
+ compareSchedule(t,part,tokens,m,rows);
  return rows.join('\n')
 }
 
@@ -6028,7 +6063,7 @@ function terminalRun(t,input){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&secondShell(raw))return terminalLine(t,raw);
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
@@ -6315,7 +6350,7 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
- if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;

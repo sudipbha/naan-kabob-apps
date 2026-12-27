@@ -3162,4 +3162,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 04 selects the capture length, offset, source bytes or endian flag without changing other fields.')
  }
 
+
+ {
+ let saveBefore=JSON.stringify(capture()),t=labConsole(6);
+ for(let start of [0,1]){
+  let other=1-start;
+  terminalRun(t,'./counter shared r'+start+' r'+other+' w'+start+' w'+other);
+  assert.ok(shellGuide(t).includes('finish one CPU first'));
+  assert.ok(terminalRun(t,t.replay.compareCommand).includes('11 → 12'));
+  assert.ok(terminalRun(t,t.replay.compareCommand).includes('12 → 11'))
+ }
+ for(let n=1;n<=79;n++){
+  let events=Array.from({length:n},(_,i)=>i%2).join(' ');
+  terminalRun(t,'./counter slots '+events+' sum');
+  assert.ok(shellGuide(t).includes('move one event'));
+  assert.ok(terminalRun(t,t.replay.compareCommand).includes('Same total '+n+':'))
+ }
+ terminalRun(t,'./counter shared r1');assert.equal(counterCompare(t),'');
+ terminalRun(t,'reset');assert.ok(!t.previousCounter);
+ assert.equal(JSON.stringify(capture()),saveBefore);
+ console.log('Lab 07 compares serialized and overlapping increments plus 79 equal-total per-CPU distributions.')
+ }
+
 `);
