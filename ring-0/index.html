@@ -8006,7 +8006,17 @@ async function cloudWrite(c,data,stamp){
 const payloadKeys=['research','study','id','passed','due','dueTime','defended','defenseDraft','activity','inputDraft','guardTextValue','labs','notes','noteTimes','pins','pinTime','skin','skins','blitz','guards','routes','labStars','labMemo','labSteps','resume','cursorTime','attempts','sessionLog','routeDraft','guardDraft','bestChain','chain','quests','prefsTime',...Array.from({length:12},(_,n)=>'won'+n)];
 const capture=()=>JSON.parse(JSON.stringify(Object.fromEntries(payloadKeys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]))));
 
- function mergeRunDrafts(item,a,b){
+ 
+ function mergeLabSteps(a,b){
+  if(!a||!b)return a||b;
+  let x=Number.isSafeInteger(a.time)?a.time:0,y=Number.isSafeInteger(b.time)?b.time:0;
+  if(x!==y)return x>y?a:b;
+  // Keep one actual attempt. Never splice together taps from different devices.
+  if(a.taps.length!==b.taps.length)return a.taps.length>b.taps.length?a:b;
+  return a.taps.join(',')>=b.taps.join(',')?a:b
+ }
+
+function mergeRunDrafts(item,a,b){
   for(let j=0;j<2;j++){
    let field='draft'+j,stamp='draftAt'+j;
    if(!a?.[field]&&!b?.[field])continue;
@@ -8043,7 +8053,7 @@ function reconcile(local,remote){
    if((b>a?remote:local).pins?.includes(n)||(!a&&!b&&remote.pins?.includes(n)))combined.pins.push(n)
  }
  combined.labSteps={};
- for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=(b?.time||0)>(a?.time||0)?b:a}
+ for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=mergeLabSteps(a,b)}
 
  let left=local.study||{},right=remote.study||{};
  // Each completed stage backs a guided step. A later edit to an earlier

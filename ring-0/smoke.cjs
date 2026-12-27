@@ -5118,4 +5118,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 32 later experiment drafts converge at matching times and retain newer and legacy saves in 192 ordered merges.')
  }
 
+
+ {
+ let count=0;
+ for(let k=0;k<24;k++){
+  let a={labSteps:{[k]:{taps:[0]}}},b={labSteps:{[k]:{time:50,taps:[0,1]}}},c={labSteps:{[k]:{time:50,taps:[1]}}},undo={labSteps:{[k]:{time:51,taps:[]}}};
+  for(let [left,right,expected] of [[{},a,'0'],[a,b,'0,1'],[b,c,'0,1'],[b,undo,''],[c,{labSteps:{[k]:{time:50,taps:[0]}}},'1']]){
+   for(let [x,y] of [[left,right],[right,left]]){
+    let saveData=validSave(reconcile(x,y));assert.equal(saveData.labSteps[k].taps.join(),expected);count++
+   }
+  }
+ }
+ let restored=validSave(reconcile({},{labSteps:{3:{taps:[1,3]}}}));
+ assert.ok(eofReady(labEngine(1,1,restored.labSteps[3].taps)));assert.ok(!restored.labStars[3]);
+ console.log(count+' lab history merges retain untimed attempts, consistent ties and deliberate newer undos without manufacturing stars.')
+ }
+
 `);
