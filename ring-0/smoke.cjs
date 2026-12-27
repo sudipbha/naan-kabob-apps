@@ -5868,4 +5868,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' counter paths recover from early writes or over-counting using only visible actions and Undo.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let p of [0,1])for(let choice=0;choice<3;choice++){
+  let key=4+p,taps=[choice],data={labSteps:{[key]:{taps}}},job=pathJob(2,p+1);
+  assert.ok(resumeReason(job,data).includes('Tap Read 4 bytes'));taps.push(3);
+  let r=labEngine(2,p,taps),msg=resumeReason(job,data);
+  if(r.ok){assert.equal(msg,job.why);continue}
+  assert.ok(msg.includes(p?(choice?'lower':'higher'):(choice?'earlier':'later')));
+  assert.ok(msg.includes(p?String(r.model.physical[2]):choice?'1 + 3':'4 + 0'));
+  taps.push(1);assert.ok(resumeReason(job,data).includes('Tap Read 4 bytes'));
+  taps.push(3);assert.ok(labEngine(2,p,taps).ok)
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('All six memory settings distinguish pending reads, split direction and frame mapping on resume.')
+ }
+
 `);
