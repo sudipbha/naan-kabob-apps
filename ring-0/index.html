@@ -4276,9 +4276,56 @@ function sharedFeedback(t,v){
  return ''
 }
 
+
+ function collectorFeedback(t,v){
+  switch(t.kind){
+  case 'relocatedCount':{
+   let d=t.data,i=t.position;
+   if(v===d[i]+256*d[i+1])return `That count comes from the old offset ${i}. Start at byte 4 of the new object.`;
+   if(v===d[4]*256+d[5])return 'That puts the high byte first. In little-endian order the second byte counts groups of 256.';
+   if(v===d[4])return 'That reads only the low byte. Include the byte at offset 5 too.';
+   break
+  }
+  case 'records':
+   if(v===t.length)return 'That is the full read width. One byte belongs to the prefix, so count only the overlap with the field.';
+   if(v===t.start-t.early)return 'That is the starting offset. Count how many bytes inside the read belong to the field.';
+   break;
+  case 'mixedBurst':{
+   let free=t.capacity-(t.first-t.drain)*t.width;
+   if(v===free)return 'That measures spare bytes. Find how many whole new records fit, then count the arrivals left over.';
+   if(v===Math.min(t.arrivals,Math.floor(free/t.next)))return 'That counts accepted records. Subtract them from the incoming burst to find losses.';
+   if(v===Math.max(0,t.arrivals-Math.floor(free/t.width)))return `That result uses the old width. Each new record needs ${t.next} bytes.`;
+   break
+  }
+  case 'backlog':
+   if(v===(t.burst-t.drain)*t.turns)return 'That is the growth during the turns. Include the burst already in the queue before turn 1.';
+   if(v===t.burst*(1+t.turns))return 'That counts every arrival. Remove the records drained during each turn.';
+   break;
+  case 'rank':{
+   let rank=Math.ceil(t.total*t.percent/100);
+   if(t.counts){
+    if(v===rank)return 'That is a request rank. Walk the cumulative counts until they reach that rank and give the bucket edge in milliseconds.';
+    if(t.edges.includes(v))return `By ${v} ms the cumulative count is ${t.counts.slice(0,t.edges.indexOf(v)+1).reduce((a,b)=>a+b,0)}. Find the first edge reaching rank ${rank}.`;
+   }else{
+    if(v===rank-1)return 'That is one position too early. Nearest rank rounds up and starts counting at 1.';
+    if(v===t.percent)return 'That is the percentile. Apply it to the number of observations to get the rank.'
+   }
+   break
+  }
+  case 'phase':{
+   let seen=t.period/t.step;
+   if(v===seen)return 'That counts visited phases. Subtract them from the full period to find the missed phases.';
+   if(v===t.period-seen)return 'That counts missed phases. Count the distinct stops starting at zero instead.';
+   if(v===t.period)return `That is the whole cycle. Advance ${t.step} places at a time and stop just before zero repeats.`;
+   break
+  }
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

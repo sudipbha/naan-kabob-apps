@@ -2864,4 +2864,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' grace period, padded allocation, reservation order and snapshot mistakes checked without changing recall rules.')
  }
 
+
+ {
+ let checked=0;
+ for(let w=24;w<=27;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===24?t.data?t.data[t.position]+256*t.data[t.position+1]:t.length:w===25?t.burst?(t.burst-t.drain)*t.turns:Math.min(t.arrivals,Math.floor((t.capacity-(t.first-t.drain)*t.width)/t.next)):w===26?t.counts?Math.ceil(t.total*t.percent/100):answer-1:t.period-answer;
+  if(wrong!==answer){assert.ok(proofFeedback(t,wrong,answer).length>20);checked++}
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ assert.ok(checked>870);
+ state.quests={};save();trail=pathJob(24,4);openProof();let initial=liveCheck.prompt,t=liveCheck.trace;
+ judgeProof(t.data[t.position]+256*t.data[t.position+1]);
+ assert.ok(main.innerHTML.includes('old offset')&&!proof(24).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' field relocation, queue loss, rank and periodic sampling mistakes checked.')
+ }
+
 `);
