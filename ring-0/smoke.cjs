@@ -6013,4 +6013,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Timing terminal returns point to the actual run button, exact Undo count or Compare without changing the lab.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult,labTaps];
+ currentLab=7;
+ for(let p of [0,1]){
+  currentTrial=p;openTerminal(7,'lab',p);let t=activeTerm;
+  shellSubmit("python3 - <<'PY'"+String.fromCharCode(10)+burstScript(p?16:32,p?8:4,labEngine(7,p,[]).model.bursts)+String.fromCharCode(10)+'PY');
+  assert.ok(t.fieldPrompt.burstGoal);
+  for(let j=0;j<4;j++)for(let tested of [false,true]){
+   labTaps=tested?[j,4]:[j];fieldResult=labEngine(7,p,labTaps);
+   let r=fieldResult,msg=labResumeLine(7,p,labTaps);
+   let expected=!tested?'Run bursts':j===2?'Continue':r.actions[j===0?1:2][0];
+   assert.ok(shellGuide(t).split('</button>')[0].includes('Back to Lab 08 · '+expected));
+   if(!r.ok)assert.ok(msg.includes('Tap '+expected));
+   if(tested&&j<2)assert.ok(msg.includes([[ 'Burst 1 brought 8 with 4 slots free','Burst 5 brought 20 with 10 slots free'],['Burst 5 brought 12 with 2 slots free','Burst 5 brought 12 with 10 slots free']][p][j]));
+  }
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult,labTaps]=prior;
+ assert.equal(JSON.stringify(capture()),before);
+ console.log('All 16 Lab 08 return states match their controls and explain the first overflow before the reader runs.')
+ }
+
 `);

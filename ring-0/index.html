@@ -1635,7 +1635,7 @@ function labEngine(i,stage,taps,practiceCounter=false){
  case 7:{
   title=b?'Tune the event reader':'Save the burst';
   goal=b?'Keep a 16-slot ring. Pick the smallest read budget that prevents all losses across the five bursts shown.':'Read up to 4 events after each burst. Choose the smallest offered ring that loses none of the 42 events.';
-  hint=b?'The last burst is 12. Clear enough pending events before it arrives. Try budget 8.':'Each burst arrives before the reader runs. The final burst alone has 20 events. Compare all three capacities.';
+  hint=b?'The last burst is 12. Clear enough pending events before it arrives. Try budget 8.':'Each burst arrives before the reader runs. The final burst alone has 20 events. Compare all four capacities.';
   why=b?'A bigger read budget can release slots before the next burst. It cannot fit a single burst larger than an empty ring.':'Delivered + pending + lost equals attempted. This model uses equal-size slots. In the real BPF ring, capacity is in bytes and record headers consume space.';
   let bursts=b?[8,8,2,4,12]:[8,8,2,4,20],options=b?[2,4,8,12]:[4,16,32,64],choice=0;
   for(let a of taps)if(a<4)choice=a;
@@ -1955,6 +1955,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
+ if(i===7&&!r.ok&&labTaps.length)msg=burstDirection(t,r);
  if(i===11&&!r.ok){
   let next=pairDirection(t,r.model,labTaps);
   if(r.problem&&r.trace.at(-1)?.startsWith('Mean difference'))next=r.trace.at(-1).split(' ns.')[0]+' ns. '+next;
@@ -2655,6 +2656,23 @@ function counterDirection(part,m){
   return n===4?'Four alternating pairs ready. Tap Compare to measure the order effect.':`Pair ${n+1} of 4. Tap Run ${n%2?'B/A':'A/B'} to ${n?'switch the first runner':'start with A'}.`
  }
 
+
+ function burstNext(r){
+  if(r.ok)return 'Continue';
+  if(!r.problem)return 'Run bursts';
+  let selected=r.actions.findIndex(a=>a[1]);
+  return r.actions[selected+(r.model.r.lost?1:-1)][0]
+ }
+ function burstDirection(part,r){
+  let {bursts,r:{lost,cap,budget}}=r.model,setting=part?'Read budget '+budget:'Capacity '+cap;
+  if(!r.problem)return setting+' selected. Tap Run bursts to test it.';
+  let retry='Tap '+burstNext(r)+', then Run bursts.';
+  if(!lost)return setting+' lost no events. Test the next smaller setting. '+retry;
+  let series=burstSeries(cap,budget,bursts),first=series.findIndex(f=>f.drop>0);
+  let free=cap-series[first-1].used;
+  return setting+' lost '+lost+' events. Burst '+first+' brought '+bursts[first-1]+' with '+free+' slots free. Try a larger setting. '+retry
+ }
+
 function labResumeLine(i,t,taps){
  if(!taps?.length)return '';
  let r=labEngine(i,t,taps),m=r.model;
@@ -2674,12 +2692,7 @@ function labResumeLine(i,t,taps){
  case 4:return registerDirection(r);
  case 5:return m.blocked?'Load rejected. Increase the minimum length to protect byte 33, then tap Run tests.':r.problem?'The 34-byte frame passed when it should drop. Check equality, then tap Run tests.':`${last} selected. Run tests to check the exact fit.`;
  case 6:return counterDirection(t,m);
- case 7:{
-  let {lost,cap,budget}=m.r,setting=t?'Read budget '+budget:'Capacity '+cap;
-  if(!r.problem)return setting+' selected. Run bursts to see if the queue overflows.';
-  return setting+(lost?' lost '+lost+' events. Try a larger setting, then tap Run bursts.':' lost no events. Try the next smaller setting, then tap Run bursts.')
- }
-
+ case 7:return burstDirection(t,r);
  case 8:return layoutDirection(t,r);
  case 9:return t?(!m.pair?'Create the pair before enabling either end.':!m.left?'Enable end A.':!m.right?'Enable end B.':'Both ends are up. Test A to B.'):!m.guest?'Select Guest to check its own loopback.':!m.left?'In Guest, bring lo up.':'Guest loopback is up. Test local delivery.';
  case 10:{
@@ -8106,7 +8119,7 @@ function shellGuide(t){
  if(!t.python){
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
-  if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
+  if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
    let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
