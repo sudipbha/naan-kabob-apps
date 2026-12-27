@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='scanAudit')return scanReplay(trace);
  if(trace?.kind==='lastSafe')return lastSafeReplay(trace);
  if(trace?.kind==='lookupAudit')return lookupReplay(trace);
  if(trace?.kind==='tagAudit')return tagReplay(trace);
@@ -3717,6 +3718,31 @@ function lastSafeReplay({start,header,width}){
  return panelFX(s,`${eq}. Page boundary at 4096. Only ${tail} of ${width} bytes fit for record ${count}.`,164)
 }
 
+
+function scanAudit(a,b,n){
+ let cap=a+b,held=a,drain=1+n%a,start=101+3*n%97,spare=b+drain;
+ let diverted=1+n%3,period=2+n%4;
+ let route=Array.from({length:spare+diverted+2},(_,j)=>j<period*diverted&&j%period===0);
+ let slots=spare,j=0;
+ while(route[j]||slots>0){if(!route[j])slots--;j++}
+ let wrong=route.flatMap((miss,i)=>miss?[start+i]:[]);
+ return [`The scanner queue holds ${held} of ${cap} messages. The app removes ${drain}, then pauses. Consecutive scan IDs start at ${start}. Scans sent to a closed port have these IDs — ${wrong.join(', ')}. All others reach this queue in order. Which ID first overflows the queue?`,start+j,'Count free slots after the drain. Skip closed-port IDs without consuming slots. The first correctly addressed scan after the last free slot overflows.',{kind:'scanAudit',held,cap,drain,start,route:route.slice(0,j+1)}]
+}
+function scanReplay({held,cap,drain,start,route}){
+ let slots=cap-held+drain,rows=Math.ceil(route.length/6);
+ let s=labelFX(180,20,`${cap} − ${held} + ${drain} = ${slots} slots`,paleFX,15);
+ let spoken=[];
+ route.forEach((wrong,i)=>{
+  let x=13+(i%6)*56,y=34+Math.floor(i/6)*36,full=i===route.length-1;
+  let k=wrong?goldFX:full?badFX:mintFX;
+  s+=moverFX(boxFX(x,y,52,29,k,k+'33')+labelFX(x+26,y+20,start+i,k,15),0,-6,i*18);
+  spoken.push(`${start+i} ${wrong?'closed port':full?'overflow':'queued'}`)
+ });
+ let y=rows*36+50,eq=`First overflow · ${start+route.length-1}`;
+ s+=labelFX(180,y,'Gold closed · green queued · red full',paleFX,14)+labelFX(180,y+26,eq,badFX,16);
+ return panelFX(s,`${slots} open slots. ${spoken.join(', ')}. ${eq}`,y+43)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3727,7 +3753,8 @@ function challengeFor(w,n){
  case 4:return receiveCheck(w,n,a,b,false);
  case 5:return receiveCheck(w,n,a,b,false);
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.',{kind:'cpu',a,b}];
- case 7:case 25:case 36:return queueCheck(a,b,n,false);
+ case 36:return scanAudit(a,b,n);
+ case 7:case 25:return queueCheck(a,b,n,false);
  case 39:return tagAudit(a,b,n);
  case 8:case 24:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);

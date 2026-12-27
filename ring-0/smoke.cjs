@@ -2654,4 +2654,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 39 last-safe-index checks agree with stepped reads for 476 page layouts, including exact page ends.')
  }
 
+
+ {
+ let counts=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(36,n),held=t.held-t.drain,misses=0,first=null;
+  let ids=q.split(" — ")[1].split(".")[0].split(", ").map(Number);
+  for(let i=0;i<t.route.length;i++){
+   assert.equal(ids.includes(t.start+i),t.route[i]);
+   if(t.route[i]){misses++;continue}
+   if(held===t.cap){first=t.start+i;break}
+   held++
+  }
+  assert.equal(v,first);assert.ok(first>t.start+t.cap-t.held+t.drain);
+  assert.ok(readReplay(t).includes('First overflow · '+v));
+  assert.ok(q!==challengeFor(36,n+1)[0]&&q!==transferCheck(36,n)[0]);
+  counts.add(misses)
+ }
+ assert.equal(counts.size,3);
+ console.log('Week 37 first-overflow IDs match 476 queue simulations with interleaved closed-port traffic.')
+ }
+
 `);
