@@ -506,6 +506,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short]>.stack,#modal[data-shell-fit=short] .shellUI{gap:6px}
 #modal[data-shell-fit=short] .consolePane{grid-row:1;padding:6px;gap:3px}
 #modal[data-shell-fit=short] .shellKeys{grid-row:2;gap:4px}
+#modal[data-shell-fit=short] #shellChoices:has(>.commandRepairButton){grid-row:4}
 #modal[data-shell-fit=short] .shellKeys button{padding-inline:8px}
 #modal[data-shell-fit=short] #shellNote{grid-row:3;font-size:14px}
 @media(max-height:740px){#modal[data-shell-fit=full] #shellLog{max-height:22dvh}}
@@ -7421,7 +7422,7 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  if(t.commandFix){
-  let action='<button onclick="shellWrite(activeTerm.commandFix)">Insert · '+esc(t.commandFix)+'</button>';
+  let action='<button onclick="shellWrite(activeTerm.commandFix)" class="commandRepairButton">Insert · '+esc(t.commandFix)+'</button>';
   return t.python?pythonChoices(action):commandChoices(action,t.menuButtons?.join('')||'')
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
@@ -7580,7 +7581,7 @@ function refreshCommands(t){
   let pick=hits.find(c=>c.toLowerCase()===normalized)||(hits.length===1&&hits[0]);
   if(!pick||pick===line)return;
   t.commandFix=pick;
-  t.note=(/[\u2010-\u2015\u2212]/.test(line)?'Use a plain hyphen for command options. ':line.toLowerCase()===pick.toLowerCase()?'Linux commands are case-sensitive. ':'Check the spelling and spaces. ')+'Insert the suggested command, then press Run.'
+  t.note=(/[\u2010-\u2015\u2212]/.test(line)?'Use a plain hyphen for command options. ':line.toLowerCase()===pick.toLowerCase()?'Linux commands are case-sensitive. ':'Check the spelling and spaces. ')+'Tap Insert, then Run.'
  }
 
 function shellSubmit(command){
@@ -7607,7 +7608,9 @@ function shellSubmit(command){
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
- socketGuide(t,raw,output);commandRepair(t,raw,output);loadReplay(t);
+ socketGuide(t,raw,output);commandRepair(t,raw,output);
+ if(t.commandFix)output='Unrecognized command or option. Try '+t.commandFix;
+ loadReplay(t);
  if(!t.replay?.trials)refreshCommands(t)
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);

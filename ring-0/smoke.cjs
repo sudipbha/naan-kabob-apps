@@ -4847,4 +4847,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' phone typing repairs insert reviewed commands without running them or changing numbers, scripts or progress.')
  }
 
+
+ {
+ openTerminal(0,'lab');let t=activeTerm,box=$('#shellBox');
+ shellSubmit('clear');
+ for(let code of ['ip –br addr','ip -br adrd','IP -br addr']){
+  box.value=code;shellSubmit();
+  assert.ok($('#shellChoices').innerHTML.includes('commandRepairButton'));
+  assert.ok($('#shellLog').textContent.endsWith('Try ip -br addr'));
+  assert.ok(!$('#shellLog').textContent.includes('Practice ip: try ip -br addr,'));
+  shellWrite(t.commandFix);shellSubmit();assert.ok(!$('#shellChoices').innerHTML.includes('commandRepairButton'));
+ }
+ modal.close();closeTerminal();
+ console.log('Compact corrections replace the generic option list with one command and clear on successful retry.')
+ }
+
 `);
