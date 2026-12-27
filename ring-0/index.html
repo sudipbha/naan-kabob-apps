@@ -481,9 +481,11 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padding-inline:4px}
 #rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
 
-#shellChoices>.extraCommands{flex:1 1 120px;min-width:0}
-.extraCommands[open]{flex-basis:100%!important}
-.extraCommands summary{padding:12px 4px;min-height:44px;color:#b8cae2;font:13px/20px var(--mono);cursor:pointer}
+#shellChoices>.extraCommands{flex:1 1 128px;min-width:0;padding:0}
+#shellChoices>.extraCommands[open]{flex-basis:100%;padding:0 6px 6px}
+.extraCommands>.shellPicks{margin-top:0}
+#shellChoices>button:first-child{flex-grow:1}
+.extraCommands summary{text-align:center;padding:12px 4px;min-height:44px;color:#b8cae2;font:13px/20px var(--mono);cursor:pointer}
 #shellChoices>button:first-child{color:var(--mint);background:#153238}
 #shellChoices button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px}
 
@@ -6834,7 +6836,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <textarea id="shellBox" rows="2" maxlength="12000" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal command" placeholder="Type a command or insert a sample" oninput="shellSize(this)" onkeydown="shellKey(event)"></textarea></div>
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
- <small>Insert and edit · ${matchMedia("(pointer: coarse)").matches?"Return adds a line. Tap Run to execute.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
+ <small>Insert, edit, then Run · ${matchMedia("(pointer: coarse)").matches?"Return adds a line.":"Shift + Enter adds a line"}</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
  <button class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
  $('#shellBox').value='';shellSize($('#shellBox'));t.cursor=0;t.edits=new Map();watchShell(t)
 }
