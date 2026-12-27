@@ -6577,4 +6577,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' NAPI simulations conserve packets and distinguish a reported count from actual work on exact budget use.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),seen=0;
+ openTerminal(4,'rig',1);let t=activeTerm;
+ for(let n of [1,2,8,16,24,32])for(let mode of ['repoll','complete'])for(let initial of [0,n-1,n,n+1]){
+  shellSubmit('./experiment --poll '+initial+' '+n+' '+mode);
+  let run=t.replay;
+  for(let at=0;at<=run.count;at++){
+   replayMoment(at);
+   let graph=pollPicture(run,at),[work,returned]=run.reads[at].cells.map(cell=>cell[1]);
+   assert.ok($('#traceValues').innerHTML.includes(graph));
+   assert.equal(graph.split('fill="'+mintFX+'" stroke=').length-1,work);
+   assert.equal(graph.split('fill="'+goldFX+'" stroke=').length-1,returned);
+   assert.equal(graph.includes('One fewer'),returned<work);
+   assert.ok(!graph.includes('NaN')&&!run.reads[at].bar);seen++
+  }
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(seen+' poll diagrams count work and reported slots independently and render only the selected tick.')
+ }
+
 `);

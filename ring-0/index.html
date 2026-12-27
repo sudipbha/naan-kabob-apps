@@ -2195,6 +2195,22 @@ const rigBrief=[
 
 
 
+
+ function pollPicture(run,at){
+  let {budget}=run.poll,[work,reported]=run.reads[at].cells.map(c=>c[1]);
+  let width=244/budget,body='';
+  for(let j=0;j<2;j++){
+   let n=j?reported:work,y=5+26*j,col=j?goldFX:mintFX;
+   body+=labelFX(5,y+15,j?'Return':'RX work',col,13,'start');
+   for(let k=0;k<budget;k++){
+    let x=73+k*width,active=k<n;
+    body+=boxFX(x,y,width-2,19,active?col:'#435373',active?col:'#101a30',1)
+   }
+   body+=labelFX(355,y+15,n+'/'+budget,col,12,'end')
+  }
+  return panelFX(body,`RX processed ${work} of ${budget}. Returned ${reported} of ${budget}.`+(work>reported?' One fewer reported. All processed packets count.':''),55)
+ }
+
  function pollRun(t,args){
   let match=args.match(/^(\d{1,2})\s+(\d{1,2})(?:\s+(repoll|complete))?$/);
   let limit=t.part?32:24;
@@ -6803,6 +6819,7 @@ function replayMoment(value){
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ if(run.poll)bar=pollPicture(run,at);
  if(run.prediction){
   if(run.prediction.at===at)caption=run.prediction.message+' '+caption;
   else delete run.prediction
