@@ -6,6 +6,21 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0 goes back to the version from last night
+
+Overnight, the game was rebuilt around daily shifts, long reviews and a
+20-question check. The owner played it and learned nothing from it.
+
+- **What was wrong:** too complicated, too long, full of technical words, no
+  clear "right" or "wrong" after an answer, and no reward.
+- **What we did:** put back the version from 3:31 a.m. on December 27, before
+  any of those changes. All progress is kept.
+- **Automatic changes are off.** The game changes only when the owner asks.
+- **The lesson:** the overnight version passed hundreds of automatic tests and
+  still failed the only one that counts. Robots can check that a game works,
+  not that a person learns from it. From now on, one small change at a time,
+  and the owner plays it before the next one.
+
 ## 2026-12-26 — Voie 10, a French app built around ten minutes a day
 
 The owner wants to be bilingual in thirty months, starting from almost zero,
