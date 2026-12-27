@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='influence')return influenceReplay(trace);
  if(trace?.kind==='marginAudit')return marginReplay(trace);
  if(trace?.kind==='signAudit')return signAuditReplay(trace);
  if(['patterns','span','limits'].includes(trace?.kind))return finalReplay(trace);
@@ -3471,6 +3472,25 @@ function marginReplay({rows,margin}){
  return panelFX(s,`Intervals ${rows.join(' and ')} ns. Higher endpoint ${worst}. Largest whole margin ${margin} ns.`,172)
 }
 
+
+function influenceCheck(a,b,n){
+ let center=b-4,spread=1+n%5;
+ let rows=[center-spread,center+spread,center-2,center+2,center-5*a];
+ rows=rows.map((_,i)=>rows[(i+n)%5]);
+ return [`Five hosts report B − A latency differences of ${rows.join(', ')} ns. Lower is better. For a sensitivity check, leave out the host most favorable to B. How many ns does the mean increase compared with the five-host mean?`,a,'The most negative difference favors B most. Compare the original mean with the mean of the other four. Report both. This check does not justify dropping a host from the planned analysis.',{kind:'influence',rows}]
+}
+function influenceReplay({rows}){
+ let sum=rows.reduce((x,y)=>x+y,0),low=Math.min(...rows),full=sum/5,other=(sum-low)/4;
+ let s=labelFX(180,21,'Host differences · B − A in ns',paleFX,15);
+ rows.forEach((v,i)=>{
+  let x=18+65*i,k=v===low?goldFX:iceFX;
+  s+=moverFX(boxFX(x,33,61,34,k,k+'33')+labelFX(x+30,56,v,k,17),0,-8,i*48)
+ });
+ let all=`All five: ${sum} ÷ 5 = ${full} ns`,rest=`Without ${low}: ${sum-low} ÷ 4 = ${other} ns`,eq=`Mean rises by ${other-full} ns`;
+ s+=labelFX(180,92,all,paleFX,15)+labelFX(180,116,rest,goldFX,15)+labelFX(180,145,eq,mintFX,17);
+ return panelFX(s,`${all}. ${rest}. ${eq}.`,164)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3505,7 +3525,8 @@ function challengeFor(w,n){
  case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
  case 32:case 48:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
- case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
+ case 49:return influenceCheck(a,b,n);
+ case 33:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
  case 50:return signAudit(n);
  case 34:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.',{kind:'signs',pairs:d+2}];
  case 51:return marginAudit(a,b,n);

@@ -2493,4 +2493,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.ok(sets.size>100&&ties>50);console.log('Week 52 report margins verified by direct comparison across 238 scenarios with strict ties and fractional endpoints.')
  }
 
+
+ {
+ let slotsSeen=new Set(),signs=new Set();
+ for(let i=0;i<238;i++){
+  let [q,v,h,t]=challengeFor(49,i),rows=t.rows,sums=rows.map((_,k)=>rows.filter((x,j)=>k!==j).reduce((a,b)=>a+b,0)/4);
+  let original=rows.reduce((a,b)=>a+b,0)/5,other=Math.max(...sums);
+  assert.equal(other-original,v);assert.ok(v>0&&Number.isInteger(v));assert.equal(sums.filter(x=>x===other).length,1);
+  assert.ok(readReplay(t).includes('Mean rises by '+v+' ns'));assert.ok(q!==challengeFor(49,i+1)[0]&&q!==transferCheck(49,i)[0]);
+  slotsSeen.add(sums.indexOf(other));signs.add(Math.sign(other))
+ }
+ assert.equal(slotsSeen.size,5);assert.equal(signs.size,3);
+ console.log('Week 50 checks all five leave-one-host-out estimates per scenario, including reversals and ties at zero.')
+ }
+
 `);
