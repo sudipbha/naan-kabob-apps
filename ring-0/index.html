@@ -1950,6 +1950,116 @@ function revealLesson(el){
  el.hidden=true;el.style.display='none';el.nextElementSibling.hidden=false;el.nextElementSibling.scrollIntoView({block:'nearest'});sound('win')
 }
 function goToBreakFX(){quiet();stopFX();takeBreak()}
+const fieldFaults=[[["The packing desk is waiting for PING. The scanner targets 8000. Dispatch opened 9000.","Socket list","Dispatch is running on this laptop. No one owns 8000.","Traffic trace","The datagram reaches local port 8000.","The message reaches an unused number","Aim the scanner at the bound port","The new destination matches the receiving socket"],["No orders appear after a server restart. The launcher reports that dispatch exited.","Socket list","No dispatch socket exists on 9000.","Traffic trace","The scanner targets 9000 in the expected network.","No receiving process is available","Restart dispatch with its saved settings","The expected process owns a receiving socket again"],["The scanner sent HELLO. Dispatch printed HEL from its only UDP receive.","Socket list","The running service is bound to the intended number.","Traffic trace","The datagram has five bytes. The app supplied three slots.","The remaining letters are discarded","Increase read space and send a fresh label","One read returns the entire new label"],["Both services report 9000 and use 127.0.0.1. One runs in an isolated container.","Socket list","Only the host network lists dispatch on 9000.","Traffic trace","The scanner’s local route stays inside the container.","The scan stays in another local network","Run the sender in the service’s network","Both local endpoints now share one network namespace"]],[["A file receiver stops after four bytes of a six-byte order. More bytes arrive later.","Inspect read","A positive read returned fewer bytes than requested.","Inspect peer","The sender is still writing the record.","The reader mistakes partial progress for completion","Keep collecting until the record is complete","The later bytes join the partial order"],["A live reader waits on an empty TCP queue during a quiet period.","Inspect read","The call blocks and has no deadline.","Inspect peer","The connection stays open between orders.","The call waits for another arrival","Use nonblocking reads and wait for readiness","An idle receiver can return to other work"],["The printer combines two orders when both arrive together. It uses one read per order.","Inspect read","One call returns the end of one label and the next label.","Inspect peer","The server sends two writes on a single stream.","A read crosses a logical boundary","Add lengths and parse complete records","Each order is isolated even in a combined read"],["The last label printed. The sender closed cleanly. The receiver keeps polling after a positive-size read returned zero.","Inspect read","No bytes remain after the last label.","Inspect peer","The peer finished its sending direction.","The reader repeatedly sees the stream end","Stop on a clean zero-byte result","The reader exits only after draining queued bytes"]],[["A four-byte field starts two bytes before an inaccessible page. The first byte reads successfully.","Check mapping","The following page has no readable mapping.","Check record","The field crosses the end of the first page.","The read touches inaccessible memory","Map the whole required range with read access","The last two bytes become readable"],["Two apps store a status flag at the same virtual address. Updates stay in one app.","Check mapping","Each app has private backing memory.","Check record","Both apps use the correct field offset.","Changes remain private to one process","Use a shared mapping of the same backing object","Both see the same update after synchronization"],["A price moved four bytes later after a format update. The reader still uses the old position.","Check mapping","All pages of this record are readable.","Check record","The old position now stores a category code.","A valid read returns the wrong member","Adjust the displacement from the record base","The chosen field matches the current record format"],["A loop visits every byte then reads again when the pointer equals the exclusive end.","Check mapping","The following memory happens to be accessible.","Check record","The pointer now marks the first position beyond the record.","The loop accesses an unrelated byte","Stop before dereferencing the end position","The final valid byte is visited exactly once"]],[["The decoder has only thirteen bytes of an untagged Ethernet header and needs its two-byte type at offset twelve.","Inspect bytes","One of the required bytes is missing.","Inspect path","The capture stopped early.","A complete type cannot be decoded","Reject incomplete input and collect a full header","Both bytes are present before decoding"],["The wire shows 08 00 for IPv4. The little-endian reader treats the raw word as eight.","Inspect bytes","Both bytes were captured in wire order.","Inspect path","The parser uses native integer order.","The byte order changes the interpreted number","Convert the field from network order","The decoded value is 0x0800"],["The captured bytes show 81 00, a tag and then 86 DD. The reader reports only the outer type.","Inspect bytes","The inner protocol is four bytes farther along.","Inspect path","The decoder stops at the first type field.","The tag hides the inner protocol from this parser","Follow the tag after validating its length","The inner type is identified as IPv6"],["A receiver misses bursts. One flow fills a single hardware queue while the other queues are idle.","Inspect bytes","The recorded headers are intact and decode correctly.","Inspect path","The busy queue reports missed frames before parsing.","Frames can be lost before the decoder runs","Give the overloaded queue more service capacity","Queue losses fall under the same burst"]],[["A build produces host instructions in the file meant for the BPF loader.","Read build log","The object targets the laptop CPU.","Inspect hook","The loader cannot use this instruction format.","The file cannot supply the expected BPF program","Recompile the program for the BPF target","The object now contains BPF instructions"],["A filter adds an unchecked packet read. The kernel stops the load before any traffic arrives.","Read build log","The object contains valid BPF instructions.","Inspect hook","The verifier reports an invalid packet access.","Safety validation prevents installation","Prove the required bytes exist before reading","The verifier accepts the protected access"],["A filter passes an isolated test but live traffic never increases its counter.","Read build log","The new program loaded and returned the expected verdict.","Inspect hook","The running interface still points to the previous version.","Live frames continue through the prior program","Replace the active attachment with the tested version","The active program ID matches the test"],["A test program should pass ordinary frames but exits with 1 in R0.","Read build log","The two-instruction XDP object loads successfully.","Inspect hook","The supplied test path returns XDP_DROP.","The current verdict discards valid traffic","Restore the intended pass action before exit","The test run returns XDP_PASS"]],[["The parser reads byte 33 after accepting a packet only 33 bytes long.","Inspect path","The first position is numbered zero.","Inspect range","Valid indices end at 32 for this packet.","The final access would fall outside the input","Require the entire indexed byte to fit","The short fixture takes the safe path"],["The filter should examine an exact-fit marker. It skips the read whenever the exclusive end equals the limit.","Inspect path","Equality takes the short-input branch.","Inspect range","The last required byte is present.","A valid boundary marker is missed","Reject only reads that extend beyond the limit","The exact-fit marker is inspected"],["The parser checks the short-input condition only after it loads the marker.","Inspect path","The access is executed before any validation.","Inspect range","Some inputs end before the requested marker.","Validation arrives too late","Move the guard ahead of the load","No route reads the field before checking it"],["The program adjusts the packet head successfully and reads using a saved pointer.","Inspect path","The helper may change the data region.","Inspect range","The saved range belongs to the old layout.","The earlier pointer proof is stale","Reload packet bounds and repeat the range check","The proof uses the current packet layout"]],[["A new scanner’s key has never been inserted. The handler wants to increment its count.","Inspect lookup","The lookup returns no value pointer.","Inspect writes","No initial value has been stored for that key.","The first event lacks a usable entry","Handle a miss and initialize the key safely","A second lookup finds the initialized value"],["Two workers read 10 and each writes back 11. Two records were processed.","Inspect lookup","Both workers found the same shared entry.","Inspect writes","Both stores used the same starting value.","One increment disappears","Use a supported atomic increment","Both events contribute under the same overlap"],["The report shows only CPU 0, although CPU 1 processed most of the orders.","Inspect lookup","The map uses processor-local values.","Inspect writes","The two slots were updated independently.","The report undercounts the completed work","Sum every relevant slot after writers stop","The report includes work from both processors"],["A program’s counter starts at zero every time the handler runs.","Inspect lookup","No shared or persistent map is used.","Inspect writes","The value lives in a local variable only.","Each invocation forgets the last count","Store the counter in a map kept alive","Later calls can see earlier increments"]],[["A tool asks to place a dynamic probe at an excluded kernel location.","Check producer","Probe registration reports an error.","Check consumer","The event reader is ready but receives nothing.","Observation fails before collection begins","Select an available event for this operation","The hook registers and records a test event"],["A producer attempts to reserve more space than remains in the ring.","Check producer","The reservation failed and no pointer was returned.","Check consumer","The reader is active but cannot free space in time.","This new event has no space to publish","Handle the failed reservation and reduce pressure","Failure counts fall during the same burst"],["An early producer pauses between reserving and submitting. Later records are ready.","Check producer","One pending reservation precedes the ready records.","Check consumer","The reader has reached a busy entry.","Later events wait behind unfinished work","Shorten the time between reservation and commit","Earlier work finishes before it delays the burst"],["A service reports one event per attempt, even when its filter deliberately discards some records.","Check producer","Submitted and discarded counts are recorded separately.","Check consumer","The reader receives exactly the submitted count.","Attempts inflate the reported delivery total","Report successful submissions separately from attempts","The report reconciles submitted and discarded events"]],[["A decoder reads a neighboring field after a kernel layout change.","Compare layouts","The wanted member moved on the new target.","Check loading","The access uses a fixed byte position from the original build.","The old address selects another member","Resolve the member against the target layout","Both builds produce the intended field"],["The collector treats a raw BTF member offset of 32 bits as 32 bytes.","Compare layouts","This is an ordinary byte-aligned field four bytes from the base.","Check loading","The decoder added 32 directly to a byte pointer.","The reader reaches too far into memory","Convert the raw bit displacement to bytes","The byte address moves by four"],["The target no longer defines a field required by the collector.","Compare layouts","The original type has that member. The target type does not.","Check loading","No equivalent required member can be resolved.","The requested detail is unavailable","Detect absence and use a supported fallback","The output explicitly reports unavailable data"],["A per-CPU reader gets the first value right. Later entries drift farther from their expected addresses.","Compare layouts","Each value has the same logical size on both machines.","Check loading","The decoder ignores required slot padding.","Each successive value begins at a different displacement than assumed","Advance by the rounded slot size","Every CPU slot begins at its required boundary"]],[["A new test network cannot reach its own 127.0.0.1 address. The host works.","Inspect local state","The guest’s loopback interface is down.","Trace route","No traffic needs to leave the isolated environment.","Local delivery inside the guest fails","Enable loopback in the guest","The guest local test succeeds without altering the host"],["A test operator starts a service on the host. A process in another network namespace uses its own 127.0.0.1 to find it.","Inspect local state","Both loopback interfaces are up.","Trace route","The guest’s local address leads to the guest itself.","The request searches the wrong local network","Use a reachable service address across the link","The request reaches the host service"],["Two networks have a virtual Ethernet pair and matching addresses. One end is disabled.","Inspect local state","Both local loopback tests succeed.","Trace route","The virtual link has no carrier at the active endpoint.","The crossing between networks is unavailable","Bring both ends of the pair up","The link has carrier and passes the test frame"],["A peer receives the scan successfully, but its monitor counts only outgoing traffic.","Inspect local state","The receiver logged the complete message.","Trace route","The scan enters the monitored device from its peer.","The monitor misses a successful arrival","Observe the receiving direction at the peer","The incoming counter rises for the scan"]],[["The application has many unused frames in a private pool and no new packets reach the receive queue.","Inspect ownership","No free addresses have been posted to FILL.","Inspect progress","The kernel needs storage for incoming packets.","The kernel runs out of offered receive space","Post available addresses to the fill ring","Incoming packets acquire valid buffers"],["A worker keeps a packet for a slow database operation even after it has copied the fields it needs.","Inspect ownership","All frames are waiting in application work items.","Inspect progress","Processing finishes far later than the copies.","The application holds storage longer than necessary","Return ownership after the last required read","The worker releases frames before the slow operation"],["A sender never collects its transmitted frame addresses after the device finishes.","Inspect ownership","The completion queue contains returned addresses.","Inspect progress","No application code drains those entries.","Completed sends leave the free pool depleted","Consume completions before recycling those frames","Returned addresses reappear in available storage"],["A frame is offered for receive while the app still edits its old contents.","Inspect ownership","The same address belongs to two active tasks.","Inspect progress","A new packet arrives before editing finishes.","Concurrent use may corrupt the contents","Keep each frame under one owner at a time","No address appears in two active ownership states"]],[["A timing comparison always gives B the second run after A has warmed the cache.","Inspect protocol","The machine begins each pair cold.","Inspect observations","The second position tends to be faster regardless of version.","Run position can imitate an improvement","Balance the order across matched runs","Each version starts an equal number of pairs"],["Two versions serve different proportions of small and large jobs.","Inspect protocol","The trial reports only a combined average.","Inspect observations","Large jobs take longer for both builds.","Composition can distort the overall comparison","Compare both builds using common workload weights","Both averages represent the same customer mix"],["One unusually long pause pulls the average away from the typical paired difference.","Inspect protocol","The question asks about the middle paired result.","Inspect observations","Most differences are close together with one extreme value.","The mean reflects the unusual stall strongly","Report the median paired difference for this question","The reported center resists one extreme value"],["A faster build drops valid messages that the service agreement requires.","Inspect protocol","The decision rule requires delivery as well as speed.","Inspect observations","The timing report excludes every missing order.","The speed gain conceals a failed requirement","Enforce the delivery condition before release","The decision includes the required success rate"]]];
+const fieldText=[["Check the target, the reading app and how much it can receive. A UDP message is one delivery.","Get PING into the listening app.","Deliver HELLO with no missing letters."],["A TCP read requests a maximum. Watch which letters remain after each call.","Produce KER and NEL as two reads.","Read KE and RNEL separately and confirm the stream ended."],["A page is a block of memory. A read can touch two blocks with different permissions.","Split four bytes evenly across two pages.","The third byte of that split should land at address 12288."],["An Ethernet type uses two bytes. Check that they exist and whether a tag comes first.","Identify the untagged IPv4 type.","Identify the inner IPv6 type under a tag."],["Editing changes your draft. Loading changes the runnable copy. Observe the verdict at exit.","Pass all supplied test frames through a loaded program.","Restore delivery for all three tests."],["The required position counts from zero. Check short, exact and longer inputs.","Inspect byte 33 safely and discard only marker 7.","Keep both short and exact-fit cases correct."],["Read and write are separate operations. Two workers may see the same old count.","Reproduce the missing increment from two workers starting at 10.","Report the combined count after two events on CPU 0 and three on CPU 1."],["Events arrive in bursts. Each drain frees space for the next burst.","Use the smallest offered capacity with no loss.","Use the smallest loss-free read budget at a fixed capacity of 16."],["An offset measures distance from the start of a record. Compare the member’s position across builds.","Read count on build A at its fixed offset.","Read count on both builds using one strategy."],["Each isolated network has its own internal path. A virtual cable has two ends.","Restore the guest’s local traffic without changing the host.","Restore traffic between A and B."],["One worker must finish with a frame before another takes ownership.","Receive, process, transmit and safely reuse frame A.","Receive B while A is still transmitting. Then finish and reclaim A."],["Which version goes first can matter. Compare both versions on matching inputs.","Use four alternating trial pairs, with A first in the first pair.","Report the middle paired change from baseline to candidate."]];
+const fieldSymptoms=[["The receiving app has no PING.","The last two letters of HELLO are missing."],["The printer needs two separate outputs KER and NEL.","The printer needs KE, RNEL and confirmation that no more bytes will arrive."],["The four-byte read no longer touches two bytes on each page.","The third byte is missing from address 12288."],["The decoder cannot recognize untagged IPv4.","The tagged IPv6 frame appears to be a different protocol."],["All expected test frames should reach Linux.","Three valid frames are being dropped."],["Short inputs are unsafe at byte 33 and marker 7 should be discarded.","An exact-fit marker bypasses the filter."],["Two workers increment 10 but the result is 11. Reproduce it.","The report misses events from two workers with two and three arrivals."],["The smallest loss-free capacity is unknown.","The reader needs its lowest loss-free service budget."],["Build A reports the wrong fixed location of count.","A fixed location cannot recover count on both builds."],["The guest cannot reach itself.","A cannot reach B on the test link."],["A never returns to the available pool after sending.","B never arrives during A’s transmission and A stays unavailable."],["All four pairs need alternating order with the baseline first in pair one.","One extreme value distorts the typical paired change."]];
+let incidentRun=null;
+const outageKey=k=>'outage'+k;
+const incidentBudget=[3,5,3,3,3,3,8,3,3,3,14,7];
+const incidentCost=(i,t,a)=>i===0?a===2:[1,6,10,11].includes(i)||a===[2,0,3,4,3,2,0,4,4,3,0,0][i];
+const incidentValid=d=>d.pred===d.fault&&d.fix===d.fault&&d.verify===d.fault&&Number.isInteger(d.rating);
+function incidentRecord(k){return state.quests?.[outageKey(k)]}
+function incidentSave(){
+ let {d,k}=incidentRun;
+ d.time=Math.max(Date.now(),(d.time||0)+1);
+ (state.quests??={})[outageKey(k)]={...d};
+ save()
+}
+function incidentCurrent(){
+ let x=incidentRun;if(!x||inPause())return false;
+ refreshCheckpoint();
+ if(x.d.time!==incidentRecord(x.k)?.time){
+  incidentRun=null;wayResult('Progress changed','Resume the newer lab from your saved checkpoint.');return false
+ }
+ return true
+}
+function startIncident(job,fresh=false){
+ leave();trail={...job,gated:true};screen='fault';head();
+ let {index:i,part:t}=job,k=2*i+t,prev=incidentRecord(k),other=incidentRecord(k^1);
+ let old=fresh&&prev?prev:[prev,other].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ let begin=fresh||!prev||prev.phase==='done'||prev.week!==job.w;
+ let d=begin?{week:job.w,fault:old?(old.fault+1+Math.floor(Math.random()*3))%4:(i===0&&!t?0:Math.floor(Math.random()*4)),visit:1+Math.max(prev?.visit||0,other?.visit||0,labCount(i)),phase:'forecast',time:prev?.time||0,seen:0,attempts:0,spent:0}: {...prev};
+ incidentRun={i,k,t,d,job:trail};
+ if(begin)incidentSave();
+ if(d.phase==='bench'&&incidentValid(d))return visitLab(i,t);
+ showIncident()
+}
+function incidentButton(action,text,primary=false){
+ return `<button class="${primary?'primary':'secondary'}" style="white-space:normal;text-align:left;min-height:46px" onclick="${action}">${esc(text)}</button>`
+}
+function showIncident(){
+ let {d,i,t}=incidentRun,variants=fieldFaults[i],row=variants[d.fault],phase=d.phase;
+ screen='fault';head();
+ let picks=(index,fn)=>mix([0,1,2,3]).map(k=>incidentButton(fn+'('+k+')',variants[k][index])).join('');
+ let guide=d.visit===1?fieldText[i][0]+' Predict what fails. Then inspect a clue and choose a repair and its proof.':d.visit===2?fieldText[i][1+t]:'';
+ let html='',evidence=[0,1].filter(k=>d.seen&(1<<k)).map(k=>'<p>'+esc(row[2+2*k])+'</p>').join('');
+ if(phase==='forecast')html=`<h1>What will happen?</h1>${picks(5,'incidentPredict')}`;
+ if(phase==='rate')return pickConfidence(variants[d.pred][5],'incidentRate');
+ if(phase==='observe'){
+  html='<h1>Collect evidence</h1>'+[0,1].filter(k=>!(d.seen&(1<<k))).map(k=>incidentButton('observeIncident('+k+')',row[1+2*k])).join('');
+  if(d.seen)html+=incidentButton('incidentTest()','Run diagnostic',true)
+ }
+ if(phase==='repair'){
+  html='<h1>Choose a repair</h1><p>'+esc(d.pred===d.fault?'Your prediction matched. ':'Your prediction differed. ')+esc(row[5])+'.</p>';
+  if(d.attempts)html+='<p>Previous test · '+esc(d.result)+'</p>';
+  html+=picks(6,'chooseRepair')
+ }
+ if(phase==='verify')html='<h1>What would prove this worked?</h1><p>'+esc(variants[d.fix][6])+'</p>'+picks(7,'verifyRepair');
+ if(phase==='failed')html='<h1>Keep the evidence</h1><p>'+esc(d.result)+'</p><p>Predicted · '+esc(variants[d.pred][5])+'.</p><p>Observed · '+esc(row[5])+'.</p>'+incidentButton('replaceIncident()','Next → New fault',true);
+ if(phase==='cleared')html='<h1>Repair confirmed</h1><p>'+esc(row[7])+'.</p><p>Now run the original challenge to earn your star.</p>'+incidentButton('openBench()','Next → Test the system',true);
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Lab ${num(i+1)} · ${2-d.attempts} repair tests left</span>${phase==='forecast'&&guide?'<small>'+esc(guide)+'</small>':''}<p class="info">${esc(row[0])}</p>${evidence}${html}</section>`;window.scrollTo(0,0)
+}
+function incidentAction(phase,value,max=4){
+ return screen==='fault'&&incidentCurrent()&&incidentRun.d.phase===phase&&Number.isInteger(value)&&value>=0&&value<max
+}
+function setPhase(phase){
+ incidentRun.d.phase=phase;incidentSave();showIncident()
+}
+function incidentPredict(n){
+ if(!incidentAction('forecast',n))return;
+ incidentRun.d.pred=n;setPhase('rate')
+}
+function incidentRate(n){
+ if(!incidentAction('rate',n,3))return;
+ incidentRun.d.rating=n;setPhase('observe')
+}
+function observeIncident(n){
+ if(!incidentAction('observe',n,2))return;
+ incidentRun.d.seen|=1<<n;setPhase('observe')
+}
+function incidentTest(){
+ if(!incidentAction('observe',0)||!incidentRun.d.seen)return;
+ let d=incidentRun.d;playCue(d.pred===d.fault?'win':'fail');setPhase('repair')
+}
+function chooseRepair(n){
+ if(!incidentAction('repair',n))return;
+ incidentRun.d.fix=n;setPhase('verify')
+}
+function verifyRepair(n){
+ if(!incidentAction('verify',n))return;
+ let {d,i}=incidentRun;d.verify=n;d.attempts++;
+ if(incidentValid(d)){playCue('win');return setPhase('cleared')}
+ let fixed=d.fix===d.fault,verified=d.verify===d.fault;
+ d.result=!fixed?'The symptom remains. '+fieldFaults[i][d.fault][2]:!verified?'The change helped, but the selected measurement does not establish recovery.':'You fixed it. Predict the next failure correctly as well to earn the star.';
+ playCue('fail');setPhase(d.attempts>=2||fixed&&verified?'failed':'repair')
+}
+function replaceIncident(){
+ if(!incidentAction('failed',0))return;
+ let {i,k,job,d}=incidentRun;
+ if(d.spent>=incidentBudget[i])state.labSteps[k]={time:Math.max(Date.now(),(state.labSteps[k]?.time||0)+1),taps:[]};
+ startIncident(job,true)
+}
+function openBench(){
+ if(!incidentAction('cleared',0)||!incidentValid(incidentRun.d))return;
+ let {d,i,t}=incidentRun;d.phase='bench';incidentSave();visitLab(i,t)
+}
+function gatedBench(){
+ return trail?.gated&&trail.kind==='lab'&&incidentRun?.k===currentLab*2+currentTrial
+}
+function benchCheck(){
+ if(!gatedBench())return !trail?.gated;
+ return incidentCurrent()&&incidentRun.d.phase==='bench'&&incidentValid(incidentRun.d)
+}
 function visitLab(i,t){
  let d=state.labSteps[i*2+t]?.taps||[];openLab(i,t,labEngine(i,t,d).ok?[]:d)
 }
@@ -2013,14 +2123,25 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
    controls='<button class="primary" onclick="retryStream()">'+esc(retry.label)+'</button>'+controls
   }
  }
+ let guided=gatedBench();
+ if(guided&&!r.ok){
+  let {d}=incidentRun,step=d.visit;
+  objective=step>=3?fieldSymptoms[i][t]:fieldText[i][1+t];
+  brief=(step===1?fieldText[i][0]+' ':'')+(incidentBudget[i]-d.spent)+' test actions left';
+  msg=r.trace.at(-1)?.split(' · Undo')[0]||'Observe the starting state.';
+  if(i===1&&t&&eofReady(r)){msg='All six letters arrived. The stream end still needs confirmation.'}
+  if(i===1&&r.problem)msg='Read so far · '+r.model.read.join(' / ');
+  if(i===0&&r.model.refused)msg='No socket accepted that message.';
+  controls=controls.replace('<button onclick="labGuide()">Hint</button>','');
+ }
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'followPath(true)','Next')}`;
- main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model,labTaps))})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
+ main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model,labTaps))})">›_ Terminal</button>${guided?'':'<button onclick="labDetail()">Guide</button>'}</div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
  <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
- ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
+ ${i===0&&!guided?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
  ${r.ok?'':`<p class="missionGoal">${esc(objective)}</p>`}
  ${r.ok?win:controls}
- ${i===0?'':`<div class="wordFX">${card[t+3]}</div>`}
+ ${i===0||guided?'':`<div class="wordFX">${card[t+3]}</div>`}
  ${i===0?'':`<details class="lessonFX"><summary>Inspect the exact values</summary>${r.view}</details>`}
  </div>
 </section>`;
@@ -4142,6 +4263,10 @@ function noteStep(kind,i,part){
  }
 
 function combineProofs(a,b,c){
+ for(let j=0;j<24;j++){
+  let k=outageKey(j),x=a.quests?.[k],y=b.quests?.[k];
+  if(x&&y)c.quests[k]=x.time>y.time||x.time===y.time&&JSON.stringify(x)>JSON.stringify(y)?x:y
+ }
  for(let i=0;i<260;i++){
   let k=ideaKey(i),x=a.quests?.[k],y=b.quests?.[k];
   if(x&&y)c.quests[k]=joinRecall(x,y)
@@ -4393,6 +4518,7 @@ function drawPathHome(){
  let now=Date.now();
  seedIdeas(state,now);
  let a=forwardStep(),s=pathStats(),job=a&&pathJob(a.w,a.j),plan=recallPlan(state,now);
+ if(job?.kind==='lab')job={...job,name:'Lab '+num(job.index+1)+' · Investigate',why:fieldSymptoms[job.index][job.part]};
  if(job?.kind==='card')job={...job,name:'Card '+(job.index%5+1)+' · '+reviewPacks[job.index].name,why:lessonWhy[job.index]};
  let warm=plan.queue.length>0;
  let time=plan.next<Infinity?new Date(dayStart(plan.next)).toLocaleDateString():'';
@@ -4548,7 +4674,7 @@ function runPath(w,j,guided=false){
  switch(kind){
  case 'card':if(p?.kind==='quiz'&&!p.seq&&p.id===i&&p.orderCount)return restorePlace();return start(i);
  case 'case':return defend(i);
- case 'lab':return visitLab(i,b);
+ case 'lab':return guided?startIncident(trail):visitLab(i,b);
  case 'rig':return openRig(i,b);
  case 'study':return (state.study?.phase||0)>w-48?wayResult('Study checkpoint passed',projectsFX[w-36][4]):project();
  case 'check':return openProof()
@@ -6678,6 +6804,16 @@ function openLab(i,st,explicit){
 function renderField(initial=false,wonNow=false){
  let i=currentLab,t=currentTrial,k=2*i+t,r=labEngine(i,t,labTaps);fieldResult=r;
  let stamped=state.labStars[k],earn=wonNow&&r.ok&&!stamped;
+ if(wonNow&&gatedBench()){
+  let {d}=incidentRun;
+  if(!benchCheck())return;
+  if(r.ok){d.phase='done';incidentSave()}
+  else if(d.spent>=incidentBudget[i]){
+   d.result='Test budget used. '+(r.trace.slice(-2).join(' ')||'The original symptom remains.');
+   state.labSteps[k]={taps:labTaps.slice(),time:Math.max(Date.now(),(state.labSteps[k]?.time||0)+1)};
+   return setPhase('failed')
+  }
+ }
  if(wonNow&&r.ok)noteStep('lab',i,t);
  if(earn){
   logWin('labs');state.labStars[k]=Date.now();state.labMemo[k]=r.title+" · "+(r.trace.slice(-1)[0]||r.why);
@@ -6788,7 +6924,10 @@ function restoreLabView(){
 }
 function labAct(a){
  if(resumeChangedLab())return;
- if(fieldResult.ok||!fieldResult.actions[a])return;
+ if(fieldResult.ok||!fieldResult.actions[a]||!benchCheck())return;
+ if(gatedBench()&&incidentCost(currentLab,currentTrial,a)){
+   incidentRun.d.spent++;incidentSave()
+ }
  if(labTaps.length>=80){dialog('Replay buffer full','<p>Reset this challenge to try a shorter route. Your stars are safe.</p><button class="primary" onclick="modal.close();labReset()">Reset challenge</button>');return}
  recordPlay('steps');labTaps.push(a);renderField(false,true)
 }
@@ -11678,6 +11817,10 @@ function validSave(s){
   }
  }
  for(let [k,v] of Object.entries(s.quests||{})){
+  if(/^outage/.test(k)){
+   let n=+k.slice(6);
+   if(!index(n,24)||!v||!index(v.week,52)||!index(v.fault,4)||!index(v.attempts,3)||!index(v.seen,4)||!index(v.spent,15)||!Number.isSafeInteger(v.visit)||v.visit<1||!Number.isSafeInteger(v.time)||!['forecast','rate','observe','repair','verify','failed','cleared','bench','done'].includes(v.phase)||v.pred!=null&&!index(v.pred,4)||v.fix!=null&&!index(v.fix,4)||v.rating!=null&&!index(v.rating,3)||v.verify!=null&&!index(v.verify,4)||['cleared','bench','done'].includes(v.phase)&&!incidentValid(v))throw Error('Invalid lab prediction.')
+  }
   if(/^recall/.test(k)){
    let i=+k.slice(6),date=d=>Number.isInteger(d)&&d>=0&&d<=9999999;
    if(v?.reset!=null&&!date(v.reset)||v?.sure!=null&&!date(v.sure)||!index(i,260)||ideaKey(i)!==k||!date(v?.first)||!date(v.due)||!Array.isArray(v.days)||v.days.some((entry,j)=>!Array.isArray(entry)||entry.length!==3||!date(entry[0])||j&&entry[0]<=v.days[j-1][0]||!index(entry[1],3)||!index(entry[2],6)))throw Error('Invalid review history.')

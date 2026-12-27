@@ -8399,4 +8399,41 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('60 guided cards, 104 confidence-gated decisions, three choices on all retries and confident lapse priority passed.')
  }
 
+
+ {
+ let old=JSON.stringify(state);
+ for(let k of Object.keys(state))delete state[k];
+ Object.assign(state,{passed:{},due:{},labs:{},labSteps:{},labStars:{},labMemo:{},defended:{},skins:[],quests:{},id:0});
+ save();
+ function beginFault(){
+   let correct=incidentRun.d.fault;
+   incidentPredict(correct);incidentRate(1);observeIncident(0);incidentTest();chooseRepair(correct);verifyRepair(correct);
+   assert.equal(incidentRun.d.phase,'cleared');openBench();assert.equal(incidentRun.d.phase,'bench')
+ }
+ for(let i=0;i<12;i++){
+  assert.equal(fieldFaults[i].length,4);
+  for(let prop of [0,5,6,7])assert.equal(new Set(fieldFaults[i].map(x=>x[prop])).size,4);
+  for(let t=0;t<2;t++){
+   let k=2*i+t,job=pathJob(i,t+1);
+   startIncident(job);
+   assert.equal(incidentRun.d.phase,'forecast');assert.ok(!main.innerHTML.includes('labAct('));
+   let f=incidentRun.d.fault;incidentPredict((f+1)%4);incidentRate(2);observeIncident(1);incidentTest();chooseRepair(f);verifyRepair(f);openBench();
+   assert.equal(incidentRun.d.phase,'failed');assert.ok(!state.labStars[k]);
+   replaceIncident();assert.ok(incidentRun.d.fault!==f);beginFault();
+   let taps=solutions[i][t];
+   labAct(taps[0]);let spent=incidentRun.d.spent;
+   startIncident(job);assert.equal(incidentRun.d.spent,spent);assert.equal(labTaps[0],taps[0]);
+   taps.slice(1).forEach(labAct);assert.equal(incidentRun.d.phase,'done');assert.ok(state.labStars[k]);
+   validSave(capture())
+  }
+ }
+ let star=state.labStars[0];startIncident(pathJob(0,1));beginFault();labAct(2);labReset();labAct(2);labAct(2);
+ assert.equal(incidentRun.d.phase,'failed');assert.equal(state.labStars[0],star);
+ let stale=capture();replaceIncident();let next=capture();
+ assert.equal(reconcile(next,stale).quests.outage0.time,next.quests.outage0.time);
+ assert.equal(reconcile(stale,next).quests.outage0.time,next.quests.outage0.time);
+ incidentRun=null;trail=null;for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));
+ console.log('48 distinct failures, 24 guided lab solves, wrong forecasts, budgets, resume, preserved stars and sync merges passed.')
+ }
+
 `);
