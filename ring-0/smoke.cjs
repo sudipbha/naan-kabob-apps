@@ -8667,4 +8667,56 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.ok(sawCorrect && sawWrong);
  console.log('Week 27 classifies disjoint and cumulative histogram counts correctly.');
 }
+
+{
+ const item = (week, idea, stage) => followupItem((week - 1) * 5 + idea, stage);
+ const direction = item(34, 1, 7);
+ assert.match(direction.prompt, /B takes longer than A/);
+ assert.deepEqual([direction.answer, ...direction.traps], ['Positive', 'Negative', 'Zero']);
+
+ const swap = item(35, 2, 2);
+ assert.match(swap.prompt, /nonzero gap/);
+ assert.equal(swap.answer, 'Only the selected one');
+
+ const miss = item(42, 0, 4);
+ assert.match(miss.prompt, /shows the key is absent/);
+ assert.equal(miss.answer, 'A null result from the helper');
+ assert.ok(miss.traps.includes('A valid pointer holding zero'));
+
+ const ringOrder = item(44, 1, 8);
+ assert.match(ringOrder.prompt, /opposite sequence from their claims/);
+ assert.equal(ringOrder.answer, 'Order of successful reservations');
+
+ const matching = item(50, 1, 2);
+ assert.equal(matching.answer, 'Spread of matched differences');
+ assert.deepEqual(matching.traps, ['Difference of the group means', 'Average of the group means']);
+ assert.match(item(50, 4, 0).errors[0], /underlying effect could go either way/);
+
+ const design = item(51, 4, 4);
+ assert.equal(design.answer, 'Fix A in the preferred slot');
+ const fairSwap = item(51, 1, 9);
+ assert.equal(fairSwap.answer, 'Draw fairly inside each pair');
+
+ const facts = [
+  [166, 'Subtraction order controls the sign of a nonzero contrast'],
+  [172, 'Swapping labels reverses a nonzero paired gap’s sign'],
+  [207, 'The position just after a read may equal the exclusive end'],
+  [249, 'The effect’s direction is unclear when the interval spans both signs'],
+  [256, 'For candidate minus baseline delay, the upper endpoint is least favorable']
+ ];
+ for (const [index, expected] of facts) {
+  let found = false;
+  for (let length = 1; length <= 180; length++) {
+   const notes = evidenceFor(index, {reset: 1, days: Array(length)}).facts;
+   for (const note of notes) note.statements.forEach((statement, slot) => {
+    if (statement === expected || statement === reviewPacks[index].name + ' — ' + expected) {
+     assert.ok(note.correct & (1 << slot), statement);
+     found = true;
+    }
+   });
+  }
+  assert.ok(found, expected);
+ }
+ console.log('Weeks 34–52 corrected recovery, retry, answer and evidence cases passed.');
+}
 `);
