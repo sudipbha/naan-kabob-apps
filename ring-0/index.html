@@ -2188,6 +2188,46 @@ const rigBrief=[
 
  
 
+
+ function sampleCommand(step,start,n){
+  return `./experiment --sample ${step} ${start} ${n}`
+ }
+ function sampleRun(t,args){
+  let period=t.part===1?6:4;
+  let fields=args.trim().split(/\s+/),[step,start,n]=fields.map(Number);
+  if(fields.length!==3||fields.some(v=>!/^\d{1,2}$/.test(v))||step<1||step>16||start>=period||n<1||n>24){
+   t.note='Give the packet spacing, the first phase and how many samples to take.';
+   return `usage: ./experiment --sample STEP START COUNT\nSTEP 1..16   START 0..${period-1}   COUNT 1..24`
+  }
+  let visits=Array(period).fill(0),reads=[],lines=['sample  packet  phase  visits'];
+  for(let j=0;j<n;j++){
+   let packet=start+j*step,phase=packet%period;
+   visits[phase]++;
+   let missed=visits.flatMap((v,k)=>v?[]:[k]);
+   let pattern=visits.map((v,k)=>{
+    let x=180+(k-(period-1)/2)*55,col=k===phase?goldFX:v?mintFX:paleFX;
+    return boxFX(x-24,4,48,41,col,k===phase?'#453416':'#101a30',5)+labelFX(x,20,'P'+k,col)+labelFX(x,37,'×'+v,col)
+   }).join('');
+   let status=missed.length?'Unseen phases: '+missed.join(', ')+'.':'Every phase has appeared.';
+   let caption=(visits[phase]===1?'New phase. ':'Repeat visit. ')+status;
+   reads.push({cells:[['Phase',phase],['Seen',period-missed.length],['Unseen',missed.length,!!missed.length]],sourceCall:`Packet ${packet} % ${period} = ${phase}`,caption,bar:panelFX(pattern,'Visits by phase: '+visits.join(', '),49)});
+   lines.push([j+1,packet,phase,visits[phase]].map(v=>String(v).padStart(6)).join('  '))
+  }
+  t.replay={unit:'Sample',reads,count:n-1,compare:true,sampling:{step,start,n,period}};
+  t.note='Packets start at 0. The remainder after division by '+period+' gives the phase. Each tile counts visits to that phase.';
+  return lines.join('\n')+'\n'+reads.at(-1).caption
+ }
+ function sampleNext(run){
+  let {step,start,n,period}=run.sampling;
+  let offer=(s,count,label)=>`<button onclick="shellWrite('${sampleCommand(s,start,count)}')">${label}</button>`;
+  if(run.at<run.count)return '<button onclick="replayMoment(activeTerm.replay.at+1)">Next sample · predict the phase</button>';
+  if(n<period)return offer(step,period,'Collect '+period+' samples');
+  if(!run.reads.at(-1).cells[2][1])return '<button onclick="modal.close()">Return to experiment · check the smallest step</button>';
+  if(n===period)return offer(step,period*2,'Double the samples · keep step '+step);
+  let other=[2,3,4,5].find(s=>new Set(Array.from({length:period},(_,i)=>i*s%period)).size===period);
+  return offer(other,n,'Change only spacing · try step '+other)
+ }
+
  function marginCase(part){
   return part===1?{lo:-3.1,hi:2.3,margin:2}:{lo:-1.2,hi:2.4,margin:3}
  }
@@ -6641,7 +6681,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7643,6 +7683,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===15&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--sample(?:\s+(.+))?$/)))return sampleRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===23&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--upper(?:\s+(.+))?$/)))return upperRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===22&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--flip(?:\s+(.+))?$/)))return signRun(t,m[1]);
  if(t.kind==='rig'&&cmd==='./experiment --saved')return replaySavedTrials(t);
@@ -8063,6 +8104,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===15&&part<2)t.prompts.push(sampleCommand([2,3,4,5][x],y,part?6:4));
  if(kind==='rig'&&i===23&&part<2)t.prompts.push(...[0,-.1,.1].map(d=>'./experiment --upper '+(marginCase(part).margin+d)));
  if(kind==='rig'&&i===22&&part<2){
   let mask=ri===i&&rb===part?Number($('#signLab')?.dataset?.mask)||0:0;
@@ -8347,6 +8389,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.sampling&&t.menuButtons)return commandChoices(sampleNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);

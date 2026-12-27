@@ -6431,4 +6431,34 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' upper-bound comparisons preserve observed data and treat exact equality as inconclusive.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  let period=p?6:4;openTerminal(15,'rig',p,1,1);let t=activeTerm;
+  assert.ok(t.shellMenu.includes('./experiment --sample 3 1 '+period));
+  for(let step=1;step<=16;step++)for(let start=0;start<period;start++){
+   shellSubmit(sampleCommand(step,start,period));let run=t.replay;
+   let seen=new Set(),phase=start;
+   for(let j=0;j<period;j++){
+    seen.add(phase);let row=run.reads[j];
+    assert.equal(row.cells[0][1],phase);assert.equal(row.cells[1][1],seen.size);
+    assert.equal(row.cells[2][1],period-seen.size);assert.ok(!row.bar.includes('NaN'));
+    phase=(phase+step)%period
+   }
+   assert.ok(shellGuide(t).includes(seen.size===period?'Return to experiment':'Double the samples'));
+   replayMoment(0);assert.ok(shellGuide(t).includes('Next sample'));
+   shellSubmit(sampleCommand(step,start,period*2));assert.equal(t.replay.reads.at(-1).cells[1][1],seen.size);
+   if(seen.size<period)assert.ok(shellGuide(t).includes('Change only spacing'));
+   assert.ok(!t.lastTrial);count++
+  }
+  for(let args of ['1','2 0 0','1 -1 4','17 0 4','0 0 4','2 0 25','3 '+period+' 6','1 0 2.5']){
+   assert.ok(terminalRun(t,'./experiment --sample '+args).includes('usage'));assert.ok(!t.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' periodic sampling patterns show phase visits, repeated coverage and the effect of doubling the sample count.')
+ }
+
 `);
