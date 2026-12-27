@@ -8592,4 +8592,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('60 unique held-out questions, matched coverage, dates, no interim results, resuming and 30-day first attempts passed.')
  }
 
+{
+ const allPrompts=new Set();
+ let maxWords=0;
+ for(let i=0;i<260;i++){
+   const p=reviewPacks[i];
+   if(i>=60)assert.equal(p.name,({72:'Independent lookup results',75:'Reserve space',76:'Reservation failure',77:'Submit a record',78:'Discard a record',79:'Finalize exactly once'})[i]||ideaBank[i][0]);
+   let rec={first:20500,due:20501,days:[]};
+   for(let j=0;j<8;j++){
+    const item=p.items[j];
+    assert.ok(!allPrompts.has(item.prompt),item.prompt);allPrompts.add(item.prompt);
+    maxWords=Math.max(maxWords,item.prompt.split(' ').length);
+    assert.ok(item.errors.every(e=>e.length>12));
+    if(j===7)rec.days.push([20823,1,0]);
+    let day=j===7?20824:20500+returnDays[j];
+    let task=reviewTask(i,rec,day);
+    assert.equal(task.prompt,item.prompt);
+    assert.equal(task.choices.find(x=>x.id===i).label,item.answer);
+    if(j<7)rec.days.push([day,0,0]);
+   }
+ }
+ assert.equal(allPrompts.size,2080);assert.ok(maxWords<45);
+ console.log('Verified 2080 distinct prompts, stage routing, answer keys and later idea identities.')
+}
 `);
