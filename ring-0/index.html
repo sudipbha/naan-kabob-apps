@@ -173,7 +173,7 @@ dialog .orbit{grid-template-columns:repeat(6,1fr)}
 .fieldKeys{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fieldKeys.thirds{grid-template-columns:repeat(3,1fr)}
 .fieldKeys:not(.thirds) button:last-child:nth-child(odd){grid-column:1/-1}
 .fieldKeys button{border-color:#494e74;min-height:51px;padding:9px;box-shadow:0 3px #090b1b;color:#f0f2ff;background:#262b47;line-height:1.25}
-.fieldKeys .goKey{grid-column:auto/span 1;background:#10352f;border:2px solid var(--mint);color:var(--mint);font-weight:800}.fieldKeys .goKey.goNow{background:var(--mint);color:#08251e}@media(prefers-reduced-motion:no-preference){.goKey.goNow{animation:goPulse 1.1s ease-in-out infinite}}@keyframes goPulse{50%{box-shadow:0 0 0 7px #5affc540}}.fieldKeys button:active{box-shadow:none;background:#2b4b59}
+.readBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0}.readBar:empty{display:none}.readBar .readMe{min-height:44px;padding:9px 15px;border-radius:99px;border:1px solid #6bbcff80;background:#142c49;color:#d8ecff;font-weight:700}.readBar .readMe.on{background:#6bbcff;color:#071827}.readBar .readAll{min-height:44px;color:var(--soft,#b9bfdc);font-size:14px;background:none;border:0;padding:6px}.beingRead{outline:2px solid #6bbcff;outline-offset:4px;border-radius:9px}.fieldKeys .goKey{grid-column:auto/span 1;background:#10352f;border:2px solid var(--mint);color:var(--mint);font-weight:800}.fieldKeys .goKey.goNow{background:var(--mint);color:#08251e}@media(prefers-reduced-motion:no-preference){.goKey.goNow{animation:goPulse 1.1s ease-in-out infinite}}@keyframes goPulse{50%{box-shadow:0 0 0 7px #5affc540}}.fieldKeys button:active{box-shadow:none;background:#2b4b59}
 .toolsLab{border-top:1px solid var(--line);padding-top:6px}.toolsLab button:disabled{opacity:.5}
 .bars{display:grid;gap:7px}.bars>div{display:grid;align-items:center;gap:8px;grid-template-columns:60px 1fr 30px;font:14px var(--mono)}
 .track,.bars i{display:block;background:#313657;height:8px;border-radius:6px;overflow:hidden}.track{margin-top:7px}
@@ -1094,8 +1094,64 @@ function playCue(event,win=false){
  if(lag)feedbackTimer=setTimeout(()=>touchCue(event),lag*1000);else touchCue(event)
 }
 
-function quiet(){if('speechSynthesis' in window)speechSynthesis.cancel()}
-function speak(t){quiet();if(!('speechSynthesis' in window))return;let u=new SpeechSynthesisUtterance(t.replaceAll('eBPF','e B P F').replaceAll('XDP','X D P'));u.lang='en-US';u.rate=.97;speechSynthesis.speak(u)}
+// READ ALOUD START
+// A recorded voice reads the question, so there is no phone voice. One small file per line, in voice/.
+// tools/ring0/voice.py records them and fills in this list.
+const voiceHas=new Set('10goecn 10rblx2 10wl3yz 110q28p 1126qfa 114fn39 115s7cx 116e4va 119eb3a 11bkheu 11cjgmo 12cc8lp 12f4m15 12h4k7 12sew1g 130o1t2 13eccc3 13l8oqc 13pznwy 14fnx6q 14xv2pd 15azsgc 15yv89a 166y7pb 1699siu 16nx9rf 16u1fq9 16vdbim 17841wm 17djgu3 17np8v1 17otcsz 183osr4 187npzv 18c0roy 18cie0s 18gnlqf 18ma785 18ucl6x 191d5pi 191nn8v 1943t1s 19gt4nk 1a2y7ph 1a32qtl 1a5spbi 1a7ea6q 1akcvzc 1atr9bv 1avfxhe 1awgqxw 1awtdaq 1awzbnp 1b20017 1b31q06 1bc2295 1biwc1t 1bo28d6 1bwavav 1canb38 1cc64y5 1cghogx 1chroui 1cv1msu 1d3w1s3 1d7170s 1dny5gp 1du7e2o 1dujl9o 1dunvz4 1e3ca6s 1efdspl 1en6f3p 1fx7u1a 1g357s2 1gay55y 1gbu9u1 1gc37ot 1gotgab 1gvov59 1gwrhs3 1h5r3k0 1h8ojea 1hdkyfx 1hlxqk4 1hourhb 1hpajqs 1i78aph 1i88vv2 1i9md3q 1ipz4zl 1itg2b9 1iva3xl 1ixb6a2 1j27463 1jabkn2 1jejr8m 1jiyole 1jkn6fk 1jouv0f 1jqjnws 1jsu60v 1k5tlgb 1k8478v 1kr8rvm 1lcyopv 1ljgus5 1lmx0ku 1ltcwcw 1lyr9qg 1lzyj9e 1m55x8 1mdx4gq 1mfj3xf 1mnkfng 1mrpjk8 1n2mq4g 1nf2efg 1nl2xrw 1ns5yvk 1ntyrmu 1o40kvd 1o5eiux 1ofb741 1ov5juy 1pnqcaw 1ppqnpr 1psklkh 1qlqtr4 1qmco01 1qvonkq 1rtyqjt 1s11dx0 1s303vn 1s8k6cx 1sba7at 1sge3j2 1sk78gd 1sujm1z 1sw7dpk 1t12snm 1t25na2 1t3g5sh 1tch22b 1tcqx9y 1td87a3 1uc7cil 1uijbg3 1uk6en7 1und97f 1v06n70 1vay1x8 1vebm94 1vjgi3e 1vjgxyu 1vnxdck 1vnyi6h 1vqbntv 1vvf9x7 1vw5uz5 1vx765d 1w4ytna 1w56zg8 1wv92bj 1x1fqrr 1x9bm7b 1xys9yp 1y0fney 1y0lj00 1y7kg8n 1yg9uqy 1yi3fac 1yicwu1 1yimh2d 1yjns2h 1yttu5 20z5rp 282r28 2h475u 2m1dbh 2ohoc1 2olgpf 2u0o3l 2wmcze 2wqtqg 2xotxy 34m3s8 39zig5 3eduuk 3m0rj3 3oo8w1 3t7dve 3wxm3g 4095u 4aeksi 4csyyj 4hprs0 4svxqs 55i1po 5byc3n 5gevnt 5itpya 5izawj 5ltdce 5o9q4y 5pjdx1 5sy5a7 5uhe3k 5z2uxc 61j8jx 62ro2j 6ipbtu 6sgu6v 6wwk23 752jze 76t093 76w5r2 7dulov 7gvrg1 7ix8t8 7t7r1f 7wmfap 7y8ujv 85hy6v 87fbpt 8z1pu9 92rhue 9h62bl 9j76l6 a33vts aaeooy ae3nth aiy66y ajcprj aqyjit awdvl4 b1p8o0 b472vg b8pab4 bja7cp bmnvjm bpos5r brf79l c4xgzk c6iatp c6p7a8 c9vsx1 cm4tbu dbgtqw di0vtl dkiuv6 do43vx dotbsk dotuq4 dvxgc6 dz12b1 ekqz9d epw9f3 erdb8q f14zki f1o46p f5tq80 fr977g frijca ftnbwr gl1uv0 gorp9l gtt35k gxo9gl h80mxr hdd9sk hi26zl htz4ht ie7amw iiuupu ijjjy2 im5evt ini5kq iu0us1 iv67p4 j3c8ld jf5f32 jhwtw9 jn3360 jqw0rg jwl276 jy6p4h k50ns8 kd0re6 ke0swp kfixgo l3am8p l4xx48 l83tfa livqmz ln95i3 lslf9f mbfgv1 mc2vxn mfh6bv mq8ocr msqv8u n0jel5 n1iv9l n33sbw n3x7q6 no7q8s no9zha nujkde o3px75 o4qwqs o5vcip o84641 o9243t od5536 ozphcw p1kb66 p6y3ad pfrm3n pospab ppmev0 psnjdl pzgat6 q1n8zd qdw8l6 qe6yfw qfohi qhlv17 qiuq5z qqg1z6 qyzya5 re1i7d rmcw9p rvaele rzp7m3 s440rl s4j0wf scs8yl sifmhs sigroz sqneqs sulr57 t1zqs7 t2uu1p ta5jct tjl9oc tluxmy tqzp5i tt3hsh tta01t tycrxt u6x7c2 ucpxty untmwg uvtvmj v0dd22 vaygi6 vdh4xg vjah46 vkqkg8 vle21 vtu0r7 whklco wrbjpk wxjl30 wyw4am x42wa6 x4givx xbfomj xzozos y1izj6 ypad0a zcj97a zjyrpx zkktoi zkv9gh zl25o7 zyd23d'.split(' '));
+const lineKey=t=>{let h=0x811c9dc5;for(let c of t)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h.toString(36)};
+let voiceEl,reading=null,toRead=[];
+const saidWith=(t,where)=>[String(t).replace(/<[^>]+>/g,'').trim(),where];
+function cardLines(){
+ let list=plainCard(id)?[saidWith(pictureThis[id][0],'.picture')]:[saidWith(q[0],'.body h2')];
+ list.push(saidWith(askText(),'.desc'));
+ if(q[5]!=='number')for(let b of main.querySelectorAll('#choices .choice'))list.push(saidWith(answers[+b.dataset.a],`[data-a="${b.dataset.a}"]`));
+ return list
+}
+function verdictLines(ok,msg){
+ let why=saidWith(plainCard(id)?.[1]||msg,'#feedback');
+ if(ok)return [saidWith('Right.','#feedback'),why];
+ return [saidWith('Not quite.','#feedback'),...(q[5]==='order'||q[5]==='number'?[]:[saidWith('The answer is:','.theAnswer'),saidWith(answers[0],'.theAnswer')]),why]
+}
+const canRead=list=>list.length>0&&list.every(([t])=>voiceHas.has(lineKey(t)));
+// Only offered when every line on the screen has a recording.
+function readBar(list){
+ toRead=canRead(list)?list:[];
+ return `<div class="readBar" id="readBar">${readKeys()}</div>`
+}
+function readKeys(){
+ if(!toRead.length)return '';
+ return `<button class="readMe ${reading?'on':''}" onclick="reading?quiet():readNow(true)">${reading?'■ Stop':'🔊 Read it to me'}</button><button class="readAll" role="switch" aria-checked="${!!state.narrate}" onclick="readEvery()">Every question: ${state.narrate?'on':'off'}</button>`
+}
+function showReading(where){
+ for(let el of document.querySelectorAll?.('.beingRead')||[])el.classList.remove('beingRead');
+ if(where)main.querySelector(where)?.classList?.add('beingRead');
+ let bar=$('#readBar');if(bar)bar.innerHTML=readKeys()
+}
+function readEvery(){state.narrate=!state.narrate;save();if(state.narrate)readNow();else{quiet();showReading()}}
+// Tapping the button once also turns it on for the next questions.
+function readNow(tapped){if(tapped&&!state.narrate){state.narrate=true;save()}readLines(toRead)}
+function readLines(list){
+ quiet();if(!canRead(list)||typeof Audio==='undefined')return;
+ let mine=reading={},at=0;voiceEl??=new Audio();
+ const file=k=>'voice/'+lineKey(list[k][0])+'.mp3';
+ const step=()=>{
+  if(reading!==mine)return;
+  if(at>=list.length){reading=null;return showReading()}
+  showReading(list[at][1]);voiceEl.src=file(at);
+  if(list[at+1])fetch(file(at+1)).catch(()=>{});
+  at++;
+  voiceEl.play().catch(e=>{
+   if(reading!==mine)return;
+   reading=null;showReading();
+   // A page that has just opened may not play sound until the first tap.
+   let bar=$('#readBar');if(bar&&e.name!=='NotAllowedError')bar.insertAdjacentHTML('beforeend','<small>The voice needs the internet. Try again.</small>')
+  })
+ };
+ voiceEl.onended=()=>setTimeout(step,list[at]?.[1]?.startsWith('[data-a')?180:320);
+ step()
+}
+function quiet(){let was=reading;reading=null;voiceEl?.pause();if(was)showReading()}
+// READ ALOUD END
 // FEEL START
 // A right answer should be felt: a bright rising chime, a burst from the button, and XP that counts up.
 // Each right answer in a row starts one note higher. A miss gets one soft low note and no burst.
@@ -1282,13 +1338,13 @@ function question(n){
  <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
- ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}${clipMarkup(id)}<h2>${esc(q[0])}</h2>${plainCard(id)?'<p class="picture">📦 '+esc(pictureThis[id][0])+'</p>':''}<p class="desc">${esc(askText())}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
+ ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}${clipMarkup(id)}<h2>${esc(q[0])}</h2><div id="readBar"></div>${plainCard(id)?'<p class="picture">📦 '+esc(pictureThis[id][0])+'</p>':''}<p class="desc">${esc(askText())}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="if(!staleCard())question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
 
 ${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
- paused=false;landscape($('canvas'),lev);playClip();if(state.narrate&&state.audio)speak(q[0]+'. '+(plainCard(id)?pictureThis[id][0]+' ':'')+askText());
+ paused=false;landscape($('canvas'),lev);playClip();$('#readBar').outerHTML=readBar(cardLines());if(state.narrate)readNow();
 }
 function hint(){if(staleCard())return;sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
 function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
@@ -1326,7 +1382,7 @@ function answer(a,el){
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
  $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
  clipToAnswer();
- if(state.narrate&&state.audio)speak(msg);
+ if(state.narrate)readLines(verdictLines(ok,ok?q[4]:q[3]));
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
 function advance(){if(!verdict)return;if(trail?.kind==='card')return result?nextStep():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
@@ -1902,7 +1958,6 @@ function drawShift(cue='idle'){
  <div class="wordFX">${callout}</div></div></div></div>
  <div class="between"><small>Simulation · each full delivery is a checkpoint</small><button onclick="go('labs')">Stop here</button></div></section>`;
  if(done)particles($('.freightMarks'));
- if(state.narrate&&state.audio)speak((ask?help+' ':'')+msg)
 }
 function finishShift(){
  const s=shift;if(!s||s.phase!=='done'||s.i!==2)return;
@@ -2020,7 +2075,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let card=incidentFX[i],a=labTaps.at(-1),event=labEvent(i,r,wonNow?a:-1);
  if(initial||!wonNow)event='idle';
  let plot=i===0?showUDP(r.model,event):plotLab(i,t,r,event);
- let objective=i===0?(t?'Try 3 bytes first. Then select 5 bytes, send HELLO again and receive it.':'Try Send on 8000. Then aim for the listener on 9000 and receive PING.'):labSay[2*i+t]||r.goal;
+ let objective=i===0?(t?'Try 3 bytes first. Then select 5 bytes, send HELLO again and receive it.':'Try Send on 8000. Then aim for the listener on 9000 and receive PING.'):labSay[2*i+t]||r.goal,firstGoal=objective;
  let brief=card[t+1],msg=r.trace.at(-1)||'Choose a control to start.';
  if(i===0){
  const m=r.model;
@@ -2074,7 +2129,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let win=`<div id="labWin" class="clearbox stack"><strong class="gold">${earn?'★ +50 XP':'★ Cleared'} · ${i===1&&t?'EOF confirmed · 2/2 stars':t?'Service restored':'First fix verified'}</strong><p>${esc(r.why)}</p></div>${teachBlock(card[5+t],card[7+t],'nextStep()','Next')}`;
  main.innerHTML=`<section class="labShell" id="labActive"><div class="between labBack"><span>Lab ${num(i+1)}</span><span class="gold mono">${'★'.repeat(labCount(i))}${'☆'.repeat(2-labCount(i))}</span><button class="termDoor" onclick="openTerminal(${i},'lab',${t},...${JSON.stringify(labTermArgs(i,t,r.model,labTaps))})">›_ Terminal</button><button onclick="labDetail()">Guide</button></div>
  <div class="deck stack sceneDeck"><div class="between"><span class="label">Challenge ${t+1} of 2</span><span class="stat">${xp()} XP</span></div>
- <h1>${card[0]}</h1><p class="sceneBrief">${brief}</p>
+ <h1>${card[0]}</h1>${r.ok?'':readBar([saidWith(brief,'.sceneBrief'),saidWith(firstGoal,'.missionGoal')])}<p class="sceneBrief">${brief}</p>
  ${i===0?`<div class="wordFX">${card[t+3]}</div>`:''}<div id="sceneBoard">${plot}</div><div role="status" class="traceLine ${r.problem?'pink':r.ok?'mint':''}">${esc(msg)}</div>
  ${r.ok?'':`<p class="missionGoal">${esc(objective)}</p>`}
  ${r.ok?win:controls}
@@ -2083,7 +2138,8 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  </div>
 </section>`;
  if(wonNow){playCue(event,r.ok);if(r.ok){sound('right',.5);burstAt($('#labWin'))}}
- if(state.narrate&&state.audio&&(initial||r.ok))speak(r.ok?r.why:brief+' '+objective)
+ if(state.narrate&&initial&&!r.ok)readNow();
+ if(state.narrate&&wonNow&&r.ok)readLines([saidWith(r.why,'#labWin')])
 }
 
 
@@ -5612,12 +5668,13 @@ function openProof(now=Date.now()){
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
  let [prompt,answer,hint,trace]=delayed?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed,trace,version:proofVersion(w,j)};
- main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span>${j===4&&!delayed&&plainCheck[w]?'<p class="picture">📦 '+esc(plainCheck[w][0])+'</p>':''}${proofPrompt(prompt)}
+ main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span>${readBar([...(j===4&&!delayed&&plainCheck[w]?[saidWith(plainCheck[w][0],'.picture')]:[]),saidWith(prompt,'#proofQuestion')])}${j===4&&!delayed&&plainCheck[w]?'<p class="picture">📦 '+esc(plainCheck[w][0])+'</p>':''}${proofPrompt(prompt)}
  <form class="stack proofEntry" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
  <input aria-label="Your answer" aria-describedby="proofQuestion" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
  <button class="primary">Check answer</button></form>
  <button class="secondary" onclick="hintProof(this)">Hint${j===4?' · practice only':''}</button><p id="wayHint" role="status"></p>
  <small>${j===0?esc(trail.why):'A hint helps you practise. To learn this topic, solve a fresh example without help and pass a different one at least 72 hours later.'}</small></section>`
+ if(state.narrate)readNow()
 }
 function hintProof(button){
  if(!liveCheck||liveCheck.help||staleProof())return;
@@ -11650,12 +11707,12 @@ function defend(j,reset=false){
  }
  let attempt=guided&&Number.isSafeInteger(state.defenseDraft[j]?.attempt)?Math.max(0,state.defenseDraft[j].attempt):0;
  let [name,story,prompt,expected,hint,ask,opts,why]=caseEvidence(j,attempt);
- let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset;
+ let draft=state.defenseDraft[j]||{},part=draft.correct||state.defended[j]&&!reset,shown=mix([0,1,2]);
  function outcome(){return '<div class="clearbox stack"><strong class="gold">✓ Case defended</strong><p>'+why+'</p>'+ringReceipt(j)+'</div>'+teachBlock('Explain how you got '+expected+' and what it does not tell you.',hint+'. '+why,'defenseHub()','Research track')}
- main.innerHTML=`<div class="labShell stack"><div class="between"><span>Evidence check</span><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · ${attempt?"New example":"Practice data"}</span><h1>${name}</h1><p class="missionGoal">${esc(story)}</p>
- <strong>${prompt}</strong>
+ main.innerHTML=`<div class="labShell stack"><div class="between"><span>Evidence check</span><span class="stat">${xp()} XP</span></div><div class="deck stack"><span class="label">Case ${num(j+1)} · ${attempt?"New example":"Practice data"}</span><h1>${name}</h1>${part?(state.defended[j]?'':readBar([saidWith(ask,'.askFX'),...shown.map(x=>saidWith(opts[x],`[data-response="${x}"]`))])):readBar([saidWith(story,'.missionGoal'),saidWith(prompt,'.promptFX')])}<p class="missionGoal">${esc(story)}</p>
+ <strong class="promptFX">${prompt}</strong>
  ${!part?`<form class="stack" id="math"><input inputmode="numeric" type="number" placeholder="Enter a number" aria-label="Calculated result" step="1" required><div class="wrap"><button class="primary">Check result</button><button type="button" class="secondary" id="clue">Hint</button></div></form>`:'<div class="info good">✓ '+expected+' · '+hint+'</div>'}
- ${part?(state.defended[j]?outcome():'<strong>'+ask+'</strong>'+mix([0,1,2]).map(x=>'<button class="choice" data-response="'+x+'">'+opts[x]+'</button>').join('')):''}
+ ${part?(state.defended[j]?outcome():'<strong class="askFX">'+ask+'</strong>'+shown.map(x=>'<button class="choice" data-response="'+x+'">'+opts[x]+'</button>').join('')):''}
  <div id="mathFeedback" role="status"></div></div></div>`;
  function stash(value,correct=false,n=attempt){
   state.defenseDraft[j]={value,correct,attempt:n,time:Math.max(Date.now(),(state.defenseDraft[j]?.time||0)+1)};
@@ -11666,6 +11723,7 @@ function defend(j,reset=false){
   wayResult('✗ Not quite. Try a new example',reason+' Your next case uses new data.');sound('fail')
  }
  if(!restoring){markPlace({kind:'defense',i:j});save()}
+ if(state.narrate&&!(part&&state.defended[j]))readNow();
  if(!part){
   const form=$('#math'),input=form.querySelector('input');input.value=draft.value||'';
   input.oninput=()=>{if(!changed())stash(input.value)};
@@ -11704,7 +11762,7 @@ function sessionBoard(){
 
 function settings(){
  hold();dialog('Settings',`<button class="secondary" onclick="syncPanel()">${icon('shuffle')}Device sync · ${esc(syncStatus)}</button><p>${saved?'Progress and notes stay in this browser.':'Browser storage unavailable. Progress is temporary.'} Keys 1–5 choose answers. Enter continues after feedback.</p>
- ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read prompts aloud with sound on'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" id="device-${k}" ${state[k]?'checked':''} onchange="state.${k}=this.checked;storeState();quiet();stopFX();reflectMotion();head();sound()"></label>`).join('')}
+ ${[['audio','Sound effects'],['ambience','Background sound'],['haptics','Vibration where supported'],['narrate','Read every question to me'],['motion','Animation and particles'],['bonus','Surprise skins after sector clears']].map(([k,s])=>`<label class="between">${s}<input type="checkbox" id="device-${k}" ${state[k]?'checked':''} onchange="state.${k}=this.checked;storeState();quiet();stopFX();reflectMotion();head();sound()"></label>`).join('')}
  <small id="motionStatus">${motionQuery.matches?'Device Reduce Motion is active.':''}</small>${fxSettings()}
  <h3>Packet skins · ${state.skins.length}/${skins.length}</h3><div class="wrap">${state.skins.map(i=>`<button class="secondary" onclick="equip(${i});settings()"><i class="swatch" style="--c:${skins[i][1]}"></i>${skins[i][0]}${i===state.skin?' ✓':''}</button>`).join('')}</div>
  <p class="sub">${document.documentElement?.dataset.offline==='ready'?'Offline cache ready. ':''}On iPhone or iPad, open the game in Safari, choose Share and Add to Home Screen. Launch from the same icon to keep using that save.</p>
