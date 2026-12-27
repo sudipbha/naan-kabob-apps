@@ -3928,4 +3928,15 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' selectable virtual bytes translate across adjacent, aliased, distant and edge frames without save writes.')
  }
 
+
+ {
+ let rect=(top,bottom)=>({getBoundingClientRect:()=>({top,bottom})});
+ let panel=rect(10,550);panel.scrollTop=0;
+ revealMath(panel,rect(345,389),rect(566,646));assert.equal(panel.scrollTop,104);
+ revealMath(panel,rect(241,285),rect(462,542));assert.equal(panel.scrollTop,104);
+ revealMath(panel,rect(82,126),rect(533,613));assert.equal(panel.scrollTop,116);
+ revealMath(panel,rect(48,92),rect(567,647));assert.equal(panel.scrollTop,116);
+ console.log('Byte selection reveals offscreen math within the terminal while keeping the chosen byte below the sticky header.')
+ }
+
 `);

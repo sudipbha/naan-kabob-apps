@@ -5314,13 +5314,22 @@ function addressMath(g,v){
  let offset=v%4096;
  return `Virtual ${v} = page ${g.page} × 4096 + ${offset}<br>Physical ${g.frame*4096+offset} = frame ${g.frame} × 4096 + ${offset}`
 }
+
+function revealMath(host,key,math){
+ if(!host.getBoundingClientRect||!key.getBoundingClientRect||!math.getBoundingClientRect)return;
+ let panel=host.getBoundingClientRect(),choice=key.getBoundingClientRect(),line=math.getBoundingClientRect();
+ let below=line.bottom-panel.bottom+8,space=choice.top-panel.top-60;
+ if(below>0&&space>0)host.scrollTop+=Math.min(below,space)
+}
+
 function inspectByte(v){
  let groups=activeTerm?.memory;
  if(!groups||inPause())return;
  let g=groups.find(row=>row.bytes.includes(v));
  if(!g)return;
  for(let group of groups)for(let b of group.bytes)$('#memByte'+b).setAttribute?.('aria-pressed',String(b===v));
- $('#memMath').innerHTML=addressMath(g,v)
+ $('#memMath').innerHTML=addressMath(g,v);
+ revealMath(modal,$('#memByte'+v),$('#memMath'))
 }
 function memoryTiles(t){
  if(!t.memory)return '';
