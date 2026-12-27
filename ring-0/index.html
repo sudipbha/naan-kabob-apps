@@ -6006,6 +6006,29 @@ function interfaceReport(t,cmd){
  return out.join('\n')
 }
 
+
+function routeLookup(t,ip){
+ let loop=ip==='127.0.0.1',self=ip==='192.0.2.10';
+ let direct=/^192\.0\.2\.(?:[1-9]|[1-9]\d|1\d\d|2[0-4]\d|25[0-4])$/.test(ip);
+ if(!loop&&!direct&&!['198.51.100.7','203.0.113.7'].includes(ip))return 'Practice routes: try 127.0.0.1, 192.0.2.10, 192.0.2.20 or 198.51.100.7.';
+ if(t.ns&&(!t.up||!loop))return 'RTNETLINK answers: Network is unreachable';
+ let local=loop||self,dev=local?'lo':'eth0',src=loop?ip:'192.0.2.10';
+ let hop=local?'Local':direct?'Direct':'Gateway';
+ t.routeView={hop,dev,src};
+ t.nextRoute=t.ns?'':loop?'192.0.2.10':self?'192.0.2.20':direct?'198.51.100.7':'';
+ t.note=(loop?'The destination is loopback. The packet would stay on this machine.':self?'This is our own eth0 address. Linux selects lo for local delivery.':direct?'The destination shares the connected /24 network. The kernel would send directly to the neighbor.':'The destination is outside the connected /24. The next hop is the default gateway at 192.0.2.1.')+' No packet was sent.';
+ return (local?'local ':'')+ip+(local||direct?'':' via 192.0.2.1')+' dev '+dev+' src '+src+' uid 1000\n    cache'+(local?' <local>':'')
+}
+function routeTiles(t){
+ let r=t.routeView;
+ if(!r)return '';
+ return '<span class="wireDecode"><span>Path<strong>'+r.hop+'</strong></span><span>Device<strong>'+r.dev+'</strong></span><span>Source<strong>'+r.src+'</strong></span></span>'
+}
+function routeButton(t){
+ if(!t.nextRoute||t.kind!=='lab'||t.i!==0)return '';
+ return `<button onclick="shellWrite('ip route get ${t.nextRoute}')">${t.routeView?'Compare':'Try'} · ip route get ${t.nextRoute}</button>`
+}
+
 function terminalLine(t,line){
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
@@ -6018,14 +6041,11 @@ function terminalLine(t,line){
  if(cmd==='uname -r')return '6.8.0-ring0';
  if(cmd==='getconf PAGESIZE'||cmd==='getconf PAGE_SIZE')return '4096';
  if(/^ping(?:\s|$)/.test(cmd))return localPing(t,cmd.replace(/\s+/g,' '));
- if(/^ip (route|r) get 127\.0\.0\.1$/.test(cmd)){
-  if(t.ns&&!t.up)return 'RTNETLINK answers: Network is unreachable';
-  t.note='The route selects lo. A local packet can reach this host without going through eth0.';
-  return 'local 127.0.0.1 dev lo src 127.0.0.1 uid 1000\n    cache <local>'
- }
+ if(m=cmd.match(/^ip (?:-4 )?(?:route|r) get (\S+)$/))return routeLookup(t,m[1]);
  if(cmd==='ip route'||cmd==='ip r')return t.ns?'':'default via 192.0.2.1 dev eth0\n192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.10';
  if(cmd==='ip link set lo up'){t.up=true;return ''}
  if(cmd.startsWith('ip ')){
+  if(cmd==='ip -br addr'&&!t.ns)t.nextRoute='127.0.0.1';
   let result=interfaceReport(t,cmd);
   if(result!==undefined)return result;
   return 'Practice ip: try ip -br addr, ip addr show dev lo, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
@@ -6168,7 +6188,7 @@ function terminalRun(t,input,cleaned=false){
  t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  t.readSplit=null;
  t.repair=null;
- t.showNet=false;t.pingOK=false;
+ t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
  t.layoutView=null;
  t.replay=null;
  t.boundary=null;
@@ -6482,7 +6502,7 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
- if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+namespaceGuide(t);
+ if(!t.python)return fix+routeButton(t)+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+namespaceGuide(t);
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
@@ -6491,7 +6511,7 @@ function shellGuide(t){
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t);
  let repair=fix;
- return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
@@ -6599,7 +6619,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

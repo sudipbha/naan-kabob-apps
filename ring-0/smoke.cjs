@@ -3354,4 +3354,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Python preserves the socket queue during second-shell diagnostics and explains how to return to the shell.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ openTerminal(0,'lab',0);let t=activeTerm;
+ shellSubmit('ip -br addr');assert.ok(shellGuide(t).includes('ip route get 127.0.0.1'));
+ for(let [address,dev,hop] of [['127.0.0.1','lo','Local'],['192.0.2.10','lo','Local'],['192.0.2.20','eth0','Direct'],['198.51.100.7','eth0','Gateway']]){
+  assert.equal(t.nextRoute,address);let out=terminalRun(t,'ip route get '+address);
+  assert.ok(out.includes('dev '+dev));assert.equal(out.includes(' via '),hop==='Gateway');
+  assert.ok(routeTiles(t).includes(hop));assert.equal(t.packets,0)
+ }
+ assert.equal(routeButton(t),'');assert.ok(terminalRun(t,'ip r get 192.0.2.999').includes('Practice routes'));assert.ok(!routeTiles(t));
+ shellSubmit('python3');shellSubmit(t.steps.slice(0,6).join(';'));shellSubmit('ip -4 route get 192.0.2.10');
+ assert.equal(t.python.names.get('s').queue.length,1);assert.equal(t.packets,1);assert.ok(routeTiles(t).includes('Local'));
+ shellSubmit('clear');assert.equal(routeTiles(t),'');assert.equal(routeButton(t),'');
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('Lab 01 compares four simulated routes without sending traffic or disturbing the live Python queue.')
+ }
+
 `);
