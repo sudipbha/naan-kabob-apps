@@ -6782,4 +6782,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' counter-read schedules preserve the live total and expose double counts, missed units and transfer-tick ordering.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0,retries=0;
+ for(let p of [0,1]){
+  openTerminal(11,'rig',p);let term=activeTerm;
+  for(let a=1;a<=8;a++)for(let b=1;b<=8;b++){
+   let cmd='./experiment --snapshot '+a+' '+b,t=p?5:3,n=p?60:40;
+   shellSubmit(cmd);let raw=term.replay.reads.at(-1).cells[2][1];
+   assert.ok(shellGuide(term).includes(cmd+' retry'));
+   shellSubmit(cmd+' retry');let run=term.replay;
+   assert.equal(run.at,0);assert.equal(run.count,Number((a<t)!==(b<t)));
+   assert.equal(run.reads[0].cells[2][1],raw);
+   if(run.count){
+    assert.ok(run.reads[0].caption.includes('Discard')&&shellGuide(term).includes('Retry both'));
+    replayMoment(1);retries++
+   }
+   assert.equal(run.reads.at(-1).cells[2][1],n);
+   assert.ok(run.reads.at(-1).caption.includes('Accept')&&shellGuide(term).includes('Return to experiment'));
+   assert.ok(!term.lastTrial);count++
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' sequence checks reject '+retries+' mixed snapshots and preserve every stable total without scoring a retry.')
+ }
+
 `);
