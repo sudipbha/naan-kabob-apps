@@ -6866,4 +6866,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' grace period diagrams separate unready publication, lingering readers and valid but late reclamation.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),ticks=0;
+ for(let p of [0,1]){
+  openTerminal(8,'rig',p);let t=activeTerm;
+  for(let publish=1;publish<=4;publish++)for(let free=1;free<=10;free++){
+   shellSubmit('./experiment --rcu '+publish+' '+free);let run=t.replay;
+   for(let j=0;j<=10;j++){
+    let row=run.reads[j],end=p?7:5;
+    assert.equal(row.cells[0][1],publish>=2&&j>=publish?'B':'A');
+    assert.equal(row.cells[1][1],j<=end?'A':'done');
+    assert.equal(row.cells[2][1],publish>=2&&j>publish?'B':'—');
+    assert.equal(row.sourceCall.includes('freed'),publish>=2&&j>=free&&free>end);ticks++
+   }
+   replayMoment(free);assert.ok(shellGuide(t).includes('Return to experiment')===(publish===2&&free===(p?8:6)));
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['0 1','2 11','2','1 2 3','5 6']){
+   assert.ok(terminalRun(t,'./experiment --rcu '+arg).includes('usage'));assert.ok(!t.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(ticks+' RCU replay ticks distinguish the original reader from a later reader and never free a referenced object.')
+ }
+
 `);

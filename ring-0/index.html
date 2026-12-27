@@ -2224,6 +2224,41 @@ const rigBrief=[
  }
 
 
+
+ function graceRun(term,args){
+  let m=args.match(/^([1-4])\s+([1-9]|10)$/);
+  if(!m){
+   term.note='Give the publish tick, then the reclaim tick. The replacement is ready at t2.';
+   return 'usage: ./experiment --rcu PUBLISH RECLAIM   (publish 1–4, reclaim 1–10)'
+  }
+  let end=term.part?7:5,publish=+m[1],free=+m[2],g=graceSchedule(end,publish,free);
+  let reads=[],lines=['tick  published  reader1  reader2  old A'];
+  for(let tick=0;tick<=10;tick++){
+   let changed=g.ready&&tick>=publish,old=tick<=end,second=changed&&tick>publish;
+   let released=g.allowed&&tick>=free;
+   let state=released?'freed':tick===free?'blocked':'kept';
+   let cells=[['Published',changed?'B':'A'],['Reader 1',old?'A':'done'],['Reader 2',second?'B':'—']];
+   let caption=tick===free?g.verdict:tick===publish?g.ready?'B is published. Reader 1 still holds A.':'Publication blocked. B is not ready.':
+    tick===end+1?'The original reader is gone. '+(changed?'The later reader uses B.':'A remains published.'):
+    second?'Reader 2 sees B. It began after publication.':old?'Reader 1 keeps A until the end of tick '+end+'.':'The original reader has finished.';
+   reads.push({cells,sourceCall:`Tick ${tick} · old A ${state}`,caption});
+   lines.push([String(tick).padEnd(6),...cells.map((c,i)=>c[1].padEnd(i?9:11)),state].join(''))
+  }
+  term.replay={unit:'Tick',count:10,start:Math.min(publish,free),reads,grace:g};
+  term.note='This model starts reader 2 one tick after successful publication. Reclamation requires a grace period. In Linux, use RCU primitives rather than a timer.';
+  return lines.join('\n')+'\n'+g.verdict
+ }
+ function graceNext(run){
+  let {publish,free,end,ready}=run.grace;
+  let offer=(p,f,label)=>`<button onclick="shellWrite('./experiment --rcu ${p} ${f}')">${label}</button>`;
+  if(!ready)return offer(2,free,'Publish when B is ready · t2');
+  if(run.at<free)return `<button onclick="replayMoment(${free});showShellWork(true)">Inspect reclaim request · t${free}</button>`;
+  if(free<=end)return offer(publish,end+1,'Retry after reader 1 exits');
+  if(publish>2)return offer(2,free,'Compare · publish at t2');
+  if(free>end+1)return offer(publish,end+1,'Try the first eligible tick');
+  return '<button onclick="modal.close()">Return to experiment · test your schedule</button>'
+ }
+
  function wireRun(t,args){
   let m=args.match(/^(1|10|25|40|100)\s+(\d{2,4})$/);
   if(!m||+m[2]<64||+m[2]>1518){
@@ -7155,7 +7190,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8157,6 +8192,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===8&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--rcu(?:\s+(.+))?$/)))return graceRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===7&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--wire(?:\s+(.+))?$/)))return wireRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===11&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--snapshot(?:\s+(.+))?$/)))return snapshotRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===9&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--layout(?:\s+(.+))?$/)))return layoutRun(t,m[1]||'');
@@ -8585,6 +8621,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===8&&part<2)t.prompts.push('./experiment --rcu '+[1,2,4][x]+' '+[3,6,8,10][y]);
  if(kind==='rig'&&i===7&&part<2)t.prompts.push(part?'./experiment --wire 25 128':'./experiment --wire 10 64');
  if(kind==='rig'&&i===11&&part<2){
   let {t:tick}=snapshotSetup(part);
@@ -8887,6 +8924,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.grace&&t.menuButtons)return commandChoices(graceNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.wireRun&&t.menuButtons){
    let [next,more]=wireOptions(t.replay);
    return commandChoices(next,more+t.menuButtons.join(''))
