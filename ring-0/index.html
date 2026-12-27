@@ -6876,48 +6876,52 @@ function pageEdit(t,source,frame,width){
  if(t.memory&&width===4){
   let left=t.memory[0].page===0?t.memory[0].bytes.length:0;
   if(left!==2){
-   selectLabValue(t,code,/start\s*=\s*(\d+)/,'Edit starting byte');
+   selectLabValue(t,code,/start\s*=\s*(-?\d+)/,'Edit starting byte');
    t.note=`${left} + ${4-left} bytes across pages 0 and 1. Aim for 2 + 2. Start ${left>2?'later':'earlier'} so two bytes come before 4096.`;
    return
   }
   let address=t.memory[1].first;
   if(t.part&&address!==12288){
-   selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+   selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(-?\d+)/,'Edit second frame');
    t.note=`2 + 2 split. Byte three lands at ${address}. Its offset is zero. Which frame number times 4096 gives 12288?`;
    return
   }
   t.note=t.part?'2 + 2 split. Byte three lands at 12288 because frame 3 starts there.':'2 + 2 split. Bytes 4094 and 4095 finish page 0. Bytes 4096 and 4097 start page 1.';
-  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(-?\d+)/,'Edit second frame');
   if(!t.part)t.note+=frame===6?' The physical addresses also stay consecutive.':frame===5?' Both pages share a frame.':' The physical addresses jump at the split.';
   if(t.fieldPrompt)t.fieldPrompt.pageGoal=true;
   return
  }
 
- if(!width||width>8||width===1&&t.memory){
-  selectLabValue(t,code,/range\(start,\s*start\s*\+\s*(\d+)/,'Edit read length');
+ if(width<1||width>8||width===1&&t.memory){
+  selectLabValue(t,code,/range\(start,\s*start\s*\+\s*(-?\d+)/,'Edit read length');
   if(width===1)t.note='One byte always fits on one page. Increase the length before testing a split.'
- }else if(frame>65535||t.memory?.length===2){
-  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+ }else if(frame<0||frame>65535||t.memory?.length===2){
+  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(-?\d+)/,'Edit second frame');
   if(t.memory)t.note+=frame===6?' Try frame 8 and compare the physical addresses.':' Try frame 6 and compare the physical addresses.'
  }else{
-  selectLabValue(t,code,/start\s*=\s*(\d+)/,'Edit starting byte');
+  selectLabValue(t,code,/start\s*=\s*(-?\d+)/,'Edit starting byte');
   if(t.memory)t.note='All bytes fit on page '+t.memory[0].page+'. Keep the length at '+width+' and try starting at 4095.'
  }
 }
 
 function pageOutput(ctx,src){
- ctx.memory=null;
+ ctx.pageMiss=null;ctx.memory=null;
  const clean=s=>s.trim().replace(/\s+/g,' ');
- let m=src.match(/^start\s*=\s*(\d+)\s+frames\s*=\s*\[\s*5\s*,\s*(\d+)\s*\]/),size=src.match(/range\(start,\s*start\s*\+\s*(\d+)\)/);
+ let m=src.match(/^start\s*=\s*(-?\d+)\s+frames\s*=\s*\[\s*5\s*,\s*(-?\d+)\s*\]/),size=src.match(/range\(start,\s*start\s*\+\s*(-?\d+)\)/);
  if(!m||!size||clean(src.slice(m[0].length))!==clean(pageExample(0,0,size[1]).split('\n').slice(2).join('\n'))){
   ctx.note='Insert Trace this challenge to restore the example.';
   return 'Practice Python: edit start, the second frame or the read length in range(start, start + 4).'
  }
  let start=+m[1],frame=+m[2],width=+size[1];
- if(!width||width>8||start+width>8192||frame>65535){
+ if(width<1||width>8||start<0||start+width>8192||frame<0||frame>65535){
   ctx.note='The two pages cover bytes 0 through 8191. The last byte is start + length − 1.';
-  if(frame>65535)ctx.note='Use a second frame from 0 through 65535.';
-  if(!width||width>8)ctx.note='Choose a read length from 1 through 8 bytes.';
+  if(frame<0||frame>65535)ctx.note='Use a second frame from 0 through 65535.';
+  if(width<1||width>8)ctx.note='Choose a read length from 1 through 8 bytes.';
+  if(width>=1&&width<=8&&frame>=0&&frame<=65535){
+   if(start>=-9999&&start<=9992)ctx.pageMiss={start,width};
+   ctx.note='No read performed. For '+width+' bytes, start between 0 and '+(8192-width)+' inclusive. The last byte must be at most 8191.'
+  }
   pageEdit(ctx,src,frame,width);
   return 'Practice range: length 1–8, frame 0–65535. The whole read must fit in two pages.'
  }
@@ -6991,6 +6995,19 @@ function pageCrossing(groups){
   }
   body+=labelFX(180,81,status,paleFX,15);
   return panelFX(body,`Page crossing. Virtual ${v} to ${w}, plus one. Physical ${last} to ${first}, change ${step} ${delta===1?'byte':'bytes'}. ${status}.`,89)
+ }
+
+
+ function pageMissTiles(t){
+  if(!t.pageMiss||t.kind!=='lab'||t.i!==2)return '';
+  let {start,width}=t.pageMiss,body='',count=0,step=332/width;
+  for(let j=0;j<width;j++){
+   let addr=start+j,ok=addr>=0&&addr<8192,x=14+step*j,c=ok?mintFX:badFX;
+   if(ok)count++;
+   body+=boxFX(x,7,step-4,27,c,ok?'#103337':'#38182b',4)+labelFX(x+step/2-2,25,String(addr),c,addr>9999?10:12)
+  }
+  body+=labelFX(180,53,`${count} inside · ${width-count} outside · read blocked`,paleFX,13);
+  return panelFX(body,`Proposed bytes ${start} through ${start+width-1}. ${count} inside the two pages. ${width-count} outside. No read performed.`,62)
  }
 
 function memoryTiles(t){
@@ -9678,7 +9695,7 @@ function terminalRun(t,input,cleaned=false){
  t.program=null;
  t.decoded=null;
  t.previousPages=t.memory;
- t.memory=null;
+ t.pageMiss=null;t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
  if(raw==='reset'&&t.pending?.end!==raw){t.seenWorks=0;t.backlogPrior=null;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
@@ -10585,7 +10602,7 @@ function shellSubmit(command){
  if(!closing&&(raw.trim()==='clear'||raw.trim()==='reset'))log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+streamVisual(t)+esc(t.note)+readHistory(t);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+pageMissTiles(t)+memoryTiles(t)+streamVisual(t)+esc(t.note)+readHistory(t);
  if(log.dataset){if(!closing&&raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});

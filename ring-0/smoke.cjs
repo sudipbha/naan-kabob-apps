@@ -8151,4 +8151,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Half-close retries rebuild both sockets, preserve the requested split and still allow a reply after EOF.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(2,'lab',1);let t=activeTerm;
+ for(let w=1;w<=8;w++)for(let start of [-8,-1,0,8192-w,8193-w,8192]){
+  shellSubmit(pageExample(start,3,w));
+  let invalid=start<0||start+w>8192;
+  assert.equal(!!t.pageMiss,invalid);
+  if(invalid){
+   let n=Array.from({length:w},(_,i)=>i+start).filter(v=>v>=0&&v<8192).length;
+   assert.ok(pageMissTiles(t).includes(n+' inside · '+(w-n)+' outside'));
+   assert.ok(!t.memory&&!t.fieldPrompt.pageGoal);
+   let f=t.fieldPrompt;assert.equal(f.code.slice(f.from,f.to),String(start))
+  }else assert.ok(t.memory&&!pageMissTiles(t))
+ }
+ for(let [start,frame,w,token] of [[4094,-5,4,'-5'],[4094,5,-3,'-3'],[-1,5,0,'0']]){
+  shellSubmit(pageExample(start,frame,w));let f=t.fieldPrompt;
+  assert.equal(f.code.slice(f.from,f.to),token);assert.ok(!t.memory&&!t.pageMiss)
+ }
+ shellSubmit(pageExample(8190,3,4));shellSubmit('getconf PAGESIZE');
+ assert.equal(pageMissTiles(t),'');modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Lab 03 shows proposed bytes beyond either edge, accepts exact fits and selects negative arguments for repair.')
+ }
+
 `);
