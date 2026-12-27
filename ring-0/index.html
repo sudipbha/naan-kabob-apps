@@ -436,7 +436,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memRead>span{background:#112638;color:#9de1ff;border-left:3px solid currentColor;padding:5px 7px;border-radius:6px;overflow-wrap:anywhere}
 .memRead>span+span{background:#26213e;color:#d8c6ff}
 .memBytes{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0}
-.memBytes b{background:#050b18;padding:2px 4px;border-radius:4px;font:13px var(--mono)}
+.memBytes button{background:#050b18;padding:4px;min-height:44px;min-width:44px;border-radius:6px;font:13px var(--mono)}
+.memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
+#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -5307,13 +5309,29 @@ function pageOutput(ctx,src){
  pageEdit(ctx,src,frame,width);
  return rows.join('\n')
 }
+
+function addressMath(g,v){
+ let offset=v%4096;
+ return `Virtual ${v} = page ${g.page} × 4096 + ${offset}<br>Physical ${g.frame*4096+offset} = frame ${g.frame} × 4096 + ${offset}`
+}
+function inspectByte(v){
+ let groups=activeTerm?.memory;
+ if(!groups||inPause())return;
+ let g=groups.find(row=>row.bytes.includes(v));
+ if(!g)return;
+ for(let group of groups)for(let b of group.bytes)$('#memByte'+b).setAttribute?.('aria-pressed',String(b===v));
+ $('#memMath').innerHTML=addressMath(g,v)
+}
 function memoryTiles(t){
  if(!t.memory)return '';
+ let chosen=t.memory.at(-1),byte=chosen.bytes[0];
  return '<span class="memRead">'+t.memory.map(g=>{
   let end=g.first+g.bytes.length-1;
-  return `<span><strong>Page ${g.page} → Frame ${g.frame}</strong><span class="memBytes">${g.bytes.map(v=>'<b>'+v+'</b>').join('')}</span>Physical ${g.first}${end===g.first?'':'–'+end}</span>`
- }).join('')+'</span>'
+  let keys=g.bytes.map(v=>`<button id="memByte${v}" aria-label="Translate virtual byte ${v}" aria-pressed="${v===byte}" onclick="inspectByte(${v})">${v}</button>`).join('');
+  return `<span><strong>Page ${g.page} → Frame ${g.frame}</strong><span class="memBytes">${keys}</span>Physical ${g.first}${end===g.first?'':'–'+end}</span>`
+ }).join('')+'</span><small>Tap a byte to see its address · offset stays the same</small><span id="memMath">'+addressMath(chosen,byte)+'</span>'
 }
+
 
 function frameExample(hex,n,off,order){
  return `import struct

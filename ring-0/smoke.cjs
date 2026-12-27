@@ -3906,4 +3906,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Each read replay maps the event to its Python statement, including peek, repeated EOF checks and blocking reads.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(2,'lab',1);let t=activeTerm;
+ let count=0;
+ for(let frame of [0,5,6,8,65535])for(let start of [0,4092,4095,4096,8184]){
+  shellSubmit(pageExample(start,frame,8));
+  let html=memoryTiles(t);
+  assert.equal(html.split('aria-pressed="true"').length,2);
+  for(let v=start;v<start+8;v++){
+   let page=Math.floor(v/4096),f=page?frame:5,offset=v%4096;
+   inspectByte(v);let math=$('#memMath').innerHTML;
+   assert.ok(math.includes('Virtual '+v+' = page '+page+' × 4096 + '+offset));
+   assert.ok(math.includes('Physical '+(4096*f+offset)+' = frame '+f+' × 4096 + '+offset));
+   count++
+  }
+ }
+ let previous=$('#memMath').innerHTML;inspectByte(-1);assert.equal($('#memMath').innerHTML,previous);
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' selectable virtual bytes translate across adjacent, aliased, distant and edge frames without save writes.')
+ }
+
 `);
