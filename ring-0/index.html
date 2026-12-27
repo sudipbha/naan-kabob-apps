@@ -8069,13 +8069,40 @@ function inspectLink(i){
  revealMath(modal,$('#linkCell'+i),el)
 }
 
+
+ function linkPicture(t){
+  let {pair,left,right}=t.net,ready=pair&&left&&right;
+  let body='',from=t.echoFrom,echo=ready&&(from==='A'||from==='B');
+  for(let i of [0,1]){
+   let x=i?249:5,up=i?right:left,col=up?mintFX:goldFX;
+   body+=boxFX(x,6,106,64,col);
+   body+=labelFX(x+53,25,i?'B · vb':'A · va',col,16);
+   body+=labelFX(x+53,44,pair?'10.0.0.'+(i+1):'No device',paleFX,15);
+   body+=labelFX(x+53,61,pair?up?'UP':'DOWN':'—',col,14)
+  }
+  if(!pair)body+=labelFX(180,40,'No pair',goldFX,15);
+  else if(!ready){
+   body+=lineFX(111,37,164,37,left?iceFX:goldFX)+lineFX(196,37,249,37,right?iceFX:goldFX);
+   body+=lineFX(173,30,187,44,badFX)+lineFX(173,44,187,30,badFX);
+   body+=labelFX(180,64,'No carrier',badFX,14)
+  }else if(echo){
+   for(let j of [0,1]){
+    let forward=(from==='A')===(j===0),x=forward?232:128,y=j?54:21,dir=forward?1:-1,c=j?mintFX:iceFX;
+    body+=lineFX(112,y,248,y,c)+labelFX(180,y-4,j?'Reply':'Request',c,14);
+    body+=moverFX(`<path d="M${x} ${y}l${-10*dir} -7v14Z" fill="${c}"/>`,-dir*97,0,j*370)
+   }
+  }else body+=lineFX(111,38,249,38,mintFX)+labelFX(180,28,'Carrier up',mintFX,14);
+  let status=echo?(from==='A'?'A → B → A':'B → A → B')+' · reply received':!pair?'No virtual cable':!ready?'Both ends must be enabled':t.netVerified?'A → B verified':'Link ready · test A → B';
+  return panelFX(body+labelFX(180,90,status,paleFX,15),`A ${left?'up':'down'}, B ${right?'up':'down'}. ${status}.`,99)
+ }
+
 function networkTiles(t){
  if(!t.showNet||!t.net)return '';
  let s=t.net,ready=s.pair&&s.left&&s.right;
  let end=up=>!s.pair?'Absent':up?'Enabled':'Down';
  let cells=t.part?[['A · va',end(s.left),!s.left],['Carrier',ready?'Yes':'No',!ready],['B · vb',end(s.right),!s.right]]:
   [['Host lo','Up',false],['Shared?','No',false],['Guest lo',s.left?'Up':'Down',!s.left]];
- return '<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
+ return (t.part?linkPicture(t):'')+'<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
 }
 
  function namespaceInterfaces(t,ns,op){
@@ -8143,6 +8170,7 @@ function namespaceRoute(t,ns,op){
 
 function netPractice(t,cmd){
  cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
+ t.echoFrom=null;
  t.showNet=cmd===pairCmd||/^ip (?:-n |netns )/.test(cmd);
  let s=t.net,m;
 
@@ -8188,6 +8216,7 @@ function netPractice(t,cmd){
    t.note='That is the address reserved for '+ns+' itself. Test the opposite end of the cable.';
    return 'Practice ping: try ip netns exec '+ns+' ping -c 1 10.0.0.'+(ns==='A'?2:1)
   }
+  t.echoFrom=ns;
   t.nsEcho=(t.nsEcho||0)+1;
   if(!t.part||ns==='A')t.netVerified=true;
   else if(!t.netVerified)t.note+=' Now test A to B as requested.';

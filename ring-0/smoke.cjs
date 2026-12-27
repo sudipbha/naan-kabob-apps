@@ -7409,4 +7409,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log(n+' invalid byte positions show their actual fields or the structure boundary without simulating a successful read.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),n=0;
+ for(let a of [0,1])for(let b of [0,1])for(let from of ['A','B']){
+  openTerminal(9,'lab',1);let t=activeTerm;
+  shellSubmit('ip netns list');assert.ok(networkTiles(t).includes('No virtual cable'));
+  shellSubmit(t.prompts[1]);if(a)shellSubmit(t.prompts[2]);if(b)shellSubmit(t.prompts[3]);
+  shellSubmit('ip netns exec '+from+' ping -c 1 10.0.0.'+(from==='A'?2:1));
+  let html=networkTiles(t);assert.equal(html.includes('reply received'),!!(a&&b));
+  assert.equal(html.includes('transitFX'),!!(a&&b));assert.equal(t.netVerified,!!(a&&b&&from==='A'));
+  if(a&&b)assert.ok(html.includes(from==='A'?'A → B → A':'B → A → B'));
+  shellSubmit('ip -n A -br link');assert.ok(!networkTiles(t).includes('transitFX'));
+  modal.close();closeTerminal();n++
+ }
+ assert.equal(saved,JSON.stringify(capture()));console.log(n+' namespace link states animate request and reply only on verified pings in the correct direction.')
+ }
+
 `);
