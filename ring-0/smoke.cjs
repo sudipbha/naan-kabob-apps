@@ -3270,7 +3270,10 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  for(let n=1;n<=4;n++)for(let mask=0;mask<2**n;mask++){
   let orders=Array.from({length:n},(_,i)=>mask>>i&1?'BA':'AB'),cmd='./pairs '+orders.join(' ');
   terminalRun(t,cmd);let r=t.fieldPrompt;
-  if(n%2)assert.equal(r.code,cmd+' ');
+  let wrong=orders.findIndex((x,i)=>x!==(i%2?'BA':'AB'));
+  assert.equal(!!r.timingGoal,wrong<0&&n===4);
+  if(wrong>=0)assert.equal(r.from,8+wrong*3);
+  if(wrong<0&&n<4)assert.equal(r.code,cmd+' ');
   else{
    let balanced=orders.filter(o=>o==='AB').length===n/2;
    assert.equal(t.note.includes('Equal counts'),balanced);
@@ -4807,6 +4810,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  ;[currentLab,currentTrial,fieldResult]=prior;
  assert.equal(JSON.stringify(capture()),saved);
  console.log(n+' AF_XDP handoff stages distinguish pending ownership moves from a clean rehearsal and a rejected step.')
+ }
+
+
+ {
+ let old=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult];
+ currentLab=11;currentTrial=0;fieldResult=labEngine(11,0,[0,0]);
+ openTerminal(11,'lab',0);let t=activeTerm;
+ shellSubmit('./pairs AB BA AB BA');assert.ok(timingHandoff(t).includes('Undo'));
+ shellSubmit('./pairs AB BA BA AB');assert.ok(!timingHandoff(t)&&t.note.includes('pair 3'));
+ modal.close();closeTerminal();
+ currentTrial=1;openTerminal(11,'lab',1);t=activeTerm;
+ let code=t.prompts[0].replace('statistics.mean','statistics.median');
+ for(let a of [[],[0],[0,2],[0,2,3]]){
+  fieldResult=labEngine(11,1,a);shellSubmit(code);
+  assert.ok(timingHandoff(t).includes(['Pair times','Choose Median','Report','Continue'][a.length]));
+  shellSubmit(code.replace('151','152'));assert.ok(!timingHandoff(t))
+ }
+ modal.close();closeTerminal();[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),old);
+ console.log('Timing handoffs recognize the alternating schedule and original paired data only, across selection and reporting stages.')
  }
 
 `);

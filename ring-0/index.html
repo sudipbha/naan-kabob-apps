@@ -5697,9 +5697,35 @@ function pairMoment(run,at){
 }
 
 
+
+ function timingHandoff(t){
+  if(!t.fieldPrompt?.timingGoal)return '';
+  let r=currentLab===11&&currentTrial===t.part&&fieldResult,m=r?.model;
+  let task='Compare the pairs';
+  if(r?.ok)task='Continue';
+  else if(t.part)task=!m?.paired?'Pair times':!m.median?'Choose Median':'Report';
+  else if(m)task=m.orders.some((x,i)=>x!==i%2)?'Undo to the missed pair':m.orders.length===4?'Compare':`Run pair ${m.orders.length+1}`;
+  return 'Back to Lab 12 · '+task
+ }
+
 function orderEdit(t,cmd,order){
  let ab=order.filter(x=>x==='AB').length,ba=order.length-ab;
  let summary=`Synthetic timing · AB × ${ab}, BA × ${ba}. `;
+ 
+ if(t.i===11&&t.kind==='lab'&&!t.part){
+  let wrong=order.findIndex((x,i)=>x!==(i%2?'BA':'AB'));
+  let prefix=summary+(ab===ba?'Equal counts cancel the 6 ns second-run penalty here. ':'The second run costs 6 ns extra. ');
+  if(wrong<0&&order.length<4){
+   t.note=prefix+`${order.length} of 4 pairs. Append the opposite order to continue alternating.`;
+   t.fieldPrompt={code:cmd+' ',line:1,from:cmd.length+1,to:cmd.length+1,label:'Append a pair'};
+   return
+  }
+  let pos=wrong<0?3:wrong,from=[...cmd.matchAll(/\S+/g)][pos+1].index;
+  t.fieldPrompt={code:cmd,label:'Edit one run order',from,to:from+2,line:1,timingGoal:wrong<0};
+  t.note=prefix+(wrong<0?'Four alternating pairs. B takes 4 ns longer on average in this simulation.':`Check pair ${pos+1}. Start with AB and alternate the order every time.`);
+  return
+ }
+
  if(order.length%2){
   t.note=summary+'The second run costs 6 ns extra. Add the less frequent order to reduce the imbalance.';
   t.fieldPrompt={code:cmd+' ',line:1,from:cmd.length+1,to:cmd.length+1,label:'Append a pair'};
@@ -5718,7 +5744,14 @@ function metricEdit(t,source,metric,x,y,value){
   t.note=`Same pairs · ${previous.metric} ${fmtR(previous.value)} ns, ${metric} ${fmtR(value)} ns. `+(same?'The two summaries agree for these data.':'The mean uses every gap. The median uses the middle of the sorted gaps.')
  }
  t.previousMetric={key,metric,value};
- selectLabValue(t,"python3 - <<'PY'\n"+source+"\nPY",/statistics\.(mean|median)/,'Edit statistic')
+ selectLabValue(t,"python3 - <<'PY'\n"+source+"\nPY",/statistics\.(mean|median)/,'Edit statistic');
+ if(t.part&&metric==='median'&&t.fieldPrompt){
+  let {aa,bb}=labEngine(11,1,[]).model;
+  if(key===JSON.stringify([aa,bb])){
+   t.fieldPrompt.timingGoal=true;
+   t.note=t.note.replace(' Try mean.','')+' B took 4 ns longer in the middle pair after sorting by difference.'
+  }
+ }
 }
 
 function pairOrder(t,cmd){
@@ -7390,7 +7423,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t)||frameHandoff(t);
+  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
