@@ -7801,4 +7801,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('18 paired interval formulas match lab controls and converge on reference endpoints after correcting SE and df.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1])for(let x of [0,1])for(let y of [0,1]){
+  openTerminal(5,'rig',p,x,y);let t=activeTerm;
+  shellSubmit(t.prompts.at(-1));let run=t.replay;
+  assert.equal(new Set(run.reads.map(r=>r.sourceCall)).size,4);
+  for(let j=0;j<3;j++){
+   let row=run.reads[j+1],peak=row.cells[2][1],q=row.dest;
+   assert.equal(row.cells[0][1]+row.cells[1][1],16);
+   assert.equal(row.cells[q][1]-run.reads[j].cells[q][1],row.load);
+   assert.ok(shellGuide(t).includes('guessQueue('+j+','+peak+')'));
+   guessQueue(j,peak);assert.equal(run.at,j+1);assert.ok(run.prediction.message.includes('Correct'));
+   guessQueue(j,8);assert.equal(run.at,j+1)
+  }
+  assert.ok(shellGuide(t).includes('Return to experiment'));
+  replayMoment(0);guessQueue(0,16);assert.ok(run.prediction.message.includes('You chose'));
+  for(let arg of ['','0','2 0','1 -1','1 1 0'])assert.ok(terminalRun(t,'./experiment --rss '+arg).includes('usage'));
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('All eight RSS starting states visit four routes with single-bucket moves, prediction feedback and no trial credit.')
+ }
+
 `);
