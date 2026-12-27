@@ -448,7 +448,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .guardRead button.missing{background:#371d34;color:#ffd4dc}
 .fieldGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffd684;background:#382f22}
 .fieldGrid button[aria-pressed=true] strong{color:#ffd684}
-#fieldMatch,#registerMath,#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+#linkInfo button{font:13px/1.4 var(--mono);overflow-wrap:anywhere;white-space:normal;width:100%;min-height:44px}
+#linkInfo,#fieldMatch,#registerMath,#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -6080,13 +6081,34 @@ function namespaceGuide(t){
  return first+t.menuButtons[0]+more
 }
 
+
+function linkEvidence(t,i){
+ let {pair,left,right}=t.net;
+ if(!t.part){
+  if(i===0)return ['ip -br link','Look for UP in the host lo flags. UNKNOWN is the operational state and can appear even when loopback is enabled.'];
+  if(i===1)return ['ip netns list','Each network namespace owns its own loopback interface and routes.'];
+  return ['ip -n guest -br link',left?'Guest loopback is up. A ping to 127.0.0.1 stays inside guest.':'Guest loopback is down. Enabling it affects only guest.']
+ }
+ let ns=i===0?'A':'B',dev=i===0?'va':'vb',enabled=i===0?left:right;
+ if(i===1)return ['ip netns exec A ping -c 1 10.0.0.2',!pair?'No virtual cable exists yet.':left&&right?'Both ends are up. A ping tests delivery across the link.':'Both ends must be enabled for this virtual link to carry packets.'];
+ return ['ip -n '+ns+' -br link',!pair?dev+' will appear when the pair is created.':!enabled?dev+' is down. The address alone cannot bring the link up.':left&&right?'UP and LOWER_UP mean this end is enabled and has carrier.':'UP means enabled. NO-CARRIER means the peer is still down.']
+}
+function inspectLink(i){
+ let t=activeTerm;
+ if(!t?.showNet||!t.net||inPause()||![0,1,2].includes(i))return;
+ for(let j=0;j<3;j++)$('#linkCell'+j).setAttribute?.('aria-pressed',String(i===j));
+ let [cmd,why]=linkEvidence(t,i),el=$('#linkInfo');
+ el.innerHTML=esc(why)+`<button class="secondary" onclick="shellWrite(linkEvidence(activeTerm,${i})[0])">Insert · ${esc(cmd)}</button>`;
+ revealMath(modal,$('#linkCell'+i),el)
+}
+
 function networkTiles(t){
  if(!t.showNet||!t.net)return '';
  let s=t.net,ready=s.pair&&s.left&&s.right;
  let end=up=>!s.pair?'Absent':up?'Enabled':'Down';
  let cells=t.part?[['A · va',end(s.left),!s.left],['Carrier',ready?'Yes':'No',!ready],['B · vb',end(s.right),!s.right]]:
   [['Host lo','Up',false],['Shared?','No',false],['Guest lo',s.left?'Up':'Down',!s.left]];
- return '<span class="netRead wireDecode">'+cells.map(([k,v,off])=>`<span class="${off?'missing':'present'}">${k}<strong>${v}</strong></span>`).join('')+'</span>'
+ return '<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
 }
 function namespaceInterfaces(t,ns,op){
  let s=t.net,guest=ns==='guest',dev=ns==='A'?'va':'vb',side=ns==='A'?'left':'right';

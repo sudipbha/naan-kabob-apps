@@ -4069,4 +4069,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' field inspections follow names across layouts without changing original reads or inventing metadata values.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),checks=0;
+ for(let part of [0,1]){
+  openTerminal(9,'lab',part);let t=activeTerm;
+  let sequence=part?['ip netns list',pairCmd,'ip -n A link set va up','ip -n B link set vb up','ip -n A link set va down']:['ip netns list','ip -n guest link set lo up','ip -n guest link set lo down'];
+  for(let cmd of sequence){
+   shellSubmit(cmd);let initial=JSON.stringify(t.net);
+   for(let i=0;i<3;i++){
+    inspectLink(i);let [line,note]=linkEvidence(t,i);
+    assert.ok($('#linkInfo').innerHTML.includes('Insert · '+line));
+    assert.equal(JSON.stringify(t.net),initial);
+    let result=terminalRun(t,line);
+    assert.ok(!result.includes('command not found')&&!result.includes('Practice command'));
+    if(note.includes('NO-CARRIER'))assert.ok(result.includes('NO-CARRIER'));
+    if(note.includes('LOWER_UP'))assert.ok(result.includes('LOWER_UP'));
+    assert.equal(JSON.stringify(t.net),initial);shellSubmit('ip netns list');checks++
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(checks+' namespace inspections offer read-only evidence for isolated loopback and virtual link carrier states.')
+ }
+
 `);
