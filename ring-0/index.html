@@ -7007,6 +7007,13 @@ function netPractice(t,cmd){
  cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
  t.showNet=cmd===pairCmd||/^ip (?:-n |netns )/.test(cmd);
  let s=t.net,m;
+
+ let target=cmd.match(/^ip (?:-n |netns exec )([\w.-]+) /);
+ if(target&&!(t.part?['A','B']:['guest']).includes(target[1])){
+  t.note='Check ip netns list. This challenge has '+(t.part?'A and B. Names are case-sensitive.':'only guest. The host is outside guest.');
+  return `Cannot open network namespace "${target[1]}": No such file or directory`
+ }
+
  if(cmd==='ip netns list')return t.part?'B\nA':'guest';
  if(t.part&&cmd===pairCmd){
   if(s.pair)return 'RTNETLINK answers: File exists';
@@ -7014,7 +7021,7 @@ function netPractice(t,cmd){
  }
  if(m=cmd.match(/^ip -n (guest|A|B) (.+)$/)){
   let [,ns,op]=m,guest=ns==='guest',a=ns==='A',dev=a?'va':'vb',side=a?'left':'right';
-  if(guest===!!t.part)return `Cannot open network namespace "${ns}": No such file or directory`;
+
   if(guest&&/^link set (?:dev )?lo (up|down)$/.test(op)){t.netVerified=false;s.left=op.endsWith('up');t.note='Only guest lo changed. Compare ip -br addr with ip -n guest -br addr.';return ''}
   if(!guest&&/^link set (?:dev )?v[ab] (up|down)$/.test(op)){
    if(!s.pair||!op.split(' ').includes(dev))return 'Cannot find device in '+ns;
@@ -7035,7 +7042,14 @@ function netPractice(t,cmd){
    t.note=!s.pair?'Create a virtual Ethernet pair first.':!s.left||!s.right?'Check both ends. UP without carrier means the peer is still down.':'One packet crossed the virtual link and returned.';
    if(!s.pair||!(ns==='A'?s.left:s.right))return 'ping: connect: Network is unreachable';
    if(!s.left||!s.right)return '1 packets transmitted, 0 received, 100% packet loss'
-  }else return 'Practice ping: use the destination in the lab example.';
+  }else if(ns==='guest'||ip==='127.0.0.1'){
+   t.note=ns==='guest'?'Guest has only loopback. Check ip -n guest route show table local for its own addresses.':
+    'Loopback is down in '+ns+'. Check ip -n '+ns+' route for the network on the virtual cable.';
+   return 'ping: connect: Network is unreachable'
+  }else{
+   t.note='That is the address reserved for '+ns+' itself. Test the opposite end of the cable.';
+   return 'Practice ping: try ip netns exec '+ns+' ping -c 1 10.0.0.'+(ns==='A'?2:1)
+  }
   t.nsEcho=(t.nsEcho||0)+1;
   if(!t.part||ns==='A')t.netVerified=true;
   else if(!t.netVerified)t.note+=' Now test A to B as requested.';

@@ -5950,4 +5950,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All sixteen Lab 09 resume states distinguish layout previews from real simulated field reads and reach the correct strategy.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(9,'lab',p);let t=activeTerm,run=x=>terminalRun(t,x);
+  for(let name of [p?'guest':'A','Guest','lab2']){
+   for(let cmd of ['ip -n '+name+' -br link','ip netns exec '+name+' ping -c 1 127.0.0.1']){
+    assert.ok(run(cmd).includes('Cannot open network namespace'));assert.ok(t.note.includes('ip netns list'))
+   }
+  }
+  for(let j=1;j<=(p?3:1);j++)run(t.prompts[j]);
+  for(let name of p?['A','B']:['guest']){
+   let dst=p?'127.0.0.1':'10.0.0.2';
+   assert.ok(run('ip netns exec '+name+' ping -c 1 '+dst).includes('Network is unreachable'));
+   assert.ok(t.note.includes('ip -n '+name+' route'));assert.ok(!t.nsEcho&&!t.netVerified)
+  }
+  assert.ok(run(t.prompts[p?4:2]).includes('1 received'));assert.ok(t.netVerified&&t.nsEcho===1);
+  modal.close()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log('Namespace typos and unreachable addresses give distinct diagnostics without credit or echo counts.')
+ }
+
 `);
