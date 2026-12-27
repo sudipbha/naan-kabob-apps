@@ -4794,7 +4794,7 @@ function socketQueue(t){
  const bytes=s.udp?s.queue[0]?.[0]||'':s.buf;
  const status=s.udp?(s.queue.length?s.queue.length+' queued · first '+bytes.length+' B':'No datagrams'):
   s.eof?'EOF observed':bytes.length?bytes.length+' B queued':s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
- const label=s.udp?name+' :'+(s.port||0):name+' · stream';
+ const label=s.udp?name+' :'+(s.port||0):name+' · stream'+(s.peer.shut&&!s.peer.closed?' · peer write side closed':'');
  const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c.charCodeAt(0)<32||c.charCodeAt(0)>=127?byteLiteral(c).slice(1,-1):c)+'</b>').join('')+(bytes.length>10?'…':'');
  return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+nextDatagrams(s)+'</span>'
 }
@@ -5005,7 +5005,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
    }
-   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp)ctx.note=s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.'}
+   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp){if(!s.peer.closed)py.watch=s.peer;ctx.note=s.peer.closed?'The other socket is closed.':name+' stopped sending but can still receive. '+(s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.')}}
    else if((op==='setblocking'&&/^(True|False|1|0)$/.test(args))||(op==='settimeout'&&/^(None|-?(?:\d+\.?\d*|\.\d+))$/.test(args))){
     let timeout=op==='setblocking'?(['True','1'].includes(args)?null:0):args==='None'?null:Number(args);
     if(timeout!==null&&(timeout<0||!Number.isFinite(timeout)))fail('ValueError: Timeout value out of range');
@@ -5065,6 +5065,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
      if(!interactive&&trace)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
+     if(n&&!peek)s.startedRead=true;
      if(n&&!chunk)s.eof=true;
      if(n&&!chunk)ctx.note='A positive-size read returned zero after shutdown. This is stream EOF.';
      else if(!n)ctx.note='A zero-size request cannot confirm EOF.';
@@ -6490,13 +6491,12 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
 
 
 function guideStreamRead(t){
- if(t.kind!=='lab'||t.i!==1||t.step<=4||!t.python)return;
- const b=t.python.names.get('b');
- if(!b?.peer||b.closed||!(b.peer.closed||b.peer.shut))return;
+ if(t.kind!=='lab'||t.i!==1||!t.python||t.step<2)return;
+ const b=t.python.names.get('b'),a=t.python.names.get('a');
+ if(!a||b?.peer!==a||b.closed||!(a.closed||a.shut))return;
  let end=t.steps.length,check=end-Number(t.part===1);
- t.step=b.buf.length?check-1:b.eof?end:check
+ t.step=b.buf.length?(b.startedRead?check-1:4):b.eof?end:check
 }
-
 
 function udpGuideLine(t,line){
  if(t.i!==0||t.steps.length!==9)return;

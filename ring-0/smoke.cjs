@@ -3479,4 +3479,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('UDP send tiles distinguish accepted byte counts, listener state, mismatched receive ports and empty datagrams.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(1,'lab',part);let t=activeTerm;
+  shellSubmit('python3');for(let line of t.steps.slice(0,3))shellSubmit(line);
+  shellSubmit('a.shutdown(socket.SHUT_WR)');assert.equal(t.step,4);
+  assert.ok(socketQueue(t).includes('write side closed'));assert.ok(!t.python.names.get('a').closed);
+  shellSubmit('b.recv(0)');shellSubmit('b.recv(1,socket.MSG_PEEK)');assert.equal(t.step,4);
+  shellSubmit('b.recv(2)');assert.equal(t.step,5);
+  shellSubmit('b.recv(6)');assert.equal(t.step,6);assert.ok(!t.python.names.get('b').eof);
+  shellSubmit('b.recv(0)');assert.ok(!t.python.names.get('b').eof);
+  shellSubmit('b.recv(1)');assert.equal(t.step,t.steps.length);assert.ok(t.python.names.get('b').eof);
+  assert.ok(!shellGuide(t).includes('a.close()'));
+  shellSubmit('a.sendall(b"X")');assert.ok($('#shellLog').textContent.includes('BrokenPipeError'));
+  shellSubmit('b.sendall(b"ACK")');shellSubmit('a.recv(3)');assert.ok($('#shellLog').textContent.includes("b'ACK'"));
+  assert.equal(t.step,t.steps.length);modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log('Half-closed streams guide reads through EOF and still carry replies in the reverse direction.')
+ }
+
 `);
