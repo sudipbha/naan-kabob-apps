@@ -2959,4 +2959,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  openProof();assert.ok(liveCheck.prompt!==initial);
  console.log(checked+' aligned growth, queue service, FILL and traffic mix mistakes checked.')
  }
+
+ {
+ let checked=0;
+ for(let w=48;w<52;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===48?t.metric?t.needed:2*t.each:w===49?t.rows?Math.abs(Math.min(...t.rows)):(t.hi-t.lo)/2:w===50?t.values?16:2**(t.live+t.zero):t.list?Math.max(...t.list):t.margin+1;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(48,4);openProof();let initial=liveCheck.prompt,t=liveCheck.trace,w=48,answer=liveCheck.answer;
+ judgeProof(w===48?t.metric?t.needed:2*t.each:w===49?t.rows?Math.abs(Math.min(...t.rows)):(t.hi-t.lo)/2:w===50?t.values?16:2**(t.live+t.zero):t.list?Math.max(...t.list):t.margin+1);
+ assert.ok(main.innerHTML.includes('final balanced total')&&!proof(48).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' replication, sensitivity, sign permutation and margin mistakes checked.')
+ }
 `);

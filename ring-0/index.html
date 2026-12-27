@@ -3329,11 +3329,11 @@ function breakEvenTask(a,b,n){
 
 function replicationQuestion(a,b,n){
  let reps=b+1+n%3;
- return [`A replication needs ${a+b} independent paired hosts. You have ${a} hosts already, each with ${reps} repeated A/B runs. How many additional independent hosts are required?`,b,'The unit is the host. Repeated runs cannot replace a missing host.',{kind:'compare',title:`${reps} runs on each existing host`,rows:[['Required',a+b,iceFX],['Existing',a,mintFX],['Missing',b,goldFX]],eq:`${a+b} − ${a} = ${b} more hosts`}]
+ return [`A replication needs ${a+b} independent paired hosts. You have ${a} hosts already, each with ${reps} repeated A/B runs. How many additional independent hosts are required?`,b,'The unit is the host. Repeated runs cannot replace a missing host.',{kind:'compare',metric:'replication',needed:a+b,existing:a,reps,title:`${reps} runs on each existing host`,rows:[['Required',a+b,iceFX],['Existing',a,mintFX],['Missing',b,goldFX]],eq:`${a+b} − ${a} = ${b} more hosts`}]
 }
 function patternQuestion(a,n){
  let live=1+n%Math.min(6,a-1),zero=a-live;
- return [`A second workload has ${a} independently randomized pairs. Exactly ${zero} have zero difference. How many distinct sign patterns on the nonzero differences are possible?`,2**live,'Zero differences do not change the result when flipped. Count two signs for each remaining pair.',{kind:'patterns',live,zero}]
+ return [`A second workload has ${a} independently randomized pairs. Exactly ${zero} ${zero===1?'has':'have'} zero difference. How many distinct sign patterns on the nonzero differences are possible?`,2**live,'Zero differences do not change the result when flipped. Count two signs for each remaining pair.',{kind:'patterns',live,zero}]
 }
 function thresholdQuestion(a,b,n){
  let limit=a+b,values=[a,limit+b,limit-1],list=values.map((_,i)=>values[(i+n)%3]);
@@ -4553,9 +4553,61 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function replicationFeedback(t,v){
+  switch(t.kind){
+  case 'planBalance':
+   if(v===2*t.each)return 'That is the final balanced total. Subtract the hosts already assigned to both orders.';
+   if(v===Math.max(0,t.minimum-t.ab-t.ba))return 'That meets the minimum total alone. Keep the larger group intact and make both orders equally large.';
+   if(v===Math.abs(t.ab-t.ba))return 'That balances the existing orders. Check whether the resulting total reaches the planned minimum.';
+   break;
+  case 'compare':
+   if(t.metric!=='replication')break;
+   if(v===t.needed)return 'That is the target number of independent hosts. Count only those still missing.';
+   if(v===t.existing*t.reps||v===0)return 'Each host contributes one independent unit regardless of repeat count. Compare the existing host count with the target.';
+   break;
+  case 'influence':{
+   let total=t.rows.reduce((a,b)=>a+b,0),best=Math.min(...t.rows);
+   if(v===Math.abs(best))return 'That is the magnitude of one host’s difference. Compare the five-host mean with the four-host mean.';
+   if(v===(total-best)/4)return 'That is the mean after leaving one host out. Subtract the original mean to get the change.';
+   if(v===total/5)return 'That is the original mean. Recompute after leaving out the most negative difference, then measure the increase.';
+   break
+  }
+  case 'span':
+   if(v===(t.hi-t.lo)/2)return 'That is the half-width. The full interval spans both sides of its center.';
+   if(v===t.hi+t.lo)return 'That adds the endpoints. Measure the distance by subtracting the signed lower endpoint.';
+   break;
+  case 'signAudit':{
+   if(v===16)return 'That counts all assignments. Keep only sums whose absolute value reaches the observed threshold.';
+   let oneSide=0,strict=0;
+   for(let mask=0;mask<16;mask++){
+    let sum=t.values.reduce((s,x,i)=>s+((mask>>i)&1?x:-x),0);
+    if(sum>=t.limit)oneSide++;
+    if(Math.abs(sum)>t.limit)strict++
+   }
+   if(v===oneSide)return 'That matches the count in one tail. Include equally extreme sums in the opposite direction.';
+   if(v===strict)return 'That counts strictly more extreme results. Ties with the observed magnitude qualify too.';
+   break
+  }
+  case 'patterns':
+   if(v===2**(t.live+t.zero))return 'That varies every sign. A zero difference has no distinct opposite, so use only nonzero pairs.';
+   if(v===t.live)return 'That counts nonzero pairs. Each contributes two independent sign choices.';
+   break;
+  case 'marginAudit':
+   if(v===t.margin+1)return 'That puts the weaker upper endpoint exactly on the cutoff. Both must clear the cutoff strictly.';
+   if(v===-Math.min(...t.rows.map(row=>row[1]))-1)return 'That margin uses the stronger workload alone. Let the upper endpoint closer to zero set the limit.';
+   break;
+  case 'limits':
+   if(v===Math.max(...t.list))return 'That is the worst upper endpoint. Measure its distance above the release limit.';
+   if(v===Math.max(...t.list)-t.limit+1)return 'That would move the worst result strictly below the limit. Here measure only its distance above the limit.';
+   break
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value)||concurrencyFeedback(trace,value)||resourceFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value)||concurrencyFeedback(trace,value)||resourceFeedback(trace,value)||replicationFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
