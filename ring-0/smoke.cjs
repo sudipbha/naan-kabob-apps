@@ -7140,4 +7140,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream replay shows bytes at writer stop, draining, peek and confirmed EOF without trusting payload markup.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(1,'lab',1);let t=activeTerm;
+ for(let line of ['a.close()','b.setblocking(False)','b.settimeout(1)','b.setblocking(True)']){
+  let script=t.prompts[0].replace('a.close()',line);
+  shellSubmit(script);let last=t.replay.reads[2].streamFrame;
+  assert.equal(last.eof,line==='a.close()');
+  if(!last.eof)assert.ok(streamFrameArt(last).includes('EOF unknown'));
+  shellSubmit(script.replace('recv(2)','recv(0)'));
+  let zero=t.replay.reads[0].streamFrame;
+  assert.equal(zero.left,6);assert.equal(zero.shown,'KERNEL');assert.ok(zero.noCall);
+  replayMoment(0);assert.ok($('#traceValues').innerHTML.includes('No call · no EOF test'));
+  assert.ok(!$('#traceValues').innerHTML.includes('class="transitFX"'))
+ }
+ let k=t.prompts[0].lastIndexOf('recv(6)');
+ shellSubmit(t.prompts[0].slice(0,k)+'recv(0)'+t.prompts[0].slice(k+7));
+ assert.ok($('#traceValues').innerHTML.includes('Python skipped the read'));assert.ok(!$('#traceValues').innerHTML.includes('EOF confirmed'));
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Visual replay distinguishes zero-size Python requests, blocking waits, timeouts, EAGAIN and true EOF.')
+ }
+
 `);

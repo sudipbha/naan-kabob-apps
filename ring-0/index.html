@@ -5840,7 +5840,7 @@ function byteRead(line){
  function streamFrameArt(f){
   let {stop,atStop,size,shown,peek,eof,taken,left}=f;
   let header=stop==='open'?'Writer open':`${stop} · ${atStop} B queued at stop`;
-  let status=eof?'EOF confirmed':peek?'Peek · no bytes removed':left?`${left} B still queued`:stop==='open'?'Empty · writer open':'Drained · check EOF next';
+  let status=f.noCall?'No call · no EOF test':f.wait?f.wait+' · EOF unknown':eof?'EOF confirmed':peek?'Peek · no bytes removed':left?`${left} B still queued`:stop==='open'?'Empty · writer open':'Drained · check EOF next';
   let body=labelFX(180,17,header,stop==='open'?iceFX:goldFX,header.length>36?12:14);
   if(size){
    let width=324/shown.length;
@@ -5854,7 +5854,7 @@ function byteRead(line){
    }
    body+=labelFX(180,99,(size>6?'First 6 B · ':'')+'Queue above · read below',paleFX,13)
   }else{
-   body+=boxFX(27,26,306,27,eof?mintFX:iceFX)+labelFX(180,45,eof?'0 bytes returned':'Queue empty',mintFX,15)
+   body+=boxFX(27,26,306,27,eof?mintFX:iceFX)+labelFX(180,45,f.noCall?'Python skipped the read':f.wait?'Writer still open':eof?'0 bytes returned':'Queue empty',mintFX,15)
   }
   let y=size?118:73;
   body+=labelFX(180,y,status,eof?mintFX:iceFX,15);
@@ -5898,7 +5898,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
   if(reads.length){
    let outcome=s.timeout===0?'EAGAIN':s.timeout?'Timeout':'Would block';
    let caption=s.udp?'No datagram was waiting. An empty datagram would return bytes of length zero.':'No bytes were waiting. The writer is open, so this is not EOF.';
-   reads.push({sourceCall,cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption})
+   reads.push({sourceCall,cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption,
+    streamFrame:s.udp?null:{...streamFrame(s,'',s.buf,false,false),wait:outcome}})
   }
 
   let aliasMiss=s.udp&&s.port&&py.lastSend?.port===s.port&&py.lastSend.wrongIP&&!s.auto;
@@ -6148,7 +6149,8 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.note='Python returned empty bytes without a system call. '+(s.udp?'No datagram was consumed. Request a positive size to read one.':'A zero-size request cannot confirm EOF. Try recv(1).');
      if(interactive&&!s.udp)streamOutcome(s,0,'No test');
      let left=s.udp?s.queue.length+' queued':s.buf.length+' B';
-     reads.push({cells:[['Asked','0 B'],['No call',"b''"],['Left',left]],caption:ctx.note,sourceCall,fd:s.fd})
+     reads.push({cells:[['Asked','0 B'],['No call',"b''"],['Left',left]],caption:ctx.note,sourceCall,fd:s.fd,
+      streamFrame:s.udp?null:{...streamFrame(s,'',s.buf,false,false),noCall:true}})
     }else if(s.udp){
      if(!s.queue.length)unavailable(s,n,sourceCall,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
