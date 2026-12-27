@@ -2301,6 +2301,47 @@ const rigBrief=[
   return '<button onclick="modal.close()">Return to experiment · use target shares</button>'
  }
 
+
+ function tailRun(t,arg){
+  let m=arg.match(/^([1-9]\d?|100)\s+([1-9]\d?|100)$/);
+  if(!m){
+   t.note='Choose a whole percentile and a whole observation window in milliseconds, each from 1 to 100.';
+   return 'usage: ./experiment --tail PERCENTILE WINDOW_MS'
+  }
+  let q=+m[1],windowMs=+m[2],n=t.part?200:100,slow=t.part?3:6,ms=t.part?50:20,fast=n-slow;
+  let missing=windowMs<ms?slow:0,logged=n-missing,rank=Math.ceil(q*n/100),observed=Math.ceil(q*logged/100);
+  let reads=[],lines=['view     count  rank  p'+q+' (ms)'];
+  for(let j=0;j<3;j++){
+   let count=j?n:logged,r=j?rank:observed,pending=j===1?missing:0,unknown=r>count-pending;
+   let value=unknown?'>'+windowMs:r>fast?ms:1;
+   let label=['Log','Planned','Final'][j],left=Math.max(1,Math.min(r-4,count-9));
+   let body=labelFX(180,15,`Sorted ranks ${left}…${left+9} of ${count}`,iceFX,12);
+   for(let v=left;v<left+10;v++){
+    let x=11+(v-left)*34,c=v<=fast?mintFX:pending?goldFX:iceFX;
+    body+=labelFX(x+15,35,String(v),v===r?paleFX:c,12);
+    body+=boxFX(x,41,30,22,v===r?paleFX:c,v===r?'#31527c':'#101c34',3)+labelFX(x+15,57,v<=fast?'1':pending?'?':String(ms),c,13)
+   }
+   body+=labelFX(180,80,`Rank ${r} · p${q} ${unknown?'':'= '}${value} ms`,unknown?goldFX:iceFX,12);
+   let caption=!j?`${missing} of ${n} results missing at ${windowMs} ms. `+(missing?'This rank uses completed responses only.':'All probes have finished.'):
+    j===1?unknown?`Only ${logged} results arrived by ${windowMs} ms. Rank ${r} is later. Report a lower bound until follow-up.`:
+     `${r} is already within the completed results. Later arrivals cannot change that rank.`:
+     `All ${slow} delayed probes took ${ms} ms. Rank ${r} falls in the ${r>fast?'delayed':'fast'} group.`;
+   reads.push({cells:[['Count',count],['Rank',r],['p'+q+' ms',value,unknown]],caption,
+    sourceCall:`${label} · ceil(${q}% × ${count}) = ${r}`,
+    bar:panelFX(body,`${label} sample. Rank ${r} of ${count}, ${unknown?'greater than '+windowMs:value} milliseconds.`,89)});
+   lines.push(label.padEnd(9)+String(count).padEnd(7)+String(r).padEnd(6)+value)
+  }
+  t.replay={unit:'View',count:2,start:0,compare:true,reads,tail:{q,windowMs,ms,missing}};
+  t.note=`All ${n} probes start together. ${missing} outstanding at ${windowMs} ms (${100*missing/n}%). Compare the log with the full group.`;
+  return lines.join('\n')+'\n? = pending at cutoff. Final values use simulated follow-up.'
+ }
+ function tailNext(run){
+  if(run.at<2)return `<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.tail.missing?(run.at?'Follow up late responses':'Include outstanding probes'):(run.at?'Verify final rank':'Check the planned count')}</button>`;
+  let {q,ms,missing}=run.tail;
+  if(missing)return `<button onclick="shellWrite('./experiment --tail ${q} ${ms}')">Extend window to ${ms} ms</button>`;
+  return '<button onclick="modal.close()">Return to experiment · use the full group</button>'
+ }
+
  function batchRun(t,arg){
   let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
   if(!m||+m[1]<1||+m[1]>128){
@@ -7813,7 +7854,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.mix||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -9051,6 +9092,7 @@ function terminalLine(t,line){
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
  if(t.kind==='rig'&&t.i===18&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--mix(?:\s+(.+))?$/)))return mixRun(t,m[1]||'');
+ if(t.kind==='rig'&&t.i===19&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--tail(?:\s+(.+))?$/)))return tailRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
@@ -9520,6 +9562,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  }
  if(kind==='rig'&&i===18&&part<2)t.prompts.push('./experiment --mix '+[10,25,75,90][x]+' '+[10,25,75,90][y]);
  if(kind==='rig'&&i===18&&part<2&&(x!==3||y!==0))t.prompts.push('./experiment --mix 90 10');
+ if(kind==='rig'&&i===19&&part<2)t.prompts.push('./experiment --tail '+[50,95,99][y]+' '+(x?(part?50:20):5));
  if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
@@ -9854,6 +9897,7 @@ function shellGuide(t){
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
   if(t.replay?.mix&&t.menuButtons)return commandChoices(mixNext(t.replay),t.menuButtons.join(''));
+  if(t.replay?.tail&&t.menuButtons)return commandChoices(tailNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
@@ -10041,6 +10085,7 @@ function shellKey(e){
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
    mix:['Compare traffic','Enter the small-frame percentages for A and B. Try 90 10 for a reversal.'],
+   tail:['Follow late probes','Set the percentile and observation window in ms. Compare completed results, pending probes and full follow-up.'],
    batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],

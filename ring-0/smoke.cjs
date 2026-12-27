@@ -7741,4 +7741,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('10,201 workload mixes verify pooled reversal and recover both within-class effects at the target weights.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(19,'rig',p,0,p?2:1);let t=activeTerm,n=p?200:100,fast=p?197:94,ms=p?50:20;
+  for(let q of [1,50,94,95,98,99,100])for(let w of [1,ms-1,ms,ms+1,100]){
+   shellSubmit('./experiment --tail '+q+' '+w);let run=t.replay,[log,planned,final]=run.reads;
+   assert.equal(log.cells[0][1],w<ms?fast:n);
+   assert.equal(log.cells[1][1],Math.ceil(q*log.cells[0][1]/100));
+   let value=q*n>100*fast?ms:1;
+   assert.equal(planned.cells[2][1],w<ms&&value===ms?'>'+w:value);
+   assert.equal(final.cells[2][1],value);
+   replayMoment(2);assert.equal(shellGuide(t).includes('Extend window'),w<ms);
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','0 1','101 20','95 0','95 101','99.5 10'])assert.ok(terminalRun(t,'./experiment --tail '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('70 latency scenarios preserve exact known ranks, report bounds on unresolved probes and count responses at the cutoff.')
+ }
+
 `);
