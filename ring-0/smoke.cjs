@@ -5612,4 +5612,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Both Lab 09 challenges map six BTF bit offsets to byte ranges and return to name-based field lookup.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let part of [0,1]){
+  openTerminal(8,'lab',part);let t=activeTerm;
+  for(let n of [-1,1,2,3,5,6,7,9,10,11,12,32,64]){
+   shellSubmit('clear');shellSubmit('./read-field '+n);
+   let out=$('#shellLog').textContent;
+   assert.ok(out.includes('No read')&&out.includes('usage'));assert.equal(layoutHandoff(t),'');
+   assert.ok(t.layoutView.invalid&&t.layoutView.rows.length===part+1);
+   assert.ok(shellGuide(t).split('</button>')[0].includes('pahole'));
+   if(n===32||n===64)assert.ok(t.note.includes('byte '+n/8));
+   if(n>0&&n<8)assert.ok(out.includes('mix'));
+   if(n>=9&&n<12)assert.ok(out.includes('extend past'));
+   shellSubmit('./read-field 4');assert.ok(!t.layoutView.invalid)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 09 explains 26 invalid offsets, mixed fields, partial reads and bit conversions without reporting a successful lookup.')
+ }
+
 `);

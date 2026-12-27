@@ -6696,9 +6696,27 @@ function layoutHandoff(t){
 
 function layoutCompare(t){
  if(!t.layoutView)return '';
+ if(t.layoutView.invalid)return `<button onclick="shellWrite('pahole -C stats build-a.o')">Check offsets · pahole</button>`;
  let arg=t.layoutView.arg,next=t.part&&['4','8'].includes(arg)?'count':arg==='4'?'8':'4';
  return `<button onclick="shellWrite('./read-field ${next}')">Compare · ./read-field ${next}</button>`
 }
+
+
+ function invalidFieldOffset(t,arg){
+  let usage='usage: ./read-field 0|4|8|count';
+  if(!/^-?\d{1,6}$/.test(arg))return usage;
+  let n=Number(arg);
+  if([0,4,8].includes(n))return usage;
+  let {layouts}=labEngine(8,t.part,[]).model;
+  t.layoutView={rows:layouts.map((layout,i)=>({build:i?'B':'A',layout})),invalid:true};
+  let reason=n<0?'The offset starts before the structure.':
+   n>=12?'The offset starts beyond the last byte.':
+   n>8?'Four bytes would extend past the end.':
+   `This would mix ${4-n%4} bytes of one field with ${n%4} of the next.`;
+  t.note=n===32||n===64?`This helper takes bytes. If ${n} is a bit offset, divide by 8 to get byte ${n/8}. Check the field name in the layout.`:
+   'Each field in this example is four bytes wide. Use its starting byte. Tap a field to see its range.';
+  return `No read · bytes ${n}–${n+3} requested in a 12-byte structure (0–11).\n${reason}\n${usage}`
+ }
 
 function fieldReplay(t,cmd){
  let query=cmd.match(/^pahole -C stats build-([ab])\.o$/);
@@ -6710,7 +6728,7 @@ function fieldReplay(t,cmd){
   return ['struct stats {',...layout.map((f,k)=>`    unsigned int ${f};   /* ${4*k}  4 */`),'}; /* size: 12 */'].join('\n')
  }
  let arg=cmd.slice('./read-field '.length).trim(),index=['0','4','8','count'].indexOf(arg);
- if(index<0)return 'usage: ./read-field 0|4|8|count';
+ if(index<0)return invalidFieldOffset(t,arg);
  let {layouts,values}=labEngine(8,t.part,[index]).model;
  t.layoutView={arg,rows:values.map(([offset,value],k)=>({build:k?'B':'A',layout:layouts[k],offset,value}))};
  t.note=layoutNote(t.layoutView);
