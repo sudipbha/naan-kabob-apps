@@ -7297,4 +7297,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All four boundary models expose the marker 8 control alongside marker 7 without changing logs or compiled code.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;openTerminal(6);let t=activeTerm;
+ for(let i of [0,1])for(let j of [0,1]){
+  let valid='r'+i+' r'+(1-i)+' w'+j+' w'+(1-j);
+  for(let bad of ['w0 '+valid,'w1 '+valid,valid+' w0',valid+' r1']){
+   shellSubmit('./counter shared '+bad);let f=t.fieldPrompt;
+   assert.ok(f);assert.equal(f.code.slice(f.from,f.to),bad.split(' ')[t.replay.at-1]);
+   assert.ok(!t.replay.counterGoal);assert.ok(!t.replay.compareCommand);assert.ok(t.note.includes('was skipped'));
+   assert.ok($('#traceValues').innerHTML.includes('Skipped'));n++
+  }
+  shellSubmit('./counter shared '+valid);assert.ok(t.replay.counterGoal);assert.ok(!t.fieldPrompt)
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(n+' malformed counter schedules highlight the first ignored step instead of offering a successful handoff.')
+ }
+
 `);
