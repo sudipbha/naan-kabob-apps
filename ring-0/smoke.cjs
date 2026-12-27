@@ -7666,4 +7666,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('All 256 four-bit mask combinations match reachable values and gaps, including redundant OR bits.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(16,'rig',p);let t=activeTerm,n=p?6:4,d=p?2:-3;
+  for(let k=0;k<=n;k++)for(let a of [0,6,10,99])for(let b of [0,6,10,99]){
+   shellSubmit('./experiment --order '+k+' '+b+' '+a);
+   let run=t.replay;
+   assert.equal(run.at,n-1);
+   for(let i=0;i<n;i++){
+    let row=run.reads[i],bias=(Math.min(i+1,k)*b-Math.max(0,i+1-k)*a)/(i+1);
+    assert.ok(Math.abs(row.cells[1][1]-d-bias)<.0051);
+    assert.equal(row.cells[2][2],bias!==0);
+    assert.ok(row.bar.includes('Order bias through pair '+(i+1)))
+   }
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','7 6 6','1 100 6','1 -2 4','2 4'])assert.ok(terminalRun(t,'./experiment --order '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('192 order designs recover each running mean and expose unequal second-position costs after balancing.')
+ }
+
 `);

@@ -2255,6 +2255,51 @@ const rigBrief=[
   body+=labelFX(180,94,'× gap   · outside   blue = '+values[x],iceFX,12);
   return panelFX(body,`Possible values ${reachable.join(', ')}. Input ${bin4(x)} AND ${bin4(mask)} OR ${bin4(fixed)} gives ${values[x]}.`,102)
  }
+
+ function orderDesign(part){
+  return part?{n:6,d:2,drift:10}:{n:4,d:-3,drift:6}
+ }
+ function orderChart({n,k,b,a},at){
+  let body=labelFX(180,14,'Effect of running second · ns',iceFX,12);
+  let step=320/n,unit=27/Math.max(1,b,a);
+  for(let j=0;j<n;j++){
+   let ab=j<k,x=20+(j+.5)*step,h=(ab?b:-a)*unit,c=j>at?'#8391ab':ab?mintFX:goldFX;
+   body+=labelFX(x,111,ab?'AB':'BA',c,12);
+   if(j>at)continue;
+   if(h)body+=boxFX(x-13,60-Math.max(0,h),26,Math.abs(h),c,c,2);
+   body+=labelFX(x,ab?26:99,ab?'+'+b:'−'+a,c,12)
+  }
+  body+=lineFX(16,60,344,60);
+  return panelFX(body,`Order bias through pair ${at+1}. ${Math.min(at+1,k)} AB pairs add ${b} each and ${Math.max(0,at+1-k)} BA pairs subtract ${a} each.`,118)
+ }
+ function orderRun(t,arg){
+  let {n,d,drift}=orderDesign(t.part),m=arg.match(/^([0-6])\s+(\d{1,2})\s+(\d{1,2})$/);
+  if(!m||+m[1]>n){
+   t.note='Enter the AB count, then the extra nanoseconds for B second and A second, respectively.';
+   return `usage: ./experiment --order AB_COUNT B_SECOND A_SECOND   (0–${n} pairs, 0–99 ns)`
+  }
+  let k=+m[1],b=+m[2],a=+m[3],plan={n,k,b,a,drift,d},lines=['pair  order  B-A   mean   bias'],reads=[],sum=0;
+  let fmt=v=>Number(v.toFixed(2));
+  for(let j=0;j<n;j++){
+   let ab=j<k,change=ab?b:-a,v=d+change,order=ab?'AB':'BA';
+   sum+=change;
+   let bias=fmt(sum/(j+1)),mean=fmt(d+sum/(j+1));
+   lines.push([j+1,order,v,mean,bias].map((x,i)=>String(x).padEnd([6,7,6,7,1][i])).join(''));
+   reads.push({cells:[['B−A',v],['Mean',mean],['Bias',bias,!!bias]],bar:orderChart(plan,j),
+    sourceCall:`${order} · ${d} ${ab?'+ '+b:'− '+a} = ${v} ns`,
+    caption:`${ab?'B':'A'} ran second. The accumulated order effect is ${sum} ns across ${j+1} pair${j?'s':''}. `+(sum?'Divide it by the pair count to get the bias.':'The mean now equals the modeled difference.')})
+  }
+  t.replay={unit:'Pair',compare:true,start:n-1,count:n-1,reads,orderPlan:plan};
+  t.note=`True B−A in this model is ${d} ns. `+(k*2===n?sum?'Equal counts cannot cancel unequal penalties.':'The two orders balance and their penalties cancel.':sum?'The two orders contribute different totals.':'The totals cancel despite uneven counts. Check what happens with equal counts.');
+  return lines.join('\n')+`\n${k} × ${b} − ${n-k} × ${a} = ${sum} ns total order effect`
+ }
+ function orderNext({n,k,b,a}){
+  let button=(args,title)=>`<button onclick="shellWrite('./experiment --order ${args}')">${title}</button>`;
+  if(k*2!==n)return button(`${n/2} ${b} ${a}`,'Balance the pair counts');
+  if(a===b)return button(`${k} ${b===99?97:b+2} ${a}`,'Change only B’s penalty');
+  return '<button onclick="modal.close()">Return to experiment · use equal penalties</button>'
+ }
+
  function bitsRun(t,arg){
   let m=arg.match(/^([01]{4})\s+([01]{4})$/);
   if(!m){
@@ -8921,6 +8966,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===0&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bounds(?:\s+(.+))?$/)))return boundsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===3&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reserve(?:\s+(.+))?$/)))return reserveRun(t,m[1]||'');
@@ -9386,6 +9432,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
  if(kind==='rig'&&i===0&&part<2)t.prompts.push('./experiment --bounds '+[3,5,7,11][x]+' '+[2,4,8][y]);
  if(kind==='rig'&&i===3&&part<2)t.prompts.push('./experiment --reserve '+[0,2,3,4][x]+' '+['return','submit','discard'][y]);
@@ -9717,6 +9764,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
   if(t.replay?.bounds&&t.menuButtons)return commandChoices(boundsNext(t.replay.bounds),t.menuButtons.join(''));
   if(t.replay?.reserve&&t.menuButtons)return commandChoices(reserveNext(t.replay),t.menuButtons.join(''));
@@ -9901,6 +9949,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
    bounds:['Step through reads','Edit the index cap and stride. Blue squares mark the current read inside the buffer.'],
    reserve:['Trace reservations','Follow four attempts. Add a final number from 1 to 4 to simulate a failed reservation.'],
