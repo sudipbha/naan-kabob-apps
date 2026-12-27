@@ -6804,7 +6804,11 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
+ t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
+ // Inspecting counters between a script and its retry should keep the learner's edit target.
+ if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
+  t.streamPrompt=null;t.udpPrompt=null
+ }
  t.readSplit=null;
  t.repair=null;
  t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;

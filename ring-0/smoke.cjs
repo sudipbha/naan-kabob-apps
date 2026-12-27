@@ -4569,4 +4569,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 01 wrong-port trace, correction and reset show UDP differences without filtered reads moving the baseline.')
  }
 
+
+ {
+ let checks=0;
+ for(let i of [0,1])for(let part of [0,1]){
+  openTerminal(i,'lab',part);
+  let t=activeTerm,code=t.prompts[0],box=$('#shellBox');
+  if(!i&&!part){
+   let pair=code.split('sendto');pair[1]=pair[1].replace('9000','8123').replace('PING','TEST');code=pair.join('sendto')
+  }
+  shellSubmit(code);let repair=t.udpPrompt||t.streamPrompt;
+  assert.ok(repair);
+  for(let cmd of ['ip -br addr','ss -lun','nstat -az','ip -s link show lo','help']){
+   shellSubmit(cmd);assert.equal(t.udpPrompt||t.streamPrompt,repair);assert.ok(shellGuide(t).includes(repair.label));checks++
+  }
+  editSocketLine();assert.equal(box.value,repair.code);
+  if(!i&&!part){
+   assert.equal(box.value.slice(repair.from,repair.to),'8123');
+   box.value=box.value.slice(0,repair.from)+'9000'+box.value.slice(repair.to);
+   shellSubmit();assert.ok($('#shellLog').textContent.includes("b'TEST'"));assert.ok(!t.udpPrompt)
+  }
+  shellSubmit('reset');assert.ok(!t.udpPrompt&&!t.streamPrompt);modal.close();closeTerminal()
+ }
+ console.log(checks+' read-only shell checks preserve exact UDP and stream correction buttons through diagnostics.')
+ }
+
 `);
