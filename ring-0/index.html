@@ -2225,6 +2225,37 @@ const rigBrief=[
 
 
 
+
+ function delaySet(second){return second?[2,3,4,5,7,9,11,16,23,49]:[1,2,2,3,4,7,8,9,14,21]}
+ function histRun(term,arg){
+  if(!/^(?:[1-9]|[1-5]\d|6[0-4])$/.test(arg)){
+   term.note='Replace one observed delay with a whole number of milliseconds.';
+   return 'usage: ./experiment --hist MS   (1–64)'
+  }
+  let a=delaySet(term.part),b=a.slice(),rank=term.part?9:8,key='p'+rank*10;
+  b[rank-1]=+arg;b.sort((x,y)=>x-y);
+  let edges=[4,8,16,32,64],changed=false,lo=0,lines=['le_ms  original  edited'],reads=[];
+  for(let hi of edges){
+   let c=a.filter(x=>x<=hi).length,d=b.filter(x=>x<=hi).length;
+   changed||=c!==d;
+   let label=xs=>xs[rank-1]<=lo?'earlier':xs[rank-1]>hi?'later':'here';
+   reads.push({cells:[['Edge',hi+' ms'],['Original',c,c!==d,label(a)],['Edited',d,c!==d,label(b)]],
+    sourceCall:`(${lo}, ${hi}] ms · rank ${rank} of 10`,
+    caption:`${c} original and ${d} edited delays are at or below ${hi} ms. Rank ${rank} ${label(a)===label(b)?({here:'falls in this bucket both times.',earlier:'was already reached in both samples.',later:'has yet to be reached in either sample.'})[label(a)]:'moves from '+label(a)+' to '+label(b)+'.'}`});
+   lines.push(String(hi).padEnd(7)+String(c).padEnd(10)+d);
+   lo=hi
+  }
+  let u=a[rank-1],v=b[rank-1],start=edges.findIndex(x=>u<=x);
+  term.replay={unit:'Edge',count:4,start,compare:true,reads,hist:{changed,u,v,hi:edges[start]}};
+  term.note=changed?'The edit crossed a bucket edge. Sort again before reading the rank.':u===v?'The rank value stayed the same. Try a different delay inside its bucket.':`Same counts, different ${key}. Only the raw samples reveal the precise delay.`;
+  return `original  ${a.join(' ')}\nedited    ${b.join(' ')}\n${lines.join('\n')}\n${key} (raw)  ${u} → ${v} ms · counts ${changed?'changed':'identical'}`
+ }
+ function histNext({changed,u,v,hi}){
+  let offer=(n,label)=>`<button onclick="shellWrite('./experiment --hist ${n}')">${label} · ${n} ms</button>`;
+  if(changed||u===v)return offer(hi,'Try the inclusive edge');
+  return offer(hi+1,'Cross the edge')+'<button onclick="modal.close()">Return to experiment</button>'
+ }
+
  function graceRun(term,args){
   let m=args.match(/^([1-4])\s+([1-9]|10)$/);
   if(!m){
@@ -2758,7 +2789,7 @@ function plotRig(i,r,x,y,b=rb===1){
   bar(25+a*12,65,(d-a)*12,d>f?e:g);txt(180,96,'['+a+', '+d+') bytes');break
  }
  case 13:title='Burst · accepted vs lost';bars([['Accepted',a],['Lost',d]]);break;
- case 14:title='Sorted delays · rank '+f;cells((b?[2,3,4,5,7,9,11,16,23,49]:[1,2,2,3,4,7,8,9,14,21]),(j,q)=>j+1===f?g:q>u&&q<=v?p:h);txt(180,90,'Bucket ('+u+', '+v+'] ms');break;
+ case 14:title='Sorted delays · rank '+f;cells(delaySet(b),(j,q)=>j+1===f?g:q>u&&q<=v?p:h);txt(180,90,'Bucket ('+u+', '+v+'] ms');break;
  case 15:title='Sampled phases in order';cells(seq(f,j=>(v+j*u)%f),(j,q)=>seq(j,k=>(v+k*u)%f).includes(q)?e:p);txt(180,90,d+' missed phases',d?e:p);break;
  case 16:title='Pair order · '+v+' Δ '+N(f)+' ns';cells(seq(a+d,j=>j<a?'AB':'BA'),j=>j<a?p:g);break;
  case 17:title='Batch · total '+a+' ns';bar(24,42,310,c);bar(24,42,310*d*u/a,g);txt(180,86,'Setup '+d*u+' · removed '+v+' ns');break;
@@ -7190,7 +7221,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8192,6 +8223,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===14&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hist(?:\s+(.+))?$/)))return histRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===8&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--rcu(?:\s+(.+))?$/)))return graceRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===7&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--wire(?:\s+(.+))?$/)))return wireRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===11&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--snapshot(?:\s+(.+))?$/)))return snapshotRun(t,m[1]||'');
@@ -8621,6 +8653,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===14&&part<2)t.prompts.push('./experiment --hist '+(part?31:12));
  if(kind==='rig'&&i===8&&part<2)t.prompts.push('./experiment --rcu '+[1,2,4][x]+' '+[3,6,8,10][y]);
  if(kind==='rig'&&i===7&&part<2)t.prompts.push(part?'./experiment --wire 25 128':'./experiment --wire 10 64');
  if(kind==='rig'&&i===11&&part<2){
@@ -8924,6 +8957,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.hist&&t.menuButtons)return commandChoices(histNext(t.replay.hist),t.menuButtons.join(''));
   if(t.replay?.grace&&t.menuButtons)return commandChoices(graceNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.wireRun&&t.menuButtons){
    let [next,more]=wireOptions(t.replay);
@@ -10159,7 +10193,7 @@ function rigB(i,pick,x,y){
   return labR('Burst and backlog',`An empty queue receives ${burst} records at ${cost} units each before any drain. Then ${need} arrive per turn. Pick the smallest lossless capacity and lowest stable drain.`,'Capacity units',[16,32,64,128],'Drain per turn',[4,8,12,16],[['Accepted',burst-lost],['Lost',lost],['Drift',need-taken]],[['Smallest capacity',space===2**Math.ceil(Math.log2(burst*cost))],['No initial loss',lost===0],['Exact steady rate',taken===need]],`burst → drain → arrive · net ${need-taken} records/turn once busy`,'Model fixed record footprints including any overhead. Round burst × footprint up to a listed power of two. A steady drain equal to arrivals prevents growth but leaves no margin.','If the producer rate stays above the drain rate, what does more space do?','Delays the first loss','Prevents all future losses','Guarantees delivery at constant latency','A finite queue absorbs temporary bursts. Real BPF ring reservations also have headers, alignment, page constraints and producer contention.',1)
  }
  if(i===14){
-  let ms=pick([1,2,2,3,4,7,8,9,14,21],[2,3,4,5,7,9,11,16,23,49]),p=pick(.8,.9),edge=[4,8,16,32,64],lo=edge[x],hi=edge[y+1],q=pct(ms,p),k=edge.findIndex(z=>q<=z);
+  let ms=delaySet(pick(false,true)),p=pick(.8,.9),edge=[4,8,16,32,64],lo=edge[x],hi=edge[y+1],q=pct(ms,p),k=edge.findIndex(z=>q<=z);
   return labR('Latency buckets',`Locate nearest-rank p${p*100} in the tightest bucket (low, high]. Choose adjacent edges from 4, 8, 16, 32, 64 ms.`,'Lower edge',[4,8,16,32],'Upper edge',[8,16,32,64],[['At/below low',ms.filter(z=>z<=lo).length],['At/below high',ms.filter(z=>z<=hi).length],['Rank',Math.ceil(p*10)]],[['Adjacent edges',hi===lo*2],['Contains target',lo<q&&hi>=q&&k>0]],'Sorted ms · '+ms.join('  '),'Nearest rank is ceil(p × n), counted from 1. The lower edge is excluded. Cumulative counts tell you which interval contains that rank.','With only the bucket counts, can we reconstruct the precise quantile?','Only an interval is guaranteed','The upper edge is always the exact observation','The bucket midpoint is guaranteed correct','Bucket granularity limits resolution. Interpolating adds assumptions about the within-bucket distribution. A small sample also gives weak evidence about a population tail.',8)
  }
  let period=pick(4,6),step=[2,3,4,5][x],offset=[0,1,2][y],xs=Array.from({length:period},(_,k)=>(offset+step*k)%period),covered=new Set(xs).size;

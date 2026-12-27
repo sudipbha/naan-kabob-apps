@@ -6892,4 +6892,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(ticks+' RCU replay ticks distinguish the original reader from a later reader and never free a referenced object.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(14,'rig',p);let t=activeTerm;
+  for(let n=1;n<=64;n++){
+   shellSubmit('./experiment --hist '+n);
+   let run=t.replay,h=run.hist;
+   assert.equal(h.u,p?23:9);
+   assert.equal(h.v,Math.max(p?16:8,Math.min(n,p?49:14)));
+   assert.equal(h.changed,n<=(p?16:8)||n>(p?32:16));
+   assert.equal(run.reads.length,5);
+   assert.equal(run.reads[4].cells[2][1],10);
+   assert.ok(shellGuide(t).includes(h.changed||h.u===h.v?'inclusive edge':'Cross the edge'));
+   assert.ok(!t.lastTrial)
+  }
+  for(let n of ['0','65','3.5','2 4'])assert.ok(terminalRun(t,'./experiment --hist '+n).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('128 delay replacements preserve rank order and distinguish raw milliseconds from cumulative counts.')
+ }
+
 `);
