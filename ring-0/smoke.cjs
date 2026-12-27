@@ -8198,4 +8198,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Spaced hex frames decode in both challenges, preserve editable formatting and pinpoint split, invalid, missing or extra digits.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [4,5,6]){
+  openTerminal(i,'lab',0);let t=activeTerm,source=labs[i][3],old=t.files.get('run.c');
+  let changed=source.replace('.repeat = 1)', '.repeat = 8)');
+  shellSubmit(changed.replace('frame[33] = 7;', 'frame[33] = 770;'));
+  assert.equal(t.files.get('run.c'),old);assert.equal(t.repeat,1);
+  assert.ok(t.note.includes('unchanged')&&shellGuide(t).includes('Review fix · run.c'));
+  assert.equal(t.fieldPrompt.code,changed);
+  editSocketLine();assert.equal($('#shellBox').value,changed);shellSubmit();
+  assert.ok(!t.fieldPrompt?.label.includes('Review fix')&&t.files.get('run.c').includes('.repeat = 8)'));
+  let block=source.split(nl+'EOF')[0],lines=block.split(nl);
+  shellSubmit(lines[0]);shellSubmit(lines.slice(1).join(nl).replace('SEC("xdp")','SEC("oops")'));shellSubmit('EOF');
+  assert.equal(t.fieldPrompt.code,block+nl+'EOF');
+  assert.equal(t.fieldPrompt.code.slice(t.fieldPrompt.from,t.fieldPrompt.to),'SEC("xdp")');
+  for(let bad of ['', 'oops'+nl+'SEC("xdp")']){
+   shellSubmit(block.replace('SEC("xdp")'+nl,bad?bad+nl:'')+nl+'EOF');
+   assert.equal(t.fieldPrompt.code,block+nl+'EOF')
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('C build repair preserves supported edits, pending scripts and progress.')
+ }
+
 `);

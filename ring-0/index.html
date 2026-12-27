@@ -8477,6 +8477,35 @@ function inspectRegister(index){
   }
  }
 
+
+ function cEditRepair(t,p,base,script,rowIndex){
+  if(!base)return 'Practice build: this lab has no template for '+p.file+'.';
+  const f=p.file,rows=p.body.trim().split('\n'),model=base.split('\n');
+  let n=rows.findIndex((row,i)=>normalizeLabC(t,row)!==model[i]);
+  if(n<0)n=rows.length;
+  let code=script,lines=script.split('\n'),header=rowIndex-p.body.split('\n').length;
+  let first=header+1;
+  while(first<lines.length&&!lines[first].trim())first++;
+  let index=first+n,expected=model[n]||'',actual=lines[index]||'';
+  let add=rows.length<model.length&&(!rows[n]||rows[n]===model[n+1]);
+  let remove=rows.length>model.length&&rows[n+1]===model[n];
+  if(add)lines.splice(index,0,expected);
+  else if(remove)lines.splice(index,1);
+  else lines[index]=expected;
+  code=lines.join('\n');
+  let from=lines.slice(0,index).join('\n').length+1;
+  if(header>=0&&index<lines.length&&code.length<=12000){
+   t.fieldPrompt={code,from,to:from+(remove?0:expected.length),line:index+1,label:`Review fix · ${f} line ${n+1}`}
+  }
+  let clue=expected.includes('.repeat =')?'Try a repeat count from 1 to 999.':expected.includes('frame[33] =')?'Try a marker from 0 to 99.':expected.includes('p + 34')?'Try > or >= before end.':expected.includes('return XDP_PASS')&&t.i===4?'Try XDP_PASS or XDP_DROP.':'Keep the template spacing and syntax.';
+  t.note=`${f} line ${n+1} is outside this simulation. ${clue} ${f} was unchanged. Later commands did not run.`;
+  return `Practice build: ${f}:${n+1} · unsupported edit\n${remove?'Remove extra line: '+actual:'Template: '+expected}\n${t.wroteGate?'Earlier gate.c edit kept. ':''}Existing binaries retained.`
+ }
+ function normalizeLabC(t,src){
+  if(t.i===5)src=src.replace(/33 >=? end/,'34 > end');
+  return (t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')
+ }
+
 function objectGuide(t,raw){
   if(t.i===6)return harnessGuide(t,raw);
   if(t.kind!=='lab'||![4,5].includes(t.i)||t.pending||t.python)return;
@@ -9755,8 +9784,10 @@ function terminalRun(t,input,cleaned=false){
  if(!t.pending&&/^(?:\s*#[^\n]*\n)*\s*(?:import socket\b|from socket import \*)/.test(raw)){
   t.python=freshSockets();return socketPython(t,raw,false,true)
  }
- let out=[];
+ let out=[],script=t.pending?.type==='file'?t.pending.header+'\n'+t.pending.body+raw:raw;
+ let rowIndex=script.split('\n').length-raw.split('\n').length-1;
  for(let line of raw.split('\n')){
+  rowIndex++;
   if(t.pending){
    let p=t.pending;
    if(line.trim()!==p.end){
@@ -9783,8 +9814,8 @@ function terminalRun(t,input,cleaned=false){
    }
    if(p.type==='file'){
     let f=p.file,src=p.body.trim(),base=labs[t.i][3].split(`cat > ${f} <<'EOF'\n`)[1]?.split('\nEOF')[0];
-    if(t.i===5&&f==='gate.c'&&src.replace(/33 >=? end/,'34 > end')===base){t.files.set(f,src);t.wroteGate=true;continue}
-    if(!base||(t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')!==base)return 'Practice build: start from the lab source. Try changing the marker, > to >= or .repeat.';
+    if(!base||normalizeLabC(t,src)!==base)return cEditRepair(t,p,base,script,rowIndex);
+
     t.files.set(f,src);if(f==='gate.c')t.wroteGate=true
    }
    continue
