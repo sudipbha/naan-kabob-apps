@@ -1656,10 +1656,11 @@ function labEngine(i,stage,taps,practiceCounter=false){
   let layouts=[['id','count','flags'],['id','flags','count']].slice(0,b?2:1),idx=0;
   for(let a of taps)if(a<4)idx=a;
   let values=layouts.map(layout=>{let bytes=new DataView(new ArrayBuffer(12));layout.forEach((f,k)=>bytes.setUint32(k*4,({id:5,count:42,flags:1})[f],true));let o=idx===3?layout.indexOf('count')*4:idx*4;return [o,bytes.getUint32(o,true)]});
-  view=layouts.map((layout,j)=>lineBox('Build '+(j?'B':'A')+' · 32-bit fields')+chips(layout.map((x,k)=>k*4+' '+x),[values[j][0]/4])).join('')+(last===4?lineBox(...values.map(([o,v],j)=>(j?'B':'A')+' · offset '+o+' · value '+v)):'');
-  ok=last===4&&values.every(x=>x[1]===42);
-  if(last===4)say(ok?'All selected layouts returned 42.':b?'A fixed byte offset follows position. Track the field name.':'You read a different field. Find count in the layout.',!ok);
-  model={layouts,values,idx};choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;if(last===4)say('Choose a fixed offset to finish this trial.',true)}}break
+  let preview=!b&&idx===3,tested=last===4&&!preview;
+  view=layouts.map((layout,j)=>lineBox('Build '+(j?'B':'A')+' · 32-bit fields')+chips(layout.map((x,k)=>k*4+' '+x),[values[j][0]/4])).join('')+(tested?lineBox(...values.map(([o,v],j)=>(j?'B':'A')+' · offset '+o+' · value '+v)):'');
+  ok=tested&&values.every(x=>x[1]===42);
+  if(tested)say(ok?'All selected layouts returned 42.':b?'A fixed byte offset follows position. Track the field name.':'You read a different field. Find count in the layout.',!ok);
+  model={layouts,values,idx,preview,tested};choose(['Offset 0','Offset 4','Offset 8',b?'By name':'Type info','Read field'],idx);if(!b){actions[3][0]='Show layout';if(idx===3){view+=lineBox('count · unsigned, offset 4');ok=false;actions[3][1]=true;say('Layout preview only. Select a fixed offset before reading.',last===4)}}break
  }
  case 9:{
   title=b?'Link two isolated peers':'Wake up loopback';
@@ -1954,6 +1955,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
+ if(i===8&&!r.ok&&labTaps.length)msg=layoutDirection(t,r);
  if(i===4&&!r.ok&&labTaps.length)msg=registerDirection(r);
  if(i===2&&r.problem)msg=pageDirection(t,r);
  if(i===3&&!r.ok&&labTaps.length)msg=decodeDirection(t,r);
@@ -2107,7 +2109,7 @@ function plotLab(i,t,r,event){
  case 8:{
   at(180,18,'Field layout · offset in bytes',c);m.layouts.forEach((ls,j)=>{
    let y=37+j*59;at(24,y+21,j?'B':'A',g);
-   ls.forEach((name,k)=>{let x=42+k*101,sel=k*4===m.values[j][0];body+=T(x,y,94,k*4+' '+name,sel?name==='count'?p:e:h);if(sel)body+=M(F(x+47,y+42,'↑ '+m.values[j][1],g),0,12)})
+   ls.forEach((name,k)=>{let x=42+k*101,sel=k*4===m.values[j][0];body+=T(x,y,94,k*4+' '+name,sel?name==='count'?p:e:h);if(sel&&m.tested)body+=M(F(x+47,y+42,'↑ '+m.values[j][1],g),0,12)})
   });break
  }
  case 9:{
@@ -2574,7 +2576,16 @@ function pathHome(){
  
  
  
- function registerDirection(r){
+ 
+ function layoutDirection(part,r){
+  let {idx,layouts,values,preview}=r.model;
+  if(preview)return 'The layout shows count at byte 4. Tap Offset 4 to select it before reading.';
+  if(!r.problem)return r.actions[idx][0]+' selected. Tap Read field to check count.';
+  let found=layouts.map((layout,i)=>(i?'B':'A')+' read '+layout[values[i][0]/4]).join(', ');
+  return found+(part?'. Tap By name to follow count across both builds.':'. Tap Show layout to locate count.')
+ }
+
+function registerDirection(r){
   let {imm,loaded,runs}=r.model;
   if(imm===null)return 'R0 has no value at exit. Tap R0 = 2 to return PASS.';
   if(imm===1){
@@ -2643,7 +2654,7 @@ function labResumeLine(i,t,taps){
   return setting+(lost?' lost '+lost+' events. Try a larger setting, then tap Run bursts.':' lost no events. Try the next smaller setting, then tap Run bursts.')
  }
 
- case 8:return r.problem?'The read missed its target. Check where count sits in each layout.':`${last} selected. Tap Read field to check the value of count.`;
+ case 8:return layoutDirection(t,r);
  case 9:return t?(!m.pair?'Create the pair before enabling either end.':!m.left?'Enable end A.':!m.right?'Enable end B.':'Both ends are up. Test A to B.'):!m.guest?'Select Guest to check its own loopback.':!m.left?'In Guest, bring lo up.':'Guest loopback is up. Test local delivery.';
  case 10:{
 

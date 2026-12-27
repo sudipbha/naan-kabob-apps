@@ -5929,4 +5929,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(total+' saved Lab 05 action sequences restore the right R0 edit, verification or test step.')
  }
 
+
+ {
+ let before=JSON.stringify([state,storage]);
+ for(let p of [0,1])for(let selection of [0,1,2,3])for(let read of [false,true]){
+  let taps=read?[selection,4]:[selection],r=labEngine(8,p,taps);
+  if(!p&&selection===3){
+   assert.ok(!r.ok&&!r.model.tested&&!r.view.includes('value 42')&&!r.trace.join(' ').includes('returned 42'));
+   assert.ok(!plotLab(8,p,r,'idle').includes('↑ 42'))
+  }
+  if(!read)assert.ok(!plotLab(8,p,r,'idle').includes('↑ '));
+  for(let j=0;j<5&&!r.ok;j++){
+   let message=labResumeLine(8,p,taps),action=r.actions.findIndex(a=>message.includes('Tap '+a[0]));
+   assert.ok(action>=0);taps.push(action);r=labEngine(8,p,taps)
+  }
+  assert.ok(r.ok&&r.model.tested&&r.view.includes('value 42'));
+  assert.ok(plotLab(8,p,r,'idle').includes('↑ 42'))
+ }
+ assert.equal(JSON.stringify([state,storage]),before);
+ console.log('All sixteen Lab 09 resume states distinguish layout previews from real simulated field reads and reach the correct strategy.')
+ }
+
 `);
