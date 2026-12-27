@@ -3372,4 +3372,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 01 compares four simulated routes without sending traffic or disturbing the live Python queue.')
  }
 
+
+ {
+ let t=labConsole(0),run=x=>terminalRun(t,x),main=run('ip route');
+ for(let cmd of ['ip r show','ip route list table main','ip -4 route show table 254','ip r ls']){
+  assert.equal(run(cmd),main);assert.ok(routeButton(t).includes('show table local'))
+ }
+ for(let cmd of ['ip route show table local','ip r table local','ip -4 route list table 255']){
+  let table=run(cmd);assert.ok(table.includes('local 192.0.2.10 dev eth0'));
+  assert.ok(!table.includes('default via'));assert.ok(routeButton(t).includes('get 192.0.2.10'))
+ }
+ assert.ok(run('ip route get 192.0.2.10').includes('dev lo'));assert.equal(t.packets,0);
+ t.ns=true;t.up=false;assert.equal(run('ip r table local'),'');
+ t.up=true;let isolated=run('ip r table local');assert.ok(isolated.includes('127.0.0.1')&&!isolated.includes('eth0'));
+ assert.equal(run('ip route show'),'');assert.equal(routeButton(t),'');
+ console.log('Local and main IPv4 route tables explain host delivery and stay isolated in an empty network namespace.')
+ }
+
 `);
