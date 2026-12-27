@@ -2640,4 +2640,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 42 requires both lookup and full-field checks on six rows per trial at three different read widths.')
  }
 
+
+ {
+ let exact=0,short=0;
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(38,n),off=t.start+t.header,last=-1;
+  while(off+t.width<=4096){last++;off+=t.width}
+  assert.equal(v,last);if(off===4096)exact++;else short++;
+  assert.ok(readReplay(t).includes('Index '+last+' · bytes '+(off-t.width)+' to '+(off-1)));
+  assert.ok(q!==challengeFor(38,n+1)[0]&&q!==transferCheck(38,n)[0])
+ }
+ assert.ok(exact&&short);
+ console.log('Week 39 last-safe-index checks agree with stepped reads for 476 page layouts, including exact page ends.')
+ }
+
 `);

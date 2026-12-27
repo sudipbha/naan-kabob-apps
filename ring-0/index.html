@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='lastSafe')return lastSafeReplay(trace);
  if(trace?.kind==='lookupAudit')return lookupReplay(trace);
  if(trace?.kind==='tagAudit')return tagReplay(trace);
  if(trace?.kind==='separateLoss')return counterAuditReplay(trace);
@@ -3699,6 +3700,23 @@ function lookupReplay({width,rows}){
  return panelFX(s+labelFX(180,195,result,mintFX,16),desc.join('. ')+'. '+result,210)
 }
 
+
+function lastSafe(a,b,n){
+ let header=2+n%6,width=b+1,tail=n%width,start=4096-header-a*width-tail;
+ return [`A buffer starts at offset ${start} in a 4096-byte page. Only this page is mapped. A ${header}-byte header precedes packed ${width}-byte records numbered from 0. What is the highest record index you can read in full?`,a-1,'Subtract the start offset and header from the page size. Count whole records only, then subtract one to get the final zero-based index.',{kind:'lastSafe',start,header,width}]
+}
+function lastSafeReplay({start,header,width}){
+ let available=4096-start-header,count=Math.floor(available/width),tail=available%width,base=start+header+(count-1)*width;
+ let unit=276/(2*width),edge=42+(width+tail)*unit;
+ let s=labelFX(180,19,`${available} bytes for records · ${count} fit`,paleFX,15);
+ s+=boxFX(42,41,width*unit-2,30,mintFX,mintFX+'44',2);
+ if(tail)s+=boxFX(42+width*unit,41,tail*unit,30,goldFX,goldFX+'44',2);
+ s+=moverFX(boxFX(edge,41,(width-tail)*unit,30,badFX,badFX+'33',2),8,0)+lineFX(edge,30,edge,80,paleFX);
+ let eq=`Index ${count-1} · bytes ${base} to ${base+width-1}`;
+ s+=labelFX(180,98,eq,mintFX,15)+labelFX(180,122,`Page ends at 4095 · ${tail} ${tail===1?'byte':'bytes'} left`,paleFX,14)+labelFX(180,145,`Next record needs ${width-tail} more`,badFX,14);
+ return panelFX(s,`${eq}. Page boundary at 4096. Only ${tail} of ${width} bytes fit for record ${count}.`,164)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3716,7 +3734,8 @@ function challengeFor(w,n){
  case 46:return stallBudget(a,b,n);
  case 10:case 18:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
- case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
+ case 38:return lastSafe(a,b,n);
+ case 12:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
  case 40:return returnAudit(n);
  case 13:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.',{kind:'bits',mask:2**d-1,force:0,mode:'count'}];
  case 41:return lookupAudit(a,b,n);
