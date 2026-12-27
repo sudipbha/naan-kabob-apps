@@ -2230,6 +2230,39 @@ const rigBrief=[
 
 
  function delaySet(second){return second?[2,3,4,5,7,9,11,16,23,49]:[1,2,2,3,4,7,8,9,14,21]}
+
+ function slotDecision(n,mode,cut){
+  return n===null?['fault','skip','zero'][mode]:n<=cut?'read':'skip'
+ }
+ function lookupRun(t,arg){
+  let match=arg.match(/^(read|skip|zero)\s+([0-6])$/);
+  if(!match){
+   t.note='Choose what happens on a miss, then set the largest accepted slot.';
+   return 'usage: ./experiment --lookup read|skip|zero MAX   (0–6)'
+  }
+  let mode=['read','skip','zero'].indexOf(match[1]),cut=+match[2],max=t.part?5:3;
+  let inputs=[null,0,max,max+1],lines=['lookup  policy  expected'],first=-1;
+  let reads=inputs.map((n,j)=>{
+   let miss=n===null,input=miss?'NULL':String(n),actual=slotDecision(n,mode,cut),expected=miss||n>max?'skip':'read',bad=actual!==expected;
+   if(bad&&first<0)first=j;
+   let caption=miss?['Reading through NULL would be unsafe. A real verifier can reject this path before it runs.','No entry exists. Skip the miss before touching the slot.','Substituting zero invents a hit. Compare the next lookup, which really contains zero.'][mode]:
+    n===0?'The pointer exists and holds 0. The first slot is valid even though the number is zero.':
+    n>max?bad?'The pointer exists, but this slot is outside the array. Check the index independently.':'The pointer exists. The bounds check stops a read past the array.':
+    bad?'This last slot still fits. The cutoff rejects a valid entry.':'The last valid slot is included. Try one higher.';
+   lines.push(input.padEnd(8)+actual.padEnd(8)+expected);
+   return {sourceCall:miss?'lookup(key) → NULL':'lookup(key) → pointer · *value = '+n,cells:[['Lookup',input],['Policy',actual,bad],['Expected',expected]],caption}
+  });
+  t.replay={unit:'Key',count:3,start:Math.max(0,first),compare:true,reads,lookup:{mode,cut,max}};
+  t.note='Valid slots are 0…'+max+'. '+(first<0?'All four examples agree. Check your controls back in the experiment.':'Replay starts at the first mismatch. Change one rule and compare.');
+  return lines.join('\n')
+ }
+ function lookupNext(run){
+  let {mode,cut,max}=run.lookup;
+  if(mode===1&&cut===max)return '<button onclick="modal.close()">Return to experiment · test both checks</button>';
+  let cmd='./experiment --lookup skip '+(mode===1?max:cut);
+  return `<button onclick="shellWrite('${cmd}')">${mode!==1?'Skip missing keys · keep cutoff':'Try cutoff '+max+' · keep miss rule'}</button>`
+ }
+
  function histRun(term,arg){
   if(!/^(?:[1-9]|[1-5]\d|6[0-4])$/.test(arg)){
    term.note='Replace one observed delay with a whole number of milliseconds.';
@@ -8772,6 +8805,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===2&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--lookup(?:\s+(.+))?$/)))return lookupRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===14&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hist(?:\s+(.+))?$/)))return histRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===8&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--rcu(?:\s+(.+))?$/)))return graceRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===7&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--wire(?:\s+(.+))?$/)))return wireRun(t,m[1]||'');
@@ -9233,6 +9267,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===2&&part<2)t.prompts.push('./experiment --lookup '+['read','skip','zero'][x]+' '+[0,3,5,6][y]);
  if(kind==='rig'&&i===14&&part<2)t.prompts.push('./experiment --hist '+(part?31:12));
  if(kind==='rig'&&i===8&&part<2)t.prompts.push('./experiment --rcu '+[1,2,4][x]+' '+[3,6,8,10][y]);
  if(kind==='rig'&&i===7&&part<2)t.prompts.push(part?'./experiment --wire 25 128':'./experiment --wire 10 64');
@@ -9560,6 +9595,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.lookup&&t.menuButtons)return commandChoices(lookupNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.hist&&t.menuButtons)return commandChoices(histNext(t.replay.hist),t.menuButtons.join(''));
   if(t.replay?.grace&&t.menuButtons)return commandChoices(graceNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.wireRun&&t.menuButtons){
@@ -9740,6 +9776,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   lookup:['Trace a lookup','Compare a missing key with a real slot zero. Change the miss rule and index cutoff separately.'],
    hist:['Edit a delay','Replace one delay in milliseconds. Compare the raw rank with cumulative counts.'],
    sample:['Trace samples','Step through the visited phases and predict the next one.'],
    flip:['Flip signs','Watch the statistic change as paired differences change sign.'],
@@ -10774,7 +10811,7 @@ function rigA(i,pick,x,y){
   return labR('Unknown bits',`Map four-bit inputs to exactly ${base}…${base+span}. Retain the fewest bits with AND. OR sets known ones.`,'AND mask',['1111','0111','0011','0001'],'OR constant',['0000','0100','1000','1100'],[['Min',fixed],['Max',hi],['Values',new Set(Array.from({length:16},(_,n)=>(n&mask)|fixed)).size]],[['Exact set',fixed===base&&hi===base+span],['Necessary bits only',mask===span]],`(x & ${bin4(mask)}) | ${bin4(fixed)} → ${bin4(fixed).split('').map((c,k)=>bin4(m)[k]==='1'?'?':c).join('')}`,'A tracked number (tnum) records known values and a mask of unknown bits. Clear high bits, preserve the low variation, then set the base.','What can a tnum represent beyond a min–max range?','A known zero between two unknown bits','Exact probabilities for each value','A guarantee of pointer validity','A mask can rule out values inside an interval. This model uses bitwise operations only. Carries can change uncertainty during addition.',0)
  }
  if(i===2){
-  let valid=pick(3,5),seen=[null,valid,valid+1,null],cut=[0,3,5,6][y],res=seen.map(n=>n==null?(x===0?'fault':x===1?'skip':'zero'):(n<=cut?'read':'skip'));
+  let valid=pick(3,5),seen=[null,valid,valid+1,null],cut=[0,3,5,6][y],res=seen.map(n=>slotDecision(n,x,cut));
   return labR('Nullable lookup',`The map returns NULL or a pointer to a slot number. Skip misses and allow exactly slots 0…${valid}.`,'On NULL',['Read','Skip','Count as 0'],'Largest slot',[0,3,5,6],[['Reads',res.filter(v=>v==='read').length],['Faults',res.filter(v=>v==='fault').length],['Skips',res.filter(v=>v==='skip').length]],[['No false hit',x===1],['Exact bound',cut===valid]],seen.map((n,j)=>(n??'NULL')+' → '+res[j]).join('  ·  '),'A lookup may miss. Check the pointer before reading metadata, then check its numeric field independently.','What did a non-NULL check prove?','This returned pointer exists on the checked path','All future lookups succeed','The nested index is safe','A branch can refine the pointer type. A later lookup is a fresh result. Presence and field validity are separate obligations.',0)
  }
  if(i===3){

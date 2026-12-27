@@ -7568,4 +7568,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('One versus two UDP sends show discarded bytes, timeout and fresh delivery without lab credit.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(2,'rig',p);let t=activeTerm,max=p?5:3;
+  for(let mode of ['read','zero','skip'])for(let cap=0;cap<=6;cap++){
+   shellSubmit('./experiment --lookup '+mode+' '+cap);
+   let run=t.replay,rows=run.reads;
+   assert.equal(rows[0].cells[1][1],mode==='read'?'fault':mode);
+   assert.equal(rows[1].cells[1][1],'read');
+   assert.equal(rows[2].cells[1][1],cap>=max?'read':'skip');
+   assert.equal(rows[3].cells[1][1],cap>max?'read':'skip');
+   assert.equal(run.at,mode!=='skip'||cap===max?0:cap>max?3:2);
+   assert.equal(shellGuide(t).includes('Return to experiment · test both checks'),mode==='skip'&&cap===max);
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','skip -1','read 7','zero 2.5','ignore 0'])assert.ok(terminalRun(t,'./experiment --lookup '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('42 lookup policies distinguish NULL, valid zero, the last slot and a one-past index without recording a trial.')
+ }
+
 `);
