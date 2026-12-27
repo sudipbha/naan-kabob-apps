@@ -6404,4 +6404,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' rewound swap commands retain the visible prefix and try another pair where possible.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  let limit=p?2:3;openTerminal(23,'rig',p);let t=activeTerm;
+  assert.ok(t.shellMenu.includes('--upper'));
+  for(let d of [-1,-.1,-.001,0,.001,.1,1]){
+   let v=rndR(limit+d);shellSubmit('./experiment --upper '+v);
+   let run=t.replay,row=run.reads[1],main=shellGuide(t).split('</button>')[0];
+   assert.equal(run.at,1);assert.equal(row.cells[2][1],d===0?0:-d);
+   assert.equal(row.caption.includes('Meets the strict rule'),d<0);
+   assert.ok(main.includes(d<0?'Return to experiment':d===0?'0.1 ns below':'Test equality'));
+   assert.ok(!row.bar.includes('NaN')&&row.bar.includes('limit '+limit));
+   assert.equal(run.reads[0].cells[0][1],p?2.3:2.4);
+   replayMoment(0);assert.ok(shellGuide(t).split('</button>')[0].includes(p?'Test equality':'Return to experiment'));
+   assert.ok(!t.lastTrial&&!run.trials);count++
+  }
+  for(let invalid of ['NaN','-5','10.1','0.00001','2 ns','']){
+   assert.ok(terminalRun(t,'./experiment --upper '+invalid).includes('usage'));assert.ok(!t.replay)
+  }
+  shellSubmit('./experiment 0 0');assert.ok(t.replay.trials);
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' upper-bound comparisons preserve observed data and treat exact equality as inconclusive.')
+ }
+
 `);

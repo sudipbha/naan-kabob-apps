@@ -2187,6 +2187,37 @@ const rigBrief=[
 
 
  
+
+ function marginCase(part){
+  return part===1?{lo:-3.1,hi:2.3,margin:2}:{lo:-1.2,hi:2.4,margin:3}
+ }
+ function upperRun(t,arg){
+  let {lo,hi,margin}=marginCase(t.part),upper=Number(arg);
+  if(!/^-?\d{1,2}(?:\.\d{1,3})?$/.test(arg)||upper<lo||upper>10){
+   t.note='Give the hypothetical upper endpoint in ns. It must be at least the lower endpoint.';
+   return `usage: ./experiment --upper NS   (${lo} to 10, up to 3 decimal places)`
+  }
+  let reads=[hi,upper].map((value,j)=>{
+   let gap=rndR(margin-value),pass=value<margin;
+   let relation=gap===0?'equals':pass?'is below':'is above';
+   let label=j?'Hypothetical':'Observed';
+   let caption=`${value} ${relation} ${margin} ns. `+(pass?'Meets the strict rule.':gap===0?'Inconclusive. Equality is not strictly below the limit.':'Inconclusive. The interval still allows an unacceptable slowdown.');
+   let min=lo-.5,max=Math.max(hi,upper,margin)+.5,x=v=>24+(v-min)*312/(max-min);
+   let chart=lineFX(x(margin),4,x(margin),34,goldFX)+lineFX(x(lo),19,x(value),19,iceFX)+
+    '<circle cx="'+x(value)+'" cy="19" r="5" fill="'+(pass?mintFX:goldFX)+'"/>'+labelFX(180,49,'Upper '+value+' · limit '+margin+' ns',paleFX);
+   return {cells:[['Upper',value],['Limit',margin],['Gap',gap,!pass]],sourceCall:label+' interval ['+lo+', '+value+'] ns',caption,bar:panelFX(chart,caption,56)}
+  });
+  t.replay={unit:'Interval',reads,compare:true,count:1,upper};
+  t.note='Only the hypothetical upper endpoint changes. The preset limit and the scored experiment stay fixed. Gap = limit − upper.';
+  return reads.map(r=>r.sourceCall+'\n'+r.caption).join('\n')
+ }
+ function upperNext(t){
+  let {margin,hi}=marginCase(t.part),value=t.replay.at?t.replay.upper:hi;
+  if(value>margin)return '<button onclick="shellWrite(\'./experiment --upper '+margin+'\')">Test equality · '+margin+' ns</button>';
+  if(value===margin)return '<button onclick="shellWrite(\'./experiment --upper '+(margin-.1)+'\')">Try 0.1 ns below the limit</button>';
+  return '<button onclick="modal.close()">Return to experiment · judge the observed interval</button>'
+ }
+
  function signCommand(size,mask){
   let args=signSample(size,mask).terms.flatMap((v,j)=>v<0?[j+1]:[]);
   return ['./experiment','--flip',...args].join(' ')
@@ -6610,7 +6641,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps)refreshCommands(t)
+ if(run.trials||run.swaps||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7612,6 +7643,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===23&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--upper(?:\s+(.+))?$/)))return upperRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===22&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--flip(?:\s+(.+))?$/)))return signRun(t,m[1]);
  if(t.kind==='rig'&&cmd==='./experiment --saved')return replaySavedTrials(t);
  if(t.kind==='rig'&&(m=cmd.match(/^\.\/experiment(?: (\d+) (\d+)| --help)?$/))){
@@ -8031,6 +8063,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===23&&part<2)t.prompts.push(...[0,-.1,.1].map(d=>'./experiment --upper '+(marginCase(part).margin+d)));
  if(kind==='rig'&&i===22&&part<2){
   let mask=ri===i&&rb===part?Number($('#signLab')?.dataset?.mask)||0:0;
   t.prompts.push(signCommand(part?5:4,mask||1))
@@ -8314,6 +8347,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
@@ -9551,7 +9585,7 @@ function rigC(i,pick,x,y){
   let ds=pick([1,2,3,4],[1,2,3,4,5]),n=[8,16,32,64][x],hits=[1,2,4][y],exact=pairP(ds);
   return labR('Exact randomization',`Treatment labels were independently randomized within each pair. Test the sharp null using the absolute sum. Count all sign assignments and both equally extreme tails.`,'Assignments',[8,16,32,64],'Extreme signs',[1,2,4],[['Your p',hits/n],['|Sum|',ds.reduce((a,b)=>a+b)],['Pairs',ds.length]],[['Full enumeration',n===2**ds.length],['Exact two-sided p',hits/n===exact]],`Observed differences · +${ds.join('  +')}  ·  p = ${hits}/${n}`,'Each pair can swap signs. All observed differences are positive. Only the all-positive and all-negative assignments reach the maximum absolute sum.','Why can even perfectly consistent signs miss the 5% threshold here?','The exact null distribution has coarse probability steps','A p-value gives the probability the null is true','One-sided testing after inspection fixes the design','With five randomized pairs the smallest two-sided p here is 2/32. The enumeration depends on the randomization scheme and sharp null. More independent pairs improve resolution.',11)
  }
- let margin=pick(3,2),hi=pick(2.4,2.3),lo=pick(-1.2,-3.1),v=[lo,(hi+lo)/2,hi][x];
+ let {margin,hi,lo}=marginCase(pick(0,1)),v=[lo,(hi+lo)/2,hi][x];
  return labR('Margin of error',`Larger latency is worse. A preregistered rule requires the upper endpoint of the 95% interval for B − A to be below +${margin} ns. Observed interval [${lo}, ${hi}].`,'Use endpoint',['Lower','Center','Upper'],'Decision',['Meets rule','Inconclusive'],[['Compared',v],['Margin',margin],['Headroom',margin-v]],[['Worst plausible cost',x===2],['Correct verdict',y===Number(hi>=margin)]],`Chosen value ${fmtR(v)} ${v<margin?'<':'≥'} ${margin} ns`,'Non-inferiority here means ruling out the prespecified unacceptable slowdown. Compare the upper endpoint against the margin. Equality fails this strict rule.','What does missing the threshold establish?','The data do not demonstrate non-inferiority under this rule','The candidate is certainly slower','The two implementations are identical','Failure to establish non-inferiority is not proof of harm. A claim of superiority needs a separate criterion, and changing the margin after seeing data invalidates the plan.',11)
 }
 
