@@ -7521,4 +7521,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(seen+' order reversals target the selected original pair, respect the visible prefix and predict the new mean.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1])for(let a=0;a<4;a++)for(let taps of [[a],[a,3],[a,3,1]]){
+  let m=labEngine(1,p,taps).model;
+  openTerminal(1,'lab',p,...labTermArgs(1,p,m,taps));let t=activeTerm;
+  assert.ok(t.shellMenu.includes('Replay my reads'));
+  shellInsert(t.prompts.length-1);shellSubmit();
+  let reads=t.replay?.reads||[{streamPart:t.readSplit?.chunk.preview||'KERNEL'}];
+  assert.equal(reads.map(r=>r.streamPart||r.cells[1][1]).join('/'),m.read.slice(0,p?3:2).map(s=>s||'EOF').join('/'));
+  if(a!==(p?1:2))assert.equal(t.streamPrompt.label,'Edit first read size');
+  else if(taps.length===1)assert.ok(t.streamPrompt.label.includes(p?'RNEL':'NEL'));
+  else if(p&&taps.length===2)assert.equal(t.streamPrompt.label,'Insert EOF check');
+  else assert.ok(t.streamPrompt.matched);
+  if(taps.length===1){
+   shellSubmit(t.readTrace.replace('recv('+m.requests[0]+')','recv('+(p?2:3)+')'));
+   assert.ok(t.streamPrompt.label.startsWith('Insert read'));
+   shellSubmit(t.streamPrompt.code);
+   if(p)shellSubmit(t.streamPrompt.code);
+   assert.ok(t.streamPrompt.matched)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Lab 02 replays in-progress read sizes and offers repair, continuation or EOF without changing the checkpoint.')
+ }
+
 `);

@@ -7649,6 +7649,7 @@ function counterReplay(t,cmd){
 function labTermArgs(i,part,m,taps=[]){
  switch(i){
   case 0:return [m.queuedAt??m.dest,m.cap];
+  case 1:return [m.requests.slice(),0];
   case 2:return [m.off,m.frame];
   case 3:return [part?m.off:m.n,+m.little];
   case 4:return [m.imm||0,0];
@@ -8903,7 +8904,16 @@ function streamEdit(t,body,end,header){
  let name=t.streamEnd.name;
  if(rows.length>=298||!streamReadRange(rows.at(-1),name))return;
  let label,at,retry=splitRetry(t,rows,name);
- if(retry){({label,at}=retry)}
+ if(t.readTrace&&!t.replay&&rows.length===5&&t.readTrace.startsWith([header,...rows.slice(0,4),''].join('\n'))&&/^print\(b\.recv\([1-9][0-9]*\)\)$/.test(rows[4])){
+  let chunk=t.readSplit?.chunk.preview||'KERNEL',goal=t.part?'KE':'KER',next=t.part?'RNEL':'NEL';
+  if(chunk!==goal){
+   at=rows.length-1;label='Edit first read size';
+   t.note='You read '+chunk+'. Adjust the first size to read '+goal+' instead.'
+  }else{
+   at=rows.length;label='Insert read for '+next;rows.push('print(b.recv('+(t.part?6:3)+'))');
+   t.note=goal+' arrived. '+next+' is still queued. Add the second read and rerun.'
+  }
+ }else if(retry){({label,at}=retry)}
  else if(t.streamEnd.zero){
   label='Replace 0 with 1 · Check EOF';
   at=rows.length-1;
@@ -8935,7 +8945,7 @@ function streamEdit(t,body,end,header){
  }
 
  if(t.part===1&&t.streamEnd.eof&&reads?.length===3&&reads.every((r,i)=>r.fd===reads[0].fd&&r.streamPart===['KE','RNEL','EOF'][i]))t.streamPrompt.matched=true;
- if(!retry&&!t.streamPrompt.matched&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
+ if(!retry&&label==='Insert EOF check'&&!t.streamPrompt.matched&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
 }
 
 function udpEdit(t,body,end){
@@ -9227,14 +9237,26 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   let mask=ri===i&&rb===part?Number($('#signLab')?.dataset?.mask)||0:0;
   t.prompts.push(signCommand(part?5:4,mask||1))
  }
+
+ if(kind==='lab'&&i===1&&Array.isArray(x)&&x.length){
+  const sizes=x.slice(0,part?3:2);
+  const trace=t.prompts[0].split('\n').slice(0,5).concat(sizes.map(n=>'print(b.recv('+n+'))'),'PY').join('\n');
+  if(trace!==t.prompts[0]){
+   t.readTrace=trace;
+   t.prompts.push(trace);
+   t.note='Replay '+(sizes.length<x.length?'the first '+sizes.length+' reads from':'the reads from')+' your lab. '+(part?'Look for KE, RNEL and a final empty read for EOF.':'Look for KER then NEL.')+' Edits here leave your lab unchanged.'
+  }
+ }
+
  if(kind==='study')studyShell(t,state.study);
- let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
+ let names=p=>p===t.readTrace?'Replay my reads':kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.launchNote=t.note;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;
  t.menuButtons=t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`);
  t.menuButtons.push(`<button onclick="shellSubmit('help')">help</button>`);
  t.shellMenu=commandChoices(t.menuButtons[0],t.menuButtons.slice(1).join(''));
+ if(t.readTrace)t.shellMenu=commandChoices(t.menuButtons.at(-2),t.menuButtons.slice(0,-2).join('')+t.menuButtons.at(-1));
  dialog('Terminal',`<div class="shellUI">
  <small>Simulated Linux · ${kind==='lab'?'Earn stars in the lab.':'Practice only.'} Commands clear on exit.</small>
  <section id="shellReplay" hidden aria-label="Replay the last command">
