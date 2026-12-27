@@ -9536,8 +9536,8 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.seenWorks=0;t.backlogPrior=null;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
- if(raw==='clear'){
+ if(raw==='reset'&&t.pending?.end!==raw){t.seenWorks=0;t.backlogPrior=null;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='clear'&&t.pending?.end!==raw){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''
  }
@@ -9580,7 +9580,7 @@ function terminalRun(t,input,cleaned=false){
    }
    if(p.type==='py'){
     out.push(pythonFixture(t,p.body,p.trace,p));
-    if(raw.endsWith('\n'+p.end)){
+    if(raw===p.end||raw.endsWith('\n'+p.end)){
      if(t.i===1)streamEdit(t,p.body,p.end,p.header);
      else if(t.i===2||t.i===3||t.i===7||t.i===10)listEdit(t,p,out.at(-1));
      else if(!p.trace)udpEdit(t,p.body,p.end)
@@ -10089,7 +10089,7 @@ function pythonChoices(...actions){
  }
 
 function shellGuide(t){
- if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
+ if(t.pending)return '<button onclick="insertBlockEnd()">Insert closing line · '+esc(t.pending.end.slice(0,32))+'</button><button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.freePort?'Request a free port':t.repair.constant||t.repair.method+"()")}</button>`:'';
  if(t.commandFix){
   let label=t.commandFix.includes('<<')?'Fix Python header':'Insert · '+esc(t.commandFix);
@@ -10195,6 +10195,27 @@ function shellGuide(t){
  return pythonChoices(repair,retrySplit,resend,insert,next,routeButton(t),...inspect)
 
 }
+
+ function insertBlockEnd(){
+  const t=activeTerm,p=t?.pending;
+  if(!p||inPause())return;
+  const box=$('#shellBox'),draft=box.value,rows=draft.split('\n');
+  let at=rows.findIndex(line=>line.trim()===p.end);
+  if(at<0){
+   let next=draft+(draft&&!draft.endsWith('\n')?'\n':'')+p.end;
+   if(next.length>12000||next.split('\n').length>300||p.body.length+next.length-p.end.length>12000){
+    $('#shellNote').textContent='This block is too long. Shorten the draft or cancel the block.';
+    return
+   }
+   box.value=next;shellSize(box);
+   at=next.length-p.end.length
+  }else at=rows.slice(0,at).reduce((n,row)=>n+row.length+1,0)+rows[at].indexOf(p.end);
+  box.focus();box.setSelectionRange?.(at,at+p.end.length);
+  centerShellSelection(box,at);
+  $('#shellNote').textContent='The closing line is selected. Run when the block is ready.';
+  showShellWork()
+ }
+
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
  activeTerm.pending=null;
@@ -10364,6 +10385,7 @@ function shellSubmit(command){
  }
  raw=clean;
  if(!raw.trim())return;
+ const closing=t.pending?.end===raw.trim();
  let fixedHeader=scriptDashFix(t,raw);
  if(fixedHeader){
   t.commandFix=fixedHeader;
@@ -10375,7 +10397,7 @@ function shellSubmit(command){
  }
  if(!command){
   t.inserted=null;
-  let draft=raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
+  let draft=!closing&&raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
   if(t.peekDraft){t.peekDraft=null;$('#peekRestore').hidden=true}
   t.history.push(raw);if(t.history.length>20)t.history.shift();
   t.edits.clear();t.cursor=t.history.length;
@@ -10383,18 +10405,18 @@ function shellSubmit(command){
  }
  if(t.python){t.python.guideLines=[];t.python.emptyRead=false}
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
- let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
- if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
+ let output=command==='help'&&t.pending&&!closing?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
+ if(!closing&&raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
  if(!output.startsWith('Practice ')&&!output.includes('unsupported command'))objectGuide(t,raw.trim());
  socketGuide(t,raw,output);commandRepair(t,raw,output);udpRetryGuide(t,raw);
  if(t.commandFix)output='Unrecognized command or option. Try '+t.commandFix;
  loadReplay(t);
  if(!t.replay?.trials)refreshCommands(t)
- if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
+ if(!closing&&(raw.trim()==='clear'||raw.trim()==='reset'))log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
- if(log.dataset){if(raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
+ if(log.dataset){if(!closing&&raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

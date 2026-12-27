@@ -7897,4 +7897,36 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Phone dash repairs preserve Python bodies, wait for Run and cover all 24 experiment option names.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [0,1])for(let p of [0,1]){
+  openTerminal(i,'lab',p,i?0:p?9000:8000,p?3:4);let t=activeTerm,box=$('#shellBox');
+  let lines=t.prompts[0].split(nl),end=lines.pop(),last=lines.pop();
+  shellSubmit(lines.join(nl));assert.equal(t.pending.end,end);
+  assert.ok(shellGuide(t).includes('Insert closing line'));
+  box.value=last;insertBlockEnd();insertBlockEnd();
+  assert.equal(box.value,last+nl+end);assert.ok(t.pending);
+  shellSubmit();assert.ok(!t.pending);
+  if(i)assert.ok(t.streamPrompt.matched);else assert.ok(t.udpPrompt);
+  shellSubmit(t.prompts[0].slice(0,-end.length));
+  box.value='';insertBlockEnd();assert.equal(box.value,end);
+  shellSubmit();assert.ok(!t.pending);
+  if(i)assert.ok(t.streamPrompt.matched);else assert.ok(t.udpPrompt);
+  modal.close();closeTerminal()
+ }
+ for(let marker of ['reset','clear','help']){
+  openTerminal(0,'lab',0,8000,4);
+  shellSubmit(activeTerm.prompts[0].slice(0,-2).replace("'PY'","'"+marker+"'"));
+  insertBlockEnd();shellSubmit();assert.ok(activeTerm.udpPrompt&&!activeTerm.pending);
+  modal.close();closeTerminal()
+ }
+ openTerminal(0);shellSubmit("python3 - <<'STOP'");
+ let box=$('#shellBox');box.value='x'.repeat(12000);insertBlockEnd();
+ assert.equal(box.value.length,12000);assert.ok(activeTerm.pending);
+ box.value='import socket'+nl;insertBlockEnd();assert.equal(box.value,'import socket'+nl+'STOP');
+ shellCancel();assert.ok(!activeTerm.pending);modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Separate and appended closing lines preserve socket repairs, respect draft limits and never run automatically.')
+ }
+
 `);
