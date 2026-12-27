@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='mixAudit')return mixAuditReplay(trace);
  if(trace?.kind==='planBalance')return balanceReplay(trace);
  if(trace?.kind==='influence')return influenceReplay(trace);
  if(trace?.kind==='marginAudit')return marginReplay(trace);
@@ -3515,6 +3516,30 @@ function balanceReplay({ab,ba,each,minimum}){
  return panelFX(s,`AB starts at ${ab}, BA at ${ba}. Finish with ${each} each. ${eq}.`,170)
 }
 
+
+function mixAudit(a,b,n){
+ let small=40+a,large=small+4*(a+b),x=1+n%2,y=x+1+(n%3===0&&x===1?1:0);
+ let delta=(y-x)*(large-small)/4-b;
+ return [`A takes ${small} ns per small packet and ${large} ns per large packet. B saves ${b} ns on either size. A tests ${x} large out of four packets, B tests ${y} large out of four. The rest are small. What is the raw mean B − A in ns?`,delta,'Average each run using its own counts. The raw difference mixes program cost with packet size. Match the traffic mix before attributing a speedup or slowdown to B.',{kind:'mixAudit',small,large,x,y,b}]
+}
+function mixAuditReplay({small,large,x,y,b}){
+ let mean=(count,saving)=>(small*(4-count)+large*count)/4-saving;
+ let first=mean(x,0),second=mean(y,b);
+ let s=labelFX(180,20,'Four packets per run · time in ns',paleFX,15);
+ for(let [j,count] of [x,y].entries()){
+  let top=30+46*j;
+  s+=labelFX(15,top+23,j?'B':'A',paleFX,16);
+  for(let i=0;i<4;i++){
+   let big=i<count,k=big?goldFX:iceFX,left=32+i*60,cost=(big?large:small)-j*b;
+   s+=moverFX(boxFX(left,top,56,39,k,k+'20')+labelFX(left+28,top+16,big?'Large':'Small',k,13)+labelFX(left+28,top+32,cost,k,14),0,-7,40*i)
+  }
+  s+=labelFX(313,top+16,'Mean',paleFX,13)+labelFX(313,top+32,j?second:first,paleFX,15)
+ }
+ let raw=`Raw B − A = +${second-first} ns`,fair=`Matched mix: B − A = −${b} ns`;
+ s+=labelFX(180,139,raw,goldFX,16)+labelFX(180,162,fair,mintFX,16);
+ return panelFX(s,`Mean A ${first} ns. Mean B ${second} ns. ${raw}. ${fair}.`,180)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3546,7 +3571,8 @@ function challengeFor(w,n){
  case 27:{let step=n%2?a:c,period=n%2?a*b:c;return [`A pattern repeats every ${period} events. Sample every ${step} events starting at phase zero. How many phases are never sampled?`,period-period/step,'Count the visited phases before the first repeat and subtract from the period.',{kind:'phase',period,step}]}
  case 28:return [`B is ${c} ns faster than A in isolation. Whichever runs second costs ${b} ns extra. If B runs second, what saving in ns is observed?`,a,'The order penalty reduces the apparent saving.',{kind:'runOrder',base:-c,penalty:b}];
  case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.',{kind:'harness',fixed:c,items:b,net:a*b}];
- case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
+ case 47:return mixAudit(a,b,n);
+ case 30:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
  case 48:return planBalance(a,b,n);
  case 32:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];

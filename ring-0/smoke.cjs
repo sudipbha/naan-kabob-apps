@@ -2521,4 +2521,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.ok(odd&&over);console.log('Week 49 scenarios find the smallest balanced host allocation even with odd targets or excess assignments.')
  }
 
+
+ {
+ let variants=new Set();
+ for(let n=0;n<238;n++){
+  let [q,v,h,t]=challengeFor(47,n);
+  let packets=(large,win)=>Array.from({length:4},(_,i)=>(i<large?t.large:t.small)-win).reduce((a,b)=>a+b,0)/4;
+  assert.equal(packets(t.y,t.b)-packets(t.x,0),v);assert.ok(v>0);
+  for(let i=0;i<=4;i++)assert.equal(packets(i,t.b)-packets(i,0),-t.b);
+  let html=readReplay(t);assert.ok(html.includes('+'+v+' ns')&&html.includes('−'+t.b+' ns'));
+  assert.ok(q!==challengeFor(30,n)[0]&&q!==challengeFor(47,n+1)[0]&&q!==transferCheck(47,n)[0]);variants.add(q)
+ }
+ assert.ok(variants.size>=119);
+ console.log('Week 48 compares mismatched packet workloads against all five common mixes for 238 benchmark scenarios.')
+ }
+
 `);
