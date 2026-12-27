@@ -6480,6 +6480,20 @@ function netPractice(t,cmd){
 
 
 const frameSteps=['fill','rx','app','tx','done','free','A','B'];
+
+ function frameNext(part,m){
+  let [a,b]=m.positions;
+  let target=part&&a===4&&!m.observed?1:0;
+  if(target!==m.frame)return target?7:6;
+  return target?b:a
+ }
+ function frameHandoff(t){
+  if(!t.replay?.frameGoal)return '';
+  let r=currentLab===10&&currentTrial===t.part&&fieldResult;
+  let label=!r?'Resume the handoff':r.ok?'Continue':r.actions[frameNext(t.part,r.model)][0];
+  return 'Back to Lab 11 · '+label
+ }
+
 function frameReplay(t,cmd){
  let words=cmd.split(/\s+/).slice(1),taps=words.map(w=>frameSteps.indexOf(w));
  if(taps.length>80||taps.some(k=>k<0||!t.part&&k>5))return 'usage: ./handoff '+(t.part?'[A|B] ':'')+'fill rx app tx done free (80 steps max)';
@@ -6488,9 +6502,11 @@ function frameReplay(t,cmd){
  let label=i=>i===0?'free':frameSteps[i-1];
  let states='A = '+label(positions[0])+(t.part?'   B = '+label(positions[1]):'');
  let rows=r.trace.map((v,i)=>words[i].padEnd(5)+' '+v);
- t.note=r.ok?'Frame A is available again. An address must have a single owner.':r.problem?r.trace.at(-1):`Selected ${frame?'B':'A'} · ${label(positions[frame])}. Append another handoff and rerun from the beginning.`;
+ t.note=r.ok?'Frame A is available again. An address must have a single owner.':r.trace.at(-1);
 
  let rejected=r.model.firstRejected;
+ if(r.ok&&rejected==null)t.replay.frameGoal=true;
+ else if(rejected==null)t.note=taps.length>=80?'Practice limit reached. Shorten the sequence to continue.':`Selected ${frame?'B':'A'} · ${label(positions[frame])}. Next move · ${frameSteps[frameNext(t.part,r.model)]}. Append it and rerun.`;
  if(rejected!=null){
   let word=[...cmd.matchAll(/\S+/g)][rejected+1];
   if(word&&cmd.length<=12000){
@@ -7374,7 +7390,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t);
+  let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t)||frameHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){

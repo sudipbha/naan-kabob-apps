@@ -4787,4 +4787,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' namespace checkpoints retain the requested ping across inspections and invalidate it after link changes.')
  }
 
+
+ {
+ let prior=[currentLab,currentTrial,fieldResult],saved=JSON.stringify(capture()),n=0;
+ for(let p of [0,1]){
+  let seq=p?[0,1,2,3,7,0,1,6,4,5]:[0,1,2,3,4,5];
+  let cmd='./handoff '+seq.map(a=>frameSteps[a]).join(' ');
+  currentLab=10;currentTrial=p;openTerminal(10,'lab',p,[]);let t=activeTerm;
+  for(let k=0;k<=seq.length;k++){
+   fieldResult=labEngine(10,p,seq.slice(0,k));shellSubmit(cmd);
+   let target=k===seq.length?'Continue':fieldResult.actions[seq[k]][0];
+   assert.ok(shellGuide(t).split('<details')[0].includes('Back to Lab 11 · '+target));n++;
+   shellSubmit('./handoff '+seq.slice(0,k).map(a=>frameSteps[a]).join(' '));
+   if(k&&k<seq.length)assert.ok(t.note.includes('Next move · '+frameSteps[seq[k]]))
+  }
+  shellSubmit(cmd.replace('fill rx','fill tx rx'));assert.ok(!frameHandoff(t)&&t.fieldPrompt.label==='Edit step 2');
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' AF_XDP handoff stages distinguish pending ownership moves from a clean rehearsal and a rejected step.')
+ }
+
 `);
