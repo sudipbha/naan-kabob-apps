@@ -2830,4 +2830,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Verifier feedback distinguishes record limits, unknown bits, null lookups and unresolved reservations across both practice stages.')
  }
 
+
+ {
+ let hits=0;
+ for(let w=16;w<=19;w++)for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,a,,t]=fn(w,n),wrong;
+  if(w===16)wrong=t.rounds?t.rounds*t.budget:t.packets;
+  if(w===17)wrong=t.move?Math.min(...t.list):Math.max(...t.list);
+  if(w===18)wrong=t.minimum?t.total-t.app-t.minimum:t.reserve+t.post;
+  if(w===19)wrong=t.count?t.width*t.count:Math.floor(t.speed*1000/(8*(t.width+20)*t.rate));
+  assert.equal(proofFeedback(t,a,a),'');assert.equal(proofFeedback(t,-9999,a),'');
+  if(wrong!==a){assert.ok(proofFeedback(t,wrong,a).length>20);hits++}
+ }
+ assert.ok(hits>900);
+ state.quests={};save();trail=pathJob(17,4);openProof();judgeProof(0);
+ assert.ok(main.innerHTML.includes('pools the two budgets')&&!proof(17).learned);
+ console.log('Weeks 17–20 explain packet budgets, bucket moves, TX reclamation and wire-rate rounding after a miss.')
+ }
+
 `);

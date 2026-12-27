@@ -4171,9 +4171,66 @@ function verifierFeedback(t,v){
  return ''
 }
 
+
+function throughputFeedback(t,v){
+ switch(t.kind){
+ case 'poll':{
+  let {rounds,budget,packets}=t;
+  if(rounds!=null){
+   if(v===rounds*budget)return 'That counts packets already serviced. Subtract them from the original backlog.';
+   if(v===packets%budget)return 'That is the remainder after every possible full poll. Stop after the stated number of polls.'
+  }else{
+   if(v===Math.floor(packets/budget))return `Those full polls leave ${packets%budget} packets. The last partial batch needs a poll too.`;
+   if(v===packets)return 'That counts packets. One poll can handle several of them.'
+  }
+  break
+ }
+ case 'rss':{
+  let [x,y]=t.list;
+  if(t.move){
+   if(v===x+t.move)return 'That is queue 0 before moving the bucket. Subtract that entire bucket from queue 0 and add it to queue 1.';
+   if(v===Math.min(x,y))return 'That is the smaller queue after the move. The busier queue sets the peak.'
+  }else if(t.cap){
+   if(v===Math.max(0,x+y-2*t.cap))return 'That pools the two budgets. Spare capacity cannot move to the busy queue in this model.';
+   if(v===Math.max(x,y))return 'That is the larger incoming load. Subtract the frames that queue served.'
+  }
+  if(v===x+y)return 'That is the combined load across both queues. Track each queue separately.';
+  break
+ }
+ case 'completionBudget':{
+  let free=t.pool-t.fill-t.held-t.tx;
+  if(v===Math.max(0,t.post-free))return `That covers the refill alone. Keep ${t.reserve} additional frames free.`;
+  if(v===t.reserve+t.post)return 'That is the total needed. Use the existing free pool before reclaiming completions.';
+  if(v===t.tx)return 'That counts every outstanding transmission. Only reclaim enough to meet both requirements.';
+  break
+ }
+ case 'shared':{
+  if(!t.minimum)break;
+  let usable=t.total-t.app-t.minimum;
+  if(v===usable)return 'That is the shared budget for both rings. Split it into two equal whole batches.';
+  if(v===Math.ceil(usable/2))return 'Rounding both halves up spends one extra frame. Keep the reserve intact.';
+  if(v===Math.floor((t.total-t.app)/2))return 'That divides all available frames between the rings. Set aside the reserve first.';
+  break
+ }
+ case 'wire':{
+  let {count,width,speed,rate}=t;
+  if(count){
+   if(v===width*count)return 'That counts only frame bytes. Every frame also occupies 20 byte-times of overhead.';
+   if(v===width*count+20)return 'That adds overhead only once. Include the preamble and gap for each frame.'
+  }else if(rate){
+   let mpps=speed*1000/(8*(width+20));
+   if(v===Math.floor(mpps/rate))return 'That many workers fall short of line rate. Round the worker count up at the end.';
+   if(v===Math.ceil(mpps))return 'That is the frame rate rounded up in millions per second. Divide the unrounded rate by worker capacity.';
+   if(v===Math.ceil(speed*1000/(8*width*rate)))return 'That rate omits wire overhead. Include the preamble and gap before converting to bits.'
+  }
+ }
+ }
+ return ''
+}
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
