@@ -2446,4 +2446,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' UDP checkpoints keep queued and discarded message guidance distinct across buffer and port changes.')
  }
 
+
+ {
+ let questions=new Set(),answers=new Set();
+ for(let n=0;n<120;n++){
+  let [q,v,h,t]=challengeFor(40,n),outputs=new Set(Array.from({length:64},(_,i)=>(i&t.mask)|t.force));
+  let bad=[...outputs].filter(x=>x>3).length;
+  assert.equal(v,bad);assert.ok(bad>0&&bad<outputs.size);
+  assert.ok(readReplay(t).includes('outside = '+bad));
+  assert.ok(q!==challengeFor(13,n)[0]&&q!==challengeFor(40,n+1)[0]&&q!==transferCheck(40,n)[0]);
+  questions.add(q);answers.add(v)
+ }
+ assert.ok(questions.size>=60&&answers.size>=6);
+ console.log('Week 41 return audit agrees with exhaustive six-bit results for 120 trials, including forced bits.')
+ }
+
 `);
