@@ -2460,8 +2460,22 @@ function noteStep(kind,i,part){
  if(trail?.kind!==kind||trail.index!==i||trail.part!==part||trail.w<36)return;
  (state.quests??={})[receipt(trail.w,trail.j)]=true
 }
+
+ function projectDraftTime(d){
+  return Number.isSafeInteger(d?.time)&&d.time>0&&d.time<Number.MAX_SAFE_INTEGER?d.time:0
+ }
+ function mergeProjectDrafts(a,b,c){
+  for(let [key,remote] of Object.entries(b.quests||{})){
+   if(!/^draftstep[0-9]+$/.test(key))continue;
+   let local=a.quests?.[key];
+   if(!local)continue;
+   let x=projectDraftTime(local),y=projectDraftTime(remote);
+   if(y>x||y===x&&JSON.stringify(remote.values)>JSON.stringify(local.values))c.quests[key]=remote
+  }
+ }
+
 function combineProofs(a,b,c){
- for(let [key,d] of Object.entries(b.quests||{}))if(/^draftstep[0-9]+$/.test(key)&&d?.time>a.quests?.[key]?.time)c.quests[key]=d;
+ mergeProjectDrafts(a,b,c);
  for(let w of weeks)for(let j of [0,4]){
   let k=proofKey(w,j),x=a.quests?.[k],y=b.quests?.[k];
   if(!x||!y)continue;
@@ -8822,7 +8836,7 @@ function restoreRigControls(){
 function stashRig(win=false){
  if(rb<2&&trail?.kind==='rig'&&trail.w>=36){
   let key='draft'+receipt(trail.w,trail.j),drafts=state.quests??={};
-  drafts[key]={time:Math.max(Date.now(),(drafts[key]?.time||0)+1),values:[rx,ry]};
+  drafts[key]={time:Math.max(Date.now(),projectDraftTime(drafts[key])+1),values:[rx,ry]};
   markPlace({kind:'rig',i:ri,view:rb});save();return
  }
  let d=state.research[ri]??={level:0};

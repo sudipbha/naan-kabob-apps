@@ -5096,4 +5096,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' experiment merges keep the latest controls for each run independently, including older saves without draft timestamps.')
  }
 
+
+ {
+ let count=0;
+ for(let w=36;w<52;w++)for(let j=1;j<=3;j++){
+  let job=pathJob(w,j);if(job.kind!=='rig')continue;
+  let step=receipt(w,j),k='draft'+step;
+  let a={quests:{[k]:{time:100,values:[0,1]},[step]:true}},b={quests:{[k]:{time:100,values:[1,0]}}};
+  let same=experimentDraft(job,validSave(reconcile(a,b))).join();
+  assert.equal(experimentDraft(job,validSave(reconcile(b,a))).join(),same);
+  for(let stamp of [99,101,undefined]){
+   b.quests[k].time=stamp;
+   for(let [left,right] of [[a,b],[b,a]]){
+    let result=validSave(reconcile(left,right));
+    assert.equal(experimentDraft(job,result).join(),stamp===101?'1,0':'0,1');
+    assert.ok(yearDone(w,j,result));count++
+   }
+  }
+ }
+ assert.equal(count,192);
+ console.log('All 32 later experiment drafts converge at matching times and retain newer and legacy saves in 192 ordered merges.')
+ }
+
 `);
