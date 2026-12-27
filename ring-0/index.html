@@ -6668,6 +6668,32 @@ function layoutHandoff(t){
  let task=r?.ok?'Continue':r?.model?.idx===(t.part?3:1)?'Read field':t.part?'Choose By name':'Select the offset';
  return 'Back to Lab 09 · '+task
 }
+
+ function btfReport(t,view){
+  let names=['data','data_end','data_meta','ingress_ifindex','rx_queue_index','egress_ifindex'];
+  if(t.i===8&&t.kind==='lab'){
+   t.btfNext=view===0?1:view===1?2:-1;
+   if(view===1)t.note='.BTF describes types. .BTF.ext can carry function, line and CO-RE relocation records. Section names alone do not prove a relocation happened.';
+   else{
+    let reads=names.map((name,i)=>({
+     sourceCall:`struct xdp_md · ${name}`,
+     cells:[['Bit offset',i*32],['First byte',i*4],['Last byte',i*4+3]],
+     caption:`${i*32} bits ÷ 8 = byte ${i*4}. This 32-bit field occupies four bytes.`
+    }));
+    t.replay={unit:'Field',reads,compare:true,start:1,count:reads.length-1};
+    t.note=view===0?'This is the simulated kernel type. Compare its six fields with the object metadata.':'This is the object’s type. BTF counts offsets in bits. The stats challenge uses bytes.'
+   }
+  }
+  if(view===0)return ['struct xdp_md {',...names.map(name=>'    __u32 '+name+';'),'};'].join('\n');
+  if(view===1)return '[12] .BTF       PROGBITS  0000000000000000 00031c\n[14] .BTF.ext   PROGBITS  0000000000000000 000608';
+  return ["[1] PTR '(anon)' type_id=2","[2] STRUCT 'xdp_md' size=24 vlen=6",...names.map((name,i)=>`    '${name}' type_id=3 bits_offset=${32*i}`),"[3] TYPEDEF '__u32' type_id=4","[4] INT 'unsigned int' size=4 bits_offset=0 nr_bits=32 encoding=(none)",'    ... (excerpt)'].join('\n')
+ }
+ function btfButton(t){
+  if(t.btfNext===-1)return `<button onclick="shellWrite('./read-field count')">Compare · Find count by name</button>`;
+  if(t.btfNext!==1&&t.btfNext!==2)return '';
+  return `<button onclick="shellWrite(labs[8][3].split(String.fromCharCode(10))[${t.btfNext}])">${t.btfNext===1?'Inspect BTF sections':'Read raw field offsets'}</button>`
+ }
+
 function layoutCompare(t){
  if(!t.layoutView)return '';
  let arg=t.layoutView.arg,next=t.part&&['4','8'].includes(arg)?'count':arg==='4'?'8':'4';
@@ -7262,9 +7288,8 @@ function terminalLine(t,line){
    return out.join('\n')
   }
   if(cmd==='llvm-objdump -d gate.o')return 'gate.o: file format elf64-bpf\nDisassembly of section xdp:\n0000000000000000 <gate>:\n'+(t.guard?'  ... (excerpt, PASS path) ...\n':'')+'  b7 00 00 00 0'+t.action+' 00 00 00   r0 = '+t.action+'\n  95 00 00 00 00 00 00 00   exit';
-  if(cmd==='llvm-readelf -S gate.o | grep BTF')return '[12] .BTF       PROGBITS  0000000000000000 00031c\n[14] .BTF.ext   PROGBITS  0000000000000000 000608';
-  if(cmd===labs[8][3].split('\n')[2].slice(5))return "[1] PTR '(anon)' type_id=2\n[2] STRUCT 'xdp_md' size=24 vlen=6\n    'data' type_id=3 bits_offset=0\n    'data_end' type_id=3 bits_offset=32\n    ... (excerpt)";
-  if(cmd===labs[8][3].split('\n')[0].slice(5))return 'struct xdp_md {\n    __u32 data;\n    __u32 data_end;\n    __u32 data_meta;\n    __u32 ingress_ifindex;\n    __u32 rx_queue_index;\n    __u32 egress_ifindex;\n};'
+  let view=labs[8][3].split('\n').findIndex(line=>line.replace(/^sudo /,'')===cmd);
+  if(view>=0&&view<3)return btfReport(t,view)
  }
  return `Practice shell: unsupported command. Type help for this lab.`
 }
@@ -7383,7 +7408,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
+ t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -7842,7 +7867,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  let suggested=[fix,objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');

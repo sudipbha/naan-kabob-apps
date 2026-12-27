@@ -5592,4 +5592,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Matched burst permutations expose per-capacity differences and failed assertions select the expected total.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),commands=labs[8][3].split(String.fromCharCode(10));
+ for(let part of [0,1]){
+  openTerminal(8,'lab',part);let t=activeTerm;
+  shellSubmit(commands[0]);assert.equal(t.replay.at,1);assert.ok(shellGuide(t).includes('Inspect BTF sections'));
+  shellSubmit(commands[1]);assert.ok(!t.replay&&shellGuide(t).includes('Read raw field offsets'));
+  shellSubmit(commands[2]);assert.ok(shellGuide(t).includes('Find count by name'));
+  for(let i=0;i<6;i++){
+   replayMoment(i);let cells=t.replay.reads[i].cells;
+   assert.equal(cells[0][1],32*i);assert.equal(cells[1][1],4*i);assert.equal(cells[2][1],4*i+3);
+   assert.ok($('#shellLog').textContent.includes('type_id=3 bits_offset='+32*i))
+  }
+  shellSubmit('./read-field count');assert.ok(!btfButton(t)&&t.layoutView);assert.equal(t.layoutView.rows.length,part+1);
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Both Lab 09 challenges map six BTF bit offsets to byte ranges and return to name-based field lookup.')
+ }
+
 `);
