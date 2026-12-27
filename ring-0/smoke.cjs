@@ -801,7 +801,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  {
   let before=JSON.stringify([state,storage]);
   for(let [j,seq] of [[0,[0,1,2,3]],[0,[0,2,1,3]],[0,[2]],[1,[0,1,0,1,1,2]],[1,[0,1,1,1,1,2]]]){
-   let r=labEngine(6,j,seq);
+   let r=labEngine(6,j,seq,true);
    openTerminal(6,'lab',j,...labTermArgs(6,j,r.model,seq));
    let t=activeTerm,out=terminalRun(t,t.prompts[0]);
    assert.ok(out.includes(r.trace.at(-1)));
@@ -3995,6 +3995,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  }
  assert.equal(t.program.origin,'gate.o');modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
  console.log('R0, load and frame inspections distinguish unset from numeric zero and verification from delivery.')
+ }
+
+
+ {
+ openTerminal(6,'lab',0);let t=activeTerm;
+ for(let i of [0,1]){
+  let j=1-i;
+  shellSubmit('./counter shared r'+i+' r'+j+' w'+i+' w'+j);
+  let r=t.replay,stale=counterMoment(r,3),loss=counterMoment(r,4);
+  assert.equal(stale.cells[j][1],'Stale 10');assert.ok(stale.cells[j][2]);assert.equal(stale.cells[2][1],11);
+  assert.ok(loss.caption.includes('CPU '+j+' overwrote 11 with 11'));
+  assert.ok(loss.sourceCall.endsWith('w'+j));
+  shellSubmit('./counter shared r'+i+' w'+i+' r'+j+' w'+j);
+  assert.ok(counterMoment(t.replay,4).caption.includes('Both increments survived'));
+  assert.ok(!$('#shellLog').textContent.split('./counter shared').pop().includes('Reset'));
+  assert.ok(labEngine(6,0,[i,i+2,j,j+2]).problem)
+ }
+ for(let events of ['','0','1 1 0','0 0 1 1 1']){
+  let out=terminalRun(t,'./counter slots '+events+' sum');
+  assert.ok(!out.includes('Check both slots'));
+  assert.ok(!counterMoment(t.replay,t.replay.count).cells[2][2])
+ }
+ modal.close();closeTerminal();
+ console.log('Counter replay marks the stale CPU before a lost write and keeps free-form sums separate from mission grading.')
  }
 
 `);
