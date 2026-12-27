@@ -1630,7 +1630,7 @@ function labEngine(i,stage,taps,practiceCounter=false){
   goal=b?'Count two events on CPU 0 and three on CPU 1. Read both per-CPU slots and report their total.':'Two CPUs share a counter at 10. Have both read before either writes. Reproduce the missing increment.';
   hint=b?'Tap CPU 0 twice and CPU 1 three times. Then sum the slots. Undo any extra events.':'Read 0, read 1, then write 0 and write 1. Both writers will compute 10 + 1.';
   why=b?'Per-CPU slots separate these writes. A collector still needs to sum every slot. Real counters may change while you read them.':'Two non-atomic increments reused one old value. The final value is 11 instead of 12. An atomic increment or per-CPU design can prevent this race.';
-  let shared=10,reg=[null,null],wrote=[false,false],slots=[0,0],skipped=[];
+  let shared=10,reg=[null,null],wrote=[false,false],slots=[0,0],skipped=[],values=[];
   for(let a of taps){
    if(b){if(a<2){slots[a]++;say('CPU '+a+' counted one event.')}else{let match=slots[0]===2&&slots[1]===3;if(practiceCounter)say('Sum = '+(slots[0]+slots[1])+' · '+slots[0]+' + '+slots[1]);else say('Sum = '+(slots[0]+slots[1])+(match?' · Both counts match.':' · Check both slots, not just the total.'),!match)}continue}
    let cpu=a%2;
@@ -1639,10 +1639,11 @@ function labEngine(i,stage,taps,practiceCounter=false){
    else if(a<2){reg[cpu]=shared;say('CPU '+cpu+' copied '+shared+' into its register.')}
    else if(reg[cpu]===null)say('Read the shared value on CPU '+cpu+' first.',true);
    else{wrote[cpu]=true;shared=reg[cpu]+1;say(!practiceCounter&&wrote.every(Boolean)&&shared===12?'No loss. Undo until the count is 10, then let both CPUs read before either write.':'CPU '+cpu+' stored '+shared+'.',!practiceCounter&&shared===12)}
+   if(practiceCounter)values.push(shared)
   }
   ok=b?last===2&&slots[0]===2&&slots[1]===3:wrote.every(Boolean)&&shared===11;
   view=b?bargraph(['CPU 0','CPU 1'],slots,Math.max(...slots,3))+lineBox('Target     2 + 3 events'):lineBox('Shared count   '+shared,...reg.map((x,j)=>'CPU '+j+'   '+(x===null?'waiting':'read '+x)+(wrote[j]?' · wrote '+(x+1):'')));
-  model={reg,slots,shared,wrote};if(practiceCounter&&skipped.length){model.skipped=skipped;ok=false}choose(b?['CPU 0 +1','CPU 1 +1','Sum slots']:['Read 0','Read 1','Write 0','Write 1']);break
+  model={reg,slots,shared,wrote};if(practiceCounter&&!b)model.values=values;if(practiceCounter&&skipped.length){model.skipped=skipped;ok=false}choose(b?['CPU 0 +1','CPU 1 +1','Sum slots']:['Read 0','Read 1','Write 0','Write 1']);break
  }
  case 7:{
   title=b?'Tune the event reader':'Save the burst';
@@ -7072,6 +7073,29 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
 function counterWords(part){return part?['0','1','sum']:['r0','r1','w0','w1']}
 
 
+
+ function counterPath(run,at,m){
+  let end=Math.min(run.taps.length,Math.max(5,at)),start=Math.max(0,end-5);
+  let spoken=[],body=labelFX(8,17,'R / W',paleFX,13,'start'),cell=278/(end-start);
+  for(let cpu=0;cpu<2;cpu++){
+   let y=25+30*cpu,col=cpu?iceFX:mintFX;
+   body+=labelFX(8,y+17,'CPU '+cpu,col,14,'start')+lineFX(64,y+12,347,y+12,'#384769')
+  }
+  for(let j=start;j<end;j++){
+   let k=run.taps[j],x=69+(j-start)*cell,seen=j<at,active=j+1===at;
+   let skip=m.skipped?.includes(j),col=skip?badFX:!seen?'#8393ae':k%2?iceFX:mintFX;
+   let y=25+30*(k%2),label=skip?'Skip':!seen?counterWords(0)[k]:(k<2?'R ':'W ')+m.values[j];
+   if(seen)spoken.push('CPU '+k%2+(skip?' skipped':(k<2?' read ':' wrote ')+m.values[j]));
+   body+=labelFX(x+cell/2,17,j+1,active?goldFX:paleFX,14);
+   let tile=boxFX(x,y,cell-4,24,active?goldFX:col,active?'#352838':'#101a30',5)+labelFX(x+cell/2-2,y+17,label,col,14);
+   body+=active&&!skip?moverFX(tile,-6,0):tile
+  }
+  let writes=m.wrote.filter(Boolean).length,lost=10+writes-m.shared;
+  let result=`${writes} ${writes===1?'write':'writes'} · shared ${m.shared} · ${lost} lost`;
+  body+=labelFX(180,102,result,lost?badFX:mintFX,15);
+  return panelFX(body,`Read and write order. ${spoken.join('. ')}. ${result}.`,111)
+ }
+
 function counterMoment(run,at){
  let {model:m,trace,problem}=labEngine(6,run.part,run.taps.slice(0,at),true);
  let caption=trace.at(-1)||'Before the first operation.';
@@ -7087,7 +7111,7 @@ function counterMoment(run,at){
  if(m.shared===12&&!problem)caption='The second reader saw 11. Both increments survived.';
  if(m.skipped?.length)caption=(problem?'Skipped · ':'Earlier step skipped · ')+caption;
  cells.push(['Shared',m.shared,lost]);
- return {cells,caption,sourceCall}
+ return {cells,caption,sourceCall,bar:counterPath(run,at,m)}
 }
 
 

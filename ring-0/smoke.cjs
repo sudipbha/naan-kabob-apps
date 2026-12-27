@@ -7314,4 +7314,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' malformed counter schedules highlight the first ignored step instead of offering a successful handoff.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),n=0;openTerminal(6);let t=activeTerm;
+ for(let i of [0,1])for(let j of [0,1])for(let lost of [true,false]){
+  let cmd=lost?'r'+i+' r'+(1-i)+' w'+j+' w'+(1-j):'r'+i+' w'+i+' r'+(1-i)+' w'+(1-i);
+  shellSubmit('./counter shared '+cmd);
+  for(let step=0;step<=4;step++){
+   replayMoment(step);let svg=$('#traceValues').innerHTML;
+   assert.ok(!svg.includes('undefined'));assert.equal(svg.includes('1 lost'),lost&&step===4);
+   assert.equal(svg.includes('W 12'),!lost&&step===4);assert.equal(svg.includes('R 11'),!lost&&step>=3);n++
+  }
+ }
+ shellSubmit('./counter shared '+'r0 '.repeat(77)+'w0 r1 w1');replayMoment(80);
+ assert.ok($('#traceValues').innerHTML.includes('>80<')&&$('#traceValues').innerHTML.includes('W 12'));
+ shellSubmit('./counter shared w0 r0 w0');assert.ok($('#traceValues').innerHTML.includes('>Skip<'));
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));console.log(n+' two-CPU timeline positions expose overwritten increments without revealing future reads.')
+ }
+
 `);
