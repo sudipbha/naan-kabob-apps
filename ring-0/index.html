@@ -1850,6 +1850,14 @@ function goToBreakFX(){quiet();stopFX();takeBreak()}
 function visitLab(i,t){
  let d=state.labSteps[i*2+t]?.taps||[];openLab(i,t,labEngine(i,t,d).ok?[]:d)
 }
+
+function udpObjective(part,m){
+ if(m.pending)return m.cap<m.pending.length?'Set 5 bytes before Receive to keep all of HELLO. No second send is needed.':'Tap Receive to deliver the waiting message.';
+ if(!part)return m.dest===9000?'Tap Send to queue PING.':'Select port 9000 to reach the listener.';
+ if(m.lost)return m.cap<5?'Select 5 bytes, then send a new message.':'Send HELLO again. Only a new message can restore the missing bytes.';
+ return m.cap<5?'Try a short read or set 5 bytes to keep all of HELLO.':'Send HELLO and receive it in one read.'
+}
+
 function drawSceneLab(i,t,r,initial,wonNow,earn){
  let card=incidentFX[i],a=labTaps.at(-1),event=labEvent(i,r,wonNow?a:-1);
  if(initial||!wonNow)event='idle';
@@ -1858,12 +1866,13 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  let brief=card[t+1],msg=r.trace.at(-1)||'Choose a control to start.';
  if(i===0){
  const m=r.model;
+ if(r.trace.length&&!r.ok)objective=udpObjective(t,m);
  if(!r.trace.length)msg=t?'Three slots are ready. Send and receive once to see where LO goes.':'Port 8000 is closed. Send a test signal.';
  else if(m.refused)msg='Closed door · no listener on 8000. Try port 9000.';
  else if(m.pending&&m.dest!==m.queuedAt)msg='PING is queued at 9000. Changing the target affects only the next send. Tap Receive.';
- else if(m.lost&&m.cap===5)msg='The last read kept HEL. Five slots are ready. Send HELLO again.';
- else if(m.lost)msg='HEL arrived. LO was discarded. Set 5 bytes and send again.';
- else if(m.pending)msg=m.pending+' is waiting at the socket. Tap Receive.';
+ else if(m.lost&&m.cap===5)msg='The last read kept HEL. Five slots are ready.';
+ else if(m.lost)msg='HEL arrived. LO was discarded.';
+ else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
  let controls=`<div class="fieldKeys ${r.actions.length===3||r.actions.length===6?'thirds':''}">${r.actions.map(([name,on],n)=>`<button class="secondary" aria-pressed="${on}" onclick="labAct(${n})">${esc(name)}</button>`).join('')}</div><div class="between toolsLab"><button onclick="labUndo()" ${labTaps.length?'':'disabled'}>Undo</button><button onclick="labReset()">Restart</button><button onclick="labGuide()">Hint</button></div>`;
@@ -4939,7 +4948,8 @@ function terminalReturn(t){
  if(r.ok)return label+'Continue after the fix';
  if(t.i===1&&t.part&&eofReady(r))return label+'Read once more for EOF';
  if(t.i===1&&r.problem&&streamRetry(t.part,r))return label+'Retry the missed read';
- if(t.i===0&&r.model.pending)return label+'Receive the waiting message';
+ if(t.i===0&&r.model.pending)return label+(r.model.cap<r.model.pending.length?'Set 5 bytes before Receive':'Receive the waiting message');
+ if(t.i===0&&r.model.lost)return label+(r.model.cap<5?'Set 5 bytes, then resend':'Send HELLO again');
  return label+r.title
 }
 

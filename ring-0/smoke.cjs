@@ -2424,4 +2424,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' stream sequences distinguish a wrong first split from a pending EOF check on resume.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),checks=0;
+ for(let p of [0,1])for(let n=1;n<=4;n++)for(let code=0;code<4**n;code++){
+  let taps=Array.from({length:n},(_,j)=>code>>(2*j)&3),r=labEngine(0,p,taps),m=r.model;
+  if(r.ok)continue;
+  let goal=udpObjective(p,m);
+  if(m.pending){
+   assert.ok(goal.includes(m.cap<m.pending.length?'5 bytes':'Receive'));
+   assert.ok(!goal.includes('resend'))
+  }else if(p&&m.lost)assert.ok(goal.includes('new message'));
+  else if(!p)assert.ok(goal.includes(m.dest===9000?'Send':'9000'));
+  checks++
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ for(let [taps,phrase] of [[[2],'5 bytes'],[[2,1],'Receive'],[[2,3],'5 bytes'],[[2,3,1],'Send HELLO again']]){
+  openLab(0,1,taps);let msg=terminalReturn(labConsole(0,'lab',1));
+  assert.ok(msg.includes(phrase),msg);assert.ok(main.innerHTML.includes(phrase))
+ }
+ console.log(checks+' UDP checkpoints keep queued and discarded message guidance distinct across buffer and port changes.')
+ }
+
 `);
