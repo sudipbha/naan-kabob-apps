@@ -6748,4 +6748,38 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' per-CPU terminal rows verify inclusive data ranges, stride, padding and offline slots.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(11,'rig',p);let term=activeTerm;
+  for(let a=1;a<=8;a++)for(let b=1;b<=8;b++){
+   shellSubmit('./experiment --snapshot '+a+' '+b);
+   let run=term.replay,n=p?60:40,t=p?5:3;
+   assert.equal(run.at,Math.min(a,b));assert.equal(run.count,Math.max(a,b,t));
+   for(let k=0;k<=run.count;k++){
+    let row=run.reads[k],values=row.cells.map(c=>c[1]);
+    assert.ok(row.sourceCall.endsWith('= '+n));
+    assert.equal(values[0],k<a?'—':a<t?n:0);
+    assert.equal(values[1],k<b?'—':b<t?0:n);
+    assert.equal(values[2],k<Math.max(a,b)?'—':n*(1+Number(b>=t)-Number(a>=t)));
+    assert.equal(row.cells[2][2],values[2]!=='—'&&values[2]!==n)
+   }
+   if(a%2===1&&b%2===0){
+    let real=rig(11,p,(a-1)/2,b/2-1);
+    assert.equal(run.reads.at(-1).cells[2][1],real.readings[2][1])
+   }
+   replayMoment(run.count);
+   assert.equal(shellGuide(term).includes('Return to experiment'),a<t&&b>=t);
+   assert.ok(!term.lastTrial);count++
+  }
+  for(let arg of ['0 1','1 9','1','a b','1 2 3']){
+   assert.ok(terminalRun(term,'./experiment --snapshot '+arg).includes('usage'));assert.ok(!term.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(count+' counter-read schedules preserve the live total and expose double counts, missed units and transfer-tick ordering.')
+ }
+
 `);
