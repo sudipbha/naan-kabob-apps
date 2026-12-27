@@ -4956,4 +4956,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream outcome tiles compare waits, peeks, partial reads and EOF without storing contents or mixing directions.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),n=0;
+ for(let i of [0,1]){
+  openTerminal(i,'lab');let t=activeTerm,run=c=>terminalRun(t,c);
+  run('python3');run('import socket');run(i?'a,b=socket.socketpair()':'b=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');
+  for(let [value,flag,out,detail] of [['None','True','None','would wait'],['0','False','0.0','BlockingIOError'],['1','True','1.0','1 second.'],['.25','True','0.25','0.25 seconds']]){
+   run('b.settimeout('+value+')');assert.equal(run('b.getblocking()'),flag);assert.ok(t.note.includes(detail));
+   assert.equal(run('b.gettimeout()'),out);assert.ok(t.note.includes(detail));n++
+  }
+  if(i){
+   run('a.sendall(b"KE");a.close()');run('b.gettimeout()');assert.ok(t.note.includes('2 B available'));
+   run('b.recv(2)');run('b.getblocking()');assert.ok(t.note.includes('EOF immediately'));assert.ok(!t.python.names.get('b').eof)
+  }else{
+   run('b.bind(("localhost",0));b.sendto(b"",b.getsockname())');run('b.getblocking()');
+   assert.ok(t.note.includes('datagram is ready'));assert.equal(t.python.names.get('b').queue.length,1)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' UDP and stream timeout inspections explain Python blocking flags and predict the next read without consuming it.')
+ }
+
 `);

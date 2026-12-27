@@ -4919,7 +4919,20 @@ function nextDatagrams(s){
 }
 
 
- function streamOutcome(s,asked,result){
+ 
+ function socketModeNote(s){
+  let timeout=s.timeout,wait=timeout+' second'+(timeout===1?'':'s');
+  let mode=timeout===0?'False · timeout 0.0 means nonblocking.':timeout==null?'True · no timeout is set.':`True · this socket can wait up to ${wait}. Only a zero timeout makes getblocking() False.`;
+  let next=s.udp&&s.queue.length?'A datagram is ready, even if its payload is empty.':
+   !s.udp&&s.buf.length?`${s.buf.length} B available now.`:
+   !s.udp&&(s.peer.closed||s.peer.shut)?'A positive-size read will see EOF immediately.':
+   timeout===0?'A positive-size read would raise BlockingIOError now.':
+   timeout==null?'A read would wait for data'+(s.udp?'.':' or EOF.'):
+   'Without a change, the read will time out. The simulation skips the delay.';
+  return 'getblocking() returns '+mode+' '+next
+ }
+
+function streamOutcome(s,asked,result){
   s.recentReads=[...(s.recentReads||[]).slice(-2),{asked,result}]
  }
  function readHistory(t){
@@ -5238,10 +5251,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
     let timeout=op==='setblocking'?(['True','1'].includes(args)?null:0):args==='None'?null:Number(args);
     if(timeout!==null&&(timeout<0||!Number.isFinite(timeout)))fail('ValueError: Timeout value out of range');
     s.timeout=timeout;
-    if(interactive)ctx.note=timeout===0?'Nonblocking mode. Try reading before anything arrives.':timeout===null?'Blocking mode. A read with no data or EOF would wait.':'Timeout mode. The simulation skips the wait of '+timeout+' seconds.'
+    if(interactive)ctx.note=timeout===0?'Nonblocking mode. Try reading before anything arrives.':timeout===null?'Blocking mode. A read with no data or EOF would wait.':'Timeout mode. The simulation skips the wait of '+timeout+(timeout===1?' second.':' seconds.')
    }
-   else if(op==='getblocking'&&!args)value=s.timeout===0?'False':'True';
-   else if(op==='gettimeout'&&!args)value=s.timeout==null?'None':Number.isInteger(s.timeout)?s.timeout.toFixed(1):String(s.timeout);
+   else if((op==='getblocking'||op==='gettimeout')&&!args){
+    value=op==='getblocking'?(s.timeout===0?'False':'True'):s.timeout==null?'None':Number.isInteger(s.timeout)?s.timeout.toFixed(1):String(s.timeout);
+    if(interactive){py.watch=s;ctx.note=socketModeNote(s)}
+   }
    else if(op==='getsockname'&&s.udp){
     value=addr(s);
     if(interactive)ctx.note=!s.port?'This socket is unbound. Port 0 means no port has been assigned yet.':
