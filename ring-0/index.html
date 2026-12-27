@@ -410,6 +410,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.studyNumbers>div,.forest span:last-child{min-width:0;overflow-wrap:anywhere}
 .intervalPlot{display:block;position:relative;height:32px;background:#101927;border-radius:6px;margin-top:6px}
 .intervalPlot i,.intervalPlot b,.intervalPlot em{position:absolute}
 .intervalPlot i{top:14px;height:4px;background:var(--mint);border-radius:3px}
@@ -8480,7 +8481,7 @@ function studyReport(d){
 
 function reportText(){
  const d=state.study,doc=studyReport(d);
- const experiment=(z,title)=>[title,'Pair, A (ns), B (ns), B minus A (ns)',...z.rows.map(([a,b],j)=>[j+1,a,b,fmtR(z.delta[j])].join(', ')),`Mean ${fmtR(z.stats.mean)} ns, 95% interval [${fmtR(z.stats.lo)}, ${fmtR(z.stats.hi)}] ns. ${z.pass?'Meets rule.':'Falls short.'}`].join('\n');
+ const experiment=(z,title)=>[title,'Pair, A (ns), B (ns), B minus A (ns)',...z.rows.map(([a,b],j)=>[j+1,a,b,studyNumber(z.delta[j],d.margin)].join(', ')),`Mean ${studyNumber(z.stats.mean,d.margin)} ns, 95% interval [${studyNumber(z.stats.lo,d.margin)}, ${studyNumber(z.stats.hi,d.margin)}] ns. ${z.pass?'Meets rule.':'Falls short.'}`].join('\n');
  return ['RING-0 · Replication report',doc.source,'Plan locked '+doc.locked,'Hypothesis',doc.hypothesis,'Controls',doc.controls,doc.design,doc.rule,experiment(doc.initial,'Experiment 1'),experiment(doc.replication,'Replication'),doc.analysis,'Interpretation',doc.claim,'Alternative explanation',doc.alternative,'Next study',doc.furtherWork].join('\n\n')
 }
 function showReport(){
@@ -8498,10 +8499,22 @@ function downloadStudy(){
 function newStudy(){
  dialog('Start another study?',`<p>This replaces your current notebook on linked devices. Export your report first. League awards stay saved.</p>${state.study.phase===4?'<button onclick="downloadStudy()">Export report</button>':''}<button class="secondary" onclick="modal.close()">Keep study</button><button onclick="state.study={};project()">Replace study</button>`)
 }
+
+function studyNumber(value,margin,detail=false){
+ let text=detail?value.toPrecision(7):fmtR(value),target=-margin;
+ if(Number(text)!==target||value===target)return text;
+ // Avoid printing a tie when the unrounded endpoint lies on one side.
+ for(let digits=4;digits<=15;digits++){
+  let rounded=Number(value.toFixed(digits));
+  if(rounded!==target)return String(rounded)
+ }
+ return String(value)
+}
+
 function studyTable(n,d){
  const r=studyResult(n,d);if(!r)return '<p>Eight pairs needed.</p>';
  const s=r.stats,peak=Math.max(.1,...r.delta.map(Math.abs));
- return `<div class="rInstrument"><strong>${n?'Replication':'First experiment'} · B − A in ns</strong><div class="forest">${r.delta.map((v,j)=>`<div><span>${j+1}</span><div><i style="left:${50+Math.min(0,v)*50/peak}%;width:${50*Math.abs(v)/peak}%;background:${v>0?'#ffad83':'#63f4cd'}"></i></div><span>${fmtR(v)}</span></div>`).join('')}</div><div class="rNumbers">${[['Low',s.lo],['Mean',s.mean],['High',s.hi]].map(([l,v])=>`<div><strong>${fmtR(v)}</strong><small>${l}</small></div>`).join('')}</div><details><summary>Raw pairs and method</summary>${lineBox('A / B in ns',...r.rows.map(([a,b],j)=>(j+1)+' · '+a+' / '+b))}<p>Mean ± 2.365 × sample SD / √8. Sample SD is ${fmtR(s.sd)} ns. Upper endpoint ${s.hi.toPrecision(7)} ns. This 95% paired t interval assumes independent pairs with approximately normal differences. Synthetic runs illustrate the calculation only.</p></details></div>`
+ return `<div class="rInstrument"><strong>${n?'Replication':'First experiment'} · B − A in ns</strong><div class="forest">${r.delta.map((v,j)=>`<div><span>${j+1}</span><div><i style="left:${50+Math.min(0,v)*50/peak}%;width:${50*Math.abs(v)/peak}%;background:${v>0?'#ffad83':'#63f4cd'}"></i></div><span>${studyNumber(v,d.margin)}</span></div>`).join('')}</div><div class="rNumbers studyNumbers">${[['Low',s.lo],['Mean',s.mean],['High',s.hi]].map(([l,v])=>`<div><strong>${studyNumber(v,d.margin)}</strong><small>${l}</small></div>`).join('')}</div><details><summary>Raw pairs and method</summary>${lineBox('A / B in ns',...r.rows.map(([a,b],j)=>(j+1)+' · '+a+' / '+b))}<p>Mean ± 2.365 × sample SD / √8. Sample SD is ${fmtR(s.sd)} ns. Upper endpoint ${studyNumber(s.hi,d.margin,true)} ns. This 95% paired t interval assumes independent pairs with approximately normal differences. Synthetic runs illustrate the calculation only.</p></details></div>`
 }
 function project(initial=false){
  leave();screen='labs';head();

@@ -4428,4 +4428,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' paired study diagrams match the notebook decision boundary and suppress incomplete intervals until pair eight.')
  }
 
+
+ {
+ let original=state.study,count=0;
+ for(let margin of [2,5,10])for(let offset of [-0.00001,-0.00000001,0,0.00000001,0.00001]){
+  let data=Array(8).fill('15 '+(15-margin+offset)).join(' ');
+  let d=state.study={phase:4,real:1,batch:4,margin,externalA:data,externalB:data};
+  let z=studyResult(0,d),table=studyTable(0,d),report=reportText();
+  let text=studyNumber(z.stats.hi,margin);
+  assert.equal(z.pass,offset<0);
+  assert.equal(Math.sign(Number(text)+margin),Math.sign(offset));
+  assert.ok(table.includes('<strong>'+text+'</strong><small>High'));
+  assert.ok(report.includes(', '+text+'] ns.'));
+  assert.equal(Math.sign(Number(studyNumber(z.stats.hi,margin,true))+margin),Math.sign(offset));
+  count++
+ }
+ state.study=original;
+ console.log(count+' near-threshold notebook and text reports distinguish strict improvement from exact ties and small misses.')
+ }
+
 `);
