@@ -3389,4 +3389,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Local and main IPv4 route tables explain host delivery and stay isolated in an empty network namespace.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(9,'lab',1);
+ let t=activeTerm,run=c=>terminalRun(t,c);
+ assert.equal(run('ip -n A route'),'');run(t.prompts[1]);
+ for(let left of ['up','down'])for(let right of ['up','down']){
+  run('ip -n A link set va '+left);run('ip -n B link set vb '+right);
+  for(let [ns,dev,src,dst,up,peer] of [['A','va',1,2,left,right],['B','vb',2,1,right,left]]){
+   let cmd='ip -n '+ns+' ',table=run(cmd+'route show');
+   assert.equal(table.includes('dev '+dev),up==='up');
+   assert.equal(table.includes('linkdown'),up==='up'&&peer==='down');
+   let path=run('ip netns exec '+ns+' ip route get 10.0.0.'+dst);
+   assert.equal(path.includes('src 10.0.0.'+src),up==='up');
+   assert.ok(run(cmd+'r get 198.51.100.7').includes('unreachable'));
+   assert.ok(!table.includes('eth0'))
+  }
+ }
+ assert.equal(t.packets,0);modal.close();closeTerminal();
+ openTerminal(9,'lab',0);t=activeTerm;
+ assert.ok(run('ip -n guest route get 127.0.0.1').includes('unreachable'));
+ run('ip -n guest link set lo up');assert.ok(run('ip -n guest route get 127.0.0.1').includes('dev lo'));
+ assert.equal(run('ip -n guest route'),'');modal.close();closeTerminal();
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log('Namespace routing follows both veth endpoints independently and never inherits the host gateway.')
+ }
+
 `);

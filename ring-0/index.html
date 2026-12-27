@@ -5809,6 +5809,39 @@ function namespaceInterfaces(t,ns,op){
  return rows.join('\n')
 }
 
+
+function namespaceRoute(t,ns,op){
+ let m=op.match(/^(?:-4 )?(?:r|route)(?: (?:show|ls|list))?(?: table (main|254)| get (\S+))?$/);
+ if(!m)return;
+ let ip=m[2],s=t.net,guest=ns==='guest',a=ns==='A';
+ let missing='RTNETLINK answers: Network is unreachable';
+ if(guest){
+  if(!ip){t.note='Guest has no main routes. Its loopback address uses the local table.';return ''}
+  if(ip!=='127.0.0.1'||!s.left){
+   t.note=ip==='127.0.0.1'?'Guest lo is down. Host loopback cannot deliver for it.':'No default gateway exists in guest.';
+   return missing
+  }
+  t.note='This lookup stays in guest. Ping guest lo to test delivery.';
+  return 'local 127.0.0.1 dev lo src 127.0.0.1 uid 1000\n    cache <local>'
+ }
+ let up=a?s.left:s.right,peer=a?s.right:s.left,src=a?'10.0.0.1':'10.0.0.2',dev=a?'va':'vb';
+ if(!s.pair||!up){
+  t.note=!s.pair?'No link exists yet. Create the pair before checking its route.':`${dev} is down. Enable it before looking up the peer.`;
+  return ip?missing:''
+ }
+ if(ip&&ip!==src&&ip!==(a?'10.0.0.2':'10.0.0.1')){
+  if(/^10\.0\.0\./.test(ip))return 'Practice lookup: use 10.0.0.1 or 10.0.0.2.';
+  t.note=`${ns} has a connected network but no default gateway. The host route belongs to a different namespace.`;
+  return missing
+ }
+ if(ip===src){
+  t.note=`${src} belongs to ${ns}. A local route lookup does not test the peer.`;
+  return `Practice lookup: check the peer at ${a?'10.0.0.2':'10.0.0.1'}.`
+ }
+ t.note=peer?`The route selects ${dev}. A route lookup sends nothing. Ping the peer to test delivery.`:'A connected route can exist without carrier. Enable the other end before testing delivery.';
+ return ip?`${ip} dev ${dev} src ${src} uid 1000\n    cache`:`10.0.0.0/24 dev ${dev} proto kernel scope link src ${src}`+(peer?'':' linkdown')
+}
+
 function netPractice(t,cmd){
  t.pingOK=false;
  cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
@@ -5825,11 +5858,13 @@ function netPractice(t,cmd){
   if(guest&&/^link set (?:dev )?lo (up|down)$/.test(op)){s.left=op.endsWith('up');t.note='Only guest lo changed. Compare ip -br addr with ip -n guest -br addr.';return ''}
   if(!guest&&/^link set (?:dev )?v[ab] (up|down)$/.test(op)){
    if(!s.pair||!op.split(' ').includes(dev))return 'Cannot find device in '+ns;
-   s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Try the ping again.':'The peer link needs both ends enabled.';return ''
+   s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Inspect ip -n A route or try the ping again.':'The peer link needs both ends enabled.';return ''
   }
+  let path=namespaceRoute(t,ns,op);
+  if(path!==undefined)return path;
   let rows=namespaceInterfaces(t,ns,op);
   if(rows!==undefined)return rows;
-  return 'Practice namespace: try -br addr, -br link or link set.'
+  return 'Practice namespace: try -br addr, -br link, route or link set.'
  }
  if(m=cmd.match(/^ip netns exec (guest|A|B) ping -c 1 (127\.0\.0\.1|10\.0\.0\.[12])$/)){
   let [,ns,ip]=m;
