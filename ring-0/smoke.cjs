@@ -4375,4 +4375,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' guided experiments return to the unchanged controls and require a real lab submission after terminal practice.')
  }
 
+
+ {
+ let original=state.research,count=0;
+ for(let i=0;i<24;i++){
+  let [v0,v1]=strategies[i].split(' ').slice(0,2).map(v=>v.split('').map(Number));
+  state.research={[i]:{level:2,v0,v1,time:90}};
+  let before=JSON.stringify(capture());
+  openTerminal(i,'rig',2,0,0);let t=activeTerm;
+  assert.equal(t.prompts[0],'./experiment --saved');
+  shellInsert(0);shellSubmit();assert.ok(t.replay.saved);assert.equal(t.replay.at,0);
+  for(let j of [0,1]){
+   replayMoment(j);let html=$('#traceValues').innerHTML;
+   let r=rig(i,j,...(j?v1:v0));
+   assert.ok(html.includes(j?'Replication':'First run'));
+   assert.ok(!html.includes('trialChange'));assert.ok($('#shellLog').textContent.includes(r.trace));
+   assert.ok(!html.includes(r.choices[0]));
+   assert.ok(shellGuide(t).includes(j?'Return to':'Show replication'));count++
+  }
+  shellSubmit('./experiment 0 0');assert.ok(!t.replay.saved);
+  assert.ok(t.replay.trials.length===1);
+  modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+  openTerminal(i,'rig',1,0,0);assert.ok(!activeTerm.shellMenu.includes('--saved'));modal.close();closeTerminal()
+ }
+ state.research={0:{level:2,v0:[2,1],v1:[102,7]}};
+ openTerminal(0,'rig',2);assert.ok(!activeTerm.shellMenu.includes('--saved'));modal.close();closeTerminal();
+ state.research=original;
+ console.log(count+' saved experiment runs replay their own inputs before claim defense without changing scores or exposing answer choices.')
+ }
+
 `);

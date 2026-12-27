@@ -5849,7 +5849,39 @@ function trialChange(before,after){
  return (diff>0?'+':'')+diff
 }
 
+
+function savedTrials(t){
+ if(t.kind!=='rig'||t.part<2)return null;
+ let d=state.research?.[t.i];
+ if(!d||d.level<2)return null;
+ let trials=[];
+ for(let j of [0,1]){
+  let settings=d['v'+j],base=rig(t.i,j,0,0);
+  if(!Array.isArray(settings))return null;
+  let [a,b]=settings;
+  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>=base.opts.length||b>=base.alts.length)return null;
+  let r=rig(t.i,j,a,b);
+  if(!r.ok)return null;
+  trials.push({a,b,r})
+ }
+ return trials
+}
+function replaySavedTrials(t){
+ let trials=savedTrials(t);
+ if(!trials)return 'No verified pair of runs available for this exercise.';
+ t.replay={unit:'Run',compare:true,saved:true,trials,count:1,start:0};
+ t.note='Compare the two saved runs. The inputs can differ between runs. Which conclusion holds for both?';
+ return trials.map(({r,a,b},j)=>[
+  j?'Replication':'First run',r.goal,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,
+  ...r.readings.map(([k,v])=>k+' = '+fmtR(v))
+ ].join('\n')).join('\n\n')
+}
+
 function experimentMoment(run,at){
+ if(run.saved){
+  let {r,a,b}=run.trials[at];
+  return {cells:r.readings.map(([k,v])=>[k,fmtR(v)]),sourceCall:at?"Replication":"First run",caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+ }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,fmtR(v),false,at?trialChange(previous.r.readings[i][1],v):'']);
  let missed=r.tests.filter(([,ok])=>!ok).map(([key])=>key);
@@ -5878,6 +5910,7 @@ function nextSetting({a,b,r}){
 }
 function experimentCompare(t){
  if(!t.replay?.trials)return [];
+ if(t.replay.saved)return [t.replay.at?'<button onclick="modal.close()">Return to '+(t.part===2?'claim':'report')+'</button>':'<button onclick="replayMoment(1);showShellWork(true)">Show replication</button>'];
  let selected=t.replay.trials[t.replay.at]??t.lastTrial;
  let {a,b,r}=selected,[x,y]=nextSetting(selected);
 
@@ -6542,10 +6575,12 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&cmd==='./experiment --saved')return replaySavedTrials(t);
  if(t.kind==='rig'&&(m=cmd.match(/^\.\/experiment(?: (\d+) (\d+)| --help)?$/))){
   let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
   if(cmd.endsWith('--help')||a>=base.opts.length||b>=base.alts.length)return `usage: ./experiment X Y\n${base.one}: ${base.opts.map((v,j)=>j+'='+v).join('  ')}\n${base.two}: ${base.alts.map((v,j)=>j+'='+v).join('  ')}`;
   let r=rig(t.i,Number(t.part===1),a,b);
+  if(t.part>=2)t.note="First model · "+r.goal;
   let previous=t.selectedTrial??t.lastTrial??{a:t.x,b:t.y,r:rig(t.i,Number(t.part===1),t.x,t.y)};
   t.selectedTrial=null;
   let current=t.lastTrial={r,a,b},trials=previous.a===a&&previous.b===b?[current]:[previous,current];
@@ -6674,7 +6709,7 @@ function terminalRun(t,input,cleaned=false){
  t.repair=null;
  t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
  t.layoutView=null;
- t.selectedTrial=t.replay?.trials?.[t.replay.at]??null;
+ t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
  t.boundary=null;
  t.program=null;
@@ -6859,6 +6894,10 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   let m=labEngine(i,part,[]).model;
   t.prompts.unshift("python3 - <<'PY'\n"+burstScript(x||m.r.cap,y||m.r.budget,m.bursts)+"\nPY");
   t.note='Follow each burst before the reader runs. Change cap or budget in the trace. The comparison scripts use the original 42-event workload.'
+ }
+ if(savedTrials(t)){
+  t.prompts.unshift('./experiment --saved');
+  t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
  if(kind==='study')studyShell(t,state.study);
  let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
