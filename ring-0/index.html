@@ -8948,6 +8948,27 @@ function streamEdit(t,body,end,header){
  if(!retry&&label==='Insert EOF check'&&!t.streamPrompt.matched&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
 }
 
+
+ function udpSecondRead(script,resend){
+  let rows=script.split('\n'),at=rows.findIndex(row=>row.includes('s.recvfrom('));
+  if(at<1||!rows[at-1].startsWith('t.sendto(b"HELLO"'))return '';
+  const read=n=>rows[at].replace(/recvfrom\(\d+\)/,'recvfrom('+n+')');
+  rows.splice(at,1,read(3),...(resend?[rows[at-1]]:[]),read(5));
+  return rows.join('\n')
+ }
+ function udpRetryGuide(t,raw){
+  if(!t.retryRead||!t.replay||t.replay.reads?.length!==2||t.python)return;
+  let again=raw.trim()===t.udpResendScript;
+  if(!again&&raw.trim()!==t.retryRead)return;
+  let [first,last]=t.replay.reads;
+  if(first.cells[1][1]!=='HEL'||last.cells[1][1]!== (again?'HELLO':'Timeout'))return;
+  first.caption='The first receive copied HEL and discarded LO. The socket queue is empty.';
+  last.caption=again?'The second send queued a new HELLO. All five bytes came from that new datagram.':'The second receive waited for a new datagram. No sender ran again, so the two-second timeout expired.';
+  t.note=again?'Two sends, two messages. A larger buffer only helps on a fresh message.':'One send, two reads. Try adding a second send before the larger read.';
+  t.replay.retryUDP=again?'sent':'empty';
+  t.datagramMatch=again
+ }
+
 function udpEdit(t,body,end){
  if(t.kind!=='lab'||t.i!==0||t.repair||t.python)return;
  let port=t.missedPort,short=t.readSplit?.udp,alias=t.missedAddress;
@@ -9254,6 +9275,11 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;
  t.menuButtons=t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`);
+ if(kind==='lab'&&i===0&&part===1){
+  t.retryRead=udpSecondRead(t.prompts[0],false);
+  t.udpResendScript=udpSecondRead(t.prompts[0],true);
+  t.menuButtons.push('<button onclick="shellWrite(activeTerm.retryRead,true)">Try 5 bytes without resending</button>')
+ }
  t.menuButtons.push(`<button onclick="shellSubmit('help')">help</button>`);
  t.shellMenu=commandChoices(t.menuButtons[0],t.menuButtons.slice(1).join(''));
  if(t.readTrace)t.shellMenu=commandChoices(t.menuButtons.at(-2),t.menuButtons.slice(0,-2).join('')+t.menuButtons.at(-1));
@@ -9533,6 +9559,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
   if(t.replay?.hist&&t.menuButtons)return commandChoices(histNext(t.replay.hist),t.menuButtons.join(''));
   if(t.replay?.grace&&t.menuButtons)return commandChoices(graceNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.wireRun&&t.menuButtons){
@@ -9781,7 +9808,7 @@ function shellSubmit(command){
  let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
  if(!output.startsWith('Practice ')&&!output.includes('unsupported command'))objectGuide(t,raw.trim());
- socketGuide(t,raw,output);commandRepair(t,raw,output);
+ socketGuide(t,raw,output);commandRepair(t,raw,output);udpRetryGuide(t,raw);
  if(t.commandFix)output='Unrecognized command or option. Try '+t.commandFix;
  loadReplay(t);
  if(!t.replay?.trials)refreshCommands(t)

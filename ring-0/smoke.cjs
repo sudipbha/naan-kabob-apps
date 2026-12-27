@@ -7547,4 +7547,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Lab 02 replays in-progress read sizes and offers repair, continuation or EOF without changing the checkpoint.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let width of [3,5]){
+  openTerminal(0,'lab',1,9000,width);let t=activeTerm;
+  assert.ok(t.shellMenu.includes('without resending'));
+  shellSubmit(t.retryRead);
+  assert.equal(t.replay.retryUDP,'empty');assert.equal(t.datagramMatch,false);
+  assert.equal(t.replay.reads[0].cells[2][1],'LO');
+  assert.equal(t.replay.reads[1].cells[1][1],'Timeout');
+  assert.ok(shellGuide(t).includes('Add a second send'));
+  shellWrite(t.udpResendScript);shellSubmit();
+  assert.equal(t.replay.retryUDP,'sent');assert.equal(t.datagramMatch,true);
+  assert.equal(t.replay.reads[1].cells[1][1],'HELLO');
+  shellSubmit(t.udpResendScript.replace('recvfrom(3)','recvfrom(2)'));
+  assert.ok(!t.replay.retryUDP&&!t.datagramMatch);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('One versus two UDP sends show discarded bytes, timeout and fresh delivery without lab credit.')
+ }
+
 `);
