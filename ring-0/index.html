@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='tagAudit')return tagReplay(trace);
  if(trace?.kind==='separateLoss')return counterAuditReplay(trace);
  if(trace?.kind==='stalledRing')return stalledRingReplay(trace);
  if(trace?.kind==='collector')return collectorReplay(trace);
@@ -3653,6 +3654,26 @@ function counterAuditReplay({moved,early,late,reference}){
  return panelFX(s,`Read B before transfer and A after. ${mixed}. Both snapshots sum to ${total}. ${eq}.`,172)
 }
 
+
+function tagAudit(a,b,n){
+ let tags=1+n%3,need=14+4*tags;
+ let lengths=[need,need-1,14,need+b,need+a-10,need+5-b];
+ lengths=lengths.map((_,i)=>lengths[(i+n)%6]);
+ return [`A simulated Ethernet parser needs 14 bytes through EtherType plus 4 per VLAN tag. Each original frame has ${tags} ${tags===1?'tag':'tags'}. Captured lengths are ${lengths.join(', ')} bytes. An old check accepts every length ≥ 14. How many accepted captures lack the full inner EtherType?`,lengths.filter(x=>x>=14&&x<need).length,'Compute the exclusive end of the inner field. Count only lengths that pass the old check but stop before that end. An exact fit is sufficient.',{kind:'tagAudit',tags,lengths}]
+}
+function tagReplay({tags,lengths}){
+ let end=14+4*tags,max=Math.max(...lengths),scale=217/max,bad=0;
+ let s=labelFX(180,18,`Need 14 + ${tags} × 4 = ${end} bytes`,paleFX,15);
+ lengths.forEach((v,i)=>{
+  let y=32+i*23,short=v<end,miss=v>=14&&short,k=miss?badFX:short?goldFX:mintFX;
+  if(miss)bad++;
+  s+=labelFX(19,y+13,v,paleFX,13)+moverFX(boxFX(40,y,v*scale,15,k,k+'44',2),-8,0,i*30)+labelFX(306,y+13,miss?'Miss':short?'Rejected':'Fits',k,13)
+ });
+ for(let [v,k] of [[14,goldFX],[end,iceFX]])s+=lineFX(40+v*scale,26,40+v*scale,165,k);
+ let eq=`${bad} missed · ${14} ≤ length < ${end}`;
+ return panelFX(s+labelFX(180,188,eq,paleFX,15),`Captured lengths ${lengths.join(', ')}. Old minimum 14, required ${end}. ${eq}.`,204)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3664,7 +3685,8 @@ function challengeFor(w,n){
  case 5:return receiveCheck(w,n,a,b,false);
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.',{kind:'cpu',a,b}];
  case 7:case 25:case 36:return queueCheck(a,b,n,false);
- case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
+ case 39:return tagAudit(a,b,n);
+ case 8:case 24:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
  case 46:return stallBudget(a,b,n);
  case 10:case 18:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];

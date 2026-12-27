@@ -2612,4 +2612,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 43 distinguishes mixed-time observations from actual losses across 476 transfers, including intact counts.')
  }
 
+
+ {
+ let tags=new Set(),seen=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(39,n),last=13+t.tags*4;
+  let missed=t.lengths.filter(x=>x>13&&x<=last);
+  assert.equal(v,missed.length);assert.ok(t.lengths.includes(last+1)&&t.lengths.includes(last));
+  assert.ok(readReplay(t).includes(v+' missed'));assert.ok(q!==challengeFor(39,n+1)[0]&&q!==transferCheck(39,n)[0]);
+  tags.add(t.tags);seen.add(v)
+ }
+ assert.equal(tags.size,3);assert.ok(seen.size>=3);
+ console.log('Week 40 audits six captured lengths per tagged frame scenario, separating exact fits and previously rejected captures.')
+ }
+
 `);
