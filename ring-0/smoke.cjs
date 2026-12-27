@@ -5317,4 +5317,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Five Lab 02 read styles preserve source and select the exact EOF and retry arguments.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),t=labConsole(0),run=x=>terminalRun(t,x);
+ run('python3');run('import socket');run('s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');run('s.bind(("127.0.0.1",9000))');
+ assert.equal(run('s.recv(0)'),"b''");assert.ok(t.note.includes('No datagram'));
+ run('s.sendto(b"HELLO",s.getsockname())');let count=t.udpStats.UdpInDatagrams;
+ for(let cmd of ['s.recv(0)','s.recv(0,socket.MSG_PEEK)','len(s.recv(0))']){
+  assert.equal(run(cmd),cmd.startsWith('len')?'0':"b''");assert.equal(t.udpStats.UdpInDatagrams,count);
+  assert.equal(t.python.names.get('s').queue.length,1)
+ }
+ assert.equal(run('s.recv(8)'),"b'HELLO'");assert.equal(t.udpStats.UdpInDatagrams,count+1);
+ run('exit()');t=labConsole(1);let nl=String.fromCharCode(10);
+ let code=t.prompts[0].split(nl).slice(0,3).concat(['a.close()','print(b.recv(0))','print(b.recv(1))','PY']).join(nl);
+ let out=run(code);assert.equal(out.split('recvfrom(').length,2);assert.ok(out.includes("b''"+nl+"recvfrom("));
+ assert.ok(t.replay.reads[0].caption.includes('without a system call'));assert.ok(t.replay.reads[1].caption.includes('This is EOF'));
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Zero-byte recv bypasses the simulated syscall, preserves datagrams and never proves EOF.')
+ }
+
 `);

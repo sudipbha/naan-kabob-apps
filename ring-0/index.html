@@ -5397,7 +5397,15 @@ function socketPython(ctx,source,trace=false,interactive=false){
     let sourceCall='Statement '+(index+1)+' · '+(l.length>72?l.slice(0,69)+'…':l);
     py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
-    if(s.udp){
+
+    if(!n&&op==='recv'){
+     // CPython 3.12 sock_recv_guts returns before invoking the kernel for recv(0).
+     chunk='';peek=false;ctx.streamEnd=null;ctx.readSplit=null;
+     ctx.note='Python returned empty bytes without a system call. '+(s.udp?'No datagram was consumed. Request a positive size to read one.':'A zero-size request cannot confirm EOF. Try recv(1).');
+     if(interactive&&!s.udp)streamOutcome(s,0,'No test');
+     let left=s.udp?s.queue.length+' queued':s.buf.length+' B';
+     reads.push({cells:[['Asked','0 B'],['No call',"b''"],['Left',left]],caption:ctx.note,sourceCall,fd:s.fd})
+    }else if(s.udp){
      if(!s.queue.length)unavailable(s,n,sourceCall,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek&&ctx.udpStats)ctx.udpStats.UdpInDatagrams++;
