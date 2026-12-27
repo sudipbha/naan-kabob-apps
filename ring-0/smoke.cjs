@@ -7973,4 +7973,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Python block repairs catch mismatched quotes, redirected scripts and interpreter mistakes while preserving valid input.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let p of [0,1])for(let sep of [nl,'; ']){
+  openTerminal(1,'lab',p);let t=activeTerm;
+  let cmd=t.prompts[0].replace('a.close()'+nl+'print(b.recv(',()=> 'a.close()'+sep+'print('+nl+'  reader.recv(');
+  shellSubmit(cmd);let f=t.repair;
+  assert.equal(f.code,cmd);assert.equal(f.code.slice(f.from,f.to),'reader');
+  assert.equal(f.line,cmd.slice(0,cmd.indexOf('reader.')).split(nl).length);
+  assert.ok(t.note.includes('a, b')&&shellGuide(t).includes('Edit line '+f.line));
+  editSocketLine();assert.equal($('#shellBox').value,cmd);
+  shellSubmit(f.code.slice(0,f.from)+'b'+f.code.slice(f.to));
+  assert.ok(!t.repair&&t.replay);modal.close();closeTerminal()
+ }
+ openTerminal(0,'lab',0,9000,4);let t=activeTerm;
+ let cmd=t.prompts[0].replace('s.recvfrom','rx.recvfrom').replace('import socket','# rx.recvfrom in a comment'+nl+'import socket');
+ shellSubmit(cmd);assert.equal(t.repair.from,cmd.lastIndexOf('rx.recvfrom'));
+ assert.ok(t.note.includes('s, t'));modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Unknown socket names point to the original token across comments, several statements and wrapped Python calls.')
+ }
+
 `);

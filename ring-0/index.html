@@ -6269,13 +6269,30 @@ function packetBytes(raw,q){
  return decoded
 }
 
-function socketStatements(source){
+
+ function nameRepair(ctx,source,block,error,start,py){
+  let m=error.match(/^NameError: name '(\w+)' is not defined$/);
+  if(!m||!block?.header||!Number.isInteger(start))return;
+  let name=m[1],names=Array.from(py.names.keys());
+  let code=block.header+'\n'+source+block.end;
+  let at=source.slice(start).search(new RegExp('\\b'+name+'\\s*\\.'));
+  if(at<0||code.length>12000||code.split('\n').length>300)return;
+  let from=block.header.length+1+start+at;
+  let line=code.slice(0,from).split('\n').length;
+  ctx.repair={line,code,from,to:from+name.length};
+  ctx.note=`Line ${line} in the editor uses ${name} before it is defined. `+(names.length?'Socket names so far: '+names.slice(0,6).join(', ')+'. ':'Create a socket first. ')+'Edit the name and rerun with fresh sockets.'
+ }
+
+function socketStatements(source,locations=[]){
  let row=1,open=[];
  function invalid(message,line=row){
   let error=Error('SyntaxError: '+message);error.line=line;throw error
  }
  let quote='',escaped=false,comment=false,depth=0,part='',lines=[];
+ let offset=0;
  for(let c of source+'\n'){
+  if(!comment&&c!=='#'&&c!==';'&&!/\s/.test(c)&&locations[lines.length]===undefined)locations.push(offset);
+  offset+=c.length;
   if(c==='\n'){
    if(quote)invalid('unterminated string literal');
    row++;
@@ -6370,7 +6387,8 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
  reads.push({cells,caption,sourceCall,streamFrame:udp?null:streamFrame(s,chunk,remainder,peek,eof),kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':['KE','RNEL','KER','NEL'].includes(chunk)?chunk:null),fd:s.fd});
 }
 
-function socketPython(ctx,source,trace=false,interactive=false){
+function socketPython(ctx,source,trace=false,interactive=false,block=null){
+ let locations=[],statementStart;
  let py=interactive?ctx.python:freshSockets(),out=[],reads=[],matched=false;
  if(interactive){py.guideLines=[];py.emptyRead=false}
  const filter=trace===true?'socketpair,sendto,recvfrom':trace;
@@ -6443,7 +6461,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
  };
 
  try{
-  let statements=socketStatements(source);
+  let statements=socketStatements(source,locations);
   function offerFix(index,method,fixed){
    let tail=statements.slice(index+1);
     let code=interactive?[fixed,...tail].join('\n'):[
@@ -6457,6 +6475,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
 
   }
   for(let index=0;index<statements.length;index++){
+   statementStart=locations[index];
    let raw=statements[index];
    let l=raw.trim(),m;
    if(interactive)py.guideLines.push(l);
@@ -6695,6 +6714,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
   }
   if(trace)out.push('+++ exited with 0 +++')
  }catch(e){matched=false;ctx.streamEnd=null;ctx.readSplit=null;
+  if(!interactive&&!ctx.repair)nameRepair(ctx,source,block,e.message,statementStart,py);
   if(e.line){
    let header=traceHeader+"python3 - <<'PY'\n";
    let code=interactive?source:header+source.trimEnd()+'\nPY',line=e.line+Number(!interactive);
@@ -7500,7 +7520,7 @@ function pythonFixture(ctx,src,trace,block){
  if(src.includes('packet = frame['))return frameOutput(ctx,src);
  if(/^start\s*=/.test(src.trim()))return pageOutput(ctx,src.trim());
  let i=ctx.i,clean=s=>s.trim().replace(/\s+/g,' '),model=l=>labs[l][3].split("<<'PY'\n")[1]?.split('\nPY')[0]||'';
- if(/(?:import socket|socketpair\(|socket\.socket\()/.test(src))return socketPython(ctx,src,trace);
+ if(/(?:import socket|socketpair\(|socket\.socket\()/.test(src))return socketPython(ctx,src,trace,false,block);
  let offsets=src.match(/for i in \[([^\]\n]*)\]:/);
  if(offsets&&clean(src.replace(offsets[0],'for i in [0, n-1, n, n+7]:'))===clean(model(2)))return mappedAddresses(ctx,offsets[1]);
  let frame=src.match(/bytes\.fromhex\((["'])([0-9a-fA-F]*)\1\)/),sizes=src.match(/for n in \[([^\]\n]*)\]:/),fmt=src.match(/unpack_from\((["'])([!<>])H\1/);
