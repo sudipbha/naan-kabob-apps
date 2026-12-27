@@ -5051,4 +5051,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 24 defense screens reject stale attempts and honor a remote solve on terminal return or submission.')
  }
 
+
+ {
+ let old=state.research,quests=state.quests,n=0;
+ for(let w=12;w<52;w++)for(let j=1;j<=3;j++){
+  let job=pathJob(w,j);if(job.kind!=='rig'||job.part>1)continue;
+  let i=job.index,b=job.part,[v0,v1]=strategies[i].split(' ').map(v=>v.split('').map(Number)),v=b?v1:v0;
+  state.research=b?{[i]:{level:1,time:80,v0}}:{};state.quests={};save();
+  trail=job;openRig(i,b);
+  let remote=JSON.parse(storage[key]),disk,logs=JSON.stringify(state.activity);
+  if(w>=36)remote.quests[receipt(w,j)]=true;
+  else remote.research[i]={level:b+1,time:Date.now()+300,v0,...(b?{v1}:{}),['draft'+b]:n%2?v:[0,0]};
+  if(n%3===0)openTerminal(i,'rig',b,rx,ry);
+  storage[key]=disk=JSON.stringify(remote);
+  if(n%3===0){modal.close();modal.onclose()}
+  else if(n%3===1)assessRig();
+  else rigChoice(0,1);
+  assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Experiment already verified')&&main.innerHTML.includes('Next'));
+  assert.ok(yearDone(w,j));assert.equal(JSON.stringify(state.activity),logs);assert.equal(storage[key],disk);
+  openRig(i,b);rigChoice(0,1);assert.equal(screen,'labs');assert.equal(rx,1);n++
+ }
+ assert.equal(n,80);state.research=old;state.quests=quests;trail=null;save();pathHome();
+ console.log('80 concurrent experiment solves advance stale tabs without recording attempts or blocking deliberate replays.')
+ }
+
 `);

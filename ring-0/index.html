@@ -8745,7 +8745,9 @@ function trialReminder(r){
  return `<div class="trialReminder" role="status">Passing terminal trial · ${esc(tip)}</div>`
 }
 
+let rigAlreadyDone=false;
 function openRig(i,view){
+ rigAlreadyDone=trail?.kind==='rig'&&yearDone(trail.w,trail.j);
  rigTarget=null;
  leave();screen='labs';head();ri=i;
  let d=state.research[i]||{},st=stageOf(i);
@@ -8787,10 +8789,15 @@ function openRig(i,view){
 
 function newerRig(){
  if(trail?.kind!=='rig'||rb>=2)return false;
- try{if(localStorage.getItem(key)!==lastLocal)storeState()}catch{}
+ readHomeCheckpoint();
  return restoreRigControls()
 }
 function restoreRigControls(){
+ if(!rigAlreadyDone&&trail?.kind==='rig'&&yearDone(trail.w,trail.j)){
+  rigTarget=null;
+  wayResult('Experiment already verified','Your other session passed this step. No extra attempt was counted. Next continues from your saved position.');
+  return true
+ }
  let [a,b]=experimentDraft(trail)||[0,0];
  if(a===rx&&b===ry)return false;
  rigTarget=null;rx=a;ry=b;rFeedback='Newer settings restored. Check both controls before you continue.';rWrong=-1;drawRig();return true
