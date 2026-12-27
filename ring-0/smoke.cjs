@@ -6281,9 +6281,9 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    for(let j=0;j<3;j++){
     let [key,value]=base.readings[j];
     assert.equal(key,repeat.readings[j][0]);
-    assert.ok(html.includes('First '+fmtR(value)+'</small>'));
-    assert.ok(m.summary.includes(key+' '+fmtR(value)));
-    assert.ok(m.summary.includes(key+' '+fmtR(repeat.readings[j][1])));assert.equal(m.cells[j][1],fmtR(repeat.readings[j][1]))
+    assert.ok(html.includes('First '+readingText(key,value)+'</small>'));
+    assert.ok(m.summary.includes(key+' '+readingText(key,value)));
+    assert.ok(m.summary.includes(key+' '+readingText(key,repeat.readings[j][1])));assert.equal(m.cells[j][1],readingText(key,repeat.readings[j][1]))
    }
    assert.ok(t.note.includes('inputs differ'));
    replayMoment(0);assert.ok(!$('#traceValues').innerHTML.includes('firstReading'));
@@ -6292,6 +6292,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  }
  state.research=prior;
  console.log(count+' saved replication pairs show the first value under each reading and describe both runs without implying a single cause.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let part of [0,1]){
+  openTerminal(22,'rig',part);let t=activeTerm,prev;
+  for(let a=0;a<4;a++)for(let b=0;b<3;b++){
+   let p=[1,2,4][b]/[8,16,32,64][a];
+   let result=terminalRun(t,'./experiment '+a+' '+b);
+   assert.ok(result.split(String.fromCharCode(10)).includes('Your p = '+p));
+   let m=experimentMoment(t.replay,t.replay.count);
+   assert.equal(m.cells[0][1],String(p));
+   if(prev!=null)assert.equal(Number(m.cells[0][3]),p-prev);
+   prev=p;n++
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(n+' sign-assignment trials display exact probabilities and exact differences without three-place rounding.')
  }
 
 `);

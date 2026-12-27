@@ -6406,8 +6406,12 @@ function handoffMoment(run,at){
 
 
 
-function trialChange(before,after){
- let diff=rndR(after-before);
+function readingText(key,value){
+ // Counts in the randomization exercise divide by powers of two up to 64.
+ return key==='Your p'?String(value):fmtR(value)
+}
+function trialChange(before,after,key){
+ let diff=key==='Your p'?after-before:rndR(after-before);
  if(!diff)return before===after?'Same':'<0.001 change';
  return (diff>0?'+':'')+diff
 }
@@ -6436,7 +6440,7 @@ function replaySavedTrials(t){
  t.note='Compare the two saved runs. The inputs differ. Compare the readings without attributing a difference to one setting. Which conclusion holds for both?';
  return trials.map(({r,a,b},j)=>[
   j?'Replication':'First run',r.goal,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,
-  ...r.readings.map(([k,v])=>k+' = '+fmtR(v))
+  ...r.readings.map(([k,v])=>k+' = '+readingText(k,v))
  ].join('\n')).join('\n\n')
 }
 
@@ -6451,7 +6455,7 @@ function replaySavedTrials(t){
   r.tests.forEach(([key,pass],i)=>{
    if(!!pass!==!!previous.r.tests[i][1])(pass?gained:lost).push(key)
   });
-  let flat=r.readings.every(([,v],i)=>fmtR(v)===fmtR(previous.r.readings[i][1]));
+  let flat=r.readings.every(([k,v],i)=>readingText(k,v)===readingText(k,previous.r.readings[i][1]));
   return `${change}. ${held} (fixed). `+(flat?'Readings unchanged. ':'')+
    (gained.length?'✓ Now passing · '+gained.join(', ')+'. ':'')+
    (lost.length?'Now failing · '+lost.join(', ')+'. ':'')
@@ -6462,11 +6466,11 @@ function experimentMoment(run,at){
   let {r,a,b}=run.trials[at];
   let base=run.trials[0].r.readings;
   let sourceCall=at?'Replication · first run below each result':'First run';
-  let summary=at?'First run: '+base.map(([k,v])=>k+' '+fmtR(v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+fmtR(v)).join(', ')+'. ':'';
-  return {cells:r.readings.map(([k,v])=>[k,fmtR(v)]),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  let summary=at?'First run: '+base.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. ':'';
+  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
- let cells=r.readings.map(([key,v],i)=>[key,fmtR(v),false,at?trialChange(previous.r.readings[i][1],v):'']);
+ let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),false,at?trialChange(previous.r.readings[i][1],v,key):'']);
  let isolated=at&&((a!==previous.a)!==(b!==previous.b));
  let missed=r.tests.filter(([,ok],i)=>!ok&&(!isolated||!previous.r.tests[i][1])).map(([key])=>key);
  let caption=isolated?'':`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
@@ -6520,7 +6524,7 @@ function replayMoment(value){
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+summary+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(String(fmtR(run.trials[0].r.readings[index][1])))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
+ $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
  if(run.trials)refreshCommands(t)
 }
@@ -7534,7 +7538,7 @@ function terminalLine(t,line){
   t.selectedTrial=null;
   let current=t.lastTrial={r,a,b},trials=previous.a===a&&previous.b===b?[current]:[previous,current];
   t.replay={unit:'Trial',trials,compare:true,count:trials.length-1};
-  return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
+  return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+readingText(k,v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
  }
  if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]|--help))?$/)))return compareStudy(t,m[1]);
  if(t.kind==='lab'&&t.i===10&&/^\.\/frames(?:\s|$)/.test(cmd))return numberedFrames(t,cmd);
@@ -9632,7 +9636,7 @@ function drawRig(focus){
  const i=ri,k=Math.floor(i/4),meta=fields[k],r=rig(i,rb===1?1:0,rx,ry),active=rb<2,done=rb===3;
  let ds=state.research[i]||{},body='',advice='',feedback=rFeedback;
  const group=(g,label,opts)=>`<div class="rControl" role="group" aria-label="${label}"><strong>${label}</strong><div style="--cols:${opts.length}">${opts.map((v,j)=>`<button id="rc${g}-${j}" aria-pressed="${j===(g?ry:rx)}" onclick="rigChoice(${g},${j})">${v}</button>`).join('')}</div></div>`;
- const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${fmtR(v)}</strong><small>${name}</small></div>`).join('')}</div>`;
+ const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${readingText(name,v)}</strong><small>${name}</small></div>`).join('')}</div>`;
  if(active){
 
   body=`<p class="sceneBrief">${rb===1&&trail?.kind==='rig'&&trail.w<36?esc(repeatBrief[i]):rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
