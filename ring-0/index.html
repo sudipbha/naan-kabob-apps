@@ -7021,6 +7021,21 @@ function alternateQueue(t){
 function pythonPurpose(t,b){
  if(t.kind!=='lab'||t.i>1)return '';
  if(!t.step)return 'Load socket tools';
+
+ let receiver=t.python?.names.get('s');
+ if(t.i===0&&receiver?.udp&&!receiver.closed&&receiver.port){
+  if(t.step===5)return 'Send one datagram · listener on '+receiver.port;
+  if(t.step===6){
+   let width=shellExample(t)?.match(/recvfrom\((\d+)\)/)?.[1];
+   if(!receiver.queue.length){
+    let mode=receiver.timeout===0?'nonblocking':receiver.timeout==null?'blocking':receiver.timeout+' s timeout';
+    return 'Read empty queue · '+mode
+   }
+   let size=receiver.queue[0][0].length;
+   if(width)return 'Read '+size+' B message · '+width+' B buffer'
+  }
+ }
+
  if(t.i===0)return ['','Create the UDP receiver','Bind it to a local port','Limit how long a read waits','Create the UDP sender','Send one datagram','Read one message and its sender','Close the receiver','Close the sender'][t.step]||'';
  if(t.step<4)return ['','Connect two local sockets','Write bytes into the stream','Close the writer, keeping queued bytes'][t.step];
  return readPurpose(t,b).replace(/ · $/,'')||'Read from the stream'

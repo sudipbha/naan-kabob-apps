@@ -4225,4 +4225,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' custom receive modes advance the UDP guide without replacing the chosen timeout or blocking behavior.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),checks=0;
+ for(let port of [9000,9200])for(let width of [1,3,8]){
+  openTerminal(0,'lab',1,9000,width);let t=activeTerm;
+  for(let x of t.steps.slice(0,5))shellSubmit(x.replace('9000',String(port)));
+  assert.ok(pythonPurpose(t).includes('listener on '+port));
+  shellSubmit('t.sendto(b"ALERT",s.getsockname())');
+  shellSubmit('t.sendto(b"",s.getsockname())');
+  assert.ok(pythonPurpose(t).includes('5 B message · '+width+' B buffer'));
+  shellSubmit('s.recvfrom(1,socket.MSG_PEEK)');
+  assert.ok(pythonPurpose(t).includes('5 B message'));
+  shellSubmit('s.recvfrom(4)');
+  assert.ok(pythonPurpose(t).includes('0 B message'));
+  assert.equal(t.python.names.get('s').queue.length,1);checks++;
+  modal.close();closeTerminal()
+ }
+ for(let [command,mode] of [['setblocking(False)','nonblocking'],['settimeout(None)','blocking'],['settimeout(0.5)','0.5 s timeout']]){
+  openTerminal(0,'lab',0,8000,4);let t=activeTerm;
+  for(let x of [...t.steps.slice(0,3),'s.'+command,...t.steps.slice(4,6)])shellSubmit(x);
+  assert.equal(pythonPurpose(t),'Read empty queue · '+mode);
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(checks+' port and buffer combinations distinguish an empty UDP message from an empty queue in the next-read prompt.')
+ }
+
 `);
