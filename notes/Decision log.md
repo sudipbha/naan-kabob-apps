@@ -6,6 +6,16 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: it reads the question to you
+
+The owner wants to listen instead of read, and he doesn't like phone voices.
+
+- **A recorded, natural voice.** *Read it to me* reads the question and each
+  choice, then the reason after the answer. One tap turns it on for every question.
+- **Same voice on the laptop and iPhone,** because the recordings come with the game.
+- **Free.** The voice is an open one that was recorded once. No key, no monthly cost.
+- **The old phone-voice option is gone.**
+
 ## 2026-12-27 — RING-0: the lab button you couldn't see
 
 The owner picked 4094 in Lab 03. That was the right answer, and nothing
