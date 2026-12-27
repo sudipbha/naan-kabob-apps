@@ -2388,4 +2388,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Restore control starts hidden and returns to hidden after a temporary peek.')
  }
 
+
+ {
+
+ for(let i=0;i<12;i++)for(let p of [0,1]){
+  openLab(i,p,[]);let before=JSON.stringify(capture());
+  openTerminal(i,'lab',p,...labTermArgs(i,p,fieldResult.model,labTaps));
+  assert.ok(modal.innerHTML.includes('Back to lab')&&modal.innerHTML.includes('Focus')&&modal.innerHTML.includes('Earn stars in the lab'));
+  assert.ok(modal.innerHTML.includes(esc(fieldResult.title)));
+  modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()))
+ }
+ openLab(1,1,[1,3]);let before=JSON.stringify(capture());openTerminal(1,'lab',1);
+ shellSubmit(activeTerm.prompts[0]);assert.ok(modal.innerHTML.includes('Read once more for EOF'));
+ assert.equal(before,JSON.stringify(capture()));modal.close();closeTerminal();
+ openLab(0,0,[1,2]);assert.ok(terminalReturn(labConsole(0)).includes('Receive the waiting message'));
+ openLab(1,1,[1,3,3]);assert.ok(terminalReturn(labConsole(1,'lab',1)).includes('Continue after the fix'));
+ console.log('Terminal return labels match all 24 lab challenges, waiting packets and EOF checkpoints without granting progress.')
+ }
+
 `);

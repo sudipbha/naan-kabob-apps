@@ -402,6 +402,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .wayRow:disabled{opacity:.6}
 .wayNext{margin-top:10px;gap:8px}.wayNext button{display:flex}
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
+.termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
 .burstBar{display:flex;height:8px;background:#33415b;overflow:hidden;border-radius:6px;margin:0 0 6px}
 .burstBar i{background:var(--mint)}.burstBar i:nth-child(2){background:#83baff}.burstBar i:last-child{background:#ff93b9}
@@ -1204,8 +1205,8 @@ function review(mode){
  const arr=mode==='saved'?mix(state.pins).slice(0,5):pickReview(dueCards());
  if(arr.length)start(arr[0],arr);else if(screen==='map')mapView()
 }
-function dialog(title,body){
- modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><div class="dialogTools"><button class="focusDlg" onclick="focusMode()">Focus</button><button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button></div></div>${body}</div>`;
+function dialog(title,body,back=false){
+ modal.innerHTML=`<div class="stack"><div class="between"><h2>${title}</h2><div class="dialogTools"><button class="focusDlg" onclick="focusMode()">Focus</button>${back?'<button class="termReturn" onclick="modal.close()">Back</button>':`<button class="ico" aria-label="Close" onclick="modal.close()">${icon('close')}</button>`}</div></div>${body}</div>`;
  if(!modal.open)modal.showModal();cancelAnimationFrame(raf);modal.scrollTop=0;waveClock()
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
@@ -4929,6 +4930,19 @@ function compareStudy(t,which){
  return [`Simulation ${work+1} · batch ${d.batch} · target < −${d.margin} ns`,'pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(2)}, ${z.stats.hi.toFixed(2)}]`].join('\n')
 }
 
+
+function terminalReturn(t){
+ if(t.kind==='study')return 'Return to your study';
+ if(t.kind==='rig')return 'Return to the experiment';
+ let label=num(t.i+1)+' · ',r=fieldResult;
+ if(!r||currentLab!==t.i||currentTrial!==t.part)return label+'Challenge '+(t.part+1);
+ if(r.ok)return label+'Continue after the fix';
+ if(t.i===1&&t.part&&eofReady(r))return label+'Read once more for EOF';
+ if(t.i===1&&r.problem&&streamRetry(t.part,r))return label+'Retry the missed read';
+ if(t.i===0&&r.model.pending)return label+'Receive the waiting message';
+ return label+r.title
+}
+
 function openTerminal(i,kind='lab',part=0,x=0,y=0){
  activeTerm?.stopFit?.();
  let t=activeTerm=labConsole(i,kind,part,x,y);
@@ -4965,8 +4979,8 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.launchNote=t.note;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
  t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
- dialog('Lab terminal',`<div class="shellUI">
- <small>Simulated Linux · local practice · closes without saving</small>
+ dialog('Terminal',`<div class="shellUI">
+ <small>Simulated Linux · ${kind==='lab'?'Earn stars in the lab.':'Practice only.'} Commands clear on exit.</small>
  <section id="shellReplay" hidden aria-label="Replay the last command">
  <div class="traceRail"><button id="traceEarlier" aria-label="Previous event" onclick="replayMoment(activeTerm.replay.at-1)">‹</button>
  <label><span id="tracePosition"></span><input id="traceRange" type="range" min="0" step="1" aria-label="Event position" oninput="replayMoment(this.value)"></label>
@@ -4979,7 +4993,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  <div class="shellKeys"><button onclick="shellHistory(-1)" aria-label="Previous command">↑</button><button onclick="shellHistory(1)" aria-label="Next command">↓</button><button onclick="shellSubmit('clear')">Clear</button><button class="primary" onclick="shellSubmit()">Run ↵</button></div>
  <button id="peekRestore" hidden onclick="restorePeek()">Restore draft · also returns after Run</button>
  <small>Insert and edit · Shift + Enter adds a line</small><div class="shellPicks" id="shellChoices">${t.shellMenu}</div>
- <button class="secondary" onclick="modal.close()">Back to lab</button></div>`);
+ <button class="secondary" onclick="modal.close()">${kind==="lab"?"Back to lab ":""}${esc(terminalReturn(t))}</button></div>`,true);
  t.cursor=0;t.edits=new Map();watchShell(t)
 }
 
