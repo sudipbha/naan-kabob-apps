@@ -8639,4 +8639,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(seen.size,2600);
  console.log('520 targeted retries, ordinary and hint resets, no immediate repetition and both merge orders passed.')
 }
+
+{
+ const index = reviewPacks.findIndex(pack => pack.name === 'Cumulative count');
+ assert.equal(index, 131);
+ const correct = 'Sum disjoint bins through the cutoff, or read the matching cumulative count';
+ const wrong = 'Sum all cumulative counts through the cutoff';
+ assert.ok(auditSets[index].includes(correct + '/' + wrong));
+ assert.ok(auditSets[index].includes('Cumulative count — ' + correct + '/Cumulative count — ' + wrong));
+ let sawCorrect = false, sawWrong = false;
+ for (let length = 1; length <= 180; length++) {
+  const review = {reset: 1, days: Array(length)};
+  for (const fact of evidenceFor(index, review).facts) {
+   fact.statements.forEach((statement, slot) => {
+    const note = statement.replace(/^Cumulative count — /, '');
+    if (note === correct) {
+     assert.ok(fact.correct & (1 << slot));
+     sawCorrect = true;
+    }
+    if (note === wrong) {
+     assert.equal(fact.correct & (1 << slot), 0);
+     sawWrong = true;
+    }
+   });
+  }
+ }
+ assert.ok(sawCorrect && sawWrong);
+ console.log('Week 27 classifies disjoint and cumulative histogram counts correctly.');
+}
 `);
