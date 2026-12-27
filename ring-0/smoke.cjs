@@ -8242,4 +8242,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Source and binary differences guide both rebuilds and test the compiled marker without changing saves.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(7,'lab',part);let t=activeTerm;
+  for(let script of [labs[7][3],labs[7][3].replace('4, 16, 64','0, 1, 99999').replace('min(used, 4)','min(used, 0)'),labs[7][3].replace('== 42','== 41')]){
+   shellSubmit(script);let table=t.replay,edit=t.fieldPrompt;
+   for(let i=0;i<table.frames.length;i++){
+    replayMoment(i);let f=table.frames[i];
+    assert.ok($('#traceValues').innerHTML.includes(f.lost?'Find first loss':'See peak occupancy'));
+    inspectCapacity();let r=t.replay,selected=r.frames[r.at];
+    assert.ok(r.capTable===table);
+    if(f.lost)assert.ok(selected.drop>0&&r.frames[r.at-1].lost===0);
+    else assert.equal(selected.used+selected.take,Math.max(...r.frames.map(v=>v.used+v.take)));
+    for(let phase of [0,1,2])inspectBurst(phase);
+    replayMoment(0);assert.ok($('#traceValues').innerHTML.includes('Back to run '+(i+1)));
+    inspectCapacity();assert.ok(t.replay===table&&t.fieldPrompt===edit);assert.equal(t.replay.at,i)
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Capacity drill-down finds first loss or peak occupancy and restores run, script and save.')
+ }
+
 `);

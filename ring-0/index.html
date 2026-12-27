@@ -456,6 +456,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .traceRail input{width:100%;height:32px;accent-color:var(--mint);padding:0;margin:0}
 .firstReading,.trialChange{display:block;font:13px/1.35 var(--mono);color:#c8d8ff}
 .traceCall{display:block;font:13px/1.4 var(--mono);color:var(--mint);overflow-wrap:anywhere;white-space:normal}
+#capacityZoom{width:100%;min-height:44px;color:var(--mint);border:1px solid #367574;background:#0c262e;margin-top:6px;font-size:14px}
 #traceValues{font-size:14px;line-height:1.4;color:#dce7ff}
 #traceValues .wireDecode{grid-template-columns:repeat(3,minmax(0,1fr))}
 #modal[data-shell-fit=short] #shellReplay{grid-row:3}
@@ -7271,6 +7272,33 @@ function burstControls(frame){
  return `<span class="wireDecode orderRead guardRead burstSteps">${steps}</span><span id="burstState">${burstPhase(frame,1)}</span>`
 }
 
+
+ function inspectCapacity(){
+  let t=activeTerm,run=t?.replay;
+  if(!run||inPause()||t.kind!=='lab'||t.i!==7)return;
+  if(run.capTable){
+   t.replay=run.capTable;
+   t.replay.start=t.replay.at
+  }else if(run.arrivals&&run.compare){
+   let {cap,budget}=run.frames[run.at],frames=burstSeries(cap,budget,run.arrivals);
+   let start=frames.findIndex(f=>f.drop>0);
+   if(start<0){
+    start=1;
+    for(let i=2;i<frames.length;i++)if(frames[i].used+frames[i].take>frames[start].used+frames[start].take)start=i
+   }
+   t.replay={capTable:run,frames,unit:'Burst',start,count:frames.length-1}
+  }else return;
+  loadReplay(t);
+  $('#capacityZoom')?.focus?.({preventScroll:true});
+  showShellWork(true)
+ }
+ function capacityButton(run,at){
+  if(!run.capTable&&!run.arrivals)return '';
+  let frame=run.frames[at];
+  let label=run.capTable?'← Back to run '+(run.capTable.at+1):frame.lost?'Find first loss':'See peak occupancy';
+  return `<button id="capacityZoom" onclick="inspectCapacity()">${label} · ${frame.cap} slots</button>`
+ }
+
 function burstMoment(run,at){
  let {cap,budget,n,accepted,take,read,used,lost,drop}=run.frames[at];
  let caption=run.compare?`Capacity ${cap} · budget ${budget} · ${read+used+lost} events attempted.`:at?
@@ -7312,7 +7340,7 @@ function compareBursts(t,raw,budget,arrivals,claim){
   if(args.length>20||items.length>20||[...args,...items,budget].some(v=>!/^(0|[1-9]\d{0,4})$/.test(v))||!/^(0|[1-9]\d{0,6})$/.test(claim))return 'Practice range: use 1–20 capacities and bursts, whole numbers from 0 to 99999 and a total up to 9999999.';
   let list=items.map(Number),total=list.reduce((a,b)=>a+b,0),failed=total!==+claim;
   let frames=(failed?args.slice(0,1):args).map(k=>burstSeries(+k,+budget,list).at(-1));
-  t.replay={frames,compare:true,unit:'Run',count:frames.length-1};
+  t.replay={frames,arrivals:t.kind==='lab'&&t.i===7?list:null,compare:true,unit:'Run',count:frames.length-1};
   t.note=failed?`The first run accounted for ${total} events. The assertion expected ${claim}, so Python stopped before another run. Check the burst sum.`:
    frames.length===1?`All ${total} events accounted for. Add another capacity to compare losses.`:`Same ${total} events in every run. Compare total loss and unread events as capacity changes.`;
   if(!failed)queueOrder(t,list,frames);
@@ -8199,7 +8227,7 @@ function replayMoment(value){
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+summary+caption);
  $('#tracePosition').textContent=label;
- $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
+ $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption)+capacityButton(run,at);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
  if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.interval||run.rss||run.relocate||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
