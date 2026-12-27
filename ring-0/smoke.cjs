@@ -5779,4 +5779,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 24 lab terminal breaks resume the same command draft, selection, replay and menu without copying private input or changing progress.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let part of [0,1])for(let choice=0;choice<4;choice++){
+  let job=pathJob(7,part+1),key=14+part,taps=[choice,4],r=labEngine(7,part,taps);
+  let data={labSteps:{[key]:{taps}}},before=JSON.stringify(data),why=resumeReason(job,data);
+  if(r.ok)assert.equal(why,job.why);
+  else{
+   assert.ok(why.includes(r.model.r.lost?'lost '+r.model.r.lost+' events':'lost no events'));
+   assert.ok(why.includes(r.model.r.lost?'larger':'next smaller'));assert.ok(why.includes('Run bursts'));
+   assert.ok(why.includes(part?'Read budget':'Capacity'))
+  }
+  assert.equal(JSON.stringify(data),before);
+  assert.ok(labResumeLine(7,part,[choice]).includes('selected'));
+  assert.ok(labResumeLine(7,part,[3,4,choice]).includes('selected'))
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Returning queue challenges distinguish excess capacity from lost events without grading untested settings.')
+ }
+
 `);
