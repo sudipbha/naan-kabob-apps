@@ -7353,4 +7353,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' per-CPU replay views show only completed comparisons with equal totals and clear them after reset.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let cap of [0,1,8,16,20,21,99999])for(let budget of [0,1,4,9,32]){
+  let frames=burstSeries(cap,budget,[4,12,1,0,10,7]);
+  for(let k=1;k<frames.length;k++){
+   let f=frames[k],old=frames[k-1].used;
+   for(let i=0;i<3;i++){
+    let occupancy=[old,old+f.accepted,f.used][i],a=i===2?Math.max(old-budget,0):old;
+    let svg=burstQueue(f,i);assert.ok(svg.includes('Older '+a+', New '+(occupancy-a)+', Free '+(cap-occupancy)+'.'));
+    assert.ok(!svg.includes('NaN')&&!svg.includes('Infinity'));assert.ok(svg.length<9000);count++
+   }
+  }
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' FIFO queue snapshots distinguish older events from new arrivals and stay bounded for large capacities.')
+ }
+
 `);
