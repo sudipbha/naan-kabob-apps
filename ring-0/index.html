@@ -2713,7 +2713,7 @@ function plotRig(i,r,x,y,b=rb===1){
  }
  case 6:return poolPicture(r)
  case 7:return wirePicture(r)
- case 8:title='Reader vs reclaim · ticks';bar(30,39,d*29,c);line(30+a*29,31,30+a*29,65,g);dot(30+f*29,45,f<=d?e:p);txt(180,85,'Publish '+a+' · end '+d+' · free '+f);break;
+ case 8:return gracePicture(r);
  case 9:return perCpuPicture(r)
  case 10:title='Record state · tick '+f;cells([f>=(b?8:5)?'A ready':'A busy',f>=(b?6:3)?'B ready':'B busy'],(_,q)=>q.endsWith('busy')?g:c);txt(180,90,v+' → '+d+' visible',p);break;
  case 11:title='Move at tick '+(b?5:3)+' · total '+(b?60:40);cells(['A@'+u+' = '+a,'B@'+v+' = '+d],()=>c);txt(180,90,'Observed '+f,f===(b?60:40)?p:e);break;
@@ -6969,6 +6969,33 @@ function replaySavedTrials(t){
  
 
 
+
+ function graceSchedule(end,publish,free){
+  let ready=publish>=2,removed=ready&&publish<free,clear=free>end;
+  let verdict=!ready?'Publish blocked. Replacement is not ready until t2.':
+   !removed?'Reclaim blocked. The old object is still published.':
+   !clear?`Reclaim blocked. The old reader holds its copy through t${end}.`:
+   `Reclaim allowed at t${free} in this model.`+(free>end+1?' The reader finished earlier.':'');
+  return {end,publish,free,ready,removed,clear,allowed:removed&&clear,verdict}
+ }
+ function gracePicture(r){
+  if(!r.grace)return '';
+  let {end,publish,free,ready,allowed,verdict}=r.grace,x=t=>112+t*22;
+  let body='';
+  for(let j=0;j<=10;j++)body+=labelFX(x(j),15,String(j),paleFX,12);
+  for(let j=0;j<3;j++)body+=labelFX(7,37+j*26,['Old reader','Published','Reclaim'][j],paleFX,12,'start');
+  for(let tick=0;tick<=10;tick++){
+   let active=tick<=end,old=!ready||tick<publish;
+   let col=old?iceFX:mintFX;
+   body+=boxFX(x(tick)-9,24,18,15,active?iceFX:'#455571',active?iceFX:'#101a30',2);
+   body+=boxFX(x(tick)-9,49,18,16,col,old?'#102a40':'#123830',2)+labelFX(x(tick),62,old?'A':'B',col,12)
+  }
+  if(!ready)body+=labelFX(x(publish),62,'×',badFX,18);
+  body+=labelFX(x(free),90,allowed?'✓':'×',allowed?mintFX:badFX,18);
+  body+=labelFX(180,110,'A old · B replacement · ticks 0–10',paleFX,12);
+  return panelFX(body,`Reader holds A through t${end}. Publish requested at t${publish}. Reclaim requested at t${free}. ${verdict}`,118)
+ }
+
  function wirePicture(r){
   if(!r.wire)return '';
   let {frame,extra}=r.wire,lead=extra===8||extra===20,idle=extra===12||extra===20;
@@ -6990,7 +7017,7 @@ function replaySavedTrials(t){
   return panelFX(body+labelFX(180,129,'Million packets per second',paleFX,12),summary,136)
  }
  function rigPicture(r,previous){
-  return wirePicture(r)||perCpuPicture(r)||poolPicture(r)||rssPicture(r,previous)
+  return gracePicture(r)||wirePicture(r)||perCpuPicture(r)||poolPicture(r)||rssPicture(r,previous)
  }
 
  function perCpuPicture(r){
@@ -10066,7 +10093,9 @@ function rigA(i,pick,x,y){
 function rigB(i,pick,x,y){
  if(i===8){
   let end=pick(5,7),unpublish=[1,2,4][x],free=[3,6,8,10][y];
-  return labR('Grace period',`An old read-side section runs from t0 through t${end}. A replacement is ready at t2. Publish immediately and reclaim the old object at the earliest safe tick.`,'Publish at',[1,2,4],'Free at',[3,6,8,10],[['Publish',unpublish],['Reader ends',end],['Reclaim',free]],[['Ready and timely',unpublish===2],['Old reader gone',free>end],['Earliest safe tick',free===end+1]],`Read old @0 → publish @${unpublish} · ${free>end?'safe release':'reader still active'} @${free}`,'Read-copy-update (RCU) separates removal and reclamation. Here a grace period ends after the only pre-existing reader leaves. Real code uses the RCU API, never a guessed delay.','Must a grace period wait for every future reader?','No. A later reader can use the published replacement','Yes. All reading must stop forever','No. Free the old value as soon as a pointer changes','RCU protects pre-existing read-side sections. It does not serialize multiple writers. This schedule assumes replacement and read-side access use the correct primitives.',5)
+  let grace=graceSchedule(end,unpublish,free);
+  let model=labR('Grace period',`An old read-side section runs from t0 through t${end}. A replacement is ready at t2. Publish immediately and reclaim the old object at the earliest safe tick.`,'Publish at',[1,2,4],'Free at',[3,6,8,10],[['Publish',unpublish],['Reader ends',end],['Reclaim',free]],[['Ready and timely',unpublish===2],['Old reader gone',free>end],['Earliest safe tick',free===end+1]],`Publish t${unpublish} · reclaim t${free}. ${grace.verdict}`,'Read-copy-update (RCU) separates removal and reclamation. Here a grace period ends after the only pre-existing reader leaves. Real code uses the RCU API, never a guessed delay.','Must a grace period wait for every future reader?','No. A later reader can use the published replacement','Yes. All reading must stop forever','No. Free the old value as soon as a pointer changes','RCU protects pre-existing read-side sections. It does not serialize multiple writers. This schedule assumes replacement and read-side access use the correct primitives.',5)
+  model.grace=grace;return model
  }
  if(i===9){
   let n=pick(6,10),bytes=pick(9,17),stride=[8,16,24,32][x],count=[4,6,8,10][y],expected=Math.ceil(bytes/8)*8;

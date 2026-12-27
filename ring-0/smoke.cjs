@@ -6849,4 +6849,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' line-rate estimates account for frame bits, preamble and idle gap without treating rounded rates as worker counts.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1])for(let a=0;a<3;a++)for(let b=0;b<4;b++){
+  let r=rig(8,p,a,b),g=r.grace,chart=plotRig(8,r,a,b,!!p);
+  assert.equal(g.allowed,g.publish>=2&&g.free>g.publish&&g.free>g.end);
+  assert.equal(chart.includes('Reclaim allowed'),g.allowed);
+  assert.equal(r.ok,g.publish===2&&g.free===g.end+1);
+  assert.ok(chart.includes(g.verdict)&&r.trace.includes(g.verdict));
+  if(g.publish===1)assert.ok(r.trace.includes('Publish blocked')&&!r.trace.includes('safe release'));
+  if(g.publish===4&&g.free===3)assert.ok(r.trace.includes('still published'));
+  assert.equal(experimentMoment({trials:[{r,a,b}]},0).bar,chart);count++
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' grace period diagrams separate unready publication, lingering readers and valid but late reclamation.')
+ }
+
 `);
