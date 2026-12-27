@@ -5109,6 +5109,18 @@ function socketPython(ctx,source,trace=false,interactive=false){
 
  try{
   let statements=socketStatements(source);
+  function offerFix(index,method,fixed){
+   let tail=statements.slice(index+1);
+    let code=interactive?[fixed,...tail].join('\n'):[
+     (trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'",
+     ...statements.slice(0,index),fixed,...tail,'PY'
+    ].join('\n');
+    if(code.length<=12000&&code.split('\n').length<=300){
+     ctx.repair={method,code};
+     ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
+    }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
+
+  }
   for(let index=0;index<statements.length;index++){
    let raw=statements[index];
    let l=raw.trim(),m;
@@ -5119,6 +5131,16 @@ function socketPython(ctx,source,trace=false,interactive=false){
     log(`socketpair(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC, 0, [${a.fd}, ${b.fd}]) = 0`);continue
    }
    if(m=l.match(/^(\w+)\s*=\s*(?:socket\.)?socket\(\s*(?:socket\.)?AF_INET\s*,\s*(?:socket\.)?SOCK_DGRAM\s*\)$/)){create(m[1],true);continue}
+   
+   let ctor=l.match(/^(\w+(?:\s*,\s*\w+)?\s*=\s*socket\.)(\w+)(\s*\(.*\))$/);
+   if(ctor){
+    let [,prefix,typed,args]=ctor,expected=prefix.includes(',')?'socketpair':'socket';
+    if(typed!==expected&&nearCommand(typed.toLowerCase(),expected)){
+     offerFix(index,expected,prefix+expected+args);
+     fail("AttributeError: module 'socket' has no attribute '"+typed+"'")
+    }
+   }
+
    let print=l.startsWith('print(')&&l.endsWith(')'),prefix='';
    if(print)l=l.slice(6,-1).trim();
    if(m=l.match(/^(\w+)\.getsockname\(\)\s*,\s*(.+)$/)){prefix=addr(lookup(m[1]))+' ';l=m[2]}
@@ -5152,16 +5174,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(print)fixed='print('+fixed+')'
     }
 
-    let tail=statements.slice(index+1);
-    let code=interactive?[fixed,...tail].join('\n'):[
-     (trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'",
-     ...statements.slice(0,index),fixed,...tail,'PY'
-    ].join('\n');
-    if(code.length<=12000&&code.split('\n').length<=300){
-     ctx.repair={method,code};
-     ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
-    }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
-
+    offerFix(index,method,fixed);
     if(extra){
      ctx.note=op+'() takes no arguments. '+(op==='close'?'The socket is still open. ':'')+ctx.note;
      fail('TypeError: '+op+'() takes no arguments')

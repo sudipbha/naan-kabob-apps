@@ -4862,4 +4862,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Compact corrections replace the generic option list with one command and clear on successful retry.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let i of [0,1]){
+  openTerminal(i,'lab',0);let t=activeTerm,method=i?'socketpair':'socket';
+  for(let typo of i?['soketpair','socketpiar','socketpaiR']:['soket','sockte','Socket']){
+   let code=t.prompts[0].replace('socket.'+method+'(','socket.'+typo+'(');
+   shellSubmit(code);assert.equal(t.repair.method,method);assert.ok(t.repair.code.includes('socket.'+method+'('));
+   assert.ok($('#shellLog').textContent.includes('AttributeError: module'));shellSubmit(t.repair.code);assert.ok(!t.repair);count++
+  }
+  modal.close();closeTerminal()
+ }
+ openTerminal(0,'lab');let t=activeTerm;shellSubmit('python3');
+ shellSubmit('import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",9000));s.sendto(b"test",s.getsockname());a,b=socket.soketpair();print(s.recvfrom(4))');
+ assert.equal(t.packets,1);assert.ok(!t.repair.code.includes('sendto'));shellSubmit(t.repair.code);
+ assert.equal(t.packets,1);assert.equal(t.udpStats.UdpInDatagrams,1);assert.ok(t.python.names.has('b'));
+ shellSubmit('other=socket.unknown()');assert.ok(!t.repair);
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' socket constructor spelling repairs retain trace mode and skip previously executed interactive sends.')
+ }
+
 `);
