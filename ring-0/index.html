@@ -5847,14 +5847,34 @@ function experimentMoment(run,at){
  caption+=missed.length?'Check '+missed.join(', ')+'.':'All model checks pass. Practice only. Return to the lab.';
  return {cells,caption}
 }
-function experimentCompare(t){
- if(!t.replay?.trials)return '';
- let {a,b,r}=t.lastTrial;
- return [r.one,r.two].map((key,i)=>{
-  let x=i?a:(a+1)%r.opts.length,y=i?(b+1)%r.alts.length:b;
-  return `<button onclick="shellWrite('./experiment ${x} ${y}')">Try ${esc(key)} · ${esc(String(i?r.alts[y]:r.opts[x]))}</button>`
- }).join('')
+
+function nextSetting({a,b,r}){
+ let width=r.opts.length,height=r.alts.length;
+ // Alternate direction across rows. On an odd-by-odd grid, rotate the
+ // starting column each row so the last row connects to the first.
+ if(height%2&&width%2){
+  let start=(width-b%width)%width;
+  if(a===(start+width-1)%width)return [a,(b+1)%height];
+  return [(a+1)%width,b]
+ }
+ let transpose=height%2===1;
+ let [x,y,w,h]=transpose?[b,a,height,width]:[a,b,width,height];
+ if(x===(y%2?0:w-1))y=(y+1)%h;
+ else x+=y%2?-1:1;
+ return transpose?[y,x]:[x,y]
 }
+function experimentCompare(t){
+ if(!t.replay?.trials)return [];
+ let {a,b,r}=t.lastTrial,[x,y]=nextSetting(t.lastTrial);
+ let options=[[x,y],x===a?[(a+1)%r.opts.length,b]:[a,(b+1)%r.alts.length]];
+ let buttons=options.map(([u,v])=>{
+  let key=u===a?r.two:r.one,value=u===a?r.alts[v]:r.opts[u];
+  return `<button onclick="shellWrite('./experiment ${u} ${v}')">Try ${esc(key)} · ${esc(String(value))}</button>`
+ });
+ if(r.ok)buttons.unshift('<button onclick="modal.close()">Return to experiment</button>');
+ return buttons
+}
+
 
 function replayMoment(value){
  let t=activeTerm,run=t?.replay;
@@ -7052,7 +7072,7 @@ function shellGuide(t){
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  let suggested=[fix,routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))
  }

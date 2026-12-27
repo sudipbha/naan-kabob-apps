@@ -4252,4 +4252,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' port and buffer combinations distinguish an empty UDP message from an empty queue in the next-read prompt.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),checks=0;
+ for(let i=0;i<24;i++)for(let p of [0,1]){
+  let a=0,b=0,r=rig(i,p,0,0),seen=new Set();
+  for(let k=0;k<r.opts.length*r.alts.length;k++){
+   assert.ok(a>=0&&a<r.opts.length&&b>=0&&b<r.alts.length);
+   assert.ok(!seen.has(a+','+b));seen.add(a+','+b);
+   let [x,y]=nextSetting({a,b,r});assert.ok((x===a)!==(y===b));a=x;b=y;checks++
+  }
+  assert.equal(a,0);assert.equal(b,0);
+  openTerminal(i,'rig',p,0,0);let t=activeTerm;
+  shellSubmit('./experiment 0 0');let menu=shellGuide(t);
+  assert.equal(menu.split('<details')[0].split('<button').length,2);
+  assert.equal(menu.split('Try ').length,3);
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(checks+' experiment settings form single-control comparisons, with one recommendation and a secondary option.')
+ }
+
 `);
