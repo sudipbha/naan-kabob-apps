@@ -2811,4 +2811,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(tested+' layout, namespace, frame pool and timing checks offer corrective feedback without modifying the original question.')
  }
 
+
+ {
+ let tested=0;
+ for(let w=12;w<16;w++)for(let fn of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,a,,t]=fn(w,n),wrong;
+  if(w===12)wrong=t.tail==null?t.count*t.width:t.count;
+  if(w===13)wrong=t.mode==='max'?t.force:a-1;
+  if(w===14)wrong=t.list?t.list.filter(x=>x===null).length:t.issued+t.failed;
+  if(w===15)wrong=t.failed?t.issued+t.failed-t.submitted:t.issued-t.submitted;
+  assert.equal(proofFeedback(t,a,a),'');assert.equal(proofFeedback(t,-9999,a),'');
+  if(wrong!==a){assert.ok(proofFeedback(t,wrong,a).length>20);tested++}
+ }
+ assert.ok(tested>900);
+ state.quests={};save();trail=pathJob(14,4);openProof();
+ judgeProof(liveCheck.trace.failed+liveCheck.trace.issued);assert.ok(main.innerHTML.includes('Exclude null results'));
+ assert.ok(!proof(14).learned&&!proof(14).first);
+ console.log('Verifier feedback distinguishes record limits, unknown bits, null lookups and unresolved reservations across both practice stages.')
+ }
+
 `);

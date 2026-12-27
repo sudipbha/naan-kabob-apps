@@ -4127,9 +4127,53 @@ function systemsFeedback(t,v){
  return ''
 }
 
+
+function verifierFeedback(t,v){
+ if(t.kind==='packed'&&!t.events){
+  let {prefix,count,width}=t;
+  if(t.tail!=null){
+   if(v===count)return 'That is the count of complete records. Indexing starts at zero.';
+   if(v===count+1)return 'The trailing bytes form an incomplete record. Only full records have a safe index.'
+  }else if(prefix){
+   if(v===count*width)return `That covers the records alone. Include the ${prefix}-byte prefix.`;
+   if(v===prefix+(count-1)*width)return 'That is where the last record begins. Include its full width.';
+   if(v===prefix+count*width-1)return 'That is the final byte index. The required length includes byte zero.'
+  }
+ }
+ if(t.kind==='bits'){
+  let free=(t.mask&~t.force).toString(2).replaceAll('0','').length;
+  if(t.mode==='count'){
+   if(v===free)return 'That counts free bits. Each can be zero or one independently.';
+   if(v===2**free-1)return 'Include the case where every retained bit is zero.'
+  }
+  if(t.mode==='max'){
+   if(v===t.mask&&t.force)return 'That is the AND mask alone. Apply the OR operation too.';
+   if(v===t.force)return 'That includes only forced ones. Set the variable positions to one for the maximum.';
+   if(v===2**free)return 'That counts possible outputs. The question asks for the largest value.'
+  }
+ }
+ if(t.kind==='lookup'){
+  if(t.list){
+   let misses=t.list.filter(x=>x===null).length;
+   if(v===misses)return 'That counts missing pointers only. A present pointer can also name a slot above the limit.';
+   if(v===t.list.filter(x=>x!==null&&x>t.cap).length)return 'That counts oversized slot numbers. The missing pointers also require a skip.';
+   if(v===t.list.filter(x=>x!==null&&x<=t.cap).length)return 'That counts readable slots. Count the skipped ones instead.'
+  }else{
+   if(v===t.failed)return 'Those lookups returned null. The readable group is the remaining non-null results.';
+   if(v===t.issued+t.failed)return 'That includes every lookup attempt. Exclude null results before reading.'
+  }
+ }
+ if(t.kind==='reserve'){
+  if(t.failed&&v===t.issued+t.failed-t.submitted)return 'A failed reservation never acquired a record. Only successful reservations need a decision.';
+  if(t.discarded&&v===t.issued-t.submitted)return 'That includes already discarded records. A discard ends ownership just like submission.';
+  if(v===t.issued)return 'That is the number acquired. Subtract reservations that already reached a final state.'
+ }
+ return ''
+}
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
@@ -4183,7 +4227,7 @@ function judgeProof(value,now=Date.now()){
  writeProof(w,j,{repair,solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
  liveCheck=null;
  let title=!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory';
- let feedback=proofFeedback(trace,value,answer);
+ let feedback=j===0&&!n?'':proofFeedback(trace,value,answer);
  let message=`${answer} · ${feedback||hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
  if(ok&&help&&repair)message+='Try a fresh example without a hint to clear this miss.';
  wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+(trace.kind?'Answer · ':'Answer in bytes · ')+message:message,readReplay(trace));playCue(ok?learned&&!p.learned?'finish':'win':'fail')
