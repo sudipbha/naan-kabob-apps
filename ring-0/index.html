@@ -7097,8 +7097,10 @@ function reconcile(local,remote){
  for(let k=0;k<24;k++){let a=local.labSteps?.[k],b=remote.labSteps?.[k];if(a||b)combined.labSteps[k]=(b?.time||0)>(a?.time||0)?b:a}
 
  let left=local.study||{},right=remote.study||{};
- let samePlan=left.locked&&left.locked===right.locked;
- combined.study=samePlan&&left.phase!==right.phase?(left.phase>right.phase?left:right):(right.time||0)>(left.time||0)?right:left;
+ // Each completed stage backs a guided step. A later edit to an earlier
+ // stage cannot retract it. Keep measurements and decisions with their plan.
+ let lp=left.phase??0,rp=right.phase??0;
+ combined.study=lp!==rp?(lp>rp?left:right):(right.time||0)>(left.time||0)?right:left;
  combined.research={};
  for(let i=0;i<24;i++){
   let a=local.research?.[i],b=remote.research?.[i];if(!a&&!b)continue;

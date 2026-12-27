@@ -3650,4 +3650,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Separate notebook text fields merge, while conflicting edits remain available locally without overwriting the save.')
  }
 
+
+ {
+ let comparisons=0;
+ for(let p=1;p<=4;p++)for(let q=0;q<p;q++)for(let skew of [-100,0,100]){
+  let achieved={study:{phase:p,time:200,batch:4,margin:2,real:0,hyp:'Verified',setup:'Controlled',locked:'one'}};
+  let older={study:{phase:q,time:200+skew,batch:4,margin:2,real:0,hyp:'Earlier',setup:'Different',locked:q?'two':undefined}};
+  for(let result of [reconcile(achieved,older),reconcile(older,achieved)]){
+   assert.equal(validSave(result).study.phase,p);assert.equal(result.study.hyp,'Verified');
+   assert.equal(result.study.setup,'Controlled');assert.equal(result.study.locked,'one');
+   for(let w=48;w<52;w++)assert.equal(yearDone(w,3,result),w-47<=p);
+   comparisons++
+  }
+ }
+ let same={study:{phase:1,time:303,locked:'same',verdict:1}},changed={study:{phase:1,time:305,locked:'same',verdict:0}};
+ assert.equal(reconcile(same,changed).study.verdict,0);assert.equal(reconcile(changed,same).study.verdict,0);
+ console.log(comparisons+' notebook merges retain completed stages across clock skew without splicing two plans together.')
+ }
+
 `);
