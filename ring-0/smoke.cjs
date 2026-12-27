@@ -5134,4 +5134,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' lab history merges retain untimed attempts, consistent ties and deliberate newer undos without manufacturing stars.')
  }
 
+
+ {
+ let count=0;
+ for(let n=0;n<60;n++){
+  let miss={dueTime:{[n]:100},due:{[n]:{step:-1,alternate:true,at:400}},cursorTime:100,inputDraft:{[n]:'12'},resume:{kind:'quiz',id:n,orderCount:1}};
+  let win={dueTime:{[n]:100},due:{[n]:{step:0,at:900}},passed:{[n]:true},cursorTime:80};
+  for(let [a,b] of [[miss,win],[win,miss]]){
+   let result=reconcile(a,b);assert.equal(result.due[n].step,0);assert.ok(!result.inputDraft?.[n]);assert.equal(result.resume.orderCount,0);
+   assert.equal(miss.inputDraft[n],'12');assert.equal(miss.resume.orderCount,1);count++
+  }
+  miss.dueTime[n]=101;win.cursorTime=120;
+  for(let [a,b] of [[miss,win],[win,miss]]){
+   let result=reconcile(a,b);assert.equal(result.due[n].step,-1);assert.equal(result.inputDraft[n],'12');
+   assert.equal(retryCard(Math.floor(n/5),result),n);assert.equal(drillCard(n,result)[0],'New example');count++
+  }
+ }
+ console.log(count+' card merges resolve exact ties, retain later misses and prevent stale drafts or order steps from crossing examples.')
+ }
+
 `);

@@ -8007,7 +8007,34 @@ const payloadKeys=['research','study','id','passed','due','dueTime','defended','
 const capture=()=>JSON.parse(JSON.stringify(Object.fromEntries(payloadKeys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]))));
 
  
- function mergeLabSteps(a,b){
+ 
+ function cardCheckpointSource(local,remote,n){
+  let a=local.dueTime?.[n]||0,b=remote.dueTime?.[n]||0;
+  if(a!==b)return b>a?remote:local;
+  let x=local.due?.[n],y=remote.due?.[n];
+  if(!a&&(!x||!y))return y?remote:local;
+  let rank=d=>d?.step??3;
+  if(rank(x)!==rank(y))return rank(y)>rank(x)?remote:local;
+  if(x?.alternate!==y?.alternate){
+   let score=d=>d?.alternate===true?2:d?.alternate===false?1:0;
+   return score(y)>score(x)?remote:local
+  }
+  return (y?.at||0)>(x?.at||0)?remote:local
+ }
+ function retainCardDraft(combined,cursor,src,n){
+  if(cursor===src||!/^([0-9]|[1-5][0-9])$/.test(n))return;
+  let prior=cursor.due?.[n],winner=src.due?.[n];
+  if((cursor.dueTime?.[n]||0)===(src.dueTime?.[n]||0)&&prior?.step===winner?.step&&prior?.alternate===winner?.alternate)return;
+  if(combined.inputDraft||src.inputDraft?.[n]!=null){
+   combined.inputDraft={...combined.inputDraft};
+   if(src.inputDraft?.[n]!=null)combined.inputDraft[n]=src.inputDraft[n];
+   else delete combined.inputDraft[n]
+  }
+  let p=combined.resume;
+  if(p?.kind==='quiz'&&p.id===Number(n)&&p.orderCount)combined.resume={...p,orderCount:0}
+ }
+
+function mergeLabSteps(a,b){
   if(!a||!b)return a||b;
   let x=Number.isSafeInteger(a.time)?a.time:0,y=Number.isSafeInteger(b.time)?b.time:0;
   if(x!==y)return x>y?a:b;
@@ -8042,7 +8069,8 @@ function reconcile(local,remote){
   combined[data]={};combined[times]={};
   for(let n of new Set([...Object.keys(local[data]||{}),...Object.keys(remote[data]||{}),...Object.keys(local[times]||{}),...Object.keys(remote[times]||{})])){
    let a=local[times]?.[n]||0,b=remote[times]?.[n]||0;
-   let src=b>a||(!a&&!b&&local[data]?.[n]==null)?remote:local;
+   let src=data==='due'?cardCheckpointSource(local,remote,n):b>a||(!a&&!b&&local[data]?.[n]==null)?remote:local;
+   if(data==='due')retainCardDraft(combined,newer?remote:local,src,n);
    if(src[data]?.[n]!=null)combined[data][n]=src[data][n];combined[times][n]=Math.max(a,b)
   }
  }
