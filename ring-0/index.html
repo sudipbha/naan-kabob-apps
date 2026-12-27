@@ -8070,6 +8070,22 @@ function inspectLink(i){
 }
 
 
+
+ function guestPicture(t){
+  let up=t.net.left,reply=up&&t.echoFrom==='guest',body='';
+  for(let j=0;j<2;j++){
+   let x=j?193:5,col=!j?iceFX:up?mintFX:goldFX;
+   body+=boxFX(x,5,162,62,col);
+   body+=labelFX(x+81,24,j?'Guest · lo':'Host · lo',col,16);
+   body+=labelFX(x+81,43,j&&!up?'Down':'127.0.0.1',paleFX,15);
+   body+=labelFX(x+81,60,j?(t.nsEcho===1?'1 reply':(t.nsEcho||0)+' replies'):'Unchanged',col,13)
+  }
+  body+=lineFX(180,7,180,65,paleFX,'stroke-dasharray="4 5"');
+  if(reply)body+=`<path d="M328 28 q22 10 0 23 l2 -7 m-2 7 l8 1" stroke="${mintFX}" stroke-width="2.3" fill="none"/>`+moverFX(boxFX(325,47,7,7,mintFX,mintFX,3),0,-21);
+  let label=reply?'Reply stayed inside guest':up?'Same IP · separate loopbacks':'Host lo cannot answer for guest';
+  return panelFX(body+labelFX(180,87,label,paleFX,15),`${label}. Guest replies so far ${t.nsEcho||0}.`,96)
+ }
+
  function linkPicture(t){
   let {pair,left,right}=t.net,ready=pair&&left&&right;
   let body='',from=t.echoFrom,echo=ready&&(from==='A'||from==='B');
@@ -8102,14 +8118,14 @@ function networkTiles(t){
  let end=up=>!s.pair?'Absent':up?'Enabled':'Down';
  let cells=t.part?[['A · va',end(s.left),!s.left],['Carrier',ready?'Yes':'No',!ready],['B · vb',end(s.right),!s.right]]:
   [['Host lo','Up',false],['Shared?','No',false],['Guest lo',s.left?'Up':'Down',!s.left]];
- return (t.part?linkPicture(t):'')+'<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
+ return (t.part?linkPicture(t):guestPicture(t))+'<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
 }
 
  function namespaceInterfaces(t,ns,op){
   let s=t.net,guest=ns==='guest',a=ns==='A',dev=a?'va':'vb',up=a?s.left:s.right;
   if(!/^(?:(?:-br|-brief|-4|-6|-s|-stats|-statistics) )*(?:link|l|a|addr|address)(?: |$)/.test(op))return;
   let peer=guest||!s.pair?null:{dev,up,carrier:s.left&&s.right,id:a?1:2};
-  let view={ns:true,up:guest&&s.left,peer,echo:t.nsEcho||0};
+  let view={ns:true,guest,up:guest&&s.left,peer,echo:t.nsEcho||0};
   let output=interfaceReport(view,'ip '+op);
   if(output===undefined)return;
   t.note=guest?'This is guest lo. The host has a separate loopback.':!s.pair?'No pair exists yet. Create it to connect A and B.':
@@ -8484,7 +8500,7 @@ function interfaceReport(t,cmd){
   if(stats){
    if(local&&!t.ns&&t.kind==='lab'&&t.i===0)t.note=loopbackChange(t);
    let bytes=local?(t.ns?0:5120+(t.wire||0)):0,packets=local&&!t.ns?64+t.packets:0;
-   if(t.ns&&t.echo&&(peer||local&&t.up)){
+   if(t.ns&&t.echo&&(peer||local&&t.guest)){
     packets=t.echo*(local?2:1);bytes=packets*(local?84:98)
    }
    let bw=Math.max(9,String(bytes).length),pw=Math.max(4,String(packets).length);

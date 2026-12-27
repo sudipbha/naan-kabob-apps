@@ -7426,4 +7426,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(saved,JSON.stringify(capture()));console.log(n+' namespace link states animate request and reply only on verified pings in the correct direction.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(9);let t=activeTerm;
+ let run=c=>terminalRun(t,c),stats='ip -n guest -s link show lo',host=run('ip -s link show lo');
+ run(t.prompts[2]);assert.ok(networkTiles(t).includes('Host lo cannot answer'));assert.ok(!t.nsEcho);
+ run(t.prompts[1]);assert.ok(networkTiles(t).includes('separate loopbacks'));
+ run(t.prompts[2]);assert.ok(networkTiles(t).includes('Reply stayed inside guest'));
+ assert.ok(run(stats).includes('168    2'));run('ip -n guest link set lo down');
+ assert.ok(run(stats).includes('168    2'));assert.ok(!t.netVerified);
+ run(t.prompts[2]);assert.equal(t.nsEcho,1);assert.ok(!networkTiles(t).includes('transitFX'));
+ run(t.prompts[1]);run(t.prompts[2]);assert.ok(run(stats).includes('336    4'));assert.equal(run('ip -s link show lo'),host);
+ modal.close();closeTerminal();openTerminal(9,'lab',1);t=activeTerm;
+ for(let i of [1,2,3,4])run(t.prompts[i]);assert.ok(!run('ip -n A -s link show lo').includes('168    2'));
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Guest loopback keeps prior ping counts across link changes without copying them onto host or veth namespace loopbacks.')
+ }
+
 `);
