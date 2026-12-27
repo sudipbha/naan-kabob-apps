@@ -5169,4 +5169,13 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 60 alternate cards name their topic on the path for new attempts and returning players without changing the question.')
  }
 
+
+ {
+ let first=levels[0].slice(3,8);
+ assert.ok(first[0][1].includes('called a frame')&&first[3][1].includes('a function that reads'));
+ assert.ok(secondLook[2][0].includes('adapter')&&first[4][1].includes('Native XDP'));
+ assert.equal(first[4][2].split('|').length,4);
+ console.log('First-sector questions introduce frames, interfaces, receive calls and native XDP before the ordering puzzle.')
+ }
+
 `);
