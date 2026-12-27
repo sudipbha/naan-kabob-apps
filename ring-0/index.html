@@ -2550,7 +2550,7 @@ function plotRig(i,r,x,y,b=rb===1){
   q.forEach((n,j)=>line(58+80*j,50,n?264:96,76,n?g:c));
   cells((b?[6,5,1,4]:[7,2,3,4]).map((n,j)=>'ABCD'[j]+' · '+n),j=>q[j]?g:c,25);cells(['Q0 · '+a,'Q1 · '+d],j=>j?g:c,71);break
  }
- case 6:title='Rings / app / free frames';for(let j=0;j<(b?48:32);j++)bar(28+j%16*19,31+20*Math.floor(j/16),14,j<a?c:j<a+d?g:p);if(f<0)txt(180,98,'Short by '+(-f),e);break;
+ case 6:return poolPicture(r)
  case 7:title='Millions of packets / second';bars([['Wire',a],['Workers',d]]);break;
  case 8:title='Reader vs reclaim · ticks';bar(30,39,d*29,c);line(30+a*29,31,30+a*29,65,g);dot(30+f*29,45,f<=d?e:p);txt(180,85,'Publish '+a+' · end '+d+' · free '+f);break;
  case 9:title='Space in bytes · '+v+' slots';bars([['Reserved',a],['Need',d]]);break;
@@ -6805,7 +6805,23 @@ function replaySavedTrials(t){
  }
 
 
- function rssPicture(r,prior){
+ 
+ function poolPicture(r){
+  if(!r.pool)return '';
+  let {n,batch,held,free}=r.pool;
+  let status=free<0?`${-free} over capacity · cannot allocate`:free<4?`${free} free · need 4 spare`:`${free} free · reserve met`;
+  let body=labelFX(180,16,`FILL ${batch} · TX ${batch} · App ${held} · Pool ${n}`,iceFX);
+  let groups=Math.max(n,2*batch+held)/4;
+  for(let j=0;j<groups;j++){
+   let k=j*4,off=k>=n,label=k<batch?'F':k<2*batch?'T':k<2*batch+held?'A':'·';
+   let x=14+j*28,y=26,color=off?badFX:label==='F'?iceFX:label==='T'?goldFX:label==='A'?mintFX:paleFX;
+   body+=boxFX(x,y,24,26,color,off?'#431d2c':'#101a30',4)+labelFX(x+12,y+18,off?'×':label,color,15)
+  }
+  body+=labelFX(180,71,'4 frames per tile · dots are free',paleFX,12)+labelFX(180,90,status,free<4?badFX:mintFX);
+  return panelFX(body,`Pool ${n}. Requested ${batch} FILL, ${batch} TX and ${held} app frames. ${status}.`,100)
+ }
+
+function rssPicture(r,prior){
   if(!r.routing)return '';
   let {loads,route}=r.routing,rows=[[],[]],svg='',labels=[];
   loads.forEach((load,j)=>rows[route[j]].push({load,j}));
@@ -6838,10 +6854,10 @@ function experimentMoment(run,at){
   let base=run.trials[0].r.readings;
   let sourceCall=at?'Replication · first run below each result':'First run';
   let summary=at?'First run: '+base.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. ':'';
-  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:poolPicture(r)||rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
- let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),false,at?trialChange(previous.r.readings[i][1],v,key):'']);
+ let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),!!r.pool&&i===2&&v<4,at?trialChange(previous.r.readings[i][1],v,key):'']);
  let isolated=at&&((a!==previous.a)!==(b!==previous.b));
  let missed=r.tests.filter(([,ok],i)=>!ok&&(!isolated||!previous.r.tests[i][1])).map(([key])=>key);
  let caption=rssMove(r,at?previous.r:null)+(isolated?'':`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `);
@@ -6849,7 +6865,7 @@ function experimentMoment(run,at){
  if(r.ok)caption+='All model checks pass. Practice only. Return to the lab.';
  else if(missed.length)caption+='Check '+missed.join(', ')+'.';
  caption=caption.trim();
- return {cells,caption,bar:rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
+ return {cells,caption,bar:poolPicture(r)||rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
@@ -9802,7 +9818,8 @@ function rigA(i,pick,x,y){
  }
  if(i===6){
   let n=pick(32,48),batch=[4,8,12,16][x],held=[0,4,8,12][y],need=pick(8,12),free=n-held-batch*2;
-  return labR('UMEM pressure',`Share ${n} AF_XDP frames. Hold exactly ${need} for the app. Supply equal FILL and TX batches and keep ≥4 spare. Maximize batch size.`,'Frames per batch',[4,8,12,16],'Held by app',[0,4,8,12],[['Two rings',2*batch],['App',held],['Free',free]],[['Required hold',held===need],['Spare capacity',free>=4],['Largest batch',batch===Math.floor((n-need-4)/8)*4]],`UMEM balance  ·  ${n} − ${batch} − ${batch} − ${held} = ${free}`,'FILL gives frames to the kernel for receive. TX submits frames for transmission. Every frame has one owner. Other rings start empty.','When can a transmitted frame be recycled?','After ownership returns via the completion ring','Immediately after publishing its TX descriptor','Whenever a different RX frame arrives','Single-producer and single-consumer rings require correct ownership. Reusing one address while the kernel owns it risks corruption.',4)
+  let model=labR('UMEM pressure',`Share ${n} AF_XDP frames. Hold exactly ${need} for the app. Supply equal FILL and TX batches and keep ≥4 spare. Maximize batch size.`,'Frames per batch',[4,8,12,16],'Held by app',[0,4,8,12],[['Two rings',2*batch],['App',held],['Balance',free]],[['Required hold',held===need],['Spare capacity',free>=4],['Largest batch',batch===Math.floor((n-need-4)/8)*4]],`UMEM balance  ·  ${n} − ${batch} − ${batch} − ${held} = ${free}${free<0?' · request exceeds pool by '+(-free):' free'}`,'FILL gives frames to the kernel for receive. TX submits frames for transmission. Every frame has one owner. Other rings start empty.','When can a transmitted frame be recycled?','After ownership returns via the completion ring','Immediately after publishing its TX descriptor','Whenever a different RX frame arrives','Single-producer and single-consumer rings require correct ownership. Reusing one address while the kernel owns it risks corruption.',4)
+  model.pool={n,batch,held,free};return model
  }
  let rate=pick(10,25),frame=pick(64,128),extra=[0,8,12,20][x],pipes=[1,2,3,4][y],mpps=rate*1000/(8*(frame+extra)),required=Math.ceil(rate*1000/(8*(frame+20)*8));
  return labR('Line-rate budget',`At ${rate} Gb/s a frame is ${frame} bytes including FCS. Include 8 bytes preamble/SFD and 12 byte-times of gap. Use the fewest 8 Mpps workers.`,'Extra byte-times',[0,8,12,20],'Ideal workers',[1,2,3,4],[['Mpps',mpps],['Capacity',pipes*8],['ns/frame',1000/mpps]],[['Wire accounting',extra===20],['Fewest workers',pipes===required]],`${rate} × 1000 / (8 × ${frame+extra}) = ${rndR(mpps)} Mpps`,'Mpps means million packets per second. Divide line rate by the total bits per frame interval, then round workers upward. Ignore PHY coding and contention.','Does this prove a driver reaches line rate?','No. Verify with independent traffic and loss counters','Yes. Worker rates scale perfectly','Yes. Program test runs include all NIC costs','A program test run omits real queue contention and may not represent the receive path, driver or workload.',8)

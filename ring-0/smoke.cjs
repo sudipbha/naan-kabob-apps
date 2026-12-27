@@ -6658,4 +6658,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' observation windows distinguish hidden backlog growth from steady service and compare only like-for-like loss totals.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let p of [0,1])for(let x=0;x<4;x++)for(let y=0;y<4;y++){
+  let r=rig(6,p,x,y),pic=plotRig(6,r,x,y,!!p),size=p?48:32;
+  let free=size-2*r.opts[x]-r.alts[y];
+  assert.equal(pic,poolPicture(r));assert.ok(!pic.includes('NaN'));
+  let tiles=s=>(pic.split('>'+s+'</text>').length-1)*4;
+  assert.equal(tiles('F'),r.opts[x]);assert.equal(tiles('T'),r.opts[x]);
+  assert.equal(tiles('A'),Math.min(r.alts[y],size-2*r.opts[x]));
+  assert.equal(tiles('×'),Math.max(0,-free));assert.equal(tiles('·'),Math.max(0,free));
+  assert.equal(tiles('F')+tiles('T')+tiles('A')+tiles('·'),size);
+  assert.equal(pic.includes('reserve met'),free>=4);
+  assert.equal(pic.includes('cannot allocate'),free<0);
+  let m=experimentMoment({trials:[{r,a:x,b:y}]},0);
+  assert.equal(m.bar,pic);assert.equal(m.cells[2][2],free<4);count++
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' frame-pool diagrams separate FILL, TX, application, spare and impossible requests without inventing frames.')
+ }
+
 `);
