@@ -2412,6 +2412,34 @@ const cardReasons=[
  "The throughput chart looks better but deliveries went missing. Decide whether to ship.",
  "A benchmark looks promising. Choose a conclusion the measurements actually support."
 ];
+
+const repeatBrief=[
+ 'Records doubled from 4 to 8 bytes. Recheck the last safe index in the new 48-byte buffer.',
+ 'The output range narrowed from 8–11 to 4–5. Which bits still need to vary?',
+ 'The map now has 6 slots instead of 4. Check that a miss and the first invalid slot both stay out.',
+ 'Three records now pass validation. Make sure no reservation blocks the next alert.',
+ 'The burst grew from 46 to 77 packets. Drain it under the new 32-packet limit per poll.',
+ 'Bucket B now carries 5 packets and C carries 1. Rebalance the queues to avoid a bottleneck.',
+ 'The pool grew to 48 frames and the app needs 12. Keep enough frames free for the next batch.',
+ 'The link now runs at 25 Gb/s with 128-byte frames. Recheck how many workers can keep up.',
+ 'The old reader now stays through tick 7. Reclaiming on the old schedule could interrupt it.',
+ 'There are now 10 possible CPUs and 17 bytes per value. Check that every padded copy fits.',
+ 'B now commits at tick 6 while A waits until tick 8. Check when the reader can actually see B.',
+ 'The transfer moved to tick 5 and grew to 60 units. Find the narrowest window that double-counts it.',
+ 'The fields before count are now wider. Recalculate its location and width before reading.',
+ 'The first burst grew to 31 records at 3 units each. Size the queue for both the burst and steady traffic.',
+ 'The target moved from p80 to p90. Find the tightest bucket that contains the new latency rank.',
+ 'The cycle now lasts 6 packets. Test whether your sampling step still visits every phase.',
+ 'There are now 6 pairs and a 10 ns penalty for running second. Keep order from biasing the result.',
+ 'The empty run now costs 240 ns. Keep measurement overhead within 4 ns per item.',
+ 'Small frames now make up 75% of traffic. Compare both versions under the same new mix.',
+ 'Three of 200 probes arrived late. Check how omitting them changes the p99 latency estimate.',
+ 'Eight hosts now contribute 50 runs each. Estimate uncertainty using the independent hosts.',
+ 'The new sample has 8 paired differences. Rebuild the interval using the new sample size.',
+ 'A fifth pair joined the experiment. Recount possible sign assignments and both extreme tails.',
+ 'The allowed slowdown tightened from 3 to 2 ns. Check the new interval against that limit.'
+]
+
 function pathJob(w,j,data=state){
  let i=w<12?w:w<36?w-12:projectsFX[w-36][2],topic=w<12?levels[w][0]:w<36?rig(i).name:projectsFX[w-36][0];
  let why=w<12?incidentFX[w][1]:w<36?rigBrief[i][0]:projectsFX[w-36][3];
@@ -2426,7 +2454,7 @@ function pathJob(w,j,data=state){
  if(w>=48&&j===3)return job('study',topic);
  if(w>=36&&w<48&&j===1)return job('lab','Rebuild · '+incidentFX[projectsFX[w-36][1]][0],why,projectsFX[w-36][1],0);
  let b=j-1-(w>=36&&w<48?1:0);
- return job('rig',['Run','Replicate','Defend'][b]+' · '+rig(i).name,why,i,b)
+ return job('rig',['Run','Replicate','Defend'][b]+' · '+rig(i).name,w<36&&b===1?repeatBrief[i]:why,i,b)
 }
 function noteStep(kind,i,part){
  if(trail?.kind!==kind||trail.index!==i||trail.part!==part||trail.w<36)return;
@@ -8790,7 +8818,7 @@ function drawRig(focus){
  const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${fmtR(v)}</strong><small>${name}</small></div>`).join('')}</div>`;
  if(active){
 
-  body=`<p class="sceneBrief">${rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
+  body=`<p class="sceneBrief">${rb===1&&trail?.kind==='rig'&&trail.w<36?esc(repeatBrief[i]):rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
   if(feedback&&!feedback.startsWith('+')&&feedback!=='Replay complete'){advice=`<div id="rIssue" class="rError" role="status"><b>Check these constraints</b><br>${esc(feedback)}</div>`;feedback=''}
   body+=advice+`<div class="rButtons"><button class="primary" onclick="assessRig()">Test settings</button><button class="secondary" onclick="rigGuide()">Guide</button></div>`
  }else{

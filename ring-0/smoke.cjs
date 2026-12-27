@@ -4979,4 +4979,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' UDP and stream timeout inspections explain Python blocking flags and predict the next read without consuming it.')
  }
 
+
+ {
+ assert.equal(new Set(repeatBrief).size,24);
+ for(let i=0;i<24;i++){
+  let w=12+i,job=pathJob(w,2),data={research:{[i]:{level:1,v0:[0,0]}}};
+  assert.equal(resumeReason(job,data),repeatBrief[i]);assert.ok(job.why.length<130);
+  assert.ok(pathJob(w,1).why!==job.why);assert.ok(!experimentDraft(job,data));
+  data.research[i].draft1=[1,1];assert.ok(resumeReason(job,data).startsWith('Saved'));
+  assert.ok(resumeReason(pathJob(w,3),data).includes('both traces'))
+ }
+ console.log('All 24 replication introductions name the changed input while preserving saved settings and the defense step.')
+ }
+
 `);
