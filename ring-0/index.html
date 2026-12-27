@@ -5732,6 +5732,10 @@ function burstMoment(run,at){
  let caption=run.compare?`Capacity ${cap} · budget ${budget} · ${read+used+lost} events attempted.`:at?
   `${n} arrived. ${accepted} fit, ${drop} lost before the reader took ${take}.`:
   `Empty queue. ${cap} slots, up to ${budget} reads per burst.`;
+ if(run.prior){
+  let old=run.prior[at];
+  caption+=` Lost ${old.lost} → ${lost}. Queued ${old.used} → ${used}.`
+ }
  let total=read+used+lost;
  let cells=[['Read',read],['Queued',used],['Lost',lost,lost>0]];
  let bar='<span class="burstBar" aria-hidden="true">'+cells.map(([,v])=>`<i style="width:${total?100*v/total:0}%"></i>`).join('')+'</span>';
@@ -5742,7 +5746,22 @@ function burstMoment(run,at){
  return {cells,caption,bar,sourceCall:at&&!run.compare?n+' arrived · '+accepted+' fit · '+drop+' lost · '+take+' read':''}
 }
 
- function compareBursts(t,raw,budget,arrivals,claim){
+ 
+ function queueOrder(t,list,frames){
+  let before=t.queueTrial,key=list.join(','),sorted=[...list].sort((a,b)=>a-b).join(',');
+  t.queueTrial={key,sorted,frames};
+  if(!before||before.key===key||before.sorted!==sorted||before.frames.length!==frames.length||
+     !frames.every((f,i)=>f.cap===before.frames[i].cap&&f.budget===before.frames[i].budget)){
+   if(key==='8,8,2,4,20')t.note+=' Try 8, 8, 20, 2, 4 to move the largest burst earlier.';
+   return
+  }
+  t.replay.prior=before.frames;
+  let first=frames.findIndex((f,i)=>f.lost!==before.frames[i].lost);
+  t.replay.start=Math.max(0,first);
+  t.note=first<0?'Same bursts in a different order. Total loss stayed the same for each capacity. Compare the unread counts too.':'Only arrival order changed. Compare the previous and new totals at each capacity.'
+ }
+
+function compareBursts(t,raw,budget,arrivals,claim){
   let tuple=s=>s.trim().replace(/,$/,'').split(',').map(v=>v.trim());
   let args=tuple(raw),items=tuple(arrivals);
   if(!raw.includes(',')||!arrivals.includes(','))return "TypeError: 'int' object is not iterable. Use (4,) for a single value.";
@@ -5752,7 +5771,8 @@ function burstMoment(run,at){
   t.replay={frames,compare:true,unit:'Run',count:frames.length-1};
   t.note=failed?`The first run accounted for ${total} events. The assertion expected ${claim}, so Python stopped before another run. Check the burst sum.`:
    frames.length===1?`All ${total} events accounted for. Add another capacity to compare losses.`:`Same ${total} events in every run. Compare total loss and unread events as capacity changes.`;
-  let rows=frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' '));
+  if(!failed)queueOrder(t,list,frames);
+ let rows=frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' '));
   if(failed)rows.push('AssertionError');
   return rows.join('\n')
  }
@@ -5970,6 +5990,10 @@ function statsReplay(t,src){
  function listEdit(t,p,out){
   if(t.kind!=='lab'||t.repair||t.fieldPrompt||p.trace)return;
   let code=p.header+'\n'+p.body+p.end;
+  if(t.i===7&&t.replay?.unit==='Run'&&t.replay.frames){
+   if(out.endsWith('AssertionError'))selectLabValue(t,code,/assert read \+ used \+ lost == (\d+)/,'Edit expected total');
+   else selectLabValue(t,code,/for emitted in \(([\d, ]+)/,'Edit arrival bursts')
+  }
   if(t.i===2&&(t.replay?.unit==='Address'||out.startsWith('Practice mmap:'))){
    selectLabValue(t,code,/for i in \[([^\]\n]*)/,'Edit offsets');
    if(t.fieldPrompt)t.note=out.startsWith('Practice mmap:')?'Use n for the page size. Try n-1, n, n+1.':'The tuple shows a virtual page number and offset. Try n-1, n, n+1 to see the offset reset.'
@@ -7376,7 +7400,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''
@@ -7422,7 +7446,7 @@ function terminalRun(t,input,cleaned=false){
     out.push(pythonFixture(t,p.body,p.trace));
     if(raw.endsWith('\n'+p.end)){
      if(t.i===1)streamEdit(t,p.body,p.end,p.header);
-     else if(t.i===2||t.i===3)listEdit(t,p,out.at(-1));
+     else if(t.i===2||t.i===3||t.i===7)listEdit(t,p,out.at(-1));
      else if(!p.trace)udpEdit(t,p.body,p.end)
     }
    }

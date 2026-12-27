@@ -5576,4 +5576,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Queue comparisons respect edited arrivals, stop on a failed assertion and reconcile every completed run.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(7,'lab');let t=activeTerm,base=t.sample;
+ shellSubmit(base);let p=t.fieldPrompt;assert.equal(p.code.slice(p.from,p.to),'8, 8, 2, 4, 20');
+ let changed=base.replace('8, 8, 2, 4, 20','8, 8, 20, 2, 4');
+ shellSubmit(changed);assert.equal(t.replay.at,1);assert.ok($('#traceValues').innerHTML.includes('Lost 10 → 12'));
+ replayMoment(2);assert.ok($('#traceValues').innerHTML.includes('Lost 0 → 0'));
+ shellSubmit(base.replace('min(used, 4)','min(used, 8)'));assert.ok(!t.replay.prior);
+ shellSubmit(changed.replace('8, 8, 20, 2, 4','8, 8, 19, 3, 4'));assert.ok(!t.replay.prior);
+ shellSubmit(base.replace('8, 8, 2, 4, 20','8, 8'));p=t.fieldPrompt;assert.equal(p.code.slice(p.from,p.to),'42');
+ editSocketLine();let box=$('#shellBox');box.value=p.code.slice(0,p.from)+'16'+p.code.slice(p.to);shellSubmit();assert.equal(t.replay.frames.length,3);
+ shellSubmit('reset');assert.ok(!t.queueTrial);modal.close();closeTerminal();
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Matched burst permutations expose per-capacity differences and failed assertions select the expected total.')
+ }
+
 `);
