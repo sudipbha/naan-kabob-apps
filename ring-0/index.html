@@ -6165,6 +6165,13 @@ function readSplit(udp,chunk,rest){
  const group=data=>({length:data.length,preview:data.slice(0,6)});
  return {udp,chunk:group(chunk),rest:group(rest)}
 }
+
+ function streamVisual(t){
+  let s=t.python?.watch,f=t.singleStream;
+  if(!f||t.replay||t.repair||!s||s.closed||s.udp||s.splitStage==null)return splitTiles(t)+queuePanel(t);
+  return streamFrameArt(f)+(s.buf.length?queuePanel(t):'')
+ }
+
 function splitTiles(t){
  let r=t.readSplit;
  if(!r)return '';
@@ -6432,7 +6439,7 @@ function byteRead(line){
  function streamFrameArt(f){
   let {stop,atStop,size,shown,peek,eof,taken,left}=f;
   let header=stop==='open'?'Writer open':`${stop} · ${atStop} B queued at stop`;
-  let status=f.noCall?'No call · no EOF test':f.wait?f.wait+' · EOF unknown':eof?'EOF confirmed':peek?'Peek · no bytes removed':left?`${left} B still queued`:stop==='open'?'Empty · writer open':'Drained · check EOF next';
+  let status=f.noCall?'No call · no EOF test':f.wait?f.wait+' · EOF unknown':eof?'EOF confirmed':f.missed?'Retry the split':f.optional?'Split complete · EOF optional':peek?'Peek · no bytes removed':left?`${left} B still queued`:stop==='open'?'Empty · writer open':'Drained · check EOF next';
   let body=labelFX(180,17,header,stop==='open'?iceFX:goldFX,header.length>36?12:14);
   if(size){
    let width=324/shown.length;
@@ -6833,6 +6840,12 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
    }else if(e.message.startsWith('Practice Python')&&!e.message.includes('[0]'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
   }out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
+ if(ctx.kind==='lab'&&ctx.i===1&&interactive&&reads.length===1&&reads[0].streamFrame&&py.watch?.fd===reads[0].fd){
+  let frame=reads[0].streamFrame;
+  frame.optional=!ctx.part&&py.watch.splitStage===2;
+  frame.missed=!!py.watch.splitMiss;
+  ctx.singleStream=frame
+ }
  ctx.datagramMatch=matched&&reads.length===1;
  if(reads.length>1)ctx.replay={unit:'Read',reads,compare:true,count:reads.length-1};
  return out.join('\n')
@@ -9559,6 +9572,7 @@ function streamEdit(t,body,end,header){
   if(drained||checked){
    t.streamPrompt.matched=true;
    t.note='KER + NEL accounts for all six bytes in Challenge 1. '+(checked?'The extra read also confirmed EOF.':'The extra EOF check is optional here. Challenge 2 needs it.');
+   if(reads[1].streamFrame)reads[1].streamFrame.optional=true;
    reads[1].caption='All six bytes arrived in two reads. The queue is empty. An extra read can confirm EOF.'
   }
  }
@@ -9648,7 +9662,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.udpReceived=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
+ t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.udpReceived=null;t.singleStream=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -10565,7 +10579,7 @@ function shellSubmit(command){
  if(!closing&&(raw.trim()==='clear'||raw.trim()==='reset'))log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+streamVisual(t)+esc(t.note)+readHistory(t);
  if(log.dataset){if(!closing&&raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});

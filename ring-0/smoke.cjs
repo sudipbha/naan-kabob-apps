@@ -8105,4 +8105,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('The compact port timeout keeps both port numbers and the edit action without changing nonblocking feedback.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(1,'lab',p);let t=activeTerm;
+  shellSubmit(t.prompts[0]);replayMoment(1);
+  assert.ok($('#traceValues').innerHTML.includes(p?'Drained · check EOF next':'Split complete · EOF optional'));
+  shellSubmit('python3');for(let line of t.steps.slice(0,5))shellSubmit(line);
+  assert.ok(streamVisual(t).includes('still queued')&&streamVisual(t).includes('insertPeek'));
+  shellSubmit(t.steps[5]);
+  assert.ok(streamVisual(t).includes(p?'Drained · check EOF next':'Split complete · EOF optional'));
+  shellSubmit('b.recv(0)');assert.ok(streamVisual(t).includes('No call · no EOF test'));
+  shellSubmit('b.recv(1)');assert.ok(streamVisual(t).includes('EOF confirmed'));
+  shellSubmit('ss -xan');assert.ok(!streamVisual(t).includes('<svg'));
+  modal.close();closeTerminal()
+ }
+ openTerminal(1,'lab',1);let t=activeTerm;shellSubmit('python3');for(let line of t.steps.slice(0,4))shellSubmit(line);
+ shellSubmit('b.recv(6)');assert.ok(streamVisual(t).includes('Retry the split'));
+ modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Interactive stream art distinguishes optional EOF, required EOF, skipped calls and a missed split.')
+ }
+
 `);
