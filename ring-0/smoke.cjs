@@ -3215,4 +3215,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 09 distinguishes a stable ID from a moved count, then compares field-name resolution.')
  }
 
+
+ {
+ let snapshot=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(9,'lab',part);let t=activeTerm;
+  shellSubmit(t.prompts[0]);
+  for(let i=1;i<=(part?4:2);i++){
+   let menu=shellGuide(t);
+   assert.ok(menu.startsWith('<button onclick="shellInsert('+i+')">Next'));
+   assert.equal(menu.split('Next ·').length,2);
+   if(i>1)assert.ok(!menu.includes('Create pair'));
+   shellInsert(i);assert.equal($('#shellBox').value,t.prompts[i]);
+   shellSubmit()
+  }
+  assert.ok($('#shellLog').textContent.includes('1 received'));
+  assert.ok(shellGuide(t).includes('Return to challenge')&&!shellGuide(t).includes('Next · Ping'));
+  if(part){
+   shellSubmit('ip -n A link set va down');assert.ok(shellGuide(t).includes('Next · Enable A'));
+   shellSubmit('ip -n B link set vb down');shellSubmit('ip -n A link set va up');
+   assert.ok(shellGuide(t).includes('Next · Enable B'))
+  }else{
+   shellSubmit('ip -n guest link set lo down');assert.ok(shellGuide(t).includes('Next · Enable guest lo'))
+  }
+  shellSubmit('reset');assert.equal(shellGuide(t),t.shellMenu);modal.close();closeTerminal()
+ }
+ assert.equal(snapshot,JSON.stringify(capture()));
+ console.log('Both Lab 10 namespace traces offer the next applicable command and recover after either link goes down.')
+ }
+
 `);

@@ -5746,6 +5746,19 @@ function netSamples(t){
  return [[a,b,peer].join('\n'),pairCmd,'ip -n A link set va up','ip -n B link set vb up',peer]
 }
 
+
+function namespaceGuide(t){
+ if(!t.showNet||!t.net||!t.menuButtons)return t.shellMenu;
+ let {pair,left,right}=t.net;
+ let next=t.part?(!pair?1:!left?2:!right?3:4):(left?2:1);
+ let title=t.part?['','Create pair','Enable A · va','Enable B · vb','Ping B']:['','Enable guest lo','Ping guest lo'];
+ let end=t.part?4:2;
+ let first=`<button onclick="shellInsert(${next})">Next · ${title[next]}</button>`;
+ let more=t.menuButtons.slice(end+1).join('');
+ if(t.pingOK)first='<button onclick="modal.close()">Return to challenge</button>';
+ return first+t.menuButtons[0]+more
+}
+
 function networkTiles(t){
  if(!t.showNet||!t.net)return '';
  let s=t.net,ready=s.pair&&s.left&&s.right;
@@ -5771,6 +5784,7 @@ function namespaceInterfaces(t,ns,op){
 }
 
 function netPractice(t,cmd){
+ t.pingOK=false;
  cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
  t.showNet=cmd===pairCmd||/^ip (?:-n |netns )/.test(cmd);
  let s=t.net,m;
@@ -5801,6 +5815,7 @@ function netPractice(t,cmd){
    if(!s.pair||!(ns==='A'?s.left:s.right))return 'ping: connect: Network is unreachable';
    if(!s.left||!s.right)return '1 packets transmitted, 0 received, 100% packet loss'
   }else return 'Practice ping: use the destination in the lab example.';
+  t.pingOK=true;
   return `PING ${ip} (${ip}) 56(84) bytes of data.\n64 bytes from ${ip}: icmp_seq=1 ttl=64 time=0.036 ms\n1 packets transmitted, 1 received, 0% packet loss`
  }
 }
@@ -6089,7 +6104,7 @@ function terminalRun(t,input){
  if(t.fieldPrompt||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
  t.readSplit=null;
  t.repair=null;
- t.showNet=false;
+ t.showNet=false;t.pingOK=false;
  t.layoutView=null;
  t.replay=null;
  t.boundary=null;
@@ -6265,7 +6280,10 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
  t.launchNote=t.note;
  t.steps=kind==='lab'&&i<2?t.prompts[0].split('\n').slice(1,-1):[];
- t.step=0;t.shellMenu=`${t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`).join('')}<button onclick="shellSubmit('help')">help</button>`;
+ t.step=0;
+ t.menuButtons=t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`);
+ t.menuButtons.push(`<button onclick="shellSubmit('help')">help</button>`);
+ t.shellMenu=t.menuButtons.join('');
  dialog('Terminal',`<div class="shellUI">
  <small>Simulated Linux · ${kind==='lab'?'Earn stars in the lab.':'Practice only.'} Commands clear on exit.</small>
  <section id="shellReplay" hidden aria-label="Replay the last command">
@@ -6385,7 +6403,7 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
- if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+t.shellMenu;
+ if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+namespaceGuide(t);
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
