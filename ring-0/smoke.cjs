@@ -3089,4 +3089,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Socket syntax errors locate the editable line in interactive, traced and standalone blocks without running a partial send.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let [part,x,y,val,label] of [[0,8000,4,'8000','destination port'],[1,9000,3,'3','receive size'],[1,9000,1,'1','receive size']]){
+  openTerminal(0,'lab',part,x,y);let t=activeTerm,box=$('#shellBox'),before=box.setSelectionRange;
+  box.setSelectionRange=(a,b)=>{box.selectionStart=a;box.selectionEnd=b};
+  shellWrite(t.prompts[0]);shellSubmit();assert.ok(shellGuide(t).includes('Edit '+label));
+  editSocketLine();assert.equal(box.value.slice(box.selectionStart,box.selectionEnd),val);
+  assert.equal(box.value,t.prompts[0]);assert.equal(t.packets,1);
+  box.value=box.value.slice(0,box.selectionStart)+(part?'5':'9000')+box.value.slice(box.selectionEnd);
+  shellSubmit();assert.equal(t.packets,2);assert.ok(!t.repair&&!t.udpPrompt);assert.ok(t.note.includes('entire'));
+  assert.ok($('#shellLog').textContent.includes(part?"b'HELLO'":"b'PING'"));
+  box.setSelectionRange=before;modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('Lab 01 selects only the wrong destination or short receive size. Editing and rerunning sends one fresh packet without credit.')
+ }
+
 `);

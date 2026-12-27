@@ -4902,6 +4902,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
   }
   if(s.timeout){
    let ports=s.udp&&s.port&&py.lastPort&&py.lastPort!==s.port?'Last UDP send targeted '+py.lastPort+'. This socket listens on '+s.port+'. ':'';
+   if(!interactive&&ports)ctx.missedPort=py.lastPort;
    ctx.note='The read timed out. '+ports+(interactive?'The socket is still open. Check the sender and retry.':'The script ended. Tap ↑ to edit the last command and run it again.');
    fail('TimeoutError: timed out')
   }
@@ -5922,7 +5923,28 @@ function terminalLine(t,line){
  return `Practice shell: unsupported command. Type help for this lab.`
 }
 
+
+function udpEdit(t,body,end){
+ if(t.kind!=='lab'||t.i!==0||t.repair||t.python)return;
+ let port=t.missedPort,short=t.readSplit?.udp;
+ if(!port&&!short)return;
+ let rows=body.trimEnd().split('\n');
+ if(rows.length>298||rows.some(row=>row.includes(';'))||rows.filter(row=>row.includes('.sendto(')).length!==1||rows.filter(row=>/\.recv(?:from)?\(/.test(row)).length!==1)return;
+ let re=port?/^\s*\w+\.sendto\(.*,\s*\(\s*["'](?:localhost|127\.0\.0\.1)["']\s*,\s*(\d+)\s*\)\s*\)\s*$/:/\.recv(?:from)?\(\s*(\d+)\s*\)\s*\)*\s*$/;
+ let at=rows.findIndex(row=>re.test(row));
+ if(at<0)return;
+ let row=rows[at],match=row.match(re),value=match[1];
+ if(+value!==(port||t.readSplit.chunk.length))return;
+ let code=["python3 - <<'"+end+"'",...rows,end].join('\n');
+ if(code.length>12000)return;
+ let from=code.split('\n').slice(0,at+1).join('\n').length+1+row.lastIndexOf(value);
+ t.udpPrompt={code,line:at+2,from,to:from+value.length,label:port?'Edit destination port':'Edit receive size'};
+ if(port)t.note=t.note.replace('Tap ↑ to edit the last command and run it again.','Change the destination and run again.');
+ else t.note+=' Change the receive size and send a fresh datagram.'
+}
+
 function terminalRun(t,input){
+ t.missedPort=null;t.udpPrompt=null;
  if(t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
  t.readSplit=null;
  t.repair=null;
@@ -5962,7 +5984,10 @@ function terminalRun(t,input){
     if(p.body.trim().replace(/\s+/g,' ')===t.sample.split('(\nset -e\n')[1].split('\n) >')[0].trim().replace(/\s+/g,' ').replace(/^/,'set -e '))out.push(terminalLine(t,'bash experiment.sh'));
     else out.push('Practice shell: use bash experiment.sh for the paired run.');
    }
-   if(p.type==='py')out.push(pythonFixture(t,p.body,p.trace));
+   if(p.type==='py'){
+    out.push(pythonFixture(t,p.body,p.trace));
+    if(!p.trace&&raw.endsWith('\n'+p.end))udpEdit(t,p.body,p.end)
+   }
    if(p.type==='ns'){
     let copy={...t,ns:true,up:false};
     for(let c of p.body.trim().split('\n'))out.push(terminalLine(copy,c));
@@ -6198,12 +6223,12 @@ function queuePanel(t){
 
 
 function editSocketLine(){
- let t=activeTerm,r=t?.repair;
+ let t=activeTerm,r=t?.repair||t?.udpPrompt;
  if(!r?.line||inPause())return;
  shellWrite(r.code);
  let box=$('#shellBox'),rows=r.code.split('\n');
  let end=rows.slice(0,r.line).join('\n').length;
- box.setSelectionRange?.(end,end);
+ box.setSelectionRange?.(r.from??end,r.to??end);
  if(box.clientHeight&&box.scrollHeight>box.clientHeight){
   let cols=Math.max(10,Math.floor(box.clientWidth/10)-2);
   let spans=rows.map(line=>Math.max(1,Math.ceil(line.length/cols)));
@@ -6215,7 +6240,7 @@ function editSocketLine(){
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
- if(!t.python)return fix+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ if(!t.python)return fix+(t.udpPrompt?`<button onclick="editSocketLine()">${t.udpPrompt.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
