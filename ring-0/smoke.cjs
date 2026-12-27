@@ -8304,4 +8304,57 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Lab 09 raw stats BTF and byte offsets agree for both layouts and the missing object stays unavailable.')
  }
 
+
+ {
+ let now=dayStart(20500),blank={};
+ assert.equal(seedIdeas(blank,now,true),false);
+ let saved={passed:{0:true,1:true,2:true,3:true,4:true},due:{3:{at:dayStart(20503),step:1}},labStars:{0:1,1:1,2:1,3:1},defended:{0:1,1:1}};
+ let original=JSON.stringify(saved);
+ seedIdeas(saved,now,true);
+ let plan=recallPlan(saved,now);
+ assert.equal(plan.learned.length,0);assert.equal(plan.pending.length,8);
+ assert.equal(plan.queue.length,6);assert.ok(!plan.queue.includes(3));
+ assert.equal(JSON.stringify({...saved,quests:undefined}),original);
+ let remote=JSON.parse(JSON.stringify(saved));
+ assert.ok(markRecall(saved,0,0,now));assert.ok(markRecall(remote,0,2,now));
+ for(let merged of [reconcile(saved,remote),reconcile(remote,saved)]){
+   validSave(merged);assert.equal(merged.quests.recall0.days[0][1],2);
+   assert.equal(ideaStatus(merged.quests.recall0).due,20501);
+   assert.equal(Object.keys(merged.labStars).length,4);
+   assert.equal(Object.keys(merged.passed).length,5);
+   assert.equal(Object.keys(merged.defended).length,2)
+ }
+ let sim={quests:{}},total=0,max=0;
+ assert.equal(reviewPacks.length,260);
+ for(let i=0;i<260;i++){
+  let p=reviewPacks[i];assert.equal(new Set(p.items.map(x=>x.prompt)).size,8);
+  for(let q of p.items){
+   assert.ok(q.sources.length&&q.sources.every(u=>u.startsWith('https://')));
+   assert.equal(new Set([q.answer,...q.traps]).size,3);assert.ok(q.prompt.split(' ').length<45);
+   assert.equal(q.errors.length,2)
+  }
+  let seq={first:20500,due:20501,days:[]};
+  for(let j=0;j<7;j++){
+   assert.equal(ideaStatus(seq).due,20500+returnDays[j]);assert.equal(ideaStatus(seq).learned,j>=4);
+   seq.days.push([20500+returnDays[j],0,0])
+  }
+  assert.equal(ideaStatus(seq).due,Infinity);
+  seq.days.push([20823,1,0]);assert.equal(ideaStatus(seq).learned,false);
+  assert.ok(evidenceFor(i,seq).facts.every(f=>f.statements.every(Boolean)))
+ }
+ for(let j=0;j<730;j++){
+  let day=20500+j,now=dayStart(day);
+  if(j<364&&j%7<5)sim.quests[ideaKey(Math.floor(j/7)*5+j%7)]={first:day,due:day+1,days:[]};
+  let plan=recallPlan(sim,now),prev=-1;
+  for(let i of plan.queue){
+   assert.ok(Math.floor(i/5)!==prev);prev=Math.floor(i/5);
+   assert.ok(markRecall(sim,i,0,now));total++
+  }
+  max=Math.max(max,plan.queue.length)
+ }
+ assert.equal(total,1820);assert.ok(max<=6);validSave(sim);
+ assert.equal(recallPlan(sim,dayStart(21230)).learned.length,260);
+ console.log('Passed recall timing, seven rounds for 260 ideas, daily cap, migration, lapse and sync merge.')
+ }
+
 `);
