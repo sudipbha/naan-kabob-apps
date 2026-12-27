@@ -539,7 +539,7 @@ Linux networking and eBPF. It shares nothing with the restaurant apps. Its own
   events, test bench.
 - **First shift after the update:** Clock in opens a seven-tap tour that moves
   one message from the cable to the app. It shows once, then clocks in.
-- **Every new idea in Topics 1 to 12:** the player first taps where they think
+- **Every new idea that has a scene:** the player first taps where they think
   it happens. The game then lights up the right place with one sentence saying
   why, and *Zoom in* opens that idea's scene. An idea already met skips the
   guess.
@@ -548,5 +548,6 @@ Linux networking and eBPF. It shares nothing with the restaurant apps. Its own
   lists the ideas met there.
 - **Saved data:** only `quests.bigMap`, which records that the tour was seen.
 - **Where the code is:** between `BIG MAP START` and `BIG MAP END`. Every idea
-  has one row in `mapHomes`, in idea order.
+  has one row in `mapHomes`, in idea order. Rows cover Topics 1 to 24. A scene
+  without a row opens with the plain route drawing instead.
 - **Tests:** run `node smoke.cjs` and `node map.test.cjs` from `ring-0/`.

@@ -5823,7 +5823,68 @@ const mapHomes=[
  ['bench','The first runs are often slower. Don’t time them.'],
  ['bench','Run it many times and look at how much it varies.'],
  ['bench','Fast doesn’t count if messages go missing.'],
- ['bench','A test on sample data doesn’t show live speed.']
+ ['bench','A test on sample data doesn’t show live speed.'],
+ // Topics 13 to 24
+ ['verifier','Labels at the front move everything behind them. The inspector must know how far.'],
+ ['verifier','One safe byte says nothing about the next one. All must fit.'],
+ ['verifier','Stopping exactly at the edge is allowed. One byte more isn’t.'],
+ ['verifier','A short packet must take the safe way out.'],
+ ['verifier','One check early can protect every path after it.'],
+ ['verifier','Force a bit off, and the inspector knows its value.'],
+ ['verifier','Force a bit on, and the inspector knows its value.'],
+ ['verifier','A bit that could be either keeps both answers possible.'],
+ ['verifier','Some reads must start on an even step, not only fit.'],
+ ['verifier','Adding one can roll over, like an odometer, and change bigger digits.'],
+ ['shelf','Not found isn’t the same as a stored zero.'],
+ ['shelf','Check that you found something before you use it.'],
+ ['shelf','Two searches need two checks. One result says nothing about the other.'],
+ ['shelf','Each item has its own edges. Don’t read into the next one.'],
+ ['shelf','Decide ahead of time what to do when nothing is found.'],
+ ['shelf','Claim space on the belt before you write your note.'],
+ ['shelf','No room means no note. The program must carry on without it.'],
+ ['shelf','Submitting tells the reader that the note is finished.'],
+ ['shelf','Discard cancels a note so the reader skips it.'],
+ ['shelf','Finish each note exactly once: submit it or cancel it.'],
+ ['card','Linux takes a limited batch each turn, so others get a turn.'],
+ ['card','Report how much you really did, not how much you could.'],
+ ['card','Packets left over wait for the next turn.'],
+ ['card','Stop asking the card only when its line is empty.'],
+ ['card','A long turn for one line makes the others wait.'],
+ ['card','The card turns addresses into a number that helps pick a line.'],
+ ['card','A small table says which line each number goes to.'],
+ ['card','One huge conversation can fill one line while others sit empty.'],
+ ['card','One line can fall behind even when the total looks fine.'],
+ ['card','Totals hide trouble. Look at each line by itself.'],
+ ['xdp','The fast lane reuses a fixed set of boxes.'],
+ ['xdp','Hand over empty boxes, or arriving packets have nowhere to land.'],
+ ['xdp','A box the app still holds can’t catch a new packet.'],
+ ['xdp','Collect your returned boxes, or you’ll run out.'],
+ ['xdp','Never lend one box to two jobs at once.'],
+ ['wire','Every packet needs extra time on the road, even a tiny one.'],
+ ['wire','Small packets mean many more of them each second.'],
+ ['bench','More packets each second means less time for each one.'],
+ ['bench','More workers help only when the work is shared evenly.'],
+ ['bench','Leave spare room, so a short burst doesn’t pile up.'],
+ ['memory','Build the new copy in private, then switch everyone over at once.'],
+ ['memory','Someone already reading the old copy may still be using it.'],
+ ['memory','Wait for the earlier readers to finish, not for everyone.'],
+ ['memory','Free the old copy only when nobody can still reach it.'],
+ ['memory','If new copies come faster than cleanup, old ones pile up.'],
+ ['shelf','Make room for every processor that could exist, even sleeping ones.'],
+ ['shelf','Count only the real data in each slot.'],
+ ['shelf','Slots have padding, so step by the padded size.'],
+ ['shelf','Add each processor’s slot once, after the writing stops.'],
+ ['shelf','Reading slots while others write mixes different moments.'],
+ ['shelf','Your place on the belt is set when you claim it.'],
+ ['shelf','A claimed but unfinished note makes the reader wait.'],
+ ['shelf','One unfinished note at the front holds up everything behind it.'],
+ ['shelf','A canceled note lets the reader move on.'],
+ ['shelf','A full belt refuses new notes right away.'],
+ ['memory','The order you read things changes what you see.'],
+ ['memory','Someone can change the data between your two looks.'],
+ ['memory','Two true halves can make a picture that never existed.'],
+ ['memory','Same even number before and after? The copy held still.'],
+ ['memory','If the number changed, throw the copy away and read again.']
 ];
 const mapRide=['wire','card','xdp','stack','socket','app'];
 const mapStop=id=>mapStops.find(s=>s[0]===id);
@@ -5864,6 +5925,12 @@ function nextTour(){
 }
 // Before a new idea: guess where it happens. The guess is never scored or saved.
 function mapIntro(i){
+ if(!mapHomes[i]){
+  // A scene without a place on the map yet keeps the plain route drawing.
+  bigMapNow=null;
+  main.innerHTML=`<section class="journey deck stack"><span class="label">See the whole route</span><h2>${esc(senseRows[i][0])}</h2>${senseFrame(i,0,3,false,true).svg}<button class="primary" onclick="zoomSense()">Follow it →</button></section>`;
+  return sound('send')
+ }
  let known=!!state.quests?.[ideaKey(i)];
  bigMapNow={idea:i,pick:known?mapHomes[i][0]:null};drawIntro()
 }
