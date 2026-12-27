@@ -6808,23 +6808,21 @@ function networkTiles(t){
   [['Host lo','Up',false],['Shared?','No',false],['Guest lo',s.left?'Up':'Down',!s.left]];
  return '<span class="netRead wireDecode orderRead guardRead">'+cells.map(([k,v,off],i)=>`<button id="linkCell${i}" onclick="inspectLink(${i})" aria-pressed="false" class="${off?'missing':'present'}">${k}<strong>${v}</strong></button>`).join('')+'</span><span id="linkInfo">Tap a status for a command to check it.</span>'
 }
-function namespaceInterfaces(t,ns,op){
- let s=t.net,guest=ns==='guest',dev=ns==='A'?'va':'vb',side=ns==='A'?'left':'right';
- let brief=op.match(/^-(?:br|brief) (addr(?:ess)?|a|link)(?: show)?(?: (?:dev )?([\w.-]+))?$/);
- if(!brief)return;
- let filter=brief[2],link=brief[1]==='link',both=s.left&&s.right;
- if(filter&&filter!=='lo'&&(guest||!s.pair||filter!==dev))return `Device "${filter}" does not exist.`;
- let rows=[];
- if(!filter||filter==='lo')rows.push(interfaceReport({...t,net:null,ns:true,up:guest&&s.left},link?'ip -br link':'ip -br addr'));
- if(!guest&&s.pair&&(!filter||filter===dev)){
-  let flags=both?'<BROADCAST,MULTICAST,UP,LOWER_UP>':s[side]?'<NO-CARRIER,BROADCAST,MULTICAST,UP>':'<BROADCAST,MULTICAST>';
-  rows.push(dev+'        '+(both?'UP       ':'DOWN     ')+(link?flags:'10.0.0.'+(ns==='A'?1:2)+'/24'))
+
+ function namespaceInterfaces(t,ns,op){
+  let s=t.net,guest=ns==='guest',a=ns==='A',dev=a?'va':'vb',up=a?s.left:s.right;
+  if(!/^(?:(?:-br|-brief|-4|-6|-s|-stats|-statistics) )*(?:link|l|a|addr|address)(?: |$)/.test(op))return;
+  let peer=guest||!s.pair?null:{dev,up,carrier:s.left&&s.right,id:a?1:2};
+  let view={ns:true,up:guest&&s.left,peer,echo:t.nsEcho||0};
+  let output=interfaceReport(view,'ip '+op);
+  if(output===undefined)return;
+  t.note=guest?'This is guest lo. The host has a separate loopback.':!s.pair?'No pair exists yet. Create it to connect A and B.':
+   peer.carrier?(t.netVerified?'Both ends have carrier. A to B delivery was verified.':'Both ends are enabled. Test delivery with a ping.'):up?`${dev} is enabled but has no carrier. Enable ${a?'vb in B':'va in A'}.`:`${dev} is down. Bring it up in ${ns}.`;
+  if(/^Device "/.test(output))t.note=`Use ip -n ${ns} -br link to list devices in ${ns}.`;
+  else if(!guest&&/\blo$/.test(op))t.note='The virtual cable uses '+dev+'. This namespace’s loopback is separate and down.';
+  else if(/(?:^| )-(s|stats|statistics) /.test(op))t.note+=guest?' Each echo and reply adds 84 bytes to both lo counters.':' Echo traffic only. Each direction adds 84 IP bytes + 14 Ethernet bytes per successful ping.';
+  return output
  }
- t.note=guest?'This is guest lo. The host has a separate loopback.':!s.pair?'No pair exists yet. Create it to connect A and B.':both?'Both ends are enabled. Test delivery with a ping.':'An assigned address alone cannot give a link carrier. Check both ends.';
- return rows.join('\n')
-}
-
-
 
  function namespaceLocal(t,ns){
   let s=t.net;
@@ -6907,6 +6905,7 @@ function netPractice(t,cmd){
    if(!s.pair||!(ns==='A'?s.left:s.right))return 'ping: connect: Network is unreachable';
    if(!s.left||!s.right)return '1 packets transmitted, 0 received, 100% packet loss'
   }else return 'Practice ping: use the destination in the lab example.';
+  t.nsEcho=(t.nsEcho||0)+1;
   if(!t.part||ns==='A')t.netVerified=true;
   else if(!t.netVerified)t.note+=' Now test A to B as requested.';
   return `PING ${ip} (${ip}) 56(84) bytes of data.\n64 bytes from ${ip}: icmp_seq=1 ttl=64 time=0.036 ms\n1 packets transmitted, 1 received, 0% packet loss`
@@ -7108,7 +7107,7 @@ function interfaceReport(t,cmd){
   only=token
  }
 
- let devices=t.ns?['lo']:['lo','eth0'];
+ let devices=t.ns?(t.peer?['lo',t.peer.dev]:['lo']):['lo','eth0'];
  if(only&&!devices.includes(only)){
   t.note='Use ip -br link to see the interfaces in this network namespace.';
   return `Device "${only}" does not exist.`
@@ -7116,27 +7115,34 @@ function interfaceReport(t,cmd){
  if(!t.ns&&t.i===0&&t.kind==='lab')t.note=stats&&only!=='eth0'?'Compare the lo counters before and after a local send. Both RX and TX move on loopback.':only==='eth0'?'eth0 belongs to the simulated network. Try ip addr show lo for local delivery.':link?'The UP flag on lo means it is enabled. UNKNOWN is its operational state, not a failed delivery.':family===6?'::1 is the IPv6 loopback address. The Python lab uses IPv4.':'127.0.0.1 is on lo. Traffic to that address stays on this computer.';
  let out=[];
  for(let name of devices){
-  let local=name==='lo',down=local&&t.ns&&!t.up;
+  let local=name==='lo',peer=!local&&t.ns&&t.peer,down=local?t.ns&&!t.up:peer&&!peer.up;
   if((only&&only!==name)||(active&&down))continue;
-  let status=down?'DOWN':local?'UNKNOWN':'UP';
+  let status=down||peer&&!peer.carrier?'DOWN':local?'UNKNOWN':'UP';
   let flags=(local?'LOOPBACK':'BROADCAST,MULTICAST')+(down?'':',UP,LOWER_UP');
   let mac=local?'00:00:00:00:00:00':'02:00:00:00:00:10';
   let v4=local?'127.0.0.1/8':'192.0.2.10/24',v6=local?'::1/128':'';
-  let addresses=down?[]:[family===6?'':v4,family===4?'':v6].filter(Boolean);
+  if(peer){
+   flags=peer.carrier?'BROADCAST,MULTICAST,UP,LOWER_UP':peer.up?'NO-CARRIER,BROADCAST,MULTICAST,UP':'BROADCAST,MULTICAST';
+   mac='02:00:00:00:01:0'+peer.id;v4='10.0.0.'+peer.id+'/24'
+  }
+  let addresses=down&&!peer?[]:[family===6?'':v4,family===4?'':v6].filter(Boolean);
   if(scope&&(scope!==(local?'host':'global')||!addresses.length))continue;
   if(!link&&family&&!addresses.length)continue;
   if(brief){
    out.push((name.padEnd(10)+status.padEnd(10)+(link?mac+' <'+flags+'>':addresses.join(' '))).trimEnd());
    continue
   }
-  out.push(`${local?1:2}: ${name}: <${flags}> mtu ${local?65536:1500} qdisc ${local?'noqueue':'fq_codel'} state ${status} group default qlen 1000`);
+  out.push(`${local?1:2}: ${name}: <${flags}> mtu ${local?65536:1500} qdisc ${local||peer?'noqueue':'fq_codel'} state ${status} group default qlen 1000`);
   if(!family||link)out.push('    link/'+(local?'loopback':'ether')+' '+mac+' brd '+(local?mac:'ff:ff:ff:ff:ff:ff'));
   if(!link)for(let addr of addresses){
-   out.push('    '+(addr===v6?'inet6 ':'inet ')+addr+(local?' scope host'+(addr===v4?' lo':''):' brd 192.0.2.255 scope global eth0'),'       valid_lft forever preferred_lft forever')
+   out.push('    '+(addr===v6?'inet6 ':'inet ')+addr+(local?' scope host'+(addr===v4?' lo':''):peer?' brd 10.0.0.255 scope global '+name:' brd 192.0.2.255 scope global eth0'),'       valid_lft forever preferred_lft forever')
   }
   if(stats){
    if(local&&!t.ns&&t.kind==='lab'&&t.i===0)t.note=loopbackChange(t);
    let bytes=local?(t.ns?0:5120+(t.wire||0)):0,packets=local&&!t.ns?64+t.packets:0;
+   if(t.ns&&t.echo&&(peer||local&&t.up)){
+    packets=t.echo*(local?2:1);bytes=packets*(local?84:98)
+   }
    let bw=Math.max(9,String(bytes).length),pw=Math.max(4,String(packets).length);
    for(let side of ['RX','TX'])out.push(side+': '+'bytes'.padStart(bw-4)+' '+'pkts'.padStart(pw)+' err drop',String(bytes).padStart(bw)+' '+String(packets).padStart(pw)+'   0    0')
   }
@@ -7462,7 +7468,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''

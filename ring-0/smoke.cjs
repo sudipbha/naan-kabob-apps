@@ -5655,4 +5655,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Local route tables follow guest and both veth namespaces without leaking host routes or passing a ping check.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let part of [0,1]){
+  let t=labConsole(9,'lab',part),run=x=>terminalRun(t,x);
+  let stat=part?'ip -n A -s link show dev va':'ip -n guest -s link show dev lo';
+  let host=run('ip -s link show lo'),total=part?98:168;
+  if(part){
+   run(pairCmd);run(t.prompts[2]);assert.ok(run('ip -n A link show va').includes('NO-CARRIER'));
+   assert.ok(run('ip -n A addr show va').includes('10.0.0.1/24'));
+   assert.ok(!run('ip -n B addr show vb').includes('192.0.2.10'));run(t.prompts[4]);assert.ok(!t.nsEcho);
+   run(t.prompts[3]);assert.ok(run('ip netns exec B ip link show dev vb').includes('LOWER_UP'));
+   assert.equal(run('ip -n A -6 addr show dev va'),'')
+  }else{
+   assert.ok(run('ip -n guest addr show lo').includes('DOWN'));run(t.prompts[1]);
+   assert.ok(run('ip -n guest -6 addr show dev lo').includes('::1/128'))
+  }
+  for(let count=1;count<=2;count++){
+   run(t.prompts[part?4:2]);let out=run(stat);
+   assert.equal(out.split(String(total*count)+' ').length,3);
+   if(part)assert.ok(run('ip -n B -s link show vb').includes(String(total*count)));
+   assert.equal(run('ip -s link show lo'),host)
+  }
+  run('reset');assert.ok(!t.nsEcho)
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Namespace detail and echo counters distinguish loopback, veth, missing carrier and host traffic.')
+ }
+
 `);
