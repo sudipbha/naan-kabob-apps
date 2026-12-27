@@ -8024,4 +8024,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Invalid receive sizes can be edited in scripts or retried in Python without consuming UDP or stream data.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let op of ['bind','sendto'])for(let bad of ['-1','65536','9000.5',"'9000'",'0']){
+  if(op==='bind'&&bad==='0')continue;
+  openTerminal(0,'lab',0,9000,4);let t=activeTerm;
+  let lines=t.prompts[0].split(nl),i=lines.findIndex(s=>s.includes('.'+op+'('));
+  lines[i]=lines[i].replace('9000',bad);let code=lines.join(nl);
+  shellSubmit(code);let f=t.repair;
+  assert.ok(udpSendTiles(t).includes(op==='bind'?'No bind':'No send'));
+  assert.equal(f.line,i+1);assert.equal(f.code.slice(f.from,f.to),bad);assert.equal(t.packets,0);
+  shellSubmit(f.code.slice(0,f.from)+'9000'+f.code.slice(f.to));assert.ok(t.datagramMatch);
+  shellSubmit('python3');shellSubmit(lines.slice(1,i).join(nl));
+  let count=t.packets;shellSubmit(lines[i]);assert.equal(t.packets,count);
+  assert.equal(t.repair.code,lines[i]);assert.equal(t.repair.from,lines[i].lastIndexOf(bad));
+  assert.equal(t.python.names.get(op==='bind'?'s':'t').port,undefined);
+  modal.close();closeTerminal()
+ }
+ for(let port of [1,8000,65535]){
+  openTerminal(0,'lab',0,9000,4);let t=activeTerm;
+  shellSubmit(t.prompts[0].replace('9000))'+nl+'print',port+'))'+nl+'print'));
+  assert.ok(!t.repair&&t.missedPort===port&&t.packets===1);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('UDP port errors highlight the original argument before binding or sending, while valid closed ports still count a send.')
+ }
+
 `);
