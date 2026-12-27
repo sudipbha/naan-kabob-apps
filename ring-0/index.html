@@ -6928,6 +6928,38 @@ const frameSteps=['fill','rx','app','tx','done','free','A','B'];
   return 'Back to Lab 11 · '+label
  }
 
+
+ function numberedFrames(t,cmd){
+  let parts=[...cmd.matchAll(/\S+/g)],id=parts[1]?.[0],moves=parts.slice(2);
+  if(!/^[0-3]$/.test(id)||moves.some(m=>!frameSteps.slice(0,6).includes(m[0]))){
+   t.note='The pool has four frames numbered 0 through 3. Follow one address through the rings.';
+   return 'usage: ./frames 0|1|2|3 [fill rx app tx done free]'
+  }
+  if(moves.length>80)return 'Practice limit: 80 moves per run.';
+  let handoffs=[],out=['frame '+id+'  free'];
+  t.replay={unit:'Move',handoffs,part:0,id,count:0};
+  for(let [i,word] of moves.entries()){
+   let got=word[0],want=frameSteps[i%6];
+   handoffs.push(frameSteps.indexOf(got));t.replay.count++;
+   if(got!==want){
+    out.push('AssertionError: expected '+want+' before '+got);
+    t.fieldPrompt={code:cmd,label:'Edit move '+(i+1),line:1,from:word.index,to:word.index+got.length};
+    t.note=want==='done'?'TX still owns frame '+id+'. Wait for completion before recycling.':'Frame '+id+' cannot move to '+got+' here. The next stage is '+want+'.';
+    if(i+1<moves.length)t.note+=' Later moves did not run.';
+    return out.join('\n')
+   }
+   out.push('frame '+id+'  '+got)
+  }
+  let next=frameSteps[moves.length%6];
+  if(moves.length&&next==='fill')t.note=`Frame ${id} is free again after ${moves.length/6} complete cycle${moves.length===6?'':'s'}. No other frame moved.`;
+  else if(moves.length===80)t.note='Practice limit reached. Shorten the sequence to continue.';
+  else{
+   t.note=`Next for frame ${id} · ${next}. Append the move and rerun from the free pool.`;
+   if(cmd.length<11999)t.fieldPrompt={code:cmd+' ',label:'Append a move',line:1,from:cmd.length+1,to:cmd.length+1}
+  }
+  return out.join('\n')
+ }
+
 function frameReplay(t,cmd){
  let words=cmd.split(/\s+/).slice(1),taps=words.map(w=>frameSteps.indexOf(w));
  if(taps.length>80||taps.some(k=>k<0||!t.part&&k>5))return 'usage: ./handoff '+(t.part?'[A|B] ':'')+'fill rx app tx done free (80 steps max)';
@@ -7286,14 +7318,7 @@ function terminalLine(t,line){
   return [r.name,`${r.one}: ${r.opts[a]}   ${r.two}: ${r.alts[b]}`,r.trace,...r.readings.map(([k,v])=>k+' = '+fmtR(v)),...r.tests.map(([k,v])=>(v?'[ok] ':'[miss] ')+k)].join('\n')
  }
  if(t.kind==='study'&&(m=cmd.match(/^\.\/compare(?: ([12]|--help))?$/)))return compareStudy(t,m[1]);
- if(t.kind==='lab'&&t.i===10&&(m=cmd.match(/^\.\/frames ([0-3])((?: (?:fill|rx|app|tx|done|free))+)$/))){
-  let list=m[2].trim().split(' '),seq=['fill','rx','app','tx','done','free'],out=['frame '+m[1]+'  free'];
-  if(list.length>80)return 'Practice limit: 80 moves per run.';
-  let handoffs=[];
-  t.replay={unit:'Move',handoffs,part:0,id:m[1],count:0};
-  for(let j=0;j<list.length;j++){handoffs.push(seq.indexOf(list[j]));t.replay.count++;if(list[j]!==seq[j%6]){out.push('AssertionError: expected '+seq[j%6]+' before '+list[j]);break}out.push('frame '+m[1]+'  '+list[j])}
-  return out.join('\n')
- }
+ if(t.kind==='lab'&&t.i===10&&/^\.\/frames(?:\s|$)/.test(cmd))return numberedFrames(t,cmd);
  if(t.files.has('experiment.sh')&&['bash experiment.sh','./experiment.sh'].includes(cmd)){
   if(t.files.has('experiment.txt'))return 'experiment.sh: cannot overwrite existing file';
   let log=[];

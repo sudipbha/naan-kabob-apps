@@ -5684,4 +5684,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Namespace detail and echo counters distinguish loopback, veth, missing carrier and host traffic.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(10,'lab');let t=activeTerm;
+ for(let id of [0,1,2,3]){
+  let prefix='./frames '+id;
+  for(let j=0;j<6;j++){
+   let bad=frameSteps[(j+1)%6];shellSubmit(prefix+'  '+bad+' free');let r=t.fieldPrompt;
+   assert.equal(r.code.slice(r.from,r.to),bad);assert.equal(t.replay.count,j+1);assert.ok(t.note.includes('Later moves did not run'));
+   shellSubmit(prefix);assert.equal(t.fieldPrompt.code,prefix+' ');prefix+=' '+frameSteps[j]
+  }
+  shellSubmit(prefix);assert.ok(!t.fieldPrompt&&!t.replay.frameGoal);assert.ok(t.note.includes('free again'));
+  assert.equal(handoffMoment(t.replay,6).cells[1][1],'Free')
+ }
+ shellSubmit('./frames 4 fill');assert.ok(!t.replay&&!t.fieldPrompt);assert.ok(t.note.includes('0 through 3'));
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Twenty-four numbered frame errors select the first invalid move and stop before later moves without awarding lab credit.')
+ }
+
 `);
