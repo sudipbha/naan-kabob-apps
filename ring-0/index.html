@@ -7946,6 +7946,8 @@ function validSave(s){
   if(!index(d?.level,4)||!Number.isSafeInteger(d.time))throw Error('Invalid league result.');
   if(d.claimMiss!=null&&![1,2].includes(d.claimMiss))throw Error('Invalid claim retry.');
   for(let b=0;b<2;b++){
+   let stamp=d['draftAt'+b];
+   if(stamp!=null&&(!Number.isSafeInteger(stamp)||stamp<0||stamp>d.time))throw Error('Invalid experimental draft time.');
    let f=rig(Number(key),b);
    for(let k of ['draft'+b,'v'+b]){
     let vv=d[k];if(vv!=null&&(!Array.isArray(vv)||vv.length!==2||!index(vv[0],f.opts.length)||!index(vv[1],f.alts.length)))throw Error('Invalid experimental inputs.')
@@ -7989,6 +7991,20 @@ async function cloudWrite(c,data,stamp){
 }
 const payloadKeys=['research','study','id','passed','due','dueTime','defended','defenseDraft','activity','inputDraft','guardTextValue','labs','notes','noteTimes','pins','pinTime','skin','skins','blitz','guards','routes','labStars','labMemo','labSteps','resume','cursorTime','attempts','sessionLog','routeDraft','guardDraft','bestChain','chain','quests','prefsTime',...Array.from({length:12},(_,n)=>'won'+n)];
 const capture=()=>JSON.parse(JSON.stringify(Object.fromEntries(payloadKeys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]))));
+
+ function mergeRunDrafts(item,a,b){
+  for(let j=0;j<2;j++){
+   let field='draft'+j,stamp='draftAt'+j;
+   if(!a?.[field]&&!b?.[field])continue;
+   let left=a?.[stamp]??a?.time,right=b?.[stamp]??b?.time;
+   let takeA=!b?.[field]||a?.[field]&&(left>right||left===right&&JSON.stringify(a[field])>=JSON.stringify(b[field]));
+   let chosen=takeA?a:b;
+   item[field]=chosen[field].slice();
+   if(chosen[stamp]!=null||chosen.time<item.time||left===right&&(a?.[stamp]!=null||b?.[stamp]!=null))item[stamp]=chosen[stamp]??chosen.time;
+   else delete item[stamp];
+  }
+ }
+
 function reconcile(local,remote){
  if(!remote)return local;
  let newer=(remote.cursorTime||0)>(local.cursorTime||0),combined={...(newer?remote:local)};
@@ -8025,6 +8041,7 @@ function reconcile(local,remote){
   let a=local.research?.[i],b=remote.research?.[i];if(!a&&!b)continue;
   let recent=(a?.time||0)>=(b?.time||0)?a:b,top=(a?.level||0)>(b?.level||0)?a:(b?.level||0)>(a?.level||0)?b:recent;
   let item=combined.research[i]={...recent,level:top.level};
+  mergeRunDrafts(item,a,b);
   if(top.level===2&&top.claimMiss)item.claimMiss=top.claimMiss;
   else delete item.claimMiss;
   for(let j=0;j<2;j++)if(top['v'+j])item['v'+j]=top['v'+j];
@@ -8809,11 +8826,14 @@ function stashRig(win=false){
   markPlace({kind:'rig',i:ri,view:rb});save();return
  }
  let d=state.research[ri]??={level:0};
+ for(let j=0;j<2;j++)if(d['draft'+j]&&d.time!=null)d['draftAt'+j]??=d.time;
  if(rb<2){d['draft'+rb]=[rx,ry];if(win)d['v'+rb]=[rx,ry]}
  if(win)d.level=Math.max(d.level,rb+1);
  if(d.level===3)delete d.claimMiss;
  else if(rb===2&&d.level===2&&(rWrong===1||rWrong===2))d.claimMiss=rWrong;
- d.time=Math.max(Date.now(),(d.time||0)+1);markPlace({kind:'rig',i:ri,view:rb});save()
+ d.time=Math.max(Date.now(),(d.time||0)+1);
+ if(rb<2)d['draftAt'+rb]=d.time;
+ markPlace({kind:'rig',i:ri,view:rb});save()
 }
 function rigChoice(g,v){
  if(newerRig())return;

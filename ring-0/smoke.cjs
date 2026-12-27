@@ -5075,4 +5075,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('80 concurrent experiment solves advance stale tabs without recording attempts or blocking deliberate replays.')
  }
 
+
+ {
+ let n=0;
+ for(let i=0;i<24;i++){
+  let [v0,v1]=strategies[i].split(' ').map(v=>v.split('').map(Number));
+  let older={research:{[i]:{level:1,time:110,v0,draft0:[0,0],draft1:[1,1]}}};
+  let replay={research:{[i]:{level:0,time:120,draft0:[1,0]}}};
+  let both={research:{[i]:{level:2,time:130,v0,v1,draft0:[0,1],draftAt0:101,draft1:[0,0],draftAt1:115}}};
+  for(let [a,b] of [[older,replay],[replay,older]]){
+   let merged=validSave(reconcile(a,b)),m=merged.research[i];
+   assert.equal(m.level,1);assert.equal(m.draft0.join(),'1,0');assert.equal(m.draft1.join(),'1,1');assert.equal(m.draftAt1,110);
+   for(let [x,y] of [[merged,both],[both,merged]]){
+    let win=validSave(reconcile(x,y)).research[i];
+    assert.equal(win.level,2);assert.equal(win.draft0.join(),'1,0');assert.equal(win.draft1.join(),'0,0');
+    assert.equal(win.v0.join(),v0.join());assert.equal(win.v1.join(),v1.join());n++
+   }
+  }
+ }
+ console.log(n+' experiment merges keep the latest controls for each run independently, including older saves without draft timestamps.')
+ }
+
 `);
