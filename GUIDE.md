@@ -534,6 +534,7 @@ whenever the app goes to the background).
 - **One path:** Home shows one Continue button. The game picks the next step.
 - **Short rounds:** a round ends after three right cards, one finished step such as a lab, or one memory check. The "Done for today" screen shows stars, XP and what was learned, with *Stop here* first and *One more round* second. Skipping a day costs nothing.
 - **Clear answers:** every card and memory check says "Right" or "Not quite". A miss also shows the answer. A one-line reason follows.
+- **You feel a right answer:** cards and memory checks play a rising chime and a burst of confetti, and XP counts up. Each right answer in a row starts one note higher. A miss plays one soft low sound. The end of a round gets a bigger burst. Sound can be turned off in Settings, and the burst stays off when the phone is set to reduce motion.
 - **Plain words first:** the first 20 cards (Topics 1 to 4) open with a warehouse picture and an everyday question. The technical wording is behind "The technical version". Later cards still use the older wording.
 - **Changes:** nothing updates on its own. One small change at a time, and the owner plays it before the next.
 - **Tests:** `node smoke.cjs` and `node small.test.cjs`, run from `ring-0/`.
