@@ -7872,4 +7872,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Terminal selection follows width and keyboard changes without overriding ordinary scrolling or a collapsed caret.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let i of [0,1])for(let dash of ['–','—','−','‑']){
+  openTerminal(i,'lab',0,i?0:9000,4);let t=activeTerm,box=$('#shellBox');
+  let code=t.prompts[0],bad=code.replace('python3 -','python3 '+dash);
+  box.value=bad;shellSubmit();
+  assert.equal(box.value,bad);assert.equal(t.commandFix,code);
+  assert.ok(shellGuide(t).includes('Fix Python header')&&!shellGuide(t).includes('import socket'));
+  assert.ok(!t.python&&!t.pending&&!t.history.length&&!t.packets);
+  shellWrite(t.commandFix);shellSubmit();assert.ok(!t.commandFix);
+  assert.ok(i?t.streamPrompt.matched:t.datagramMatch);
+  let body=bad.replace('import socket','import socket # a — b');
+  assert.equal(scriptDashFix(t,body),code.replace('import socket','import socket # a — b'));
+  modal.close();closeTerminal()
+ }
+ for(let i=0;i<24;i++){
+  openTerminal(i,'rig',0);let t=activeTerm,sample=experimentTip(t).help.split(String.fromCharCode(10)).at(-1);
+  shellSubmit(sample.replace('--','—'));assert.equal(t.commandFix,sample);
+  shellSubmit(t.commandFix);assert.ok(t.replay&&!t.commandFix);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Phone dash repairs preserve Python bodies, wait for Run and cover all 24 experiment option names.')
+ }
+
 `);

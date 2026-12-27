@@ -9486,6 +9486,15 @@ function udpEdit(t,body,end){
 }
 
 
+
+ function scriptDashFix(t,input){
+  if(t.pending||t.python||input.length>12000)return '';
+  let start=input.trimStart(),head=start.split('\n',1)[0];
+  if(!/^(?:strace\s+[-\u2010-\u2015\u2212]e\s+trace=[\w,]+\s+)?python3\s+[-\u2010-\u2015\u2212]\s*<<\s*['"‘“]?\w+['"’”]?\s*$/.test(head))return '';
+  let fixed=head.replace(/[\u2010-\u2015\u2212]/g,'-');
+  return head===fixed?'':input.slice(0,input.length-start.length)+fixed+start.slice(head.length)
+ }
+
 function pastedCommand(t,input){
  if(t.pending||input.length>12000)return input;
  const raw=input.trim().replaceAll('\r',''),shell=/^(?:student@ring0:~\/ring0|\[second shell\] )?\$[ \t\u00a0]+/;
@@ -10083,7 +10092,8 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.freePort?'Request a free port':t.repair.constant||t.repair.method+"()")}</button>`:'';
  if(t.commandFix){
-  let action='<button onclick="shellWrite(activeTerm.commandFix)" class="commandRepairButton">Insert · '+esc(t.commandFix)+'</button>';
+  let label=t.commandFix.includes('<<')?'Fix Python header':'Insert · '+esc(t.commandFix);
+  let action='<button onclick="shellWrite(activeTerm.commandFix'+(t.commandFix.includes('<<')?',true':'')+')" class="commandRepairButton">'+label+'</button>';
   return t.python?pythonChoices(action):commandChoices(action,t.menuButtons?.join('')||'')
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
@@ -10326,8 +10336,14 @@ function refreshCommands(t){
   t.commandFix='';
   if(t.pending||t.python&&!secondShell(raw)||raw.length>100||/[\r\n]/.test(raw)||!/^Practice (?:shell:|ip:|ss:|counters:|ping )/.test(out))return;
   let line=raw.trim().replace(/\s+/g,' ');
+  if(!t.python&&t.kind==='rig'&&/^\.\/experiment [\u2010-\u2015\u2212][a-z]+(?: [\w.\-]+)*$/.test(line)){
+   let candidate=line.replace(/[\u2010-\u2015\u2212]/,'--');
+   if(t.prompts.some(p=>p.split(' ').slice(0,2).join(' ')===candidate.split(' ').slice(0,2).join(' '))){
+    t.commandFix=candidate;t.note='Use two plain hyphens before this option. Insert the correction, then Run.';return
+   }
+  }
   if(!/^[\w .\u2010-\u2015\u2212-]+$/.test(line))return;
-  let options=['ip -br addr scope host','ip -br addr scope global','ip -br addr','ip -br address','ip -br link','ip addr show lo','ip addr show dev lo','ip -s link show lo','ip route','ip route show table local','ip route get 127.0.0.1','ss -lun','ss -xan','nstat -az','ping -c 1 localhost','ping -c 1 127.0.0.1','python3','python3 --version','getconf PAGESIZE','uname -r'];
+  let options=['ip -brief addr','ip -br addr scope host','ip -br addr scope global','ip -br addr','ip -br address','ip -br link','ip addr show lo','ip addr show dev lo','ip -s link show lo','ip route','ip route show table local','ip route get 127.0.0.1','ss -lun','ss -xan','nstat -az','ping -c 1 localhost','ping -c 1 127.0.0.1','python3','python3 --version','getconf PAGESIZE','uname -r'];
   let normalized=line.toLowerCase().replace(/[\u2010-\u2015\u2212]/g,'-');
   let hits=options.filter(c=>(!t.python||secondShell(c))&&c.replace(/\D/g,'')===line.replace(/\D/g,'')&&nearCommand(normalized,c.toLowerCase()));
   let pick=hits.find(c=>c.toLowerCase()===normalized)||(hits.length===1&&hits[0]);
@@ -10348,6 +10364,15 @@ function shellSubmit(command){
  }
  raw=clean;
  if(!raw.trim())return;
+ let fixedHeader=scriptDashFix(t,raw);
+ if(fixedHeader){
+  t.commandFix=fixedHeader;
+  t.note='Use a plain hyphen in the Python header. Nothing ran. Insert the correction, then Run.';
+  $('#shellNote').textContent=t.note;
+  log.textContent=(log.textContent+'\nPython header: use a plain hyphen (-). Nothing ran.').slice(-18000);
+  log.scrollTop=log.scrollHeight;
+  refreshCommands(t);showShellWork(true);return
+ }
  if(!command){
   t.inserted=null;
   let draft=raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
