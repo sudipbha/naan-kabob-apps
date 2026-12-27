@@ -2440,13 +2440,29 @@ const repeatBrief=[
  'The allowed slowdown tightened from 3 to 2 ns. Check the new interval against that limit.'
 ]
 
+
+ const retryNames=[
+  'Follow a Wi-Fi frame','Find who runs the driver','Choose an XDP verdict','Identify the network endpoint','Rebuild the receive path',
+  'Place the application','Cross the privilege boundary','Read a recv call','Wait for a packet','Interpret a short read',
+  'Translate a virtual page','Compare process addresses','Calculate a pointer jump','Find the last valid index','Split a field across pages',
+  'Track a receive burst','Reduce interrupt overhead','Decode a packet trace','Read an EtherType','Balance receive queues',
+  'Count event triggers','Target the right instruction set','Locate a load rejection','Trace a return value','Order the loader steps',
+  'Test the packet boundary','Check an eight-byte read','Size the capture','Recheck a changed packet','Find the unchecked path',
+  'Keep a counter between calls','Handle a missing key','Count lost increments','Reduce counter contention','Combine CPU totals',
+  'Choose a scheduling hook','Probe a kernel function','Share an event queue','Handle a full ring','Measure missing events',
+  'Inspect a kernel layout','Adapt to a moved field','Locate the Go loader','Reconnect after a restart','Handle a missing helper',
+  'Test another kernel','Separate two network views','Classify outgoing traffic','Select a security hook','Measure early packet drops',
+  'Identify shared frame memory','Offer an empty frame','Reclaim a sent frame','Check zero-copy support','Locate the p99 rank',
+  'Choose a testable claim','Isolate a performance change','Calculate a rate increase','Report speed and losses','Limit a benchmark claim'
+ ]
+
 function pathJob(w,j,data=state){
  let i=w<12?w:w<36?w-12:projectsFX[w-36][2],topic=w<12?levels[w][0]:w<36?rig(i).name:projectsFX[w-36][0];
  let why=w<12?incidentFX[w][1]:w<36?rigBrief[i][0]:projectsFX[w-36][3];
  let job=(kind,name,reason=why,index=i,part=0)=>({w,j,kind,name,why:reason,topic,index,part});
  if(j===4)return job('check',topic+' · memory check','Apply the idea to a different example. Solve unaided now and again after three days to learn it.');
  if(w<12){
-  if(!j){let n=practiceCard(w,data);return job('card',data.due?.[n]?.alternate?'New example · Card '+(n%5+1):levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:cardReasons[n],n)}
+  if(!j){let n=practiceCard(w,data);return job('card',data.due?.[n]?.alternate?'Card '+(n%5+1)+' · '+retryNames[n]:levels[w][3+n%5][0],data.due?.[n]?.alternate?secondLook[n][0]:cardReasons[n],n)}
   if(j===3)return job('case','Case '+num(w+1)+' · '+defenses[w][0],'Use the evidence to decide which explanation holds up.');
   return job('lab','Lab '+num(w+1)+' · Challenge '+j+' · '+labEngine(w,j-1,[]).title,incidentFX[w][j],w,j-1)
  }

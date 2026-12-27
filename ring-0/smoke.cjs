@@ -5153,4 +5153,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' card merges resolve exact ties, retain later misses and prevent stale drafts or order steps from crossing examples.')
  }
 
+
+ {
+ assert.equal(new Set(retryNames).size,60);
+ for(let n=0;n<60;n++){
+  let w=Math.floor(n/5),passed={};for(let i=w*5;i<n;i++)passed[i]=true;
+  for(let replay of [false,true]){
+   if(replay)passed[n]=true;
+   let data={due:{[n]:{step:-1,alternate:true}},passed};
+   let job=pathJob(w,0,data);assert.equal(job.index,n);assert.ok(job.name.includes(retryNames[n]));
+   assert.equal(job.why,secondLook[n][0]);assert.ok(job.name.length<=50);
+   assert.equal(drillCard(n,data)[1],secondLook[n][0])
+  }
+ }
+ console.log('All 60 alternate cards name their topic on the path for new attempts and returning players without changing the question.')
+ }
+
 `);
