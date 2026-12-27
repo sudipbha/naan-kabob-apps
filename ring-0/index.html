@@ -5609,7 +5609,7 @@ function intervalPlot(s,target){
 }
 function studyMoment(run,at){
  let {stats:s,target,work}=run.study;
- let sourceCall='Simulation '+(work+1)+' · B − A in ns';
+ let sourceCall=(run.study.example?'Practice example ':'Simulation ')+(work+1)+' · B − A in ns';
  if(at<run.count){
   let gaps=run.pairs.slice(0,at).map(([a,b])=>b-a);
   let cells=[['B−A',at?fmtR(gaps.at(-1)):'—'],['Mean so far',at?fmtR(avgR(gaps)):'—'],['Pairs left',run.count-at]];
@@ -6747,7 +6747,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''
@@ -6863,6 +6863,16 @@ function closeTerminal(){
  if(activeTerm&&!modal.open){activeTerm.stopFit?.();activeTerm.edits.clear();activeTerm.history.length=0;activeTerm=null;modal.innerHTML=''}
 }
 
+
+function studyReturn(t){
+ if(t.kind!=='study'||!t.plan||!t.replay?.study)return '';
+ let {phase,example}=t.plan,work=t.replay.study.work;
+ if(!example&&phase===2&&!work)return `<button onclick="shellWrite('./compare 2')">Next · Inspect workload 2</button>`;
+ if(!example&&phase>=3&&t.seenWorks!==3)return `<button onclick="shellWrite('./compare ${work?1:2}')">Next · Compare workload ${work?1:2}</button>`;
+ let target=phase===4?'report':phase===3?'interpretation':example?'your own measurements':'workload '+phase+' verdict';
+ return `<button onclick="modal.close()">Return to ${target}</button>`
+}
+
 function studyShell(t,d){
  let phase=d.phase||0;
  t.plan={phase,batch:d.real?4:d.batch??4,margin:d.margin??2,real:0,example:!!d.real};
@@ -6875,8 +6885,9 @@ function compareStudy(t,which){
  if(!d.phase)return 'Lock the study plan before viewing results.';
  if(work&&d.phase<2)return 'Finish workload 1 before opening the replication.';
  let z=studyResult(work,d);
- t.replay={unit:'Pair',pairs:z.rows,count:z.rows.length,study:{stats:z.stats,target:-d.margin,work}};
- t.note=`Simulated workload ${work+1} · batch ${d.batch}. Is the full interval below −${d.margin} ns? Use all eight pairs.`;
+ t.seenWorks=(t.seenWorks||0)|(1<<work);
+ t.replay={unit:'Pair',pairs:z.rows,count:z.rows.length,study:{stats:z.stats,target:-d.margin,work,example:d.example}};
+ t.note=d.example?'Synthetic practice only. Return to the notebook to assess your own measurements.':`Simulated workload ${work+1} · batch ${d.batch}. Is the full interval below −${d.margin} ns? Use all eight pairs.`;
  return [`Simulation ${work+1} · batch ${d.batch} · target < −${d.margin} ns`,'pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(3)}, ${z.stats.hi.toFixed(3)}]`].join('\n')
 }
 
@@ -7164,7 +7175,7 @@ function shellGuide(t){
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  let suggested=[fix,routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))
  }

@@ -4475,4 +4475,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' personal data entry errors identify the affected line without echoing measurements or shifting pair boundaries.')
  }
 
+
+ {
+ let original=state.study,count=0;
+ for(let real of [0,1])for(let phase of [1,2,3,4]){
+  state.study={phase,real,margin:5,batch:8,externalA:'local-marker',externalB:'other-marker'};
+  openTerminal(11,'study');let t=activeTerm;
+  shellSubmit(t.prompts[0]);
+  let first=shellGuide(t).split('<details')[0];
+  if(real){
+   assert.ok(t.note.includes('own measurements'));
+   assert.ok($('#traceValues').innerHTML.includes('Practice example'));
+   assert.ok(!JSON.stringify(t).includes('-marker'));
+   assert.ok(first.includes('Return to'))
+  }else if(phase>=3){
+   assert.ok(first.includes('Compare workload 1'));
+   shellSubmit('./compare 1');
+   assert.ok(studyReturn(t).includes(phase===4?'report':'interpretation'))
+  }else{
+   assert.ok(first.includes('workload '+phase+' verdict'));
+   if(phase===2){shellSubmit('./compare 1');assert.ok(studyReturn(t).includes('Inspect workload 2'))}
+  }
+  shellSubmit('reset');assert.ok(!t.seenWorks);assert.equal(studyReturn(t),'');
+  modal.close();closeTerminal();count++
+ }
+ state.study=original;
+ console.log(count+' research terminal handoffs distinguish synthetic practice from notebook measurements and return to the current task.')
+ }
+
 `);
