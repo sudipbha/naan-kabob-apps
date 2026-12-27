@@ -5747,6 +5747,214 @@ function decisionVersion(t){
 }
 const senseRows=[["Two apps share a laptop. Will dispatch still get the note without a cable?","Laptop","Local path","Dispatch","Pull cable","Send to other laptop","Reconnect","Try local"],["Two apps share a machine. Get the label to the right desk.","Scanner","Port","Desk","Aim at 9001","Aim at 9000"],["One message arrives. How much fits in the reader’s box?","Sender","Read box","Reader","Read once","Read again","Send fresh"],["The scanner says sent. Did dispatch see anything?","Scanner","Link","Dispatch","Break link","Restore link"],["Two orders wait at the desk. Watch what one pickup removes.","Sender","Inbox","Clerk","Read one","Read next","Refill"],["One app has two conversations. Which one will it read?","Desk","Handle","Inbox","Read 4","Read 7"],["The connection stays open. What if no bytes are ready?","Peer","Stream","Reader","Try now","Wait","Send K"],["A file comes in pieces. One pickup might leave more on the way.","Sender","Stream","Reader","Read up to 6","Send rest","Read again"],["Two orders ride one belt. Try cutting across an order.","Sender","Belt","Orders","Cut after 2","Cut after 4","Split at bars"],["The sender finishes with bytes still waiting. Find the actual end.","Sender","Queue","Reader","Read KE","Read RNEL","Read again"],["Your program asks for a byte. Where does that number lead?","Program","Map","Memory","Map to B","Map to A"],["Two apps ask for the same number. Will they see the same byte?","Apps","Maps","Memory","Use private pages","Share page A"],["Find the first letter of the next three-byte record.","Records","Distance","Byte","Move 1 byte","Move 3 bytes"],["Read the final byte without stepping outside the box.","Start","Range","End","Read at 4","Read at 3"],["One read spans two blocks. What if the second is locked?","Reader","Pages","Data","Lock second","Allow both"],["A burst arrives faster than we can drain it. Save the last packet.","Wire","Slots","Driver","Add slots","Shrink ring","3 slots","5 slots","Only three fit. Two miss the full ring.","Five fit this burst. Processing speed hasn’t changed.","slots"],["The driver wakes up to five packets. Change its work allowance.","Wire","Driver","Stack","Raise budget","Lower budget","2 taken","4 taken","Two handled. Three wait for another turn.","Four handled. One still waits.","slots"],["A packet needs a second description. Must we copy its bytes?","Record","Pointer","Bytes","Clone record","One record","A","A + B","One record points at the data.","Two packet records can point at shared data.","fork"],["An Ethernet reader expects an address header. Insert a network tag first.","Frame","Type","Payload","Insert tag","Remove tag","08 00","81 00","08 00 leads directly to IPv4.","81 00 introduces a tag. Look inside for IPv4.","wire"],["Four packets follow one conversation. See where the card sends them.","Wire","Hash","Queues","Mix flows","One flow","AAAA","ABCD","The same hash sends A to one queue.","These four hashes hit different queues here.","bins"],["A guard waits at the network entrance. What wakes it up?","Wire","Driver","Guard","Send packet","Idle link","Idle","Arrival","No packet, no call at this hook.","A packet arrives. The driver calls the attached program.","gate"],["The loader needs instructions it understands. Change what the compiler targets.","C code","Compiler","Loader","Target BPF","Target x86","x86","BPF","Native instructions cannot be loaded as BPF.","The instruction family fits. Safety checks still follow.","gate"],["A program reads beyond a short packet. Make it safe before loading.","Code","Check","Kernel","Add guard","Remove guard","Unsafe","Checked","The verifier rejects the possible overrun.","This minimal example proves the read fits.","gate"],["The program must leave its decision in the right place. Move it.","Program","Register","Exit","Write R0","Write R1","R1","R0","R0 is unset. This path fails verification.","R0 now supplies the program result.","gate"],["The test succeeds but the live counter stays flat. Connect the program.","Loaded","Hook","Packets","Attach","Detach","Test only","Attached","Running a sample leaves the live hook empty.","Now live arrivals can run the program.","gate"],["A parser reaches the end of a packet. Choose a position.","Packet","Last byte","Boundary","Step back","At end","4","3","Offset four is just outside four bytes.","Offset three reaches the final byte.","range"],["Stop a short packet before reading a missing field.","Entry","Guard","Read","Check first","Check later","Late","Early","The read is reachable before the check.","Short input now leaves before the read.","gate"],["A field starts near the edge. Try a narrower read.","Start","Width","Limit","Read two","Read four","4","2","Four bytes cross the limit.","Two bytes fit exactly in this example.","range"],["The packet start moves. Can we trust the old measurements?","Old start","Shift","Read","Reload pointers","Reuse old","Stale","Fresh","Old packet proofs are invalid after this adjustment.","New pointers and a fresh range check protect the read.","gate"],["Two routes lead to a read. Protect the second route too.","Branch","Checks","Read","Guard both","Guard top","One","Both","The lower path can still read out of bounds.","Both paths now prove the read fits.","fork"],["Three arrivals should leave a running total. Choose where to keep it.","Arrivals","Count","Total","Use a map","Local only","1 1 1","1 2 3","A fresh local counter restarts every run.","The same live map retains the count across runs.","trace"],["An order number has no entry. Can the program read a value?","Key","Lookup","Value","Insert key","Remove key","NULL","42","No match. Check for null before using a value.","The lookup returns a pointer to the stored value.","gate"],["Two workers each add one to zero. Keep both changes.","Workers","Writes","Count","Atomic add","Overlap","0 1 1","0 1 2","Both read zero. One write hides the other.","Two indivisible adds leave two.","trace"],["Two processors count independently. Move work between them.","Events","CPU","Slots","Split work","One CPU","AAAA","AABB","All four events update one slot.","Each processor updates its own value.","bins"],["Work has stopped. Collect counts from both processors.","CPU A","CPU B","Total","Combine","Read A","2","5","Reading A misses B’s three events.","Two plus three counts all five distinct events.","sum"],["We want to see file opens. Switch on a named observation point.","Open","Event","Record","Enable probe","Disable probe","Off","On","The event happens without this observer recording it.","The enabled probe records this event.","gate"],["A call starts successfully but may fail later. Choose when to look.","Entry","Work","Return","Watch return","Watch entry","Call","Result","Entry shows the call before its result exists.","A return probe can see the result here.","wire"],["Two processors report events. Let one reader see both.","CPU A","Channel","CPU B","Share ring","Separate rings","A","A + B","Reading A’s private ring misses B.","A shared ring carries events from both.","fork"],["There’s no space for another report. Have the reader make room.","Writer","Space","Reader","Free a slot","Fill ring","3 slots","4 slots","Reservation fails. There’s no writable record.","With room, the next reservation succeeds.","slots"],["Five reports were submitted. Have they all been read?","Sent","Waiting","Read","Drain queue","Pause reader","2 taken","5 taken","Three reports are waiting, not missing.","The reader has now taken all five.","slots"],["A field begins sixteen bits in. Switch from bits to whole bytes.","Layout","Units","Field","Convert","Use raw","16","2","Using sixteen as bytes overshoots this record.","Sixteen bits place the field at byte two.","range"],["A field moved between builds. Follow it by name.","Old build","Loader","New build","Relocate","Old offset","1","2","The old position now picks the wrong field.","The loader adjusts this supported access to field C.","range"],["An object sits on disk. Ask the kernel to load it.","File","Loader","Kernel","Load object","Leave on disk","File","Loaded","A compiled file alone gives no loaded program.","The kernel accepts this example. Attachment is separate.","gate"],["The creator exits. Keep its map available for the next shift.","Creator","Reference","Map","Pin first","Last close","Closed","Pinned","With no remaining reference the map can be freed.","A filesystem pin keeps a reference alive.","gate"],["One program can use a helper. Check another type before relying on it.","Program","Probe","Helper","Supported type","Unsupported","Denied","Allowed","This combination fails the feature check.","This type can call the helper on this kernel.","gate"],["Two apps share a computer but cannot meet on the local route.","App A","Network","App B","Same space","Separate spaces","Separate","Together","Different namespaces have different local paths.","Now both share the same loopback and port space.","gate"],["Two virtual interfaces are paired. Bring the link up.","End A","Link","End B","Link up","Link down","Down","Up","The inactive pair cannot carry this frame.","Sending on one end delivers to its peer.","gate"],["Follow a frame relative to one interface. Reverse its journey.","Wire","Device","Host","Send out","Receive","In","Out","Entering this device is ingress.","Leaving this device is egress.","direction"],["Counting blocked opens doesn’t block them. Change the hook.","Open","Policy","Access","Deny at LSM","Observe only","Observe","Deny","This observer records the request and leaves access alone.","An enforcing security hook denies this request.","deny"],["A counter reads zero. Move it before the drop.","Wire","Drop","App","Count before","Count after","0","1","The later counter never sees the dropped packet.","The earlier counter sees it before it’s dropped.","wire"],["The app gets a small ticket. Follow it to the packet.","Ticket","Address","Frame","Follow ticket","Ticket alone","Address","Bytes","The descriptor identifies where the frame lives.","The app reads bytes in the shared frame.","gate"],["A driver needs a free frame. Give it one and watch the return path.","Free","Kernel","Received","Post to FILL","Leave empty","Empty","Posted","No free frame here for this receive.","FILL supplies the frame. RX returns its descriptor.","gate"],["The app handed off a frame. Find when reuse is safe.","App","TX","Return","See completion","Still sending","Busy","Reusable","The app must wait before reusing this frame.","Completion returns ownership. It doesn’t confirm remote delivery.","gate"],["The driver lacks direct sharing. Try a mode this path supports.","App","Mode","Driver","Allow copy","Require direct","Direct","Copy","Requiring zero-copy fails on this path.","Copy mode works here with an extra data copy.","gate"],["One frame is promised to two jobs. Prevent one overwriting the other.","Receive","Frames","Send","Separate frames","Share frame","A","A + B","Incoming bytes can corrupt outgoing bytes.","Separate frames keep the two owners apart.","fork"],["Someone claims the new route is faster. Supply a fair comparison.","Original","Measure","New","Add baseline","Hide baseline","? 90","80 90","One rate can’t show a gain.","Under matched conditions these rates show a measured increase.","trace"],["The first run starts cold. Separate setup from steady work.","Cold","Repeat","Timed","Warm first","Time first","8 4 4","4 4 4","Setup makes the first timing longer here.","A warm-up keeps setup outside these measurements.","trace"],["Two runs average five. Look for hidden variation.","Trials","Spread","Mean","Variable runs","Steady runs","5 5 5","2 5 8","All three runs match.","The average stays five but the spread grows.","trace"],["A faster run repeats one order. Check the actual labels.","Expected","Received","Match","Fix delivery","Duplicate","AAB","ABC","Three arrived but C is missing and A repeated.","Each expected order arrived once.","trace"],["A sample passes. Can we say the live service works?","Sample","Test","Live","Observe live","Sample only","Sample","Observed","A normal test run only shows this supplied example.","A separate live observation gives evidence about that path.","gate"]];
 
+senseRows.push(
+ ["A scanner reads an ID after a label. Move the label edge.","Packet","Range","Read","Add tag","Reset","Two label bytes put the ID at offset 2.","Two extra bytes move the ID to offset 4."],
+ ["Can the reader take a larger field from the same spot?","Packet","Range","Read","Read four","Reset","Two bytes fit from position 4.","Four would cross the end. Reject this read."],
+ ["Can a read touch the edge without crossing it?","Packet","Range","Read","Include last byte","Reset","One byte remains unused.","The read ends exactly at six. Nothing spills."],
+ ["Would the parser catch a missing byte?","Packet","Range","Read","Trim input","Reset","The sample contains all four required bytes.","The guard stops the read on this shorter sample."],
+ ["One branch skips a safety check. Protect both routes.","Packet","Range","Read","Move guard up","Reset","The lower route can reach an unsafe read.","Before the fork, one check protects both paths."],
+ ["A flag can be on or off. Force it off.","Input","Bits","Result","Mask with 0","Reset","Keeping the bit leaves both outcomes possible.","Both inputs now produce zero."],
+ ["Set a priority flag regardless of its starting state.","Input","Bits","Result","Combine with 1","Reset","Combining with zero leaves the bit unchanged.","Either input now gives one."],
+ ["Can the checker tell two packet sizes apart?","Input","Bits","Result","Allow five too","Reset","Four has a known low bit.","Four or five leaves the last bit uncertain."],
+ ["This reader requires an even address. Slide it one byte.","Input","Bits","Result","Shift right","Reset","Address two starts on a pair boundary.","Three is odd. Space alone cannot fix alignment."],
+ ["Can a small addition change a higher bit?","Input","Bits","Result","Add one","Reset","The lowest two bits are full.","Adding one carries into the next column."],
+ ["A price lookup uses a parcel number. Remove its row.","Key","Table","Value","Remove key 7","Reset","A stored zero is still a value.","The search returns no pointer. That differs from zero."],
+ ["What protects a read when a search fails?","Key","Table","Value","Check first","Reset","Missing row. Following the empty pointer would fail.","The empty result takes the exit instead."],
+ ["Two searches share an order. Can one succeed alone?","Key","Table","Value","Remove shipment","Reset","Both rows exist. Each lookup has a result.","The customer still exists. Check the shipment separately."],
+ ["A value sits beside another entry. Can a read borrow bytes?","Key","Table","Value","Widen read","Reset","The last two bytes belong to A.","The request crosses A’s limit. B is separate."],
+ ["Missing policy for this parcel. Choose a safe local rule.","Key","Table","Value","Use fallback","Reset","A failed lookup supplies no action.","Our chosen default sends unknown parcels to inspection."],
+ ["A writer needs a place for a report.","Writer","Ring","Reader","Reserve two","Reset","Four slots are free. None belong to this writer.","Two slots now belong to the writer, not the reader."],
+ ["A writer requests two slots together. Is there room?","Writer","Ring","Reader","Free one","Reset","One free slot cannot satisfy this request.","Two now fit. The writer gets a reservation."],
+ ["The first report is filled. Can the reader take it?","Writer","Ring","Reader","Submit","Reset","The writer still owns this report.","The reader can now take the finished record."],
+ ["A report turns out to be a duplicate.","Writer","Ring","Reader","Discard","Reset","The first record is still pending.","The reader skips the canceled record. No empty report appears."],
+ ["Can a writer finish the same report twice?","Writer","Ring","Reader","Try discard","Reset","Submission already ended ownership.","A second finish is invalid. The submitted record stays."],
+ ["Five packets wait. Change how many one turn may handle.","Queue","Poll","Next","Raise limit","Reset","Two processed. Three wait for another turn.","Four processed. Only one waits."],
+ ["Should the driver report unused capacity as work?","Queue","Poll","Next","Remove two","Reset","Three of four available places were used.","Only one packet arrived. Report one."],
+ ["Can a burst leave work for later?","Queue","Poll","Next","Add arrivals","Reset","Three arrivals fit the three-packet turn.","Two extra arrivals stay queued."],
+ ["When can the driver finish polling this queue?","Queue","Poll","Next","Send two fewer","Reset","One packet remains. Keep polling.","Now both packets fit below budget. The driver can finish."],
+ ["Two queues share one worker. How long does B wait?","Queue","Poll","Next","Shorten A’s turn","Reset","A handles four first. B waits four ticks.","B starts sooner. A still owes two."],
+ ["A card uses the flow’s addresses and ports. Change one port.","Flow","Hash","Queue","Change port","Reset","This flow hashes to bucket one.","In this example the new port changes the bucket."],
+ ["The flow stays the same. Move its bucket.","Flow","Hash","Queue","Remap bucket","Reset","Bucket one points to queue A.","Same hash. The table now sends it to B."],
+ ["Equal connection counts. Why is one worker falling behind?","Flow","Hash","Queue","Grow flow A","Reset","Both queues have two equally busy flows.","One heavy flow dominates the first queue."],
+ ["Two workers have spare capacity overall. Can one still fall behind?","Flow","Hash","Queue","Move load","Reset","Each handles three. Neither is overloaded.","Five reach A. One waits despite B’s spare capacity."],
+ ["A combined count hides where drops occurred.","Flow","Hash","Queue","Split by queue","Reset","Three drops across all queues.","All three came from B. Inspect that queue."],
+ ["A packet needs storage from a shared pool.","Pool","Frame","Driver","Take frame","Reset","Three frames are free.","One is in use. Two remain free."],
+ ["How does an empty frame reach the kernel?","Pool","Frame","Driver","Post frame","Reset","The app owns the empty frame.","The FILL ring hands the address to Linux."],
+ ["A slow reader keeps finished frames. What can the next burst use?","Pool","Frame","Driver","Hold two","Reset","Four frames can be reused.","Only two remain available while the app holds two."],
+ ["Transmission finished. Is the free list up to date?","Pool","Frame","Driver","Collect returns","Reset","Two completed frames wait to be collected.","The app collects their addresses for reuse."],
+ ["Can two jobs use the same frame safely?","Pool","Frame","Driver","Separate jobs","Reset","An incoming write could overwrite outgoing bytes.","Each job now owns a different frame."],
+ ["How much wire time does a tiny frame occupy?","Link","Time","Work","Include overhead","Reset","Frame alone, including its check bytes.","Preamble and gap add twenty byte-times in this model."],
+ ["One link runs at a fixed rate. Change frame size.","Link","Time","Work","Halve wire size","Reset","Two large packets fit this interval.","Half the wire time allows twice as many packets."],
+ ["One core has twelve cycles here. What if arrivals double?","Link","Time","Work","Double packets","Reset","Two packets share twelve cycles.","Four packets leave only three cycles each."],
+ ["Independent jobs wait behind one busy worker.","Link","Time","Work","Split evenly","Reset","One worker needs four turns.","Two equal workers finish in two turns here."],
+ ["Can a busy server handle a brief extra burst?","Link","Time","Work","Add two","Reset","Three of four places are busy.","One spare place absorbs one arrival. One waits."],
+ ["A replacement table is incomplete. When should readers see it?","Publish","Readers","Free","Finish and switch","Reset","Readers still use the complete old table.","Both fields are ready before the pointer changes."],
+ ["A reader saved the old address. Switch the published pointer.","Publish","Readers","Free","Publish B","Reset","The first reader holds A.","New readers use B. The first still holds A."],
+ ["Which readers matter before retiring the old table?","Publish","Readers","Free","Finish old reader","Reset","One earlier reader still holds A.","The later reader uses B. The old reader has left."],
+ ["Is the retired object safe to free yet?","Publish","Readers","Free","Complete wait","Reset","A retired table might still be referenced.","The required wait finished. With no other references, free A."],
+ ["Replacements arrive faster than cleanup. Where does memory go?","Publish","Readers","Free","Publish twice","Reset","One retired version awaits cleanup.","Three old versions now wait behind the same reader."],
+ ["One processor goes offline. Can we shrink this lookup buffer?","CPU","Slots","Count","Take CPU offline","Reset","Four processors are possible and online.","Four slots remain necessary. Offline still counts as possible."],
+ ["A small counter occupies an eight-byte slot. What is actual data?","CPU","Slots","Count","Show padding","Reset","The whole slot uses eight bytes.","Only five hold the value. Three separate adjacent copies."],
+ ["Locate the next twelve-byte value in a per-CPU array.","CPU","Slots","Count","Round stride","Reset","A twelve-byte step lands in unused space.","Sixteen bytes reaches the next aligned copy."],
+ ["Work stopped. Combine separate worker counts.","CPU","Slots","Count","Include B","Reset","A counted two. B counted three more.","The five events are distinct, so add both counts."],
+ ["Can one scan see an instant that never happened?","CPU","Slots","Count","Allow writes","Reset","Both counts are read while stable.","A changed before B. The scan combines old A with new B."],
+ ["Two writers reserve in sequence. The second finishes first.","Writer","Order","Reader","Finish B","Reset","A reserved first. B took the next slot.","B finishes first but cannot move ahead of A."],
+ ["A writer is halfway through a report. Can a reader proceed?","Writer","Order","Reader","Commit A","Reset","The busy bit protects unfinished bytes.","Clearing busy on submission lets the reader proceed."],
+ ["A finished event waits behind an unfinished one.","Writer","Order","Reader","Finish first","Reset","B is ready but A blocks the reader.","Both are ready. Read A before B."],
+ ["A reserved report was canceled. What happens to its neighbor?","Writer","Order","Reader","Advance reader","Reset","A is marked discarded. B is ready.","The reader skips A and delivers B."],
+ ["A consumer stalls. Can the next writer reserve space?","Writer","Order","Reader","Consume one","Reset","A full ring refuses another reservation.","One slot opens. This new request fits."],
+ ["One item moves between counters. Reverse the sampling order.","Read","Update","Copy","Read B first","Reset","Old A plus new B counts the same item twice.","Old B plus new A misses the moving item."],
+ ["A writer can run between two observations.","Read","Update","Copy","Move write inside","Reset","Both reads finish before the transfer.","The update now separates the reads. Their sum is misleading."],
+ ["A display combines a route and bay. Move the update.","Read","Update","Copy","Update between","Reset","The display shows a real pair.","Old route with new bay never existed together."],
+ ["Can we trust this copy under a sequence counter?","Read","Update","Copy","Finish update","Reset","An odd version means a writer is active.","A fresh read sees the same even version twice."],
+ ["A version changed during copying. Recover a consistent sample.","Read","Update","Copy","Read again","Reset","Versions differ. Throw away this pair.","A stable retry gives both fields from one version."]
+);
+
+function sceneDetail(i,on,bare,helpers){
+ const {box,line,tx,rect,dot,mint,red,gold,ink}=helpers;
+ let html='',cue='delivered';
+ const put=s=>{html+=s};
+ const label=(x,y,s,c=mint)=>put(tx(x,y,s,c,true));
+ const tag=(x,y,s,c=mint,w=80)=>put(box(x,y,s,c,w));
+ const run=(a,y,b,c=mint)=>{put(line(a,y,b,y,c)+dot(b,y,c,a))};
+ const row=(ys,vals,colors=[],span=300)=>{let w=span/vals.length;vals.forEach((v,j)=>tag(170+(j-(vals.length-1)/2)*w,ys,v,colors[j]||ink,w-6))};
+ const seq=(len,fn)=>Array.from({length:len},(_,j)=>fn(j));
+ const bars=(y,n,color,cap=6,x=95,w=32)=>seq(cap,j=>put(rect(x+j*w,y,w-4,21,j<n?color:ink,3)+(j<n?`<rect x="${x+2+j*w}" y="${y+2}" width="${w-8}" height="17" rx="2" fill="${color}"/>`:'')));
+ const fail=()=>cue='dropped',hold=()=>cue='queued';
+ const tools={put,label,tag,run,row,seq,bars,fail,hold,mint,red,gold,ink,box,line,tx,rect,dot};
+ if(i<60)earlyDetail(i,on,tools);
+ else if(i<120)middleDetail(i,on,tools);
+ else laterDetail(i,on,tools);
+ return {html,cue}
+}
+function middleDetail(i,on,{put,label,tag,run,row,seq,bars,fail,hold,mint,red,gold,ink,box,line,tx,rect,dot}){
+ if([60,61,62,63,73].includes(i)){
+ let [start,width,limit]=({60:[on?4:2,2,6],61:[4,on?4:2,6],62:[3,on?3:2,6],63:[0,4,on?3:4],73:[2,on?4:2,4]})[i],end=start+width;
+ label(170,20,i===60?'prefix → ID':i===73?'entry A   /   entry B':'accessible bytes');
+ seq(8,j=>{
+ const x=37+j*38,bad=j>=limit;
+ tag(x,88,i===60&&j>=start&&j<end?'ID':bad?i===73?'B':'×':i===73?'A':j,bad?ink:j>=start&&j<end?mint:gold,34)
+ });
+ put(line(18+limit*38,56,18+limit*38,138,red));
+ put(rect(18+start*38,63,width*38,52,end>limit?red:mint,5));
+ run(21+start*38,132,15+end*38,end>limit?red:mint);
+ label(170,166,`${start}+${width}=${end} ${end>limit?'>':'≤'} ${limit}`,end>limit?red:mint);
+ if(end>limit)fail();return
+ }
+ if(i===64){
+ put(line(51,103,159,46)+line(51,103,159,160)+line(159,46,286,103)+line(159,160,286,103,on?mint:red));
+ tag(55,103,on?'guard':'fork',on?mint:ink);tag(159,46,on?'A':'guard');tag(159,160,on?'B':'bypass',on?mint:red);tag(286,103,'read',on?mint:red);if(!on)fail();return
+ }
+ if(i===65||i===66||i===67){
+ let op=i===65?on?'AND 0':'AND 1':i===66?on?'OR 1':'OR 0':'binary';
+ for(let j=0;j<2;j++){
+ let y=56+92*j,n=i===67?4+j*Number(on):j,out=i===67?n.toString(2):on?i-65:j;
+ put(line(60,y,276,y));tag(60,y,n,gold);tag(169,y,op,ink);tag(278,y,out,mint);run(213,y,231)
+ }
+ return
+ }
+ if(i===68||i===69){
+ if(i===68){label(170,27,'even starts');row(85,[0,1,2,3,4,5],[mint,ink,mint,ink,mint,ink]);let x=121+50*Number(on);put(rect(x,55,98,60,on?red:mint));label(x+49,149,on?'3 mod 2 = 1':'2 mod 2 = 0',on?red:mint);if(on)fail()}
+ else{row(43,[0,1,1],[ink,gold,gold],210);label(170,97,on?'+ 1     carry ←':'+ 0',gold);row(151,on?[1,0,0]:[0,1,1],[mint,mint,mint],210)}
+ return
+ }
+ if([70,71,72,74].includes(i)){
+ if(i===72){for(let j=0;j<2;j++){let y=52+j*100,ok=!on||!j;tag(65,y,j?'shipment':'customer',gold,96);run(115,y,210,ok?mint:red);tag(266,y,ok?'found':'NULL',ok?mint:red)}if(on)fail();return}
+ let found=i===70&&!on,guard=i===71&&on,def=i===74&&on;
+ tag(51,64,'key 7',gold);run(95,64,123);tag(174,64,found?'7 → 0':'NULL',found?mint:red,91);
+ put(line(174,86,174,143));tag(174,150,found?'value 0':guard?'exit':def?'inspect':i===71?'unsafe read':'no value',found||guard||def?mint:red,130);
+ if(!found&&!guard&&!def)fail();return
+ }
+ if(i>=75&&i<=79||i>=110&&i<=114){
+ let [slots,action,result]=({
+ 75:[on?'WW..':'....','request 2',on?'writer owns 2':'no reservation'],
+ 76:[on?'AAWW':'AAA.','request 2',on?'reserved 2':'NULL'],
+ 77:[on?'A...':'W...','A',on?'reader gets A':'not published'],
+ 78:[on?'X...':'W...','A',on?'skip A':'pending'],
+ 79:['A...',on?'submit → discard':'submit',on?'invalid second finish':'writer released A'],
+ 110:[on?'WB..':'WW..','first A, then B',on?'B blocked by A':'both busy'],
+ 111:[on?'A...':'W...','A',on?'busy = 0':'busy = 1'],
+ 112:[on?'AB..':'WB..','reader',on?'A → B':'B waits'],
+ 113:[on?'X...':'XB..','discard A',on?'delivered B':'B waiting'],
+ 114:[on?'WBCD':'ABCD','new request',on?'A read • space reused':'ring full']
+ })[i];
+ label(170,24,action,gold);
+ let names={W:'busy',X:'skip','.':'free'};row(77,[...slots].map(v=>names[v]||v),[...slots].map(v=>v==='W'?gold:v==='.'?ink:v==='X'?red:mint));
+ run(55,122,slots[0]==='W'?79:slots[0]==='X'?154:277,slots[0]==='W'?gold:mint);
+ label(170,166,result);
+ if(i===79&&on||!on&&[76,114].includes(i))fail();else if(slots[0]==='W'||!on&&i===75)hold();return
+ }
+ if(i<=84){
+ if(i===84){let a=on?2:4;row(88,seq(6,j=>j<a?'A':j===a?'B':'·'),seq(6,j=>j<a?gold:j===a?mint:ink));label(170,32,'one worker • time →');label(170,149,`B waits ${a} ticks`);return}
+ let [n,cap]=({80:[5,on?4:2],81:[on?1:3,4],82:[on?5:3,3],83:[on?2:4,3]})[i],used=Math.min(n,cap);
+ label(170,24,'poll limit '+cap,gold);row(73,seq(5,j=>j<n?j+1:'·'),seq(5,j=>j<used?mint:j<n?red:ink));
+ put(line(20+cap*60,44,20+cap*60,107,gold));
+ bars(130,used,mint,5,90);label(170,179,`${used} handled • ${n-used} waiting`);
+ if(n>used)hold();return
+ }
+ if(i<90){
+ if(i<=86){let bucket=i===85&&on?2:1,q=i===86&&on||bucket===2?'B':'A';
+ label(55,32,'port');label(168,32,'bucket');label(280,32,'queue');
+ tag(55,104,i===85&&on?9001:9000,gold);
+ for(let j=1;j<=2;j++){let y=j*72,c=j===bucket?mint:ink;put(line(96,104,128,y,c)+line(208,y,240,i===86&&on?144:y,c));tag(168,y,j,c);tag(280,y,j===1?'A':'B',(j===1?'A':'B')===q?mint:ink)}
+ return}
+ if(i===89&&!on){label(170,60,'all drops');bars(98,3,red,3,120);return}
+ let vals=i===87?(on?[6,2]:[2,2]):i===88?(on?[5,1]:[3,3]):[0,3];
+ label(170,25,i===89?'dropped packets':i===87?'two flows each':'capacity 4 per queue',gold);
+ vals.forEach((n,j)=>{let y=63+j*74;label(39,y+10,j?'B':'A');bars(y,n,i===89||n>4?red:mint,6,76);put(tx(295,y+10,n))});
+ if(i!==89)put(line(202,45,202,177,gold));if(vals[0]>4)hold();return
+ }
+ if(i<95){
+ let slots=[['free','free','free','use'],['app','app','app','app'],['free','free','free','free'],['free','free','TX','TX'],['RX+TX','free','free','free']][i-90];
+ if(on)slots=[['free','free','use','use'],['FILL','app','app','app'],['hold','hold','free','free'],['free','free','free','free'],['RX','TX','free','free']][i-90];
+ seq(4,j=>label(57.5+75*j,42,'F'+j));row(87,slots,slots.map(s=>s==='free'?mint:s==='RX+TX'?red:gold));
+ label(170,155,i===93&&!on?'TX completed • still on ring':i===91?on?'Linux gets F0':'app holds F0':i===94?on?'owners separate':'overlap':slots.filter(s=>s==='free').length+' free');
+ if(i===94&&!on)fail();return
+ }
+ if(i<100){
+ if(i===95){let data=on?[8,64,12]:[0,64,0],x=26;label(170,25,'byte-times on wire');data.forEach((n,j)=>{if(n){put(rect(x,64,n*3.4,48,j===1?mint:gold));put(tx(x+n*1.7,88,n));x+=n*3.4}});label(170,156,on?'start + frame + gap':'frame alone');return}
+ if(i===98){for(let j=0;j<2;j++){let y=56+86*j;label(34,y,j?'B':'A');for(let a=0;a<4;a++)tag(95+60*a,y,on?a<2?j*2+a+1:'·':j?'·':a+1,(on?a<2:!j)?mint:ink,49)}return}
+ let n=i===99?on?5:3:on?4:2;
+ label(170,35,i===96?'fixed interval':i===97?'12 cycles':'four available slots');if(i===97)bars(65,12,gold,12,26,24);
+ row(122,seq(n,j=>i===96?'frame':i===97?12/n:j===4?'wait':j+1),seq(n,j=>j===4?red:mint));if(n===5)hold();return
+ }
+ if(i<105){
+ if(i===104){label(170,35,'waiting for cleanup');row(92,on?['A','B','C']:['A'],[gold,gold,gold],on?270:90);label(170,151,'earlier reader still active');hold();return}
+ let pub=i<102&&!on?'A':'B',old=i===100?false:i===101||!on;
+ tag(60,48,'current',gold,92);tag(60,148,'reader',ink,92);
+ put(line(108,48,215,pub==='A'?48:148,mint)+line(108,148,215,old||pub==='A'?48:148,gold));
+ tag(270,48,i===103&&on?'freed':'A',old?gold:ink,92);tag(270,148,i===100&&!on?'B …':'B',pub==='B'?mint:ink,92);
+ if(old)hold();return
+ }
+ if(i<110){
+ if(i===105){label(170,29,'possible processors');row(78,[0,1,2,3],[mint,mint,mint,on?red:mint]);row(150,['slot','slot','slot','slot'],[gold,gold,gold,gold]);return}
+ if(i===106||i===107){
+ let n=i===106?8:20,w=300/n;
+ label(170,28,i===106?'8 bytes':'12 bytes + padding');
+ seq(n,j=>put(rect(20+j*w,77,w-2,40,i===106?on&&j>=5?ink:mint:j>=12&&j<16?ink:mint,2)));
+ if(i===107){let x=20+(on?16:12)*w;put(line(x,55,x,138,on?mint:red));label(x,164,on?'16':'12');if(!on)fail()}else label(170,154,on?'5 data • 3 unused':'slot size');return
+ }
+ if(i===108){row(67,['A = 2','B = 3'],[mint,on?mint:ink]);tag(170,148,on?'2 + 3 = 5':'2',mint,126);return}
+ }
+ let torn=i===109?on:i===115?true:[116,117].includes(i)?on:!on;
+ let start=i===117?['East','7']:[1,0],end=i===117?['West','9']:[0,1],reverse=i===115&&on;
+ if(i===118||i===119){label(170,22,i===118?on?'4 → 4':'3 → 3':on?'6 → 6':'2 → 4',on?mint:red)}
+ else label(170,21,reverse?'read B → A':'read A → B',gold);
+ label(40,65,'old',gold);label(40,118,'new');label(40,176,'read');row(65,start,[gold,gold],170);row(118,end,[mint,mint],170);
+ let v=torn?reverse?[end[0],start[1]]:[start[0],end[1]]:i>=118?end:start;
+ tag(170,176,v.join('   /   '),torn?red:mint,150);if(torn)hold()
+}
+
+
+
+function continueDetail(){
+ if(!sense?.task||!sense.k||inPause()||screen!=='decision')return;
+ let {w,j}=sense.task;
+ let a=forwardStep();
+ if(a?.w!==w||a.j!==j)return dockNext();
+ runPath(w,j,true,true)
+}
+
 let sense=null;
 function senseFrame(i,k=0,size=3,bare=false,overview=false){
  const row=senseRows[i],mint='#51fbd6',red='#ff8378',gold='#ffc65c',ink='#45627f';
@@ -5760,6 +5968,9 @@ function senseFrame(i,k=0,size=3,bare=false,overview=false){
  let stop=()=>{cue='dropped';return ''},wait=()=>{cue='queued';return ''};
  if(overview){
  art=line(50,103,290,103,mint)+[52,170,288].map((x,j)=>box(x,103,row[j+1],j===1?gold:mint,92,true)).join('')+dot(275,65);
+ }else if(i>=60){
+ let result=sceneDetail(i,k===1,bare,{box,line,tx,rect,dot,mint,red,gold,ink});
+ art=result.html;cue=result.cue;note=row[k===1?7:6]
  }else switch(i){
  case 0:{
  let local=k===0||k===1,cable=k===0||k===3,ok=local||cable;
@@ -5872,7 +6083,7 @@ function drawSense(){
  $('#senseBar').innerHTML=(i===2?`<label style="width:100%">Box size · <output id="room">${size}</output><input aria-label="Box size" type="range" min="1" max="5" value="${size}" oninput="resizeSense(this.value)"></label>`:'')+actions.map(j=>`<button class="secondary" onclick="moveSense(${j})">${esc(row[3+j]||'Replay')}</button>`).join('');
  if(i>=15){let same=$('#senseBar').querySelectorAll?.('button')?.[k===1?0:1];if(same)same.disabled=true}
  let ready=i===0?k>=2:i===2?k===2:[7,9].includes(i)?k===3:!!k;
- $('#senseNext').innerHTML=ready?`<button class="primary" style="width:100%" onclick="${sense.replay?'pathExplore('+Math.floor(i/5)+')':'renderDecision()'}">Next · ${esc(reviewPacks[i].name)}</button>`:'';
+ $('#senseNext').innerHTML=ready?`<button class="primary" style="width:100%" onclick="${sense.task?'continueDetail()':sense.replay?'pathExplore('+Math.floor(i/5)+')':'renderDecision()'}">Next · ${esc(reviewPacks[i].name)}</button>`:'';
  if(k)playCue(frame.cue);else sound('scan')
 }
 function resizeSense(v){
@@ -5884,7 +6095,7 @@ function resizeSense(v){
 function moveSense(j){
  if(screen!=='decision'||!sense||inPause())return;
  let i=sense.i;
- sense.k=i===0&&j===4||j>=senseRows[i].length-3||i===2&&j===3||i===4&&j===3?0:j;
+ sense.k=i>=60&&j===2?0:i===0&&j===4||j>=senseRows[i].length-3||i===2&&j===3||i===4&&j===3?0:j;
  drawSense()
 }
 
@@ -5894,7 +6105,7 @@ function replaySense(i){
 }
 function turnArt(i){
  let q=warmTask;if(screen!=='warm'||!q||q.i!==i||inPause())return;
- let n=[0,7,9].includes(i)?4:3;
+ let n=i>=60?2:[0,7,9].includes(i)?4:3;
  q.frame=((q.frame||0)+1)%n;
  $('#silentArt').innerHTML=senseFrame(i,q.frame,3,true).svg
 }
@@ -5909,7 +6120,7 @@ function launchDecision(job){
  let card=job.kind==='card',i=job.index,n=card?(state.due?.[i]?.attempt||Number(!!state.passed[i]||state.due?.[i]?.step===-1)):(proof(job.w,job.j).n||0);
  let t=decision=makeDecision(job,n);t.version=decisionVersion(t);
  let learn=card&&!n||job.w>=12&&!job.j&&!n;
- if(!learn)return renderDecision();
+ if(!learn||job.w>=12&&senseRows[job.w*5+job.j])return renderDecision();
  if(card&&senseRows[i])return startSense(i);
  main.innerHTML=`<section class="journey deck stack"><span class="label">Why this matters</span><h1>${esc(t.name)}</h1><p>${esc(card?lessonWhy[i]:job.why)}</p><div class="info">${esc(t.gloss)}</div><button class="primary" onclick="renderDecision()">Next →</button></section>`
 }
@@ -5985,11 +6196,15 @@ function followPath(guided=false){
  let a=forwardStep();if(!a)return pathHome();
  runPath(a.w,a.j,guided)
 }
-function runPath(w,j,guided=false){
+function runPath(w,j,guided=false,observed=false){
  let a=forwardStep(),now=a?.w===w&&a.j===j;
  if(!now&&!yearDone(w,j))return pathHome();
  trail={...pathJob(w,j),guided,review:!!(now&&a?.review)};liveCheck=null;
  let {kind,index:i,part:b}=trail,p=state.resume;
+ if(guided&&!observed&&w>=12&&senseRows[w*5+j]&&!yearDone(w,j)){
+  let task=trail;
+  leave();trail=task;screen='decision';head();startSense(w*5+j);sense.task={w,j};return
+ }
  if(guided&&(kind==='check'||kind==='card'))return launchDecision(trail);
  switch(kind){
  case 'card':if(p?.kind==='quiz'&&!p.seq&&p.id===i&&p.orderCount)return restorePlace();return start(i);
