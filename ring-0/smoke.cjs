@@ -7161,4 +7161,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Visual replay distinguishes zero-size Python requests, blocking waits, timeouts, EAGAIN and true EOF.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(2,'lab',1);let t=activeTerm,n=0;
+ for(let frame of [0,3,5,6,7,8,65535])for(let len=1;len<=8;len++)for(let start=4096-len;start<=4096;start++){
+  let out=terminalRun(t,pageExample(start,frame,len)),svg=pageCrossing(t.memory);
+  let cross=start<4096&&start+len>4096;
+  assert.equal(!!svg,cross);if(!cross)continue;
+  let d=frame*4096-24575;
+  assert.ok(svg.includes('Physical 24575 to '+frame*4096+', change '+(d>0?'+':'')+d+(d===1?' byte.':' bytes.')));
+  assert.ok(svg.includes(frame===5?'Same frame':frame===6?'Adjacent frames':frame<5?'moves back':'jumps ahead'));
+  assert.ok(memoryTiles(t).includes(svg));assert.ok(out.includes('4096 1 0 '+frame*4096));n++
+ }
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(n+' page crossings show signed physical address changes while neighboring virtual bytes stay one apart.')
+ }
+
 `);

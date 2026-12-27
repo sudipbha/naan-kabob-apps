@@ -6335,6 +6335,25 @@ function inspectByte(v){
  $('#memMath').innerHTML=addressMath(g,v);
  revealMath(modal,$('#memByte'+v),$('#memMath'))
 }
+
+ function pageCrossing(groups){
+  if(groups.length!==2)return '';
+  let [a,b]=groups,v=a.bytes.at(-1),w=b.bytes[0],last=a.first+a.bytes.length-1,first=b.first;
+  let delta=first-last,step=(delta>0?'+':'')+delta;
+  let status=a.frame===b.frame?'Same frame · offset wraps':delta===1?'Adjacent frames':delta<0?'Physical address moves back':'Physical address jumps ahead';
+  let body='';
+  for(let [y,label,x,z,change] of [[4,'Virtual',v,w,'+1'],[35,'Physical',last,first,step]]){
+   let col=y===4?iceFX:delta===1?mintFX:goldFX;
+   body+=labelFX(5,y+18,label,paleFX,14,'start');
+   body+=boxFX(78,y,72,26,iceFX)+labelFX(114,y+18,x,iceFX,15);
+   body+=labelFX(199,y+17,change,col,change.length>9?13:15);
+   body+=lineFX(241,y+13,252,y+13,col)+lineFX(247,y+8,252,y+13,col)+lineFX(247,y+18,252,y+13,col);
+   body+=moverFX(boxFX(258,y,97,26,col)+labelFX(306,y+18,z,col,15),-5,0,y===4?0:130)
+  }
+  body+=labelFX(180,81,status,paleFX,15);
+  return panelFX(body,`Page crossing. Virtual ${v} to ${w}, plus one. Physical ${last} to ${first}, change ${step} ${delta===1?'byte':'bytes'}. ${status}.`,89)
+ }
+
 function memoryTiles(t){
  if(!t.memory)return '';
  let chosen=t.memory.at(-1),byte=chosen.bytes[0];
@@ -6342,7 +6361,7 @@ function memoryTiles(t){
   let end=g.first+g.bytes.length-1;
   let keys=g.bytes.map(v=>`<button id="memByte${v}" aria-label="Translate virtual byte ${v}" aria-pressed="${v===byte}" onclick="inspectByte(${v})">${v}</button>`).join('');
   return `<span><strong>Page ${g.page} → Frame ${g.frame}</strong><span class="memBytes">${keys}</span>Physical ${g.first}${end===g.first?'':'–'+end}</span>`
- }).join('')+'</span><small>Tap a byte to see its address · offset stays the same</small><span id="memMath">'+addressMath(chosen,byte)+'</span>'
+ }).join('')+'</span>'+pageCrossing(t.memory)+'<small>Tap a byte to see its address · offset stays the same</small><span id="memMath">'+addressMath(chosen,byte)+'</span>'
 }
 
 
