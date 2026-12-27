@@ -5756,4 +5756,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Unequal timing lists highlight the shorter input, preserve custom script headers and calculate only after a valid retry.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),prev=modal.contains,old=trail;
+ let box=$('#shellBox'),cursor=null;
+ let savedBox={tagName:box.tagName,setSelectionRange:box.setSelectionRange,selectionDirection:box.selectionDirection};
+ modal.contains=el=>el===box;box.tagName='TEXTAREA';box.setSelectionRange=(a,b)=>{cursor=[a,b]};
+ for(let i=0;i<12;i++)for(let p=0;p<2;p++){
+  trail=pathJob(i,p+1);openTerminal(i,'lab',p);let t=activeTerm;
+  shellSubmit(t.prompts[0]);let replay=t.replay,position=replay?.at,menu=shellGuide(t);
+  let secret='private-draft-'+i;box.value=secret;box.selectionStart=2;box.selectionEnd=5;box.scrollTop=31;cursor=null;
+  rememberEditor(box);focusMode();calmWin();
+  let label='Resume Lab '+num(i+1)+' · '+(replay?'Replay':'Terminal');
+  assert.ok($('#breather').innerHTML.includes(label));assert.ok(!$('#breather').innerHTML.includes(secret));
+  bridgeFX();recallFX(true);assert.ok($('#breather').innerHTML.includes(label));box.scrollTop=0;closeRide();
+  assert.ok(modal.open&&t===activeTerm&&t.replay===replay);assert.equal(t.replay?.at,position);assert.equal(shellGuide(t),menu);
+  assert.equal(box.value,secret);assert.equal(cursor.join(','),'2,5');assert.equal(box.scrollTop,31);
+  modal.close();closeTerminal()
+ }
+ trail=old;modal.contains=prev;Object.assign(box,savedBox);box.value='';
+ assert.equal(focusReturn('Resume'),'Resume');assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('All 24 lab terminal breaks resume the same command draft, selection, replay and menu without copying private input or changing progress.')
+ }
+
 `);

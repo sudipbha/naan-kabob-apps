@@ -8276,21 +8276,29 @@ function paintTurn(t){
 }
 function turnFX(t){sound('scan');paintTurn(t)}
 function matchFX(ok){if(!ok){$('#turnMsg').textContent='Try another quarter turn.';return}sound('queued');if(++gateFlip===3)calmWin();else paintTurn(0)}
+
+ function focusReturn(fallback){
+  let t=activeTerm;
+  if(!modal.open||!t)return fallback;
+  let where=t.kind==='lab'?'Lab '+num(t.i+1):t.kind==='study'?'Study':'Experiment';
+  return 'Resume '+where+' · '+(t.python?'Python':t.pending?'Script':t.replay?'Replay':'Terminal')
+ }
+
 function calmWin(){
  clearInterval(focusTimer);sound('rest');
- breatheView(`<div class="awardFX">${emblem(0,12)}<h2>Steady signal</h2></div><p>You gave yourself a choice. The feeling can still be there. This badge disappears when you leave.</p><button class="primary" onclick="bridgeFX()">Try one learning question</button><button class="secondary" onclick="closeRide()">Resume exactly here</button><button onclick="parkFX()">Finish for now</button>`)
+ breatheView(`<div class="awardFX">${emblem(0,12)}<h2>Steady signal</h2></div><p>You gave yourself a choice. The feeling can still be there. This badge disappears when you leave.</p><button class="primary" onclick="bridgeFX()">Try one learning question</button><button class="secondary" onclick="closeRide()">${focusReturn('Resume exactly here')}</button><button onclick="parkFX()">Finish for now</button>`)
 }
 function bridgeFX(){
  clearInterval(focusTimer);
  let task=bridgeCard=bridgeTask();
- breatheView(`<div class="label">One small recall</div><h2>${esc(task[0])}</h2>${mix([1,2]).map(k=>`<button class="secondary" onclick="recallFX(${k===1})">${esc(task[k])}</button>`).join('')}<p role="status" id="bridgeMsg"></p><button onclick="closeRide()">Resume</button><button onclick="parkFX()">Finish for now</button>`)
+ breatheView(`<div class="label">One small recall</div><h2>${esc(task[0])}</h2>${mix([1,2]).map(k=>`<button class="secondary" onclick="recallFX(${k===1})">${esc(task[k])}</button>`).join('')}<p role="status" id="bridgeMsg"></p><button onclick="closeRide()">${focusReturn('Resume')}</button><button onclick="parkFX()">Finish for now</button>`)
 }
 function recallFX(ok){
  if(!ok){$('#bridgeMsg').textContent='Try the other idea or take a break.';return}
- let task=bridgeCard;if(!task)return;sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">Resume where I was</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
+ let task=bridgeCard;if(!task)return;sound('win');breatheView(`<div class="awardFX">${emblem(1,12)}<h2>Signal restored</h2></div><p>${esc(task[3])}</p><button class="primary" onclick="closeRide()">${focusReturn('Resume where I was')}</button><button class="secondary" onclick="parkFX()">Finish for now</button>`)
 }
 function parkFX(){
- clearInterval(focusTimer);stopFX();breatheView('<h2>Good place to stop</h2><p>Put the phone down if you’d like. Your game is paused here. No streak is at risk.</p><button class="secondary" onclick="closeRide()">Return when ready</button>')
+ clearInterval(focusTimer);stopFX();breatheView('<h2>Good place to stop</h2><p>Put the phone down if you’d like. Your game is paused here. No streak is at risk.</p><button class="secondary" onclick="closeRide()">'+focusReturn('Return when ready')+'</button>')
 }
 function setupPause(){
  const d=$('#breather');if(!d?.addEventListener)return;
