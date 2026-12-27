@@ -2742,4 +2742,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 25 compares two stale offsets against independent little-endian reads of the displayed bytes.')
  }
 
+
+ {
+ let zero=false,positive=false;
+ for(let n=0;n<4760;n++){
+  let [q,v,h,t]=challengeFor(18,n),free=t.pool-t.held-t.fill-t.tx;
+  let possible=Array.from({length:t.tx+1},(_,i)=>i).filter(k=>free+k-t.post>=t.reserve);
+  assert.ok(v<=t.tx);assert.equal(v,possible[0]);assert.ok(readReplay(t).includes('reclaim '+v));
+  assert.ok(q!==challengeFor(18,n+1)[0]&&q!==transferCheck(18,n)[0]);if(v===0)zero=true;else positive=true
+ }
+ assert.ok(zero&&positive);
+ for(let n=0;n<12;n++){
+  let shapes=new Set();
+  for(let w=0;w<52;w++)shapes.add(challengeFor(w,n)[0].replace(/[0-9]+/g,'#'));
+  assert.equal(shapes.size,52)
+ }
+ console.log('Week 19 reclaim targets verified against all possible completions. All 52 main checks have distinct prompts after number removal.')
+ }
+
 `);

@@ -2696,7 +2696,7 @@ function flowReplay(t){
 
 function layoutCheck(a,b,n){
  let align=n%2?4:8,raw=a+b,pad=(align-raw%align)%align;
- return [`An updated record has a ${a}-byte header and ${b} bytes of flags. The next field must start at a multiple of ${align} bytes. What is its earliest valid offset?`,raw+pad,'Add the widths, then round up to the first allowed boundary. If already aligned, no padding is needed.',{kind:'layout',a,b,pad,align}]
+ return [`An updated record starts with ${a} header bytes and ${b} bytes of flags. The next field must start at a multiple of ${align} bytes. What is its earliest valid offset?`,raw+pad,'Add the widths, then round up to the first allowed boundary. If already aligned, no padding is needed.',{kind:'layout',a,b,pad,align}]
 }
 function namespaceCheck(a,b,n,delayed){
  let extra=1+n%4,target=delayed?n%2?'cross':'B':'A',localA=a+(target==='A'?extra:0),localB=b+(target==='B'?extra:0);
@@ -3367,6 +3367,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='completionBudget')return completionBudgetReplay(trace);
  if(trace?.kind==='relocatedCount')return layoutCheckReplay(trace);
  if(trace?.kind==='mixedBurst')return mixedBurstReplay(trace);
  if(trace?.kind==='publication')return publicationReplay(trace);
@@ -3815,6 +3816,27 @@ function layoutCheckReplay({data,position}){
  return panelFX(s,`Old offset ${position} reads ${old}. Count at 4 in decimal: ${eq}`,155)
 }
 
+
+function completionBudget(a,b,n){
+ let held=a,fill=b,tx=a+b+4,reserve=2+n%5,post=b+3,free=2+(a+n)%(post+reserve),pool=held+fill+tx+free;
+ let need=Math.max(0,post+reserve-free);
+ return [`An AF_XDP pool has ${pool} frames. The app holds ${held}, FILL has ${fill}, and ${tx} are in TX. The rest are free. You want to post ${post} more to FILL and keep ${reserve} free. What is the minimum number of TX completions to reclaim first?`,need,'Count the free frames first. The new batch and reserve must both fit. You can reuse a TX frame only after completion, and each frame can be counted only once.',{kind:'completionBudget',pool,held,fill,tx,reserve,post}]
+}
+function completionBudgetReplay({pool,held,fill,tx,reserve,post}){
+ let free=pool-held-fill-tx,need=Math.max(0,post+reserve-free);
+ let s=labelFX(180,20,`Pool ${pool} · one owner per frame`,paleFX,15);
+ let states=[[held,fill,tx,free],[held,fill+post,tx-need,free+need-post]];
+ let colors=[iceFX,mintFX,goldFX,paleFX];
+ for(let [i,name] of ['App','FILL','TX','Free'].entries())s+=labelFX(108+68*i,47,name,colors[i],14);
+ states.forEach((row,j)=>{
+  let y=56+j*36;
+  s+=labelFX(36,y+20,j?'After':'Before',paleFX,14);
+  row.forEach((v,i)=>s+=moverFX(boxFX(77+68*i,y,62,29,colors[i],colors[i]+'33')+labelFX(108+68*i,y+20,v,colors[i],15),0,-6,j*60))
+ });
+ let eq=`Need ${post} + ${reserve} · free ${free} · reclaim ${need}`;
+ return panelFX(s+labelFX(180,150,eq,mintFX,14),`App, FILL, TX, free. Before ${states[0].join(', ')}. After ${states[1].join(', ')}. ${eq}`,168)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3833,7 +3855,8 @@ function challengeFor(w,n){
  case 8:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
  case 46:return stallBudget(a,b,n);
- case 10:case 18:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
+ case 18:return completionBudget(a,b,n);
+ case 10:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
  case 38:return lastSafe(a,b,n);
  case 12:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
