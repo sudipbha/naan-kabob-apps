@@ -8181,20 +8181,21 @@ function routeLookup(t,ip){
  return (local?'local ':'')+ip+(local||direct?'':' via 192.0.2.1')+' dev '+dev+' src '+src+' uid 1000\n    cache'+(local?' <local>':'')
 }
 
+
 function routeTiles(t){
  let r=t.routeView;
  if(!r)return '';
  let {hop,dev,src,dest}=r,local=hop==='Local',gateway=hop==='Gateway';
  let next=gateway?'192.0.2.1':dest,col=local?mintFX:gateway?goldFX:iceFX;
- let body=labelFX(180,16,`Lookup only · destination ${dest}`,paleFX);
- body+=boxFX(5,23,local?350:219,56,col,'#112641',9);
- if(!local)body+=boxFX(239,23,116,56,col,'#162034',9);
- body+=labelFX(64,42,'Source',paleFX)+labelFX(64,65,src,iceFX);
- body+=labelFX(175,42,'Device',paleFX)+labelFX(175,65,dev,col);
- body+=labelFX(297,42,local?'Same host':gateway?'Gateway':'Neighbor',paleFX);
- body+=labelFX(297,65,next,col);
- for(let x of [120,222])body+=lineFX(x,60,x+17,60,col)+lineFX(x+12,55,x+17,60,col)+lineFX(x+12,65,x+17,60,col);
- return panelFX(body,`${hop} route to ${dest}. Source ${src}, device ${dev}, ${local?'local delivery':'next hop '+next}. No packet sent.`,85)
+ let body=labelFX(180,19,`Lookup only · destination ${dest}`,paleFX,15);
+ body+=boxFX(4,27,local?352:205,60,col,'#112641',9);
+ if(!local)body+=boxFX(238,27,118,60,col,'#162034',9);
+ body+=labelFX(61,48,'Source',paleFX,16)+labelFX(61,74,src,iceFX,16);
+ body+=labelFX(170,48,'Device',paleFX,16)+labelFX(170,74,dev,col,16);
+ body+=labelFX(297,48,local?'Same host':gateway?'Gateway':'Neighbor',paleFX,16);
+ body+=labelFX(297,74,next,col,16);
+ for(let x of [115,215])body+=lineFX(x,68,x+17,68,col)+lineFX(x+12,63,x+17,68,col)+lineFX(x+12,73,x+17,68,col);
+ return panelFX(body,`${hop} route to ${dest}. Source ${src}, device ${dev}, ${local?'local delivery':'next hop '+next}. No packet sent.`,93)
 }
 
 function routeButton(t){

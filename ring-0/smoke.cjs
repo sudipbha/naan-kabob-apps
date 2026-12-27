@@ -6995,4 +6995,16 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Six route maps distinguish local delivery, direct neighbors and gateways without generating traffic.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0);
+ shellSubmit('ip route get 192.0.2.254');
+ let svg=routeTiles(activeTerm);
+ assert.ok(svg.includes('>192.0.2.254<'));
+ assert.equal(svg.split('font-size="16"').length,7);
+ assert.ok(svg.includes('M215 68L232 68'));
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Route map uses large labels for a three-digit neighbor and leaves room for the hop arrow.')
+ }
+
 `);
