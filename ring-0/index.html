@@ -6426,7 +6426,7 @@ function frameOutput(ctx,src){
 function decodeFrame(ctx,m,order){
  let n=Math.min(+m[2],m[1].length/2),off=+m[3],hex=m[1].toLowerCase();
  let pair=[off,off+1].map(i=>i<n?hex.slice(i*2,i*2+2):null);
- ctx.decoded={off,pair,order};
+ ctx.decoded={off,pair,order,n,visible:hex.slice(0,n*2)};
  if(n<off+2){
   let fix=hex.length/2<off+2?'The source frame is also too short. Check the offset or add bytes.':'Extend the slice to include both bytes.';
   ctx.note=`Bytes ${off} and ${off+1} are required. This capture has ${n} bytes. `+fix;
@@ -6455,6 +6455,28 @@ function compareHigh(high){
  math.innerHTML=orderMath(d,high);
  revealMath(modal,$('#wireByte'+high),math)
 }
+
+ function captureStrip(d){
+  let {off,n,visible}=d;
+  let tag=visible.slice(24,28)==='8100',start=off>=12&&off<=16?12:Math.max(0,off-2);
+  let body='',labels=[];
+  for(let k=0;k<6;k++){
+   let i=start+k,x=4+59*k,selected=i===off||i===off+1,exists=i<n;
+   let col=selected?exists?mintFX:badFX:exists?iceFX:'#8d9bb2';
+   let hex=exists?visible.slice(i*2,i*2+2):'—';
+   body+=labelFX(x+27,15,i,col,14);
+   body+=boxFX(x,22,54,26,col,selected?exists?'#0d423c':'#421e32':'#0c1729',4);
+   body+=labelFX(x+27,41,hex,col,17);
+   if(selected)body+=lineFX(x+5,52,x+49,52,col);
+   labels.push(`byte ${i} ${exists?hex:'absent'}${selected?' selected':''}`)
+  }
+  if(start===12){
+   let names=tag?['VLAN tag','Tag info','Inner type']:['Type / len','Data','Data'];
+   for(let k=0;k<3;k++)body+=labelFX(61+118*k,70,n<=12+2*k?'Outside':names[k],paleFX,14)
+  }else body+=labelFX(180,70,'Underlined = requested bytes',paleFX,14);
+  return panelFX(body,`Captured ${n} bytes. ${labels.join(', ')}.`,78)
+ }
+
 function decodeTiles(t){
  let d=t.decoded;
  if(!d)return '';
@@ -6463,7 +6485,7 @@ function decodeTiles(t){
   `<button id="wireByte${j}" aria-label="Make byte ${off+j}, hex ${v}, the high byte" aria-pressed="${j===high}" onclick="compareHigh(${j})">Byte ${off+j}<strong>${v}</strong></button>`).join('');
  let result=short?'Read stopped':esc(order)+'H → 0x'+(high?pair.slice().reverse():pair).join('');
  let compare=short?'':`<small>Tap either byte to give it the × 256 place. The script stays unchanged.</small><span id="wireMath">${orderMath(d,high)}</span>`;
- return '<span class="wireDecode orderRead">'+cells+'<span>Script<strong>'+result+'</strong></span></span>'+compare
+ return captureStrip(d)+'<span class="wireDecode orderRead">'+cells+'<span>Script<strong>'+result+'</strong></span></span>'+compare
 }
 
 

@@ -7198,4 +7198,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log(checks+' single-frame edits preserve the virtual range and suppress stale comparisons after reset or changed inputs.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;openTerminal(3,'lab',1);let t=activeTerm;
+ for(let cap=0;cap<=18;cap++)for(let off of [0,10,11,12,13,14,15,16,17,18,999]){
+  let hex='000102030405060708090a0b8100000786dd';
+  terminalRun(t,frameExample(hex,cap,off,'!'));let art=captureStrip(t.decoded);
+  assert.equal(t.decoded.visible,hex.slice(0,cap*2));
+  for(let i of [off,off+1])assert.ok(art.includes('byte '+i+' '+(i<cap?hex.slice(i*2,i*2+2):'absent')+' selected'));
+  assert.equal(art.includes('VLAN tag'),cap>=14&&off>=12&&off<=16);
+  assert.ok(decodeTiles(t).includes(art));n++
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(n+' capture maps underline the requested pair without revealing data beyond the slice.')
+ }
+
 `);
