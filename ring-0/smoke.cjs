@@ -7282,4 +7282,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' guard diagrams place data_end one byte beyond the packet and avoid animating rejected loads.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(5);let t=activeTerm;
+ for(let x of ['33 ge','33 gt','34 ge','34 gt']){
+  shellSubmit('./check-bounds '+x);let out=$('#shellLog').textContent;
+  assert.ok(boundaryTiles(t).includes('34 B · marker 8'));assert.equal(t.boundary.cases.length,4);
+  inspectGuard(3);let msg=$('#guardMath').innerHTML,svg=$('#guardMap').innerHTML;
+  assert.ok(msg.includes('Marker 8'));assert.ok(svg.includes(x==='34 ge'?'Skip byte 33':'Read byte 33 = 8'));
+  assert.equal(svg.includes('Predicted'),x==='33 gt');
+  inspectGuard(1);assert.ok(!$('#guardMath').innerHTML.includes('Marker 8'));assert.equal($('#shellLog').textContent,out)
+ }
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('All four boundary models expose the marker 8 control alongside marker 7 without changing logs or compiled code.')
+ }
+
 `);

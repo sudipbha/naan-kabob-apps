@@ -473,6 +473,7 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memBytes button{background:#050b18;padding:4px;min-height:44px;min-width:44px;border-radius:6px;font:13px var(--mono)}
 .memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
 .guardRead{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guardLabel+.wireDecode.guardFour{grid-template-columns:repeat(2,minmax(0,1fr))}
 .guardRead button.missing{background:#371d34;color:#ffd4dc}
 .fieldGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffd684;background:#382f22}
 .fieldGrid button[aria-pressed=true] strong{color:#ffd684}
@@ -7526,6 +7527,7 @@ function boundaryTrace(t,bound,ge,marker,helper){
 
 
  function guardPicture(d,index){
+  d={...d,marker:d.cases[index].marker??d.marker};
   let {n,actual}=d.cases[index],stop=d.ge?d.bound>=n:d.bound>n;
   let edge=20+(n-31)*64,check=20+(d.bound-31)*64;
   let result=actual==='UNSAFE'?'Missing byte · load blocked':stop?'Skip byte 33 · PASS':`Read byte 33 = ${d.marker} · ${actual}`;
@@ -7544,14 +7546,16 @@ function boundaryTrace(t,bound,ge,marker,helper){
  }
 
 function guardMath(d,index){
+ d={...d,marker:d.cases[index].marker??d.marker};
  let {n,actual}=d.cases[index],stop=d.ge?d.bound>=n:d.bound>n;
  let reason=stop?'Return PASS before reading byte 33.':actual==='UNSAFE'?'Byte 33 is missing. The verifier rejects the program.':'Read byte 33. Marker '+d.marker+(d.marker===7?' matches 7':' differs from 7')+' → '+actual+'.';
+ if(n===34&&d.marker===8&&d.cases.length===4)reason+=stop?' Marker 8 passes even when the guard skips it. Compare marker 7 to expose the mistake.':' Same length as the other 34 B test. Only the marker changed.';
  return `${d.blocked?'Prediction only · ':''}Valid indexes 0–${n-1}<br>${d.bound} ${d.ge?'≥':'&gt;'} ${n} is ${stop?'true':'false'}. ${reason}`
 }
 function inspectGuard(index){
  let d=activeTerm?.boundary;
- if(!d||inPause()||![0,1,2].includes(index))return;
- for(let j=0;j<3;j++)$('#guardSize'+j).setAttribute?.('aria-pressed',String(j===index));
+ if(!d||inPause()||!Number.isInteger(index)||!d.cases[index])return;
+ for(let j=0;j<d.cases.length;j++)$('#guardSize'+j).setAttribute?.('aria-pressed',String(j===index));
  let math=$('#guardMath');
  math.innerHTML=guardMath(d,index);
  $('#guardMap').innerHTML=guardPicture(d,index);
@@ -7560,11 +7564,12 @@ function inspectGuard(index){
 function boundaryTiles(t){
  let d=t.boundary;if(!d)return '';
  let pick=d.blocked?0:1;
- let cells=d.cases.map(({n,actual,expected},j)=>{
+ let four=d.cases.length===4;
+ let cells=d.cases.map(({n,actual,expected,marker},j)=>{
   let good=actual===expected;
-  return `<button id="guardSize${j}" aria-pressed="${j===pick}" onclick="inspectGuard(${j})" class="${d.blocked&&good?'idle':good?'present':'missing'}">${n} B<strong>${actual}</strong>${d.blocked&&good?'Predicted':good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</button>`
+  return `<button id="guardSize${j}" aria-pressed="${j===pick}" onclick="inspectGuard(${j})" class="${d.blocked&&good?'idle':good?'present':'missing'}">${n} B${four?(n===33?' · no marker':' · marker '+marker):''}<strong>${actual}</strong>${d.blocked&&good?'Predicted':good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</button>`
  }).join('');
- return `<span class="guardLabel">${d.blocked?'Model · blocked · Predictions only':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode orderRead guardRead">${cells}</span><span id="guardMap">${guardPicture(d,pick)}</span><small>Tap a length · crossed bytes are outside the packet</small><span id="guardMath">${guardMath(d,pick)}</span>`
+ return `<span class="guardLabel">${d.blocked?'Model · blocked · Predictions only':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end${four?'':' · marker '+d.marker}</span><span class="wireDecode orderRead guardRead${four?' guardFour':''}">${cells}</span><span id="guardMap">${guardPicture(d,pick)}</span><small>Tap a length · crossed bytes are outside the packet</small><span id="guardMath">${guardMath(d,pick)}</span>`
 }
 
 
@@ -7582,6 +7587,7 @@ function checkBounds(t,cmd){
   let actual=boundaryDecision(bound,ge,n,v);
   return {n,v,actual,pass:actual===(n>=34&&v===7?'DROP':'PASS')}
  });
+ t.boundary.cases=rows.map(({n,v,actual})=>({n,marker:v,actual,expected:n>=34&&v===7?'DROP':'PASS'}));
  if(t.boundary.blocked)return ['Boundary model · p + '+bound+' > end','Load rejected · 0 frames tested','Predictions only',...rows.map(v=>v.n+' B · '+(v.n===33?'no marker':'marker '+v.v)+' → '+v.actual)].join('\n');
  return ['Boundary model · p + '+bound+(ge?' >= ':' > ')+'end',...rows.map(v=>(v.pass?'[ok] ':'[miss] ')+v.n+' B · '+(v.n===33?'no marker':'marker '+v.v)+' → '+v.actual),rows.filter(v=>v.pass).length+'/4 passed'].join('\n')
 }
