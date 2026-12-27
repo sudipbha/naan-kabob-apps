@@ -6641,24 +6641,52 @@ function replaySavedTrials(t){
    (lost.length?'Now failing · '+lost.join(', ')+'. ':'')
  }
 
+
+ function rssPicture(r,prior){
+  if(!r.routing)return '';
+  let {loads,route}=r.routing,rows=[[],[]],svg='',labels=[];
+  loads.forEach((load,j)=>rows[route[j]].push({load,j}));
+  for(let q=0;q<2;q++){
+   let y=6+q*34,left=40;
+   svg+=labelFX(19,y+17,'Q'+q,paleFX);
+   labels.push('Q'+q+' receives '+rows[q].map(({load,j})=>'ABCD'[j]+' ('+load+')').join(', '));
+   for(let {load,j} of rows[q]){
+    let moved=prior?.routing&&prior.routing.route[j]!==q;
+    let col=moved?goldFX:q?mintFX:iceFX;
+    svg+=boxFX(left,y,load*19-2,25,col,moved?'#42311b':'#0c2034',4);
+    for(let k=0;k<load;k++)svg+=labelFX(left+9+k*19,y+17,'ABCD'[j],col);
+    left+=load*19
+   }
+  }
+  return panelFX(svg,labels.join('. ')+'. One letter per packet.',72)
+ }
+ function rssMove(r,prior){
+  if(!r.routing)return '';
+  if(!prior)return 'Each letter is a packet. ';
+  let changed=r.routing.route.flatMap((q,j)=>q===prior.routing.route[j]?[]:[j]);
+  if(changed.length!==1)return '';
+  let j=changed[0],count=r.routing.loads[j];
+  return count+(count===1?' packet moves':' packets move')+' with '+'ABCD'[j]+'. '
+ }
+
 function experimentMoment(run,at){
  if(run.saved){
   let {r,a,b}=run.trials[at];
   let base=run.trials[0].r.readings;
   let sourceCall=at?'Replication · first run below each result':'First run';
   let summary=at?'First run: '+base.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. ':'';
-  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),false,at?trialChange(previous.r.readings[i][1],v,key):'']);
  let isolated=at&&((a!==previous.a)!==(b!==previous.b));
  let missed=r.tests.filter(([,ok],i)=>!ok&&(!isolated||!previous.r.tests[i][1])).map(([key])=>key);
- let caption=isolated?'':`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
+ let caption=rssMove(r,at?previous.r:null)+(isolated?'':`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `);
  if(at)caption+=experimentDifference(previous,run.trials[at]);
  if(r.ok)caption+='All model checks pass. Practice only. Return to the lab.';
  else if(missed.length)caption+='Check '+missed.join(', ')+'.';
  caption=caption.trim();
- return {cells,caption,sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
+ return {cells,caption,bar:rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
@@ -9586,7 +9614,8 @@ function rigA(i,pick,x,y){
  }
  if(i===5){
   let loads=pick([7,2,3,4],[6,5,1,4]),route=[0,x,y,1],q0=loads.reduce((s,n,j)=>s+(route[j]===0?n:0),0),q1=16-q0;
-  return labR('RSS hot queue',`Receive-side scaling maps four buckets to two queues. A stays on Q0 and D on Q1. Minimize peak load. A…D loads are ${loads.join(', ')}.`,'Bucket B',['Q0','Q1'],'Bucket C',['Q0','Q1'],[['Queue 0',q0],['Queue 1',q1],['Peak',Math.max(q0,q1)]],[['Best feasible peak',Math.max(q0,q1)===9]],route.map((v,j)=>String.fromCharCode(j+65)+'('+loads[j]+') → Q'+v).join('  ·  '),'A bucket moves as a unit. Compare all four legal assignments. Count packets rather than buckets.','Why might more queues fail to fix a hot flow?','One hash still selects one table entry','RSS divides each flow evenly over all CPUs','Each queue makes every packet smaller','An indirection table moves a bucket without splitting it. The model fixes hashes and omits cache locality and IRQ placement.',3)
+  let model=labR('RSS hot queue',`Receive-side scaling maps four buckets to two queues. A stays on Q0 and D on Q1. Minimize peak load. A…D loads are ${loads.join(', ')}.`,'Bucket B',['Q0','Q1'],'Bucket C',['Q0','Q1'],[['Queue 0',q0],['Queue 1',q1],['Peak',Math.max(q0,q1)]],[['Best feasible peak',Math.max(q0,q1)===9]],route.map((v,j)=>String.fromCharCode(j+65)+'('+loads[j]+') → Q'+v).join('  ·  '),'A bucket moves as a unit. Compare all four legal assignments. Count packets rather than buckets.','Why might more queues fail to fix a hot flow?','One hash still selects one table entry','RSS divides each flow evenly over all CPUs','Each queue makes every packet smaller','An indirection table moves a bucket without splitting it. The model fixes hashes and omits cache locality and IRQ placement.',3)
+  model.routing={loads,route};return model
  }
  if(i===6){
   let n=pick(32,48),batch=[4,8,12,16][x],held=[0,4,8,12][y],need=pick(8,12),free=n-held-batch*2;

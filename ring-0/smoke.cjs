@@ -6488,4 +6488,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' sampling predictions provide immediate remainder feedback and reject stale taps without saving guesses.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let part of [0,1])for(let a of [0,1])for(let b of [0,1])for(let x of [0,1])for(let y of [0,1]){
+  let before=rig(5,part,a,b),after=rig(5,part,x,y);
+  let run={trials:[{r:before,a,b},{r:after,a:x,b:y}]};
+  let first=experimentMoment(run,0),second=experimentMoment(run,1);
+  assert.ok(first.caption.includes('Each letter')&&!first.bar.includes(goldFX));
+  assert.equal(second.bar.split('</text>').length-1,18);
+  assert.ok(!second.bar.includes('NaN'));
+  let diff=Number(a!==x)+Number(b!==y);
+  assert.equal(second.bar.includes(goldFX),diff>0);
+  if(diff===1){
+   let moved=Math.abs(after.readings[0][1]-before.readings[0][1]);
+   assert.ok(second.caption.includes(moved+' packet')&&second.caption.includes('with '+(a!==x?'B':'C')+'.'))
+  }
+  for(let q of [0,1]){
+   let sum=after.routing.loads.reduce((acc,n,j)=>acc+(after.routing.route[j]===q?n:0),0);
+   assert.equal(sum,after.readings[q][1])
+  }
+  count++
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' RSS comparisons render all 16 packets and mark only buckets that move across queues.')
+ }
+
 `);
