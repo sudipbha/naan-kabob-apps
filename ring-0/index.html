@@ -5748,66 +5748,206 @@ function decisionVersion(t){
 const senseRows=[["Two apps share a laptop. Will dispatch still get the note without a cable?","Laptop","Local path","Dispatch","Pull cable","Send to other laptop","Reconnect","Try local"],["Two apps share a machine. Get the label to the right desk.","Scanner","Port","Desk","Aim at 9001","Aim at 9000"],["One message arrives. How much fits in the reader’s box?","Sender","Read box","Reader","Read once","Read again","Send fresh"],["The scanner says sent. Did dispatch see anything?","Scanner","Link","Dispatch","Break link","Restore link"],["Two orders wait at the desk. Watch what one pickup removes.","Sender","Inbox","Clerk","Read one","Read next","Refill"],["One app has two conversations. Which one will it read?","Desk","Handle","Inbox","Read 4","Read 7"],["The connection stays open. What if no bytes are ready?","Peer","Stream","Reader","Try now","Wait","Send K"],["A file comes in pieces. One pickup might leave more on the way.","Sender","Stream","Reader","Read up to 6","Send rest","Read again"],["Two orders ride one belt. Try cutting across an order.","Sender","Belt","Orders","Cut after 2","Cut after 4","Split at bars"],["The sender finishes with bytes still waiting. Find the actual end.","Sender","Queue","Reader","Read KE","Read RNEL","Read again"],["Your program asks for a byte. Where does that number lead?","Program","Map","Memory","Map to B","Map to A"],["Two apps ask for the same number. Will they see the same byte?","Apps","Maps","Memory","Use private pages","Share page A"],["Find the first letter of the next three-byte record.","Records","Distance","Byte","Move 1 byte","Move 3 bytes"],["Read the final byte without stepping outside the box.","Start","Range","End","Read at 4","Read at 3"],["One read spans two blocks. What if the second is locked?","Reader","Pages","Data","Lock second","Allow both"],["A burst arrives faster than we can drain it. Save the last packet.","Wire","Slots","Driver","Add slots","Shrink ring","3 slots","5 slots","Only three fit. Two miss the full ring.","Five fit this burst. Processing speed hasn’t changed.","slots"],["The driver wakes up to five packets. Change its work allowance.","Wire","Driver","Stack","Raise budget","Lower budget","2 taken","4 taken","Two handled. Three wait for another turn.","Four handled. One still waits.","slots"],["A packet needs a second description. Must we copy its bytes?","Record","Pointer","Bytes","Clone record","One record","A","A + B","One record points at the data.","Two packet records can point at shared data.","fork"],["An Ethernet reader expects an address header. Insert a network tag first.","Frame","Type","Payload","Insert tag","Remove tag","08 00","81 00","08 00 leads directly to IPv4.","81 00 introduces a tag. Look inside for IPv4.","wire"],["Four packets follow one conversation. See where the card sends them.","Wire","Hash","Queues","Mix flows","One flow","AAAA","ABCD","The same hash sends A to one queue.","These four hashes hit different queues here.","bins"],["A guard waits at the network entrance. What wakes it up?","Wire","Driver","Guard","Send packet","Idle link","Idle","Arrival","No packet, no call at this hook.","A packet arrives. The driver calls the attached program.","gate"],["The loader needs instructions it understands. Change what the compiler targets.","C code","Compiler","Loader","Target BPF","Target x86","x86","BPF","Native instructions cannot be loaded as BPF.","The instruction family fits. Safety checks still follow.","gate"],["A program reads beyond a short packet. Make it safe before loading.","Code","Check","Kernel","Add guard","Remove guard","Unsafe","Checked","The verifier rejects the possible overrun.","This minimal example proves the read fits.","gate"],["The program must leave its decision in the right place. Move it.","Program","Register","Exit","Write R0","Write R1","R1","R0","R0 is unset. This path fails verification.","R0 now supplies the program result.","gate"],["The test succeeds but the live counter stays flat. Connect the program.","Loaded","Hook","Packets","Attach","Detach","Test only","Attached","Running a sample leaves the live hook empty.","Now live arrivals can run the program.","gate"],["A parser reaches the end of a packet. Choose a position.","Packet","Last byte","Boundary","Step back","At end","4","3","Offset four is just outside four bytes.","Offset three reaches the final byte.","range"],["Stop a short packet before reading a missing field.","Entry","Guard","Read","Check first","Check later","Late","Early","The read is reachable before the check.","Short input now leaves before the read.","gate"],["A field starts near the edge. Try a narrower read.","Start","Width","Limit","Read two","Read four","4","2","Four bytes cross the limit.","Two bytes fit exactly in this example.","range"],["The packet start moves. Can we trust the old measurements?","Old start","Shift","Read","Reload pointers","Reuse old","Stale","Fresh","Old packet proofs are invalid after this adjustment.","New pointers and a fresh range check protect the read.","gate"],["Two routes lead to a read. Protect the second route too.","Branch","Checks","Read","Guard both","Guard top","One","Both","The lower path can still read out of bounds.","Both paths now prove the read fits.","fork"],["Three arrivals should leave a running total. Choose where to keep it.","Arrivals","Count","Total","Use a map","Local only","1 1 1","1 2 3","A fresh local counter restarts every run.","The same live map retains the count across runs.","trace"],["An order number has no entry. Can the program read a value?","Key","Lookup","Value","Insert key","Remove key","NULL","42","No match. Check for null before using a value.","The lookup returns a pointer to the stored value.","gate"],["Two workers each add one to zero. Keep both changes.","Workers","Writes","Count","Atomic add","Overlap","0 1 1","0 1 2","Both read zero. One write hides the other.","Two indivisible adds leave two.","trace"],["Two processors count independently. Move work between them.","Events","CPU","Slots","Split work","One CPU","AAAA","AABB","All four events update one slot.","Each processor updates its own value.","bins"],["Work has stopped. Collect counts from both processors.","CPU A","CPU B","Total","Combine","Read A","2","5","Reading A misses B’s three events.","Two plus three counts all five distinct events.","sum"],["We want to see file opens. Switch on a named observation point.","Open","Event","Record","Enable probe","Disable probe","Off","On","The event happens without this observer recording it.","The enabled probe records this event.","gate"],["A call starts successfully but may fail later. Choose when to look.","Entry","Work","Return","Watch return","Watch entry","Call","Result","Entry shows the call before its result exists.","A return probe can see the result here.","wire"],["Two processors report events. Let one reader see both.","CPU A","Channel","CPU B","Share ring","Separate rings","A","A + B","Reading A’s private ring misses B.","A shared ring carries events from both.","fork"],["There’s no space for another report. Have the reader make room.","Writer","Space","Reader","Free a slot","Fill ring","3 slots","4 slots","Reservation fails. There’s no writable record.","With room, the next reservation succeeds.","slots"],["Five reports were submitted. Have they all been read?","Sent","Waiting","Read","Drain queue","Pause reader","2 taken","5 taken","Three reports are waiting, not missing.","The reader has now taken all five.","slots"],["A field begins sixteen bits in. Switch from bits to whole bytes.","Layout","Units","Field","Convert","Use raw","16","2","Using sixteen as bytes overshoots this record.","Sixteen bits place the field at byte two.","range"],["A field moved between builds. Follow it by name.","Old build","Loader","New build","Relocate","Old offset","1","2","The old position now picks the wrong field.","The loader adjusts this supported access to field C.","range"],["An object sits on disk. Ask the kernel to load it.","File","Loader","Kernel","Load object","Leave on disk","File","Loaded","A compiled file alone gives no loaded program.","The kernel accepts this example. Attachment is separate.","gate"],["The creator exits. Keep its map available for the next shift.","Creator","Reference","Map","Pin first","Last close","Closed","Pinned","With no remaining reference the map can be freed.","A filesystem pin keeps a reference alive.","gate"],["One program can use a helper. Check another type before relying on it.","Program","Probe","Helper","Supported type","Unsupported","Denied","Allowed","This combination fails the feature check.","This type can call the helper on this kernel.","gate"],["Two apps share a computer but cannot meet on the local route.","App A","Network","App B","Same space","Separate spaces","Separate","Together","Different namespaces have different local paths.","Now both share the same loopback and port space.","gate"],["Two virtual interfaces are paired. Bring the link up.","End A","Link","End B","Link up","Link down","Down","Up","The inactive pair cannot carry this frame.","Sending on one end delivers to its peer.","gate"],["Follow a frame relative to one interface. Reverse its journey.","Wire","Device","Host","Send out","Receive","In","Out","Entering this device is ingress.","Leaving this device is egress.","direction"],["Counting blocked opens doesn’t block them. Change the hook.","Open","Policy","Access","Deny at LSM","Observe only","Observe","Deny","This observer records the request and leaves access alone.","An enforcing security hook denies this request.","deny"],["A counter reads zero. Move it before the drop.","Wire","Drop","App","Count before","Count after","0","1","The later counter never sees the dropped packet.","The earlier counter sees it before it’s dropped.","wire"],["The app gets a small ticket. Follow it to the packet.","Ticket","Address","Frame","Follow ticket","Ticket alone","Address","Bytes","The descriptor identifies where the frame lives.","The app reads bytes in the shared frame.","gate"],["A driver needs a free frame. Give it one and watch the return path.","Free","Kernel","Received","Post to FILL","Leave empty","Empty","Posted","No free frame here for this receive.","FILL supplies the frame. RX returns its descriptor.","gate"],["The app handed off a frame. Find when reuse is safe.","App","TX","Return","See completion","Still sending","Busy","Reusable","The app must wait before reusing this frame.","Completion returns ownership. It doesn’t confirm remote delivery.","gate"],["The driver lacks direct sharing. Try a mode this path supports.","App","Mode","Driver","Allow copy","Require direct","Direct","Copy","Requiring zero-copy fails on this path.","Copy mode works here with an extra data copy.","gate"],["One frame is promised to two jobs. Prevent one overwriting the other.","Receive","Frames","Send","Separate frames","Share frame","A","A + B","Incoming bytes can corrupt outgoing bytes.","Separate frames keep the two owners apart.","fork"],["Someone claims the new route is faster. Supply a fair comparison.","Original","Measure","New","Add baseline","Hide baseline","? 90","80 90","One rate can’t show a gain.","Under matched conditions these rates show a measured increase.","trace"],["The first run starts cold. Separate setup from steady work.","Cold","Repeat","Timed","Warm first","Time first","8 4 4","4 4 4","Setup makes the first timing longer here.","A warm-up keeps setup outside these measurements.","trace"],["Two runs average five. Look for hidden variation.","Trials","Spread","Mean","Variable runs","Steady runs","5 5 5","2 5 8","All three runs match.","The average stays five but the spread grows.","trace"],["A faster run repeats one order. Check the actual labels.","Expected","Received","Match","Fix delivery","Duplicate","AAB","ABC","Three arrived but C is missing and A repeated.","Each expected order arrived once.","trace"],["A sample passes. Can we say the live service works?","Sample","Test","Live","Observe live","Sample only","Sample","Observed","A normal test run only shows this supplied example.","A separate live observation gives evidence about that path.","gate"]];
 
 senseRows.push(
- ["A scanner reads an ID after a label. Move the label edge.","Packet","Range","Read","Add tag","Reset","Two label bytes put the ID at offset 2.","Two extra bytes move the ID to offset 4."],
+ ["A scanner reads an ID after a label. Move the label edge.","Packet","Range","Read","Add tag","Reset","Two label bytes put the ID at offset 2.","Two extra bytes move the ID two places right. Its offset is four."],
  ["Can the reader take a larger field from the same spot?","Packet","Range","Read","Read four","Reset","Two bytes fit from position 4.","Four would cross the end. Reject this read."],
  ["Can a read touch the edge without crossing it?","Packet","Range","Read","Include last byte","Reset","One byte remains unused.","The read ends exactly at six. Nothing spills."],
- ["Would the parser catch a missing byte?","Packet","Range","Read","Trim input","Reset","The sample contains all four required bytes.","The guard stops the read on this shorter sample."],
- ["One branch skips a safety check. Protect both routes.","Packet","Range","Read","Move guard up","Reset","The lower route can reach an unsafe read.","Before the fork, one check protects both paths."],
+ ["Would the parser catch a missing byte?","Packet","Range","Read","Trim input","Reset","The sample contains all four required bytes.","The check stops a read that would run past the data."],
+ ["One branch skips a safety check. Protect both routes.","Packet","Range","Read","Move guard up","Reset","The lower route can reach an unsafe read.","Checking before the split protects both routes."],
  ["A flag can be on or off. Force it off.","Input","Bits","Result","Mask with 0","Reset","Keeping the bit leaves both outcomes possible.","Both inputs now produce zero."],
  ["Set a priority flag regardless of its starting state.","Input","Bits","Result","Combine with 1","Reset","Combining with zero leaves the bit unchanged.","Either input now gives one."],
  ["Can the checker tell two packet sizes apart?","Input","Bits","Result","Allow five too","Reset","Four has a known low bit.","Four or five leaves the last bit uncertain."],
- ["This reader requires an even address. Slide it one byte.","Input","Bits","Result","Shift right","Reset","Address two starts on a pair boundary.","Three is odd. Space alone cannot fix alignment."],
+ ["This reader requires an even address. Slide it one byte.","Input","Bits","Result","Shift right","Reset","Address two starts on a pair boundary.","Three leaves an unmatched byte. This read needs an even start."],
  ["Can a small addition change a higher bit?","Input","Bits","Result","Add one","Reset","The lowest two bits are full.","Adding one carries into the next column."],
- ["A price lookup uses a parcel number. Remove its row.","Key","Table","Value","Remove key 7","Reset","A stored zero is still a value.","The search returns no pointer. That differs from zero."],
- ["What protects a read when a search fails?","Key","Table","Value","Check first","Reset","Missing row. Following the empty pointer would fail.","The empty result takes the exit instead."],
- ["Two searches share an order. Can one succeed alone?","Key","Table","Value","Remove shipment","Reset","Both rows exist. Each lookup has a result.","The customer still exists. Check the shipment separately."],
+ ["A price lookup uses a parcel number. Remove its row.","Key","Table","Value","Remove key 7","Reset","The search found a row holding zero.","Nothing found. That differs from finding zero. Linux returns NULL."],
+ ["What protects a read when a search fails?","Key","Table","Value","Check first","Reset","Missing row. Following the empty pointer would fail.","No match, so the program exits before trying to read."],
+ ["Two searches share an order. Can one succeed alone?","Key","Table","Value","Remove shipment","Reset","Both rows exist. Each lookup has a result.","Finding a customer doesn’t prove a shipment exists. Check both."],
  ["A value sits beside another entry. Can a read borrow bytes?","Key","Table","Value","Widen read","Reset","The last two bytes belong to A.","The request crosses A’s limit. B is separate."],
- ["Missing policy for this parcel. Choose a safe local rule.","Key","Table","Value","Use fallback","Reset","A failed lookup supplies no action.","Our chosen default sends unknown parcels to inspection."],
- ["A writer needs a place for a report.","Writer","Ring","Reader","Reserve two","Reset","Four slots are free. None belong to this writer.","Two slots now belong to the writer, not the reader."],
- ["A writer requests two slots together. Is there room?","Writer","Ring","Reader","Free one","Reset","One free slot cannot satisfy this request.","Two now fit. The writer gets a reservation."],
- ["The first report is filled. Can the reader take it?","Writer","Ring","Reader","Submit","Reset","The writer still owns this report.","The reader can now take the finished record."],
- ["A report turns out to be a duplicate.","Writer","Ring","Reader","Discard","Reset","The first record is still pending.","The reader skips the canceled record. No empty report appears."],
- ["Can a writer finish the same report twice?","Writer","Ring","Reader","Try discard","Reset","Submission already ended ownership.","A second finish is invalid. The submitted record stays."],
- ["Five packets wait. Change how many one turn may handle.","Queue","Poll","Next","Raise limit","Reset","Two processed. Three wait for another turn.","Four processed. Only one waits."],
+ ["Missing policy for this parcel. Choose a safe local rule.","Key","Table","Value","Use fallback","Reset","A failed lookup supplies no action.","Here the default sends unknown parcels to inspection."],
+ ["A writer needs a place for a report.","Writer","Ring","Reader","Reserve two","Reset","Four slots are free. None belong to this writer.","Two places are set aside for writing. That’s a reservation."],
+ ["A writer requests two slots together. Is there room?","Writer","Ring","Reader","Free one","Reset","One free slot cannot satisfy this request.","Both places fit. The writer can start."],
+ ["The first report is filled. Can the reader take it?","Writer","Ring","Reader","Submit","Reset","The writer still owns this report.","The note is ready for pickup. This step is called submit."],
+ ["A report turns out to be a duplicate.","Writer","Ring","Reader","Discard","Reset","The first record is still pending.","The reader skips the canceled note. No empty note appears."],
+ ["Can a writer finish the same report twice?","Writer","Ring","Reader","Try discard","Reset","Submission already ended ownership.","Already sent. Canceling it now would finish it twice."],
+ ["Five packets wait. Change how many one turn may handle.","Queue","Poll","Next","Raise limit","Reset","Two processed. Three wait for another turn.","One turn handles four. One packet still waits."],
  ["Should the driver report unused capacity as work?","Queue","Poll","Next","Remove two","Reset","Three of four available places were used.","Only one packet arrived. Report one."],
  ["Can a burst leave work for later?","Queue","Poll","Next","Add arrivals","Reset","Three arrivals fit the three-packet turn.","Two extra arrivals stay queued."],
  ["When can the driver finish polling this queue?","Queue","Poll","Next","Send two fewer","Reset","One packet remains. Keep polling.","Now both packets fit below budget. The driver can finish."],
- ["Two queues share one worker. How long does B wait?","Queue","Poll","Next","Shorten A’s turn","Reset","A handles four first. B waits four ticks.","B starts sooner. A still owes two."],
- ["A card uses the flow’s addresses and ports. Change one port.","Flow","Hash","Queue","Change port","Reset","This flow hashes to bucket one.","In this example the new port changes the bucket."],
- ["The flow stays the same. Move its bucket.","Flow","Hash","Queue","Remap bucket","Reset","Bucket one points to queue A.","Same hash. The table now sends it to B."],
- ["Equal connection counts. Why is one worker falling behind?","Flow","Hash","Queue","Grow flow A","Reset","Both queues have two equally busy flows.","One heavy flow dominates the first queue."],
+ ["Two queues share one worker. How long does B wait?","Queue","Poll","Next","Shorten A’s turn","Reset","A handles four first. B waits four ticks.","B starts sooner. A has two packets left."],
+ ["A card uses the flow’s addresses and ports. Change one port.","Flow","Hash","Queue","Change port","Reset","This flow hashes to bucket one.","This port changes the calculated number, called a hash."],
+ ["The flow stays the same. Move its bucket.","Flow","Hash","Queue","Remap bucket","Reset","Bucket one points to queue A.","The number stays one. Its table entry now points to B."],
+ ["Equal connection counts. Why is one worker falling behind?","Flow","Hash","Queue","Grow flow A","Reset","Each worker can handle four packets.","One busy conversation pushes A past its limit."],
  ["Two workers have spare capacity overall. Can one still fall behind?","Flow","Hash","Queue","Move load","Reset","Each handles three. Neither is overloaded.","Five reach A. One waits despite B’s spare capacity."],
  ["A combined count hides where drops occurred.","Flow","Hash","Queue","Split by queue","Reset","Three drops across all queues.","All three came from B. Inspect that queue."],
  ["A packet needs storage from a shared pool.","Pool","Frame","Driver","Take frame","Reset","Three frames are free.","One is in use. Two remain free."],
- ["How does an empty frame reach the kernel?","Pool","Frame","Driver","Post frame","Reset","The app owns the empty frame.","The FILL ring hands the address to Linux."],
+ ["How does an empty frame reach the kernel?","Pool","Frame","Driver","Post frame","Reset","The app owns the empty frame.","The app gives Linux an empty frame through the FILL ring."],
  ["A slow reader keeps finished frames. What can the next burst use?","Pool","Frame","Driver","Hold two","Reset","Four frames can be reused.","Only two remain available while the app holds two."],
- ["Transmission finished. Is the free list up to date?","Pool","Frame","Driver","Collect returns","Reset","Two completed frames wait to be collected.","The app collects their addresses for reuse."],
+ ["Transmission finished. Is the free list up to date?","Pool","Frame","Driver","Collect returns","Reset","Two completed frames wait to be collected.","The app takes back two finished frames for reuse."],
  ["Can two jobs use the same frame safely?","Pool","Frame","Driver","Separate jobs","Reset","An incoming write could overwrite outgoing bytes.","Each job now owns a different frame."],
- ["How much wire time does a tiny frame occupy?","Link","Time","Work","Include overhead","Reset","Frame alone, including its check bytes.","Preamble and gap add twenty byte-times in this model."],
- ["One link runs at a fixed rate. Change frame size.","Link","Time","Work","Halve wire size","Reset","Two large packets fit this interval.","Half the wire time allows twice as many packets."],
+ ["How much wire time does a tiny frame occupy?","Link","Time","Work","Include overhead","Reset","Frame alone, including its check bytes.","Start signals and the gap cost twenty extra byte-times here."],
+ ["One link runs at a fixed rate. Change frame size.","Link","Time","Work","Halve wire size","Reset","Two large packets fit this interval.","Half the wire time fits twice as many packets."],
  ["One core has twelve cycles here. What if arrivals double?","Link","Time","Work","Double packets","Reset","Two packets share twelve cycles.","Four packets leave only three cycles each."],
  ["Independent jobs wait behind one busy worker.","Link","Time","Work","Split evenly","Reset","One worker needs four turns.","Two equal workers finish in two turns here."],
  ["Can a busy server handle a brief extra burst?","Link","Time","Work","Add two","Reset","Three of four places are busy.","One spare place absorbs one arrival. One waits."],
- ["A replacement table is incomplete. When should readers see it?","Publish","Readers","Free","Finish and switch","Reset","Readers still use the complete old table.","Both fields are ready before the pointer changes."],
- ["A reader saved the old address. Switch the published pointer.","Publish","Readers","Free","Publish B","Reset","The first reader holds A.","New readers use B. The first still holds A."],
- ["Which readers matter before retiring the old table?","Publish","Readers","Free","Finish old reader","Reset","One earlier reader still holds A.","The later reader uses B. The old reader has left."],
- ["Is the retired object safe to free yet?","Publish","Readers","Free","Complete wait","Reset","A retired table might still be referenced.","The required wait finished. With no other references, free A."],
+ ["A replacement table is incomplete. When should readers see it?","Publish","Readers","Free","Finish and switch","Reset","Readers still use the complete old table.","Both fields are ready. New readers now get B."],
+ ["A reader saved the old address. Switch the published pointer.","Publish","Readers","Free","Publish B","Reset","The first reader holds A.","A new reader gets B. The first still holds A."],
+ ["Which readers matter before retiring the old table?","Publish","Readers","Free","Finish old reader","Reset","An earlier reader still uses A. Keep it.","Earlier readers finished. This wait is called a grace period."],
+ ["Is the retired object safe to free yet?","Publish","Readers","Free","Complete wait","Reset","A retired table might still be referenced.","Earlier readers finished. With no other users, Linux can free A."],
  ["Replacements arrive faster than cleanup. Where does memory go?","Publish","Readers","Free","Publish twice","Reset","One retired version awaits cleanup.","Three old versions now wait behind the same reader."],
- ["One processor goes offline. Can we shrink this lookup buffer?","CPU","Slots","Count","Take CPU offline","Reset","Four processors are possible and online.","Four slots remain necessary. Offline still counts as possible."],
+ ["One processor goes offline. Can we shrink this lookup buffer?","CPU","Slots","Count","Take CPU offline","Reset","Four processors are possible and online.","Offline processors may return. Keep their slots."],
  ["A small counter occupies an eight-byte slot. What is actual data?","CPU","Slots","Count","Show padding","Reset","The whole slot uses eight bytes.","Only five hold the value. Three separate adjacent copies."],
- ["Locate the next twelve-byte value in a per-CPU array.","CPU","Slots","Count","Round stride","Reset","A twelve-byte step lands in unused space.","Sixteen bytes reaches the next aligned copy."],
+ ["Locate the next twelve-byte value in a per-CPU array.","CPU","Slots","Count","Round stride","Reset","A twelve-byte step lands in unused space.","Skip four unused bytes. The next value starts at sixteen."],
  ["Work stopped. Combine separate worker counts.","CPU","Slots","Count","Include B","Reset","A counted two. B counted three more.","The five events are distinct, so add both counts."],
- ["Can one scan see an instant that never happened?","CPU","Slots","Count","Allow writes","Reset","Both counts are read while stable.","A changed before B. The scan combines old A with new B."],
- ["Two writers reserve in sequence. The second finishes first.","Writer","Order","Reader","Finish B","Reset","A reserved first. B took the next slot.","B finishes first but cannot move ahead of A."],
- ["A writer is halfway through a report. Can a reader proceed?","Writer","Order","Reader","Commit A","Reset","The busy bit protects unfinished bytes.","Clearing busy on submission lets the reader proceed."],
+ ["Can one scan see an instant that never happened?","CPU","Slots","Count","Allow writes","Reset","Both counts are read while stable.","Reading A before the move and B after counts one event twice."],
+ ["Two writers reserve in sequence. The second finishes first.","Writer","Order","Reader","Finish B","Reset","A reserved first. B took the next slot.","B finishes first but stays second in line."],
+ ["A writer is halfway through a report. Can a reader proceed?","Writer","Order","Reader","Commit A","Reset","A is unfinished. Its busy bit tells the reader to wait.","The note is finished. The reader can now take it."],
  ["A finished event waits behind an unfinished one.","Writer","Order","Reader","Finish first","Reset","B is ready but A blocks the reader.","Both are ready. Read A before B."],
- ["A reserved report was canceled. What happens to its neighbor?","Writer","Order","Reader","Advance reader","Reset","A is marked discarded. B is ready.","The reader skips A and delivers B."],
+ ["A reserved report was canceled. What happens to its neighbor?","Writer","Order","Reader","Advance reader","Reset","A is marked discarded. B is ready.","Skip canceled A. Deliver only B."],
  ["A consumer stalls. Can the next writer reserve space?","Writer","Order","Reader","Consume one","Reset","A full ring refuses another reservation.","One slot opens. This new request fits."],
- ["One item moves between counters. Reverse the sampling order.","Read","Update","Copy","Read B first","Reset","Old A plus new B counts the same item twice.","Old B plus new A misses the moving item."],
+ ["One item moves between counters. Reverse the sampling order.","Read","Update","Copy","Read B first","Reset","Old A plus new B counts the same item twice.","Reading B before the move and A after misses the item."],
  ["A writer can run between two observations.","Read","Update","Copy","Move write inside","Reset","Both reads finish before the transfer.","The update now separates the reads. Their sum is misleading."],
  ["A display combines a route and bay. Move the update.","Read","Update","Copy","Update between","Reset","The display shows a real pair.","Old route with new bay never existed together."],
- ["Can we trust this copy under a sequence counter?","Read","Update","Copy","Finish update","Reset","An odd version means a writer is active.","A fresh read sees the same even version twice."],
- ["A version changed during copying. Recover a consistent sample.","Read","Update","Copy","Read again","Reset","Versions differ. Throw away this pair.","A stable retry gives both fields from one version."]
+ ["Can we trust this copy under a sequence counter?","Read","Update","Copy","Finish update","Reset","An odd version means a writer is active.","The same even number on both checks lets us accept this copy."],
+ ["A version changed during copying. Recover a consistent sample.","Read","Update","Copy","Read again","Reset","Versions differ. Throw away this pair.","Both checks now agree. Keep the new copy."],
+ ["Which field positions does the compiler see?","Build","Types","Host","Change build header","Reset","The header puts size at byte one.","The program reads the new slot before any machine-specific adjustment."],
+ ["Your loader sees two type descriptions. Which belongs to deployment?","Build","Types","Host","Read host types","Reset","The build describes size at byte one.","The host lists size at byte two. Its layout description is called BTF."],
+ ["A new field moved the counter. Track its name.","Build","Types","Host","Follow count","Reset","Reusing byte one reads flags instead.","Following count selects byte two."],
+ ["Only one instruction reads the moved field. Patch just that instruction.","Build","Types","Host","Apply record","Reset","Instruction two still reads the old offset.","Only instruction two changes. This fix is called relocation."],
+ ["A new build lacks the optional field. Avoid an invalid read.","Build","Types","Host","Check first","Reset","The old path assumes the field exists.","No field was found. Take the alternate route instead."],
+ ["A reader pauses. How many arrivals fit together?","Events","Queue","Reader","Double burst","Reset","Three arrivals fit in four slots.","Only four fit. Two arrivals are refused."],
+ ["Does earlier work change a burst’s fate?","Events","Queue","Reader","Start half full","Reset","Four new events fit the empty queue.","Old events use two slots. Two new arrivals miss."],
+ ["Three events arrive behind two others. Change available space.","Events","Queue","Reader","Add slot","Reset","Two admissions fill the queue.","Now the last event fits too."],
+ ["A collector has five records. Change its reading allowance.","Events","Queue","Reader","Read three","Reset","Reading one leaves four.","Reading three leaves two. Nothing was lost."],
+ ["Six attempts. Account for each at observation time.","Events","Queue","Reader","Drain two","Reset","Four wait and two failed.","Two read, two waiting, two failed. All six accounted for."],
+ ["A delay equals five. Decide which bin owns the edge.","Delays","Bins","Rank","Include five","Reset","Below five excludes this sample.","At most five includes it exactly once."],
+ ["These are separate bins. Count through the second cutoff.","Delays","Bins","Rank","Include second","Reset","The first bin holds two events.","The second adds three. Five events meet the cutoff."],
+ ["Find the middle rank using nearest rank.","Delays","Bins","Rank","Add two samples","Reset","Half of four selects position two.","With six samples the halfway point moves to rank three."],
+ ["Can a histogram recover exact delays?","Delays","Bins","Rank","Group readings","Reset","Three measured times differ.","All land in one bin. Their exact values disappear."],
+ ["Where does a delay above ten go?","Delays","Bins","Rank","Add overflow","Reset","A delay of fifteen misses every closed bin.","An open last bin preserves the count."],
+ ["The link seems quiet after a spike. Look longer.","Trace","Sample","Report","Extend trace","Reset","One peak could be isolated.","Now we see a repeating spike every three ticks."],
+ ["Reduce recording overhead by skipping events.","Trace","Sample","Report","Take every third","Reset","Every event is recorded.","Only every third event remains in the sample."],
+ ["Keep the same spacing. Move the first sample.","Trace","Sample","Report","Shift by one","Reset","Each observation hits a spike.","Starting one tick later misses every spike."],
+ ["The monitor shows a constant load. Reveal hidden variation.","Trace","Sample","Report","Show whole trace","Reset","Sampling every other tick sees only lows.","The full trace reveals alternating spikes."],
+ ["Can varied sample times find a repeating spike?","Trace","Sample","Report","Vary times","Reset","Regular timing misses every peak.","One spike appears this time. Random picks can still miss."],
+ ["The second run looks faster. Remove cold startup from timing.","Runs","Order","Time","Warm first","Reset","The first timed run includes setup.","Both runs now start warm and tie."],
+ ["A machine heats up during a test. Check the same build again.","Runs","Order","Time","Show later runs","Reset","Early timings look stable.","Later runs slow down without a code change."],
+ ["The second slot benefits from warm memory. Reverse order.","Runs","Order","Time","Run B first","Reset","B looks faster when second.","Now A looks faster. The advantage followed position."],
+ ["One build always goes first. Share the disadvantage.","Runs","Order","Time","Reverse last pair","Reset","A gets both cold starts.","Each gets one cold start and one warm start."],
+ ["Two computers have very different speeds. Which runs belong together?","Runs","Order","Time","Match hosts","Reset","Comparing different hosts mixes hardware with the change.","Within each host B takes one less tick."],
+ ["Each batch needs setup. Send four jobs together.","Batch","Cost","Item","Combine batches","Reset","Two batches pay setup twice.","One batch pays once. Four jobs remain."],
+ ["Setup is paid. What does one more job cost?","Batch","Cost","Item","Append job","Reset","Two jobs plus setup.","One more job adds work without another setup."],
+ ["How much setup does each job share?","Batch","Cost","Item","Double jobs","Reset","Two jobs share four setup ticks.","Four jobs now share those same four ticks."],
+ ["Measure tracing cost with the same input.","Batch","Cost","Item","Match input","Reset","Heavy input on B inflates the gap.","Replaying the same load leaves one extra tick."],
+ ["A one-tick difference looks convincing. Repeat it.","Batch","Cost","Item","Show repeats","Reset","B seems slower on the first run.","Sometimes A wins, sometimes B. The difference may be noise."],
+ ["Tiny and large packets have different costs. Separate them.","Traffic","Mix","Mean","Sort by size","Reset","One mixed list hides the two groups.","Within each group, packet costs look similar."],
+ ["Compare two builds on similar work.","Traffic","Mix","Mean","Hold size fixed","Reset","Large B against small A exaggerates cost.","For small packets B is faster by one."],
+ ["A busy link now carries more large frames.","Traffic","Mix","Mean","Swap mix","Reset","Most packets are cheap. Average cost is three.","Class costs stay fixed. More expensive packets lift the mean to seven."],
+ ["B wins for both sizes. Can it lose overall?","Traffic","Mix","Mean","Change B mix","Reset","With equal mixes B wins.","Harder work raises B’s average despite both wins."],
+ ["Are the versions doing comparable work?","Traffic","Mix","Mean","Use same mix","Reset","B carries more expensive traffic and looks slower.","Equal weights reveal B’s advantage within each size."],
+ ["Does a single extreme delay move the middle?","Delay","Sort","Tail","Raise last","Reset","The third reading is the median.","The slowest grows. The third stays at three."],
+ ["A service usually responds quickly. Inject one stall.","Delay","Sort","Tail","Stall once","Reset","Every request finishes quickly.","The median stays low. One customer waits much longer."],
+ ["Which delay represents the slower end?","Delay","Sort","Tail","Select p90","Reset","The middle rank misses the slowest request.","Nearest rank at ninety percent selects the last of eight."],
+ ["A deadline allows five ticks. Which requests miss?","Delay","Sort","Tail","Tighten to three","Reset","Only six exceeds five.","Four and six now miss. Three still passes."],
+ ["Can one sample dominate the estimated tail?","Delay","Sort","Tail","Replace maximum","Reset","Ten samples make nearest-rank p99 the maximum.","Changing one observation moves the entire estimate."],
+ ["A build is assigned once per server. Add more traffic.","Unit","Events","Count","Double traffic","Reset","Two servers receive separate assignments.","More packets do not create more independent servers."],
+ ["Packets share a run. Recover the grouping.","Unit","Events","Count","Restore run IDs","Reset","Six rows look unrelated.","Three packets came from each run. They share conditions."],
+ ["Does exporting the same trace twice create evidence?","Unit","Events","Count","Copy log","Reset","One measured run.","Two copies contain the same observations. Still one run."],
+ ["Start a fresh independently assigned run.","Unit","Events","Count","Run again","Reset","One trial gives one result.","A separate trial adds evidence a copied file cannot."],
+ ["One host sent many more packets. Change the weighting.","Unit","Events","Count","Use host means","Reset","Pooling gives the busy host three votes.","Average each machine first. Both now count equally."],
+ ["Which measurements shared a replay?","Trials","Gaps","Range","Match run IDs","Reset","The two pairs mix separate replays.","Each pair now compares the same replay."],
+ ["Keep the times fixed. Reverse the subtraction.","Trials","Gaps","Range","Use A minus B","Reset","B minus A is positive.","The same difference becomes negative."],
+ ["Can noisy runs hide a stable improvement?","Trials","Gaps","Range","Plot differences","Reset","The raw times spread widely across hosts.","Both paired gaps equal one tick."],
+ ["How precise is a mean with the same estimated spread?","Trials","Gaps","Range","Quadruple trials","Reset","Four independent trials give standard error two.","Sixteen independent trials halve the uncertainty in the average."],
+ ["Does the interval settle direction?","Trials","Gaps","Range","Reduce uncertainty","Reset","Both signs fit. The direction is unsettled.","The narrower interval stays positive."],
+ ["Does zero average imply no individual changed?","Design","Swap","Test","Cancel effects","Reset","Neither unit changes under the sharp null.","Individual changes cancel. That breaks the rule that nobody changed."],
+ ["A design requires one A and one B per pair.","Design","Swap","Test","Restrict labels","Reset","Unrestricted labels include AA and BB.","Only AB and BA match the design."],
+ ["What happens to a paired gap when labels swap?","Design","Swap","Test","Swap labels","Reset","B takes two ticks longer.","Swap the labels and the same gap gets the opposite sign."],
+ ["A two-sided test compares against magnitude two.","Design","Swap","Test","Include ties","Reset","Strict comparison misses equal magnitudes.","Both negative and positive ties count as extreme."],
+ ["Can exact enumeration report any probability?","Design","Swap","Test","Double assignments","Reset","Four equally likely assignments give quarter steps.","Eight choices let the probability move in eighths."],
+ ["An improvement must exceed two ticks to justify rollout.","Effect","Limit","Decide","Increase gain","Reset","A gain of one misses the target.","A gain of three clears it."],
+ ["The allowed interval width is four. Check precision.","Effect","Limit","Decide","Narrow interval","Reset","Width six misses the precision target.","Width four fits without changing the estimate."],
+ ["A promising estimate comes with uncertainty.","Effect","Limit","Decide","Widen range","Reset","Every plausible difference here favors lower delay.","The interval now includes harm. Hold the decision."],
+ ["Both bounds must sit strictly inside minus two to two.","Effect","Limit","Decide","Tighten bounds","Reset","Touching the boundary fails strict equivalence.","Both ends now fit inside the agreed limits."],
+ ["Ship only when the entire delay interval is below minus one.","Effect","Limit","Decide","Improve upper end","Reset","Touching minus one fails the strict rule.","Even the least favorable endpoint clears the rule."],
+ ["A listener waits on 9000. Match the sender.","Sender","Queue","App","Fix port","Reset","9001 has no listener.","9000 reaches the intended socket."],
+ ["A report loses its final letters. Try a fresh message.","Sender","Queue","App","Use five bytes","Reset","A three-byte receive discarded the tail.","The old tail is gone. This fresh message fits."],
+ ["A pause fills the inbox. Try the burst with more space.","Sender","Queue","App","Grow inbox","Reset","Two old messages leave room for one.","All three new messages now fit."],
+ ["Can dispatch keep pace with three arrivals per turn?","Sender","Queue","App","Read faster","Reset","Reading two leaves one extra each turn.","Reading three keeps up with this steady load."],
+ ["Which handoff lost the parcel?","Sender","Queue","App","Add middle tap","Reset","The end count alone cannot locate loss.","The first gap lies between arrival and queue admission."],
+ ["Two writes travel over one stream. Change how much was ready.","Writer","Stream","Reader","Delay reader","Reset","Only RED is ready at first.","A single read can now return both chunks. TCP preserves their order."],
+ ["A stream has two labels. Cut at the agreed separator.","Writer","Stream","Reader","Use separator","Reset","A short read splits the first label.","The parser buffers bytes through the bar before releasing RED."],
+ ["A writer reserves space and pauses.","Writer","Stream","Reader","Finish writing","Reset","The reader must wait at the busy record.","Submission makes the finished record readable."],
+ ["When is a finished event visible to a reader?","Writer","Stream","Reader","Submit it","Reset","Filling bytes alone leaves the record busy.","The reader can take the note once the writer submits it."],
+ ["A writer abandons a duplicate report.","Writer","Stream","Reader","Cancel record","Reset","The unused reservation still blocks progress.","Canceling frees the writer from finishing it. The reader skips it."],
+ ["A byte sits inside an eight-byte page. Move one page ahead.","Start","Range","End","Add eight","Reset","Address three is offset three.","Address eleven changes page but keeps offset three."],
+ ["A read starts near a page boundary. Extend it.","Start","Range","End","Read four","Reset","Two bytes fit on the readable page.","The wider read touches a locked page and faults."],
+ ["The next record follows two unused bytes.","Start","Range","End","Skip padding","Reset","A payload-only step lands in padding.","The full stride reaches record B."],
+ ["A field needs four bytes. Locate the last one.","Start","Range","End","Move right","Reset","Positions zero through three fit.","Starting one later needs byte four, outside the region."],
+ ["Can an empty collection have a final record?","Start","Range","End","Remove all","Reset","The third record is last.","No record exists. Skip the last-index calculation."],
+ ["Follow the type code in an untagged Ethernet frame.","Frame","Layout","Parser","Use IPv6","Reset","0800 selects IPv4.","86DD selects the IPv6 parser."],
+ ["A second network tag hides the payload type.","Frame","Layout","Parser","Peel another","Reset","One tag remains after the first step.","Removing both exposes the inner type."],
+ ["A header grew. Find the moved field.","Frame","Layout","Parser","Relocate","Reset","The old offset now selects a flag.","Target metadata points to length instead."],
+ ["The field moved closer to the end. Does it still fit?","Frame","Layout","Parser","Move field","Reset","Two bytes fit at the old position.","The new start requires a new bounds check."],
+ ["Test the shortest failing input for this four-byte read.","Frame","Layout","Parser","Remove one","Reset","Four bytes fit exactly.","One byte less must trigger rejection."],
+ ["A helper replaces the return register. Restore the intended action.","Code","Exit","Verdict","Set R0 again","Reset","The helper left zero in R0. XDP sees ABORTED.","Writing two after the call returns PASS."],
+ ["Which verdicts can the program reach?","Code","Exit","Verdict","Enable error path","Reset","Only PASS can reach exit.","The program can now either pass a packet or drop it."],
+ ["A flag of unknown value contributes to the action.","Code","Exit","Verdict","Clear low bit","Reset","The value may be two or three.","Clearing the low bit leaves only two."],
+ ["A raw error code reaches an XDP exit.","Code","Exit","Verdict","Map error","Reset","Minus one is not a defined action.","The example policy maps this failure to DROP."],
+ ["A rare return bypasses the normal decision.","Code","Exit","Verdict","Fix error exit","Reset","One reachable exit returns an invalid number.","Both exits now produce valid actions."],
+ ["A map contains zero for key seven. Remove that key.","Key","Check","Value","Remove key 7","Reset","A successful lookup points to a stored zero.","No row exists. Linux returns NULL instead of an address."],
+ ["Protect the read after a failed search.","Key","Check","Value","Exit early","Reset","This path would use a null pointer.","Returning early prevents that access."],
+ ["Does a load need a spare byte beyond it?","Key","Check","Value","Use last byte","Reset","One byte is still available.","Exact fit passes the range test."],
+ ["The lookup succeeded. Is that enough?","Key","Check","Value","Read wider","Reset","A valid pointer and a short read fit.","Finding a value doesn’t let us read past it."],
+ ["A single error count hides the broken check.","Key","Check","Value","Split counters","Reset","Three rejects, cause unknown.","Two failed length checks. One lookup missed."],
+ ["Two workers increment zero. Change the timing.","Writers","Counts","Read","Overlap writes","Reset","The second worker sees the first update.","Both saw zero. Both wrote one. A count disappeared."],
+ ["Two workers compete over one count. Separate their writes.","Writers","Counts","Read","Use own slots","Reset","Overlapping writes leave one shared count.","Independent slots keep both contributions."],
+ ["A scan crosses a transfer. Can the sum be wrong?","Writers","Counts","Read","Allow transfer","Reset","Both fields come from one instant.","Old A plus new B double counts the item."],
+ ["Verify the total after updates finish.","Writers","Counts","Read","Stop writers","Reset","The mixed scan counts one item twice.","The move finished. Reading both counters now counts one item."],
+ ["A writer changes two fields. Can the copy be trusted?","Writers","Counts","Read","Retry","Reset","The version changed during copying.","The repeat sees one stable even version."],
+ ["One writer is slow. What happens to later work?","Events","Ring","Reader","Finish first","Reset","B has finished but the reader cannot pass A.","A becomes ready and releases the queue."],
+ ["B reserves later but commits sooner. Does it jump ahead?","Events","Ring","Reader","Commit B","Reset","A owns the first slot.","B remains second even after committing."],
+ ["One burst overwhelms a small ring. Try a larger one.","Events","Ring","Reader","Double capacity","Reset","Two slots refuse the third arrival.","Four slots hold this burst, without speeding the reader."],
+ ["Every packet fits. Must delivery still be quick?","Events","Ring","Reader","Add backlog","Reset","One item waits ahead of this packet.","Three items now go first. Nothing was lost."],
+ ["One extra record accumulates each turn. Run until full.","Events","Ring","Reader","Advance turns","Reset","Two arrivals and one read leave one waiting.","With three already waiting, one new arrival fails before service."],
+ ["A new build inserts a field. Follow the same member.","Build","Layout","Value","Insert flag","Reset","Count starts at byte one.","The flag moves count to byte two."],
+ ["Two fields share a width. Match their identity.","Build","Layout","Value","Match name","Reset","Width alone selects the wrong field.","Matching the intended member selects bytes."],
+ ["Find the next copy of a twelve-byte per-CPU value.","Build","Layout","Value","Use padded step","Reset","Twelve lands in padding.","Skip four unused bytes. The next value starts at sixteen."],
+ ["Four CPUs are possible. One goes offline.","Build","Layout","Value","Take one offline","Reset","Four slots are required.","The possible count stays four. Keep all slots."],
+ ["Two builds store the same known count. Compare results.","Build","Layout","Value","Correct offset","Reset","The second build reads a flag instead.","Both builds now return the fixture’s known value."],
+ ["The host finds no listener. Look inside the container.","Sender","Route","Queue","Enter app view","Reset","The host view has no dispatch socket.","Inside the app’s own network view, port 9000 is open."],
+ ["The local route is configured but disabled. Enable it.","Sender","Route","Queue","Bring lo up","Reset","The local interface is down.","With route and socket ready, loopback works."],
+ ["One end of a virtual pair is down.","Sender","Route","Queue","Enable peer","Reset","The working end alone cannot deliver.","With both ends ready, frames reach the peer."],
+ ["One long transfer dominates the link. Inspect its queue.","Sender","Route","Queue","Grow flow","Reset","Both queues initially handle the work.","One conversation overloads A. B still has room."],
+ ["Routing looks correct. Where do packets disappear?","Sender","Route","Queue","Split counters","Reset","A total hides which queue drops packets.","Queue B drops all three despite correct routing."],
+ ["The same frame appears in two rings. Prevent overlap.","Frame","Owner","Pool","Separate frames","Reset","An incoming write risks overwriting outgoing data.","Each job now has its own frame."],
+ ["A receiver needs empty frames. Replenish the ring.","Frame","Owner","Pool","Post address","Reset","The app still holds the address.","Linux can now receive into the empty frame."],
+ ["An app delays recycling. Which frames remain available?","Frame","Owner","Pool","Delay processing","Reset","Four frames are available.","The app ties up two and leaves two free."],
+ ["Transmit is complete. Can the pool issue those frames?","Frame","Owner","Pool","Drain returns","Reset","Two addresses await collection.","The app recovers both for reuse."],
+ ["A reader pauses for three arrivals. Provide a reserve.","Frame","Owner","Pool","Add spare frame","Reset","Two available frames leave one arrival uncovered.","A third frame covers this pause."],
+ ["Build B looks fast after A warms the machine.","Runs","Mix","Claim","Reverse order","Reset","B gets the warm slot.","The advantage switches to A. Order matters."],
+ ["Build A always starts cold. Balance the blocks.","Runs","Mix","Claim","Reverse second","Reset","A starts both pairs.","Both builds now start once."],
+ ["Packet costs stay fixed. Increase heavy traffic.","Runs","Mix","Claim","More heavy","Reset","Cheap traffic dominates the mean.","The mean rises without any code change."],
+ ["A faster build saw harder traffic. Compare fairly.","Runs","Mix","Claim","Equal weights","Reset","Different mixes favor A overall.","The common workload reveals B is faster."],
+ ["A sample test succeeds. Check the live interface separately.","Runs","Mix","Claim","Observe live","Reset","A test result says nothing about this attachment.","The live probe finds no program attached."],
+ ["Make a claim that test data can contradict.","Claim","Trial","Result","Set threshold","Reset","Faster leaves the required improvement unspecified.","A four-tick target makes three insufficient."],
+ ["Each machine gets one treatment. Count trials carefully.","Claim","Trial","Result","Send more","Reset","Two machines receive assignments.","More packets still leave only two assigned machines."],
+ ["An improvement must cover rollout cost. Set the target before testing.","Claim","Trial","Result","Test larger gain","Reset","One tick falls short of the two-tick target.","Three clears it. The target stayed fixed."],
+ ["A colleague tries to reproduce your benchmark. Match conditions.","Claim","Trial","Result","Restore setup","Reset","A different load obscures the comparison.","Both now use the same load and timing rule."],
+ ["The claim promises at least three ticks of improvement.","Claim","Trial","Result","Repeat test","Reset","A four-tick gain meets the promise.","The second result misses the promised threshold."],
+ ["Compare delay as candidate minus baseline. What if someone reverses it?","Trials","Gap","Range","Reverse subtraction","Reset","Candidate B is faster. B minus A is negative.","Reversing subtraction flips the sign without changing performance."],
+ ["Preserve the replay when comparing two builds.","Trials","Gap","Range","Repair pair IDs","Reset","Crossing replays distorts both gaps.","Comparing the same replay reveals a one-tick difference."],
+ ["Do extra rows give independent comparisons?","Trials","Gap","Range","Add fresh block","Reset","One block supplies one contrast.","A new independent run supplies a second comparison."],
+ ["Two estimates agree. Do they have equal uncertainty?","Trials","Gap","Range","Widen interval","Reset","The estimate is one with a narrow interval.","Same center, wider interval. Precision falls."],
+ ["Negative means faster. Is improvement clear?","Trials","Gap","Range","Add uncertainty","Reset","The entire interval is negative.","It now covers both signs. Direction is unclear."],
+ ["Test the same builds on a second workload.","Design","Swap","Check","Try large frames","Reset","B wins on the small frames.","The advantage reverses on large frames."],
+ ["Are both orders possible under this assignment rule?","Design","Swap","Check","Randomize order","Reset","Fixed order gives no randomized swap.","A coin flip makes both orders possible if labels have no effect."],
+ ["Which assignments belong in a paired randomization test?","Design","Swap","Check","Restrict swaps","Reset","Independent flips wrongly allow AA and BB.","Only within-pair swaps respect this experiment."],
+ ["The observed gap is two. Count both signs and ties.","Design","Swap","Check","Count ties","Reset","Strict comparison misses the boundary.","Both magnitudes equal to two now count."],
+ ["The experiment assigned machines. Someone permutes packets instead.","Design","Swap","Check","Restore units","Reset","Packet shuffling mixes assignments inside machines.","Swapping entire machines respects the design."],
+ ["A rollout needs a meaningful reduction. Does the interval clear it?","Speed","Safety","Release","Require two","Reset","Every plausible difference is below zero.","Some plausible gains fall short. Hold rollout."],
+ ["Which end gives the weakest delay improvement?","Speed","Safety","Release","Raise upper end","Reset","Even the upper end beats minus one.","The upper end touches minus one. That misses the strict rule."],
+ ["The faster version mishandles one packet. Apply both gates.","Speed","Safety","Release","Check delivery","Reset","The speed test alone passes.","A failed correctness test blocks rollout."],
+ ["Does a laptop result carry to the server?","Speed","Safety","Release","Test server","Reset","The laptop improves by two ticks.","The server ties. Limit the claim to the tested laptop."],
+ ["Can another engineer recompute the reported difference?","Speed","Safety","Release","Attach inputs","Reset","A verdict hides how the gap was computed.","With times and subtraction order the result can be checked."]
 );
 
 function sceneDetail(i,on,bare,helpers){
@@ -5900,9 +6040,9 @@ function middleDetail(i,on,{put,label,tag,run,row,seq,bars,fail,hold,mint,red,go
  return}
  if(i===89&&!on){label(170,60,'all drops');bars(98,3,red,3,120);return}
  let vals=i===87?(on?[6,2]:[2,2]):i===88?(on?[5,1]:[3,3]):[0,3];
- label(170,25,i===89?'dropped packets':i===87?'two flows each':'capacity 4 per queue',gold);
+ label(170,25,i===89?'dropped packets':'worker limit = 4',gold);
  vals.forEach((n,j)=>{let y=63+j*74;label(39,y+10,j?'B':'A');bars(y,n,i===89||n>4?red:mint,6,76);put(tx(295,y+10,n))});
- if(i!==89)put(line(202,45,202,177,gold));if(vals[0]>4)hold();return
+ if(i!==89){for(let y of [49,123])put(line(77,y,201,y,gold)+line(201,y,201,y+9,gold)+tx(201,y-9,'4',gold))};if(vals[0]>4)hold();return
  }
  if(i<95){
  let slots=[['free','free','free','use'],['app','app','app','app'],['free','free','free','free'],['free','free','TX','TX'],['RX+TX','free','free','free']][i-90];
@@ -5924,7 +6064,7 @@ function middleDetail(i,on,{put,label,tag,run,row,seq,bars,fail,hold,mint,red,go
  tag(60,48,'current',gold,92);tag(60,148,'reader',ink,92);
  put(line(108,48,215,pub==='A'?48:148,mint)+line(108,148,215,old||pub==='A'?48:148,gold));
  tag(270,48,i===103&&on?'freed':'A',old?gold:ink,92);tag(270,148,i===100&&!on?'B …':'B',pub==='B'?mint:ink,92);
- if(old)hold();return
+ if(i===102){label(170,16,on?'wait complete':'waiting');label(170,189,on?'later reader':'earlier reader')}if(old)hold();return
  }
  if(i<110){
  if(i===105){label(170,29,'possible processors');row(78,[0,1,2,3],[mint,mint,mint,on?red:mint]);row(150,['slot','slot','slot','slot'],[gold,gold,gold,gold]);return}
@@ -5945,6 +6085,104 @@ function middleDetail(i,on,{put,label,tag,run,row,seq,bars,fail,hold,mint,red,go
  tag(170,176,v.join('   /   '),torn?red:mint,150);if(torn)hold()
 }
 
+const laterSpecs=["layout id,size,tag/id,tag,size 1/2","layout id,size,tag/id,tag,size 1/2","layout id,flags,count/id,flags,count 1/2","layout key,+1,exit/key,+2,exit 0/1","path type,missing,read/type,missing,skip 0/1","queue 0,3,4,0/0,6,4,0","queue 0,4,4,0/2,4,4,0","queue 2,3,4,0/2,3,5,0","queue 5,0,5,1/5,0,5,3","queue 0,6,4,0/0,6,4,2","bins 5,0/5,1","bars bins,2,3,1/bins,2,3,1 0/1","rank 4,2/6,3","layout 6,7,9/6–10,6–10,6–10 1/1","bins 15,0/15,1","sample 141,111/141141141,111111111","sample 234321,111111/234321,100100","sample 411411411,100100100/411411411,010010010","sample 14141414,10101010/14141414,11111111","sample 141141141,100100100/141141141,010100001","bars ms,9,5/ms,5,5","bars ms,4,4/ms,4,4,6,8","pairs A9,B5/B9,A5","pairs A9,B5,A9,B5/A9,B5,B9,A5","match 3,9,8,4/3,4,8,9","batch 2,2/4","batch 2/3","batch 2/4","pairs A4,B9/A4,B5","pairs A4,B5/A4,B5,A6,B4","pairs S2,L8,S3,L9/S2,S3,L8,L9","pairs A3,B8/A3,B2","mix 2,8,5,1/2,8,1,5","mix2 5,5/5,1","mix2 5,1/5,5","bars ms,1,2,3,4,5/ms,1,2,3,4,10 2/2","bars ms,2,2,2,2,2/ms,2,2,2,2,10","rank 8,4/8,8","deadline 5/3","tail 6/10","cluster 2,2/2,4","cluster 1,6/2,3","pairs A1,A2/A1,A2,A1,A2","cluster 1,3/2,3","pairs A2,A2,A2,B8/A2,B8","match 3,9,8,4/3,4,8,9","gap 3,5/5,3","pairs A2,B3,A8,B9/G1,G1","interval -2,2/-1,1","interval -1,5/1,3","pairs U0,V0/U2,V−2","pairs AA,AB,BA,BB/AB,BA","gap 3,5/5,3","extreme 0/1","rank 4,1/8,1","margin 1,2/3,2","interval -2,4/-1,3","interval -4,-2/-7,1","equiv -2,1/-1,1","upper -5,-1/-5,-2","path send,9001,closed/send,9000,app 0/1","letters HELLO,3/HELLO,5","queue 2,3,3,0/2,3,5,0","queue 0,3,4,2/0,3,4,3","pairs RX5,app3/RX5,Q3,app3","letters REDBLUE,3/REDBLUE,7","letters RED•TEA,2/RED•TEA,4","shared 111","shared 77","shared 78","page 3/11","limit 2,2,4/2,4,4","layout A,A,–,–,B,B/A,A,–,–,B,B 2/4","limit 0,4,4/1,4,4","layout A,B,C/–,–,– 2/9","path frame,0800,IPv4/frame,86DD,IPv6 1/1","layout tag,tag,IPv4/tag,tag,IPv4 1/2","layout id,flag,len/id,flag,len 1/2","limit 2,2,4/3,2,4","limit 0,4,4/0,4,3","path helper,R0=0,abort/helper,R0=2,pass 0/1","pairs PASS/PASS,DROP","layout 10,11/10,10 1/1","path error,−1,invalid/error,1,DROP 0/1","pairs PASS,−1/PASS,DROP","shared 70","shared 71","shared 62","shared 73","pairs all3/size2,miss1","pairs R0,W1,R1,W2/R0,R0,W1,W1","pairs A1/A1,B1","shared 109","pairs A1,B1/A0,B1","shared 119","shared 112","shared 110","queue 0,3,2,0/0,3,4,0","queue 1,1,5,0/3,1,5,0","queue 0,2,4,1/3,2,4,1","layout id,count,–/id,flag,count 1/2","layout pkts,bytes/pkts,bytes 0/1","shared 107","shared 105","pairs A7,B1/A7,B7","path host,9000,empty/app,9000,bound 0/1","path A,down,B/A,up,B 0/1","path A,down,B/A,up,B 0/1","shared 87","shared 89","shared 94","shared 91","shared 92","shared 93","queue 0,3,2,0/0,3,3,0","pairs A8,B4/B8,A4","pairs A8,B4,A8,B4/A8,B4,B8,A4","mix 2,8,5,1/2,8,1,5","mix2 5,1/5,5","path test,input,pass/live,hook,empty 1/0","margin 3,0/3,4","cluster 2,2/2,4","margin 1,2/3,2","pairs A4,B9/A4,B4","margin 4,3/2,3","gap 5,3/3,5","match 3,9,8,4/3,4,8,9","cluster 1,2/2,2","interval 0,2/-2,4","interval -4,-2/-7,1","pairs A6,B4/A7,B8","pairs AB/AB,BA","pairs AA,AB,BA,BB/AB,BA","extreme 0/1","cluster 1,4/2,2","policy 0/2","upper -5,-2/-5,-1","path speed,pass,ready/speed,error,hold 1/0","pairs A6,B4/A8,B8","report 0/1"];
+
+function laterDetail(i,on,t){
+ const {put,label,tag,run,row,seq,bars,fail,hold,mint,red,gold,ink,line,rect,tx,dot}=t;
+ let [mode,states,options]=laterSpecs[i-120].split(' '),data=states.split('/')[+on],v=data?.split(',')||[],[a,b,c,d]=v.map(Number),choice=+options?.split('/')[+on];
+ if(mode==='shared')return middleDetail(+states,on,t);
+ if(mode==='layout'){
+ label(170,27,i===194?'records':'position');
+ seq(v.length,j=>put(tx(170+(j-(v.length-1)/2)*300/v.length,60,j)));
+ row(108,v,v.map((_,j)=>choice===j?mint:ink));
+ if(choice<v.length)put(tx(170+(choice-(v.length-1)/2)*300/v.length,154,'▲',gold));
+ return
+ }
+ if(mode==='path'){
+ let ok=!!choice;put(line(51,104,289,104,ok?mint:red));row(104,v,[gold,ink,ok?mint:red],330);run(52,62,ok?280:168,ok?mint:red);if(!ok)fail();return
+ }
+ if(mode==='queue'){
+ let take=Math.min(b,c-a),lost=b-take,read=Math.min(a+take,d),wait=a+take-read;
+ label(170,21,`${a} waiting + ${b} new`);
+ row(67,seq(c,j=>j<a?'old':j<a+take?'new':'·'),seq(c,j=>j<a?gold:j<a+take?mint:ink));
+ label(170,123,i===234?'frames':'after service');
+ row(164,[read+' read',wait+' wait',lost+' lost'],[mint,gold,lost?red:ink]);
+ if(lost)fail();else if(wait)hold();return
+ }
+ if(mode==='bins'){
+ let high=a>10;tag(170,35,a,gold);row(156,high?['≤5','6–10',b?'>10':'—']:[b?'≤5':'<5',b?'6–10':'5–10','>10']);
+ let x=high?270:b?70:170;put(line(170,58,x,131,high&&!b?red:mint)+dot(x,125,high&&!b?red:mint,170));if(high&&!b)fail();return
+ }
+ if(['bars','deadline','tail','rank','sample'].includes(mode)){
+ let n=mode==='rank'?a:0,trace=mode==='sample',values=trace?[...v[0]].map(Number):mode==='bars'?v.slice(1).map(Number):mode==='tail'?[1,1,1,2,2,2,3,3,4,a]:mode==='deadline'?[2,3,4,6]:seq(n,j=>j+1);
+ let w=296/values.length,unit=115/Math.max(6,...values),sum=0;
+ values.forEach((val,j)=>{
+ let x=22+w*j,h=val*unit,selected=trace?v[1][j]==='1':n?j===b-1:mode==='tail'?j===9:mode==='deadline'?val>a:i===131?j<=choice:isNaN(choice)||j===choice;
+ let color=selected?mode==='deadline'?red:mint:ink;
+ if(selected)sum+=val;
+ put(rect(x+2,151-h,w-4,h,color,3));
+ if(!trace||selected)put(tx(x+w/2,136-h,val,color));
+ if(trace&&selected)put(dot(x+w/2,172,gold,x+w/2))
+ });
+ if(mode==='deadline')put(line(20,151-a*unit,320,151-a*unit,red));
+ if(!trace)label(170,181,i===131?'included = '+sum:i===174?'step = 1/'+n:n?'rank '+b:mode==='deadline'?'deadline '+a:mode==='tail'?'p99':v[0]);return
+ }
+ if(mode==='pairs'||mode==='match'){
+ if(mode==='match'){
+ [0,1].forEach(j=>{
+ let u=+v[j*2],z=+v[j*2+1],y=54+j*96;put(line(65,y,266,y,on?mint:red));tag(57,y,'A '+u);tag(280,y,'B '+z);tag(170,y,'gap '+(z-u),on?mint:red)
+ });return}
+ let cells=v.map(s=>s.match(/^([A-Za-z]+)(.+)$/)),colors=v.map(s=>s[0]==='A'?gold:mint);
+ row(101,v,colors);
+ if(v.length===4)put(line(170,50,170,147,ink));
+ label(170,35,[142,143,235,236].includes(i)?'order → time':i===210?'read / write →':'observations');
+ if([142,143,235,236,144,167,250,258].includes(i))cells.forEach((z,j)=>{if(z&&+z[2]>0)put(rect(176+(j-v.length/2)*300/v.length,143,(300/v.length-13)*+z[2]/10,18,colors[j],4))});
+ return
+ }
+ if(mode==='batch'){
+ let x=30;label(170,37,'setup + items');v.forEach(n=>{tag(x+33,100,'4',gold,62);x+=70;for(let j=0;j<+n;j++){tag(x+14,100,1,mint,25);x+=31}});
+ label(170,165,i===147?'setup per job = '+4/a:'total = '+v.reduce((s,n)=>s+4+Number(n),0));return
+ }
+ if(mode==='mix'||mode==='mix2'){
+ let show=(y,lo,hi,count,name)=>{label(31,y,name);seq(6,j=>tag(65+34*j,y,j<count?lo:hi,j<count?mint:gold,30));label(292,y,'avg '+((lo*count+hi*(6-count))/6).toFixed(1))};
+ if(mode==='mix')show(102,a,b,c,'ms');else{show(60,3,9,a,'A');show(145,2,8,b,'B')}return
+ }
+ if(mode==='cluster'){
+ for(let j=0;j<a;j++){let y=a===1?102:56+j*91;put(rect(28,y-35,284,70,j?gold:mint));label(64,y,'#'+(j+1));seq(b,k=>put(dot(116+32*k,y,j?gold:mint,64)))}
+ return
+ }
+ if(mode==='gap'||mode==='report'){
+ if(mode==='report'){if(!on){tag(170,103,'faster');return}a=6;b=4}
+ label(170,26,'delay');row(80,[(i===166&&on||i===245&&on?'B ':'A ')+a,(i===166&&on||i===245&&on?'A ':'B ')+b],[gold,mint]);tag(170,152,`${b} − ${a} = ${b-a}`,b>a?gold:mint,185);return
+ }
+ if(mode==='extreme'){
+ let vals=[-3,-2,-1,0,1,2,3];row(93,vals,vals.map(v=>Math.abs(v)>=(a?2:3)?mint:ink));label(170,150,a?'|gap| ≥ 2':'|gap| > 2');return
+ }
+ if(['margin','policy','interval','upper','equiv'].includes(mode)){
+ let x=n=>170+n*18,threshold=mode==='upper'?-1:mode==='policy'?-a:mode==='margin'?b:0;
+ if(mode==='policy'){a=-4;b=-1}
+ let low=mode==='margin'?0:a,high=mode==='margin'?a:b,ok=mode==='margin'?a>=b:i===176?b-a<=4:i===168||i===248?true:mode==='equiv'?a>-2&&b<2:b<threshold||mode==='interval'&&a>0;
+ put(line(18,120,322,120));
+ for(let n of mode==='equiv'?[-2,2]:[threshold]){
+ put(line(x(n),52,x(n),152,gold));label(x(n),175,n,gold)}
+ put(line(x(low),94,x(high),94,ok?mint:red)+dot(x(low),94,ok?mint:red,170)+dot(x(high),94,ok?mint:red,170));
+ label(170,27,mode==='margin'?'gain '+a:`[${a}, ${b}]`,ok?mint:gold);
+ if(!ok)hold();return
+ }
+ if(mode==='letters'){
+ row(82,[...v[0]],[...v[0]].map((_,j)=>j<b?mint:i===181?red:gold));
+ let edge=20+300*b/v[0].length;put(line(edge,37,edge,121,red));tag(170,158,v[0].slice(0,b),mint,140);
+ if(i===181&&b<v[0].length)fail();return
+ }
+ if(mode==='page'){
+ for(let j=0;j<2;j++){let y=56+94*j;seq(8,k=>tag(37+k*38,y,j*8+k,j*8+k===a?mint:ink,34))}put(line(151,81,151,125,gold));return
+ }
+ if(mode==='limit'){
+ row(85,[0,1,2,3,4,5],seq(6,j=>j<c?mint:ink));put(line(20+c*50,39,20+c*50,137,gold)+rect(20+a*50,54,50*b,63,a+b>c?red:mint));
+ label(170,165,`last = ${a+b-1}   limit = ${c}`);if(a+b>c)fail();return
+ }
+ throw Error('Unknown scene '+i)
+}
 
 
 function continueDetail(){
@@ -5960,7 +6198,7 @@ function senseFrame(i,k=0,size=3,bare=false,overview=false){
  const row=senseRows[i],mint='#51fbd6',red='#ff8378',gold='#ffc65c',ink='#45627f';
  let cue='delivered',note='',term=reviewPacks[i].name,art='';
  let rect=(x,y,w,h,c=ink,r=8)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="1.7"/>`;
- let tx=(x,y,v,c='',hide=false)=>bare&&(hide||/^[A-Za-z]{2,}/.test(v)&&!['HELLO','ABC','RED','TEA'].includes(v))?'':`<text x="${x}" y="${y}" style="fill:${c||'#edf9ff'}">${esc(String(v))}</text>`;
+ let tx=(x,y,v,c='',hide=false)=>bare&&(hide||/^[A-Za-z]{2,}/.test(v)&&!['HELLO','ABC','RED','TEA'].includes(v))?'':`<text x="${x}" y="${y}" style="fill:${c===ink?'#c7dbef':c||'#edf9ff'}">${esc(String(v))}</text>`;
  let line=(x,y,a,b,c=ink)=>`<path d="M ${x} ${y} L ${a} ${b}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
  let dot=(x,y,c=mint,start=40)=>`<g class="go" style="--from:${start-x}px"><circle cx="${x}" cy="${y}" r="8" fill="${c}"/></g>`;
  let box=(x,y,v,c=ink,w=80,hide=false)=>`<rect x="${x-w/2}" y="${y-21}" width="${w}" height="42" rx="8" fill="#081627"/>`+rect(x-w/2,y-21,w,42,c)+tx(x,y,v,c,hide);
