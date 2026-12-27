@@ -7110,26 +7110,37 @@ function terminalLine(t,line){
   return r.model.read.length?'Back to Lab 02 · Read RNEL next':'Back to Lab 02 · Read KE first'
  }
 
+
+ function streamReadRange(row,name){
+  let expr=row.trim();
+  if(expr.startsWith('print(')&&expr.endsWith(')'))expr=expr.slice(6,-1).trim();
+  let call=byteRead(expr)?.call;
+  if(!call?.startsWith(name+'.recv(')||call.includes('MSG_PEEK'))return;
+  let size=call.match(/\.recv\(\s*(\d+)/);
+  if(!size)return;
+  return {start:row.indexOf(call)+size.index+size[0].length-size[1].length,length:size[1].length}
+ }
+
 function streamEdit(t,body,end){
  if(t.kind!=='lab'||t.i!==1||t.repair||t.python||!t.streamEnd)return;
  let rows=body.trimEnd().split('\n');
- let last=rows.at(-1)?.match(/^print\((\w+)\.recv\((\d+)\)\)$/);
- if(!last||last[1]!==t.streamEnd.name||rows.length>=298)return;
+ let name=t.streamEnd.name;
+ if(rows.length>=298||!streamReadRange(rows.at(-1),name))return;
  let header="strace -e trace=socketpair,sendto,recvfrom python3 - <<'"+end+"'";
  let label,at;
  if(t.streamEnd.drained){
   label='Insert EOF check';
   at=rows.length;
-  rows.push('print('+last[1]+'.recv(1))')
+  rows.push('print('+name+'.recv(1))')
  }else if(t.streamEnd.eof){
   label='Edit first read size';
-  at=rows.findIndex(l=>l.startsWith('print('+last[1]+'.recv(')&&/^print\(\w+\.recv\(\d+\)\)$/.test(l))
+  at=rows.findIndex(row=>streamReadRange(row,name))
  }else return;
  if(at<0)return;
  let code=[header,...rows,end].join('\n');
  if(code.length>12000)return;
- let row=rows[at],from=[header,...rows.slice(0,at)].join('\n').length+1+row.lastIndexOf('(')+1;
- t.streamPrompt={code,line:at+2,from,to:from+row.slice(row.lastIndexOf('(')+1,-2).length,label};
+ let range=streamReadRange(rows[at],name),from=[header,...rows.slice(0,at)].join('\n').length+1+range.start;
+ t.streamPrompt={code,line:at+2,from,to:from+range.length,label};
  let reads=t.replay?.reads;
  if(t.part===1&&t.streamEnd.eof&&reads?.length===3&&reads.every((r,i)=>r.fd===reads[0].fd&&r.streamPart===['KE','RNEL','EOF'][i]))t.streamPrompt.matched=true;
  if(t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'

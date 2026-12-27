@@ -5298,4 +5298,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Twelve matched echo pairs preserve count and payload. Unmatched runs never report a comparison.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),nl=String.fromCharCode(10);
+ openTerminal(1,'lab',1);let t=activeTerm;
+ for(let pair of [['print( b.recv( 2 ) )','print( b.recv( 8 ) )'],['print(len(b.recv(2)))','print(len(b.recv(8)))'],['print(b.recv(2).hex())','print(b.recv(8).hex())'],['b.recv(2)','b.recv(8)'],['print(b.recv( 2, 0 ))','print(b.recv(8, 0))']]){
+  let base=t.prompts[0].split(nl).slice(0,3).concat(['a.sendall(b"KERNEL")','a.close()',...pair]).join(nl);
+  shellSubmit(base+nl+'PY');let p=t.streamPrompt;
+  assert.ok(p&&p.label==='Insert EOF check'&&p.code.startsWith(base+nl));
+  assert.equal(p.code.slice(p.from,p.to),'1');shellSubmit(p.code);
+  let q=t.streamPrompt;assert.ok(q.matched);assert.equal(q.code.slice(q.from,q.to),'2');assert.equal(q.line,6);
+  assert.equal(q.code,p.code)
+ }
+ assert.ok(!streamReadRange('print(b.recv(3, socket.MSG_PEEK))','b'));
+ assert.ok(!streamReadRange('print(other.recv(3))','b'));
+ assert.ok(!streamReadRange('b.recv(3); b.close()','b'));
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Five Lab 02 read styles preserve source and select the exact EOF and retry arguments.')
+ }
+
 `);
