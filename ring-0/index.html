@@ -2223,6 +2223,35 @@ const rigBrief=[
   return `<button onclick="shellWrite('${cmd}')">${run.snapshot?'Compare · check the sequence':'Compare · read without retry'}</button>`
  }
 
+
+ function wireRun(t,args){
+  let m=args.match(/^(1|10|25|40|100)\s+(\d{2,4})$/);
+  if(!m||+m[2]<64||+m[2]>1518){
+   t.note='Choose a link rate in Gb/s and the full untagged frame size including its check sequence (FCS).';
+   return 'usage: ./experiment --wire GBPS FRAME_BYTES\nGBPS 1|10|25|40|100   FRAME_BYTES 64..1518'
+  }
+  let rate=+m[1],size=+m[2],lines=['accounting   byte-times  ns/frame    Mpps'];
+  let reads=[0,8,20].map((extra,i)=>{
+   let span=size+extra,ns=span*8/rate,mpps=1000/ns,workers=Math.ceil(rate*1000/(span*8*8));
+   let label=['frame only','+ preamble','+ gap'][i];
+   lines.push(label.padEnd(13)+String(span).padEnd(12)+fmtR(ns).padEnd(12)+fmtR(mpps));
+   let caption=['The frame already includes the FCS. This estimate omits both the leading signal and the gap.',
+    'Seven preamble bytes and one start delimiter are included. The next frame still needs an idle gap.',
+    `Full interval. At 8 Mpps per ideal worker, the model needs ${workers} worker${workers===1?'':'s'}.`][i];
+   return {cells:[['Byte-times',span],['ns/frame',fmtR(ns)],['Mpps',fmtR(mpps)]],sourceCall:`${span} × 8 bits ÷ ${rate} Gb/s = ${fmtR(ns)} ns`,caption}
+  });
+  t.replay={unit:'Estimate',reads,compare:true,count:2,start:0,wireRun:{rate,size}};
+  t.note='One direction at line rate. The gap costs 12 byte-times without adding frame data. This model ignores coding overhead and contention.';
+  return lines.join('\n')+'\n'+reads[2].caption
+ }
+ function wireOptions(run){
+  let {rate,size}=run.wireRun;
+  let next=run.at<2?`<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.at?'Add the idle gap · 12 byte-times':'Add preamble and delimiter · 8 bytes'}</button>`:
+   '<button onclick="modal.close()">Return to experiment · size the worker pool</button>';
+  let alt=size===64?1518:64;
+  return [next,`<button onclick="shellWrite('./experiment --wire ${rate} ${alt}')">Same rate · ${alt}-byte frames</button>`]
+ }
+
  function snapshotSetup(part){
   return part===1?{n:60,t:5}:{n:40,t:3}
  }
@@ -7099,7 +7128,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8101,6 +8130,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===7&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--wire(?:\s+(.+))?$/)))return wireRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===11&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--snapshot(?:\s+(.+))?$/)))return snapshotRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===9&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--layout(?:\s+(.+))?$/)))return layoutRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===6&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reclaim(?:\s+(.+))?$/)))return reclaimRun(t,m[1]||'');
@@ -8528,6 +8558,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===7&&part<2)t.prompts.push(part?'./experiment --wire 25 128':'./experiment --wire 10 64');
  if(kind==='rig'&&i===11&&part<2){
   let {t:tick}=snapshotSetup(part);
   t.prompts.push('./experiment --snapshot '+(2*x+1)+' '+(2*y+2),'./experiment --snapshot '+(tick+1)+' '+(tick-1))
@@ -8829,6 +8860,10 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.wireRun&&t.menuButtons){
+   let [next,more]=wireOptions(t.replay);
+   return commandChoices(next,more+t.menuButtons.join(''))
+  }
   if(t.replay?.checkedSnapshot&&t.menuButtons){
    let run=t.replay;
    let next=run.at<run.count?'<button onclick="replayMoment(1);showShellWork(true)">Retry both counters</button>':'<button onclick="modal.close()">Return to experiment · check the window</button>';

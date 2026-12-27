@@ -6825,4 +6825,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' wire budgets label omitted intervals, count FCS once and compare packet rate with worker capacity.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(7,'rig',p);let t=activeTerm;
+  for(let rate of [1,10,25,40,100])for(let size of [64,65,128,256,512,1024,1518]){
+   shellSubmit('./experiment --wire '+rate+' '+size);let run=t.replay;
+   for(let j=0;j<3;j++){
+    replayMoment(j);let span=size+[0,8,20][j],row=run.reads[j];
+    assert.equal(row.cells[0][1],span);assert.equal(row.cells[2][1],fmtR(rate*125/span));
+    assert.equal(row.cells[1][1],fmtR(span*8/rate));
+    assert.ok(shellGuide(t).includes(['Add preamble','Add the idle gap','Return to experiment'][j]));count++
+   }
+   assert.ok(!t.lastTrial);assert.ok(run.reads[2].caption.includes(String(Math.ceil(rate*125/(size+20)/8))+' worker'))
+  }
+  for(let arg of ['10 63','10 1519','10 65.5','0 64','10','10 64 10']){
+   assert.ok(terminalRun(t,'./experiment --wire '+arg).includes('usage'));assert.ok(!t.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(count+' line-rate estimates account for frame bits, preamble and idle gap without treating rounded rates as worker counts.')
+ }
+
 `);
