@@ -6461,4 +6461,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' periodic sampling patterns show phase visits, repeated coverage and the effect of doubling the sample count.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  let period=p?6:4;openTerminal(15,'rig',p);let t=activeTerm;
+  for(let step of [1,2,3,4,5,16]){
+   shellSubmit(sampleCommand(step,period-1,period));let run=t.replay;
+   assert.ok(shellGuide(t).includes('Rewind'));
+   for(let at=0;at<period-1;at++){
+    for(let value=0;value<period;value++){
+     replayMoment(at);assert.ok(samplePrediction(run).includes('guessPhase('+at+','+value+')'));
+     let next=(period-1+(at+1)*step)%period;
+     guessPhase(at,value);assert.equal(run.at,at+1);
+     let html=$('#traceValues').innerHTML;
+     assert.ok(html.includes('remainder is '+next+'.'));assert.equal(html.includes('Correct.'),next===value);
+     guessPhase(at,0);assert.equal(run.at,at+1);
+     replayMoment(at);assert.ok(!$('#traceValues').innerHTML.includes('remainder is'));count++
+    }
+   }
+  }
+  shellSubmit('./experiment --sample 2 1 1');assert.equal(samplePrediction(t.replay),'');
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' sampling predictions provide immediate remainder feedback and reject stale taps without saving guesses.')
+ }
+
 `);

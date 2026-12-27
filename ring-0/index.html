@@ -488,6 +488,10 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .signKeys{display:flex;gap:5px;margin:6px 0}
 .signKeys button{flex:1;min-width:0;min-height:44px;padding:5px 0}
 .signKeys button[aria-pressed=true]{color:var(--mint);border-color:currentColor}
+.sampleGuess{flex:1 0 100%;font-size:14px}
+.sampleGuess small:not(:empty){display:block;margin-bottom:5px;color:#dce7ff;font-size:14px}
+.sampleGuess>div{display:flex;gap:4px;margin-top:6px}
+#shellChoices .sampleGuess button{flex:1;min-width:0;padding:0;text-align:center;color:var(--mint);background:#153238}
 .readTrail{display:block;margin-top:5px}
 .readTrail .wireDecode{grid-template-columns:repeat(auto-fit,minmax(min(70px,29%),1fr));margin:2px 0 0;font-size:12px}
 .queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
@@ -2217,10 +2221,31 @@ const rigBrief=[
   t.note='Packets start at 0. The remainder after division by '+period+' gives the phase. Each tile counts visits to that phase.';
   return lines.join('\n')+'\n'+reads.at(-1).caption
  }
+
+ function samplePrediction(run){
+  if(!run.count)return '';
+  if(run.at===run.count)return '<button onclick="replayMoment(0)">Rewind · predict the phases</button>';
+  let {period,step}=run.sampling,phase=run.reads[run.at].cells[0][1];
+  return `<div class="sampleGuess" role="group" aria-label="Predict the next phase"><small role="status">${esc(run.prediction?.message||'')}</small><strong>Phase ${phase} + ${step} steps · which phase next?</strong><div>${Array.from({length:period},(_,j)=>`<button onclick="guessPhase(${run.at},${j})" aria-label="Phase ${j}">${j}</button>`).join('')}</div></div>`
+ }
+ function guessPhase(at,value){
+  let run=activeTerm?.replay;
+  if(!run?.sampling||inPause()||run.at!==at||at>=run.count||!Number.isInteger(value)||value<0||value>=run.sampling.period)return;
+  let {step,period}=run.sampling,phase=run.reads[at].cells[0][1],next=run.reads[at+1].cells[0][1];
+  let correct=next===value,total=phase+step;
+  let message=correct?'Correct. ':'You chose '+value+'. ';
+  message+=`${phase} + ${step} = ${total}. Divide by ${period} and the remainder is ${next}.`;
+  run.prediction={at:at+1,message};
+  replayMoment(at+1);
+  if(run.at===run.count){showShellWork(true);$('#traceRange').focus({preventScroll:true})}
+  else $('#shellChoices .sampleGuess button')?.focus({preventScroll:true});
+  playCue(correct?'scan':'fail')
+ }
+
  function sampleNext(run){
   let {step,start,n,period}=run.sampling;
   let offer=(s,count,label)=>`<button onclick="shellWrite('${sampleCommand(s,start,count)}')">${label}</button>`;
-  if(run.at<run.count)return '<button onclick="replayMoment(activeTerm.replay.at+1)">Next sample · predict the phase</button>';
+  if(run.at<run.count)return samplePrediction(run);
   if(n<period)return offer(step,period,'Collect '+period+' samples');
   if(!run.reads.at(-1).cells[2][1])return '<button onclick="modal.close()">Return to experiment · check the smallest step</button>';
   if(n===period)return offer(step,period*2,'Double the samples · keep step '+step);
@@ -6676,6 +6701,10 @@ function replayMoment(value){
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ if(run.prediction){
+  if(run.prediction.at===at)caption=run.prediction.message+' '+caption;
+  else delete run.prediction
+ }
  let range=$('#traceRange'),label=run.unit+' '+(at+Number(!!run.compare))+' / '+(run.count+Number(!!run.compare));
  range.value=at;range.setAttribute?.('aria-valuetext',label+'. '+(sourceCall?sourceCall+'. ':'')+summary+caption);
  $('#tracePosition').textContent=label;
@@ -8389,7 +8418,10 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  if(t.replay?.sampling&&t.menuButtons)return commandChoices(sampleNext(t.replay),t.menuButtons.join(''));
+  if(t.replay?.sampling&&t.menuButtons){
+   let run=t.replay,more=run.at===run.count?samplePrediction(run):'<button onclick="replayMoment(activeTerm.replay.at+1)">Next sample · skip prediction</button>';
+   return commandChoices(sampleNext(run),more+t.menuButtons.join(''))
+  }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
