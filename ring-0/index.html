@@ -543,6 +543,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short] #shellBox{max-height:var(--shell-editor);padding:5px}
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
 .verdict{font-size:22px}.verdict.miss{color:#ff9db0}.theAnswer{margin:6px 0}.picture{margin:12px 0;background:#1a2436;border-left:3px solid var(--yellow);border-radius:8px;padding:11px 13px;line-height:1.5}#feedback details{margin-top:8px;color:var(--muted)}#feedback summary{cursor:pointer;padding:6px 0}.roundDone{text-align:center}.roundDone ul{text-align:left;padding-left:20px;line-height:1.5}.roundDone li{margin:8px 0}.roundStars{font-size:44px;color:var(--yellow)}.roundStars i{font-style:normal;display:inline-block;margin:0 6px}@media(prefers-reduced-motion:no-preference){.roundStars i{animation:starIn .5s cubic-bezier(.2,1.7,.4,1) both}.roundStars i:nth-child(2){animation-delay:.18s}.roundStars i:nth-child(3){animation-delay:.36s}.out.info.good{animation:rightIn .42s cubic-bezier(.2,1.5,.4,1)}}@keyframes starIn{from{transform:scale(0) rotate(-120deg)}}@keyframes rightIn{from{transform:scale(.9);opacity:.2}}.roundNote{display:block;margin-top:8px}
+.hasClip .scene{height:92px!important;aspect-ratio:auto!important}@media(min-width:900px){.hasClip .body>canvas.clip{float:right;width:46%!important;margin:0 0 14px 22px}.hasClip .body>.grid,.hasClip .body>form,.hasClip #feedback{clear:both}.hasClip #clipSlot{max-width:430px}}canvas.clip{position:static!important;display:block;width:100%!important;height:auto!important;max-width:520px;aspect-ratio:320/150;image-rendering:auto!important;border-radius:10px;border:1px solid #2b4560;margin:10px 0;background:#071528}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -1275,18 +1276,18 @@ function question(n){
  let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="typeCard(this)" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
  `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0&&q[5]==='nic cpu app'?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
  main.innerHTML=`<div class="between hud"><div class="row"><span class="tag">${list?(list.quick?'Sprint':'Review'):'Sector '+num(lev+1)}</span><h1>${levels[lev][0]}</h1></div><div class="row"><span class="row rank soft sub">${icon('diamond')}${rank()}</span><span class="tick"></span><span class="row stat">${icon('bolt')}<span id="xp">${xp()} XP</span></span></div></div>
- <div class="panel ${q[6]||q[5]==='order'?'compact':''}">
+ <div class="panel ${q[6]||q[5]==='order'?'compact':''} ${clipFor(id)?'hasClip':''}">
  <div class="scene"><canvas aria-label="Your packet is approaching the ${levels[lev][0]} gate in a neon city."></canvas>
  <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
- ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2>${plainCard(id)?'<p class="picture">📦 '+esc(pictureThis[id][0])+'</p>':''}<p class="desc">${esc(askText())}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
+ ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}${clipMarkup(id)}<h2>${esc(q[0])}</h2>${plainCard(id)?'<p class="picture">📦 '+esc(pictureThis[id][0])+'</p>':''}<p class="desc">${esc(askText())}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="if(!staleCard())question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
 
 ${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
- paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+(plainCard(id)?pictureThis[id][0]+' ':'')+askText());
+ paused=false;landscape($('canvas'),lev);playClip();if(state.narrate&&state.audio)speak(q[0]+'. '+(plainCard(id)?pictureThis[id][0]+' ':'')+askText());
 }
 function hint(){if(staleCard())return;sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
 function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
@@ -1323,6 +1324,7 @@ function answer(a,el){
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
  $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
+ clipToAnswer();
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
@@ -3656,11 +3658,26 @@ function combineProofs(a,b,c){
 }
 function pathPosition({w,j,review}){return `Week ${w+1} of 52 · Step ${j+1} of 5${review?(j===0?' · Retry':' · Recall'):''}`}
 function head(){
- $('nav').innerHTML=(screen==='home'?'':'<button onclick="pathHome()">Home</button>')+'<button class="focusNav" onclick="focusMode()">'+icon('focus')+'Focus</button>';
+ $('nav').innerHTML=(screen==='home'?'<button id="getNew" aria-live="polite" onclick="getNewest()">'+refreshNote()+'</button>':'<button onclick="pathHome()">Home</button>')+'<button class="focusNav" onclick="focusMode()">'+icon('focus')+'Focus</button>';
  $('#utilities').innerHTML='';
  $('#waypoint').innerHTML=trail?`<span>${pathPosition(trail)}</span><button onclick="pathExplore()">Explore</button>`:''
 }
 let recallAlarm;
+// Installed on a phone, the game has no reload button of its own. This is it.
+function refreshNote(){
+ try{if(sessionStorage.getItem('ring0.newest')){sessionStorage.removeItem('ring0.newest');setTimeout(()=>{let b=$('#getNew');if(b)b.textContent='↻ Refresh'},3500);return '✓ Newest version'}}catch{}
+ return '↻ Refresh'
+}
+async function getNewest(){
+ let b=$('#getNew');if(b){b.disabled=true;b.textContent='Checking…'}
+ save();
+ try{
+  let page=await fetch(location.pathname,{cache:'reload'});if(!page.ok)throw 0;
+  try{await (await navigator.serviceWorker?.getRegistration?.())?.update()}catch{}
+  try{sessionStorage.setItem('ring0.newest','1')}catch{}
+  location.reload()
+ }catch{if(b){b.disabled=false;b.textContent='No internet. Try again'}}
+}
 
 let lastHomeMarkup='';
 function readHomeCheckpoint(){
@@ -3996,7 +4013,7 @@ function answerShown(){
 function cardVerdict(ok,reward,msg){
  let plain=plainCard(id)?.[1];
  if(ok&&roundNow&&pictureThis[id]&&!roundNow.got.includes(id))roundNow.got.push(id);
- return `<strong class="verdict ${ok?'mint':'miss'}">${ok?'✓ Right'+reward:'✗ Not quite'}</strong>${ok?'':'<p class="theAnswer">Answer: <b>'+esc(answerShown())+'</b></p>'}<p>${esc(plain||msg)}</p>${plain?'<details><summary>The technical version</summary><p>'+esc(ok?msg:q[4])+'</p></details>':''}`
+ return `<strong class="verdict ${ok?'mint':'miss'}">${ok?'✓ Right'+reward:'✗ Not quite'}</strong>${ok?'':'<p class="theAnswer">Answer: <b>'+esc(answerShown())+'</b></p>'}<p>${esc(plain||msg)}</p>${clipFor(id)?'<div id="clipSlot"></div><button class="hint" onclick="playClip(true)">↻ Watch again</button>':''}${plain?'<details><summary>The technical version</summary><p>'+esc(ok?msg:q[4])+'</p></details>':''}`
 }
 function roundDone(){
  let {got,xp:before}=roundNow,gain=xp()-before;roundNow=null;
@@ -4005,6 +4022,110 @@ function roundDone(){
  sound('finish');sound('right',.5,5);burstAt($('.roundStars'),true)
 }
 // RIGHT OR WRONG END
+
+// CLIPS START
+// Short moving pictures for cards 13 to 20. Before the answer they show the moment and wait.
+// After it, the same picture moves into the answer and plays what really happens.
+const clipEase=u=>u<=0?0:u>=1?1:u*u*(3-2*u),clipSeg=(t,a,b)=>clipEase((t-a)/(b-a));
+function clipKit(c){
+ const col={mint:'#5affc5',gold:'#ffd66c',red:'#ff8ea0',lilac:'#b49bff',blue:'#6bbcff',ink:'#4a6484',pale:'#dbe7f5',dark:'#0c1c30'};
+ let k={c,col};
+ k.rect=(x,y,w,h,fill,line,r=3)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line;c.lineWidth=1.6;c.stroke()}};
+ k.text=(s,x,y,color=col.pale,size=11,align='center')=>{c.fillStyle=color;c.font='700 '+size+'px system-ui,sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)};
+ k.line=(x,y,a,b,color=col.ink,w=2)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()};
+ k.dot=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+ k.box=(x,y,color=col.gold,label='',s=16)=>{k.rect(x-s/2,y-s,s,s,color,'#00000055',2);c.fillStyle='#0000002e';c.fillRect(x-1.5,y-s,3,s);if(label)k.text(label,x,y-s/2,'#08251e',s*.55)};
+ k.floor=(y=126)=>k.line(0,y,320,y,'#2a4159',2);
+ k.person=(x,y,color=col.blue,step=0)=>{let a=Math.sin(step)*4;k.line(x,y-10,x-3-a,y,color,3);k.line(x,y-10,x+3+a,y,color,3);k.rect(x-4.5,y-22,9,13,color,null,3);k.dot(x,y-27,5,'#f2c9a0');k.rect(x-5.5,y-33,11,4,col.gold,null,2)};
+ // A small counterbalance forklift. x is the middle of its forks.
+ k.lift=(x,y,lift=0,load=[])=>{
+  k.rect(x-34,y-20,22,14,col.gold,null,3);k.line(x-32,y-20,x-32,y-36,col.ink,2);k.line(x-15,y-20,x-17,y-36,col.ink,2);k.line(x-34,y-36,x-14,y-36,col.ink,3);
+  k.dot(x-24,y-27,4,'#f2c9a0');k.rect(x-27,y-24,7,6,col.blue,null,2);k.line(x-9,y-38,x-9,y-3,col.pale,2.5);k.line(x-9,y-4-lift,x+10,y-4-lift,col.pale,2.5);
+  k.dot(x-29,y-4,4.5,'#0a0f18');k.dot(x-15,y-4,4.5,'#0a0f18');k.dot(x-29,y-4,1.8,col.pale);k.dot(x-15,y-4,1.8,col.pale);
+  load.forEach(([dx,dy,color])=>k.box(x+dx,y-6-lift-dy,color,'',10))
+ };
+ return k
+}
+// Each scene: seconds to play after the answer, sounds by second, and a draw function.
+const clipScenes={
+ 12:{len:4.2,cues:[[.7,'tap'],[1.6,'tap'],[2.5,'tap'],[3.1,'scan']],draw(k,t,after){
+  let {col}=k,hop=after?[.5,1.4,2.3].reduce((n,a)=>n+clipSeg(t,a,a+.6),0):0,x=48+hop*64,done=Math.floor(hop+.02);
+  for(let i=0;i<4;i++){let lit=after&&i<=done;k.rect(18+i*64,98,60,28,lit&&i===3?'#12473f':col.dark,lit?col.mint:col.ink);for(let b=1;b<4;b++)k.line(18+i*64+b*15,120,18+i*64+b*15,126,col.ink,1);k.text('item '+i,48+i*64,108,lit?col.mint:'#8fa6c0',9)}
+  k.floor();k.lift(x+4,96);k.text(done>=3?'p + 3':'p',x-12,48,col.gold,13);
+  k.text(after?done*4+' bytes':'each item = 4 bytes',160,16,after&&done===3?col.mint:col.pale,14);k.text('0',18,138,col.ink,9);for(let i=1;i<5;i++)k.text(String(i*4),18+i*64-2,138,after&&i<=done?col.gold:col.ink,9)
+ }},
+ 13:{len:4.4,cues:[[.6,'tap'],[2.7,'scan'],[3.5,'miss']],draw(k,t,after){
+  let {col}=k,n=after?Math.min(16,Math.floor(clipSeg(t,.4,2.7)*15.99)+(t>3.4?1:0)):0;
+  if(after&&t<=3.4)n=Math.min(15,n);
+  for(let i=0;i<16;i++){let on=after?i<=n:i<3,last=i===15;k.rect(8+i*18,62,16,34,on?last?'#12473f':'#14283f':col.dark,on?last?col.mint:'#7ea0c4':col.ink,2);k.text(i<3||after&&on?String(i):last?'?':'',16+i*18,79,last?col.gold:col.pale,9)}
+  if(after&&n===16){let f=clipSeg(t,3.5,4.2);k.box(304,60+f*70,col.red,'16',18);k.text('off the end',268,30,col.red,12)}
+  else k.lift(after?Math.max(44,16+n*18):44,58);
+  k.text(after?(t>2.7?'16 slots, last one is 15':'counting from 0…'):'16 slots. The first is 0.',150,116,t>2.7&&after?col.mint:col.pale,13)
+ }},
+ 14:{len:3.4,cues:[[1,'queued'],[2,'scan']],draw(k,t,after){
+  let {col}=k,drop=after?clipSeg(t,.2,1):0,split=after?clipSeg(t,1.3,2):0,y=34+drop*42+(after?0:Math.sin(t*2.4)*3);
+  for(let p=0;p<2;p++){k.rect(12+p*150,78,146,44,p?'#17243f':'#11293a',p?col.lilac:col.blue);k.text(p?'page 2':'page 1',85+p*150,111,p?col.lilac:col.blue,12)}
+  for(let i=0;i<4;i++){let second=i>1,x=124+i*24+(second?1:-1)*split*4;k.rect(x-11,y-18,22,20,after&&split>.5?second?col.mint:col.gold:'#c9d6e6','#00000055',2);if(after&&split>.5)k.text(['4094','4095','0','1'][i],x,y-26,second?col.mint:col.gold,i<2?8:10)}
+  k.text(after?split>.5?'2 bytes land on page 2':'':'A 4-byte box, starting near the end',160,138,split>.5?col.mint:col.pale,12)
+ }},
+ 15:{len:5.4,cues:[[.4,'queued'],[1.2,'queued'],[2,'queued'],[3.6,'scan']],draw(k,t,after){
+  let {col}=k;k.floor();k.rect(-6,70,58,42,'#22364f',col.ink);k.rect(30,84,20,22,'#31506f',null,2);k.dot(8,116,8,'#0a0f18');k.dot(40,116,8,'#0a0f18');
+  if(!after){let u=t%1.1;for(let i=0;i<7;i++)k.box(74+(i%4)*17+(i>3?8:0),126-(i>3?16:0),col.gold,'',15);k.box(54+u*40,98-Math.sin(u*2.6)*22,col.gold,'',15);k.person(212,126,col.blue,0);k.text('Too fast! Where do they wait?',178,22,col.gold,13);return}
+  let cx=150,cy=74,R=37,taken=Math.max(0,Math.floor((t-2.2)/.75)),put=Math.min(8,Math.floor(t/.4)+1);
+  for(let i=0;i<8;i++){let a=i/8*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;k.rect(x-10,y-10,20,20,col.dark,i<put&&i>=taken?col.mint:col.ink);if(i<put&&i>=taken)k.box(x,y+7,col.gold,'',14)}
+  k.text('ring',cx,cy,col.mint,13);let u=((t-2.2)%.75)/.75,go=t>2.2&&taken<5;k.person(go?232+Math.abs(u-.5)*50:246,126,col.blue,go?t*14:0);if(go&&u>.5)k.box(232+Math.abs(u-.5)*50+13,116,col.gold,'',12);
+  k.text('They line up. Linux takes them at its own pace.',160,140,t>2.2?col.mint:col.pale,11.5)
+ }},
+ 16:{len:4.6,cues:[[.5,'travel'],[3,'scan']],draw(k,t,after){
+  let {col}=k;k.floor();k.rect(4,96,50,30,'#22364f',col.ink);k.text('dock',29,112,col.pale,11);k.rect(262,96,54,30,'#17303a',col.ink);k.text('Linux',289,112,col.pale,11);
+  if(!after){let u=(t%1.6)/1.6,out=u<.5,x=out?66+u*2*180:246-(u-.5)*2*180;k.person(x,126,col.blue,t*13);if(out)k.box(x+12,114,col.gold,'',12);for(let i=0;i<5;i++)k.box(12+i*9,94-(i%2)*10,col.gold,'',9);k.text('One box per trip…',160,30,col.gold,13);k.text('trip '+(1+Math.floor(t/1.6)%6),160,50,col.pale,12);return}
+  let u=clipSeg(t,.4,2.9),x=96+u*140;k.lift(x,126,4,[[0,0,col.gold],[10,0,col.gold],[0,10,col.gold],[10,10,col.gold],[0,20,col.gold],[10,20,col.gold]]);
+  k.text('6 boxes, 1 trip',160,30,t>2.9?col.mint:col.gold,15);k.text(t>2.9?'Linux was interrupted once, not six times.':'',160,52,col.pale,11.5)
+ }},
+ 17:{len:3.8,cues:[[.9,'scan'],[1.5,'tap'],[2,'tap'],[2.5,'tap']],draw(k,t,after){
+  let {col}=k,x=after?110:60+(t*26)%210;k.floor(118);for(let i=0;i<11;i++)k.dot(((i*32+(after?0:t*26))%340)-6,123,3.5,'#33506c');k.box(x,116,col.gold,'',38);k.text('packet',x,134,col.gold,11);
+  if(!after){k.text('Who sent it? How big? Where next?',160,30,col.gold,13);return}
+  let s=clipSeg(t,.2,.9),c=k.c;c.globalAlpha=s;k.rect(178,14+(1-s)*20,128,96,'#eef4fb',col.mint,5);k.text('sk_buff',242,28+(1-s)*20,'#0b5c48',14);
+  [['size','60 bytes',1.4],['from','network card',1.9],['next stop','IPv4',2.4]].forEach(([a,b,at],i)=>{if(t<at)return;k.text(a,186,50+i*20,'#58708b',9.5,'left');k.text(b,298,50+i*20,'#10233a',10.5,'right')});c.globalAlpha=1;k.line(131,92,178,66,col.mint,2)
+ }},
+ 18:{len:3.8,cues:[[.3,'scan'],[1.6,'delivered']],draw(k,t,after){
+  let {col}=k,open=after?clipSeg(t,1.4,2.1):0,sweep=after?clipSeg(t,.2,1.2):(Math.sin(t*1.8)+1)/2;k.floor(130);
+  k.rect(104,52,112,78,'#c99a4d','#00000055',4);k.rect(132,72,56,26,'#f4f8fc',null,3);k.text('08 00',160,85,'#10233a',14);
+  if(open<1){k.line(134+sweep*52,66,134+sweep*52,104,'#ff5570',2.5)}
+  if(open){let c=k.c;c.globalAlpha=open;k.rect(104-open*20,46-open*8,56,8,'#a87c36',null,2);k.rect(160+open*20,46-open*8,56,8,'#a87c36',null,2);k.rect(112,12+(1-open)*36,96,30,'#12473f',col.mint,6);k.text('IPv4 inside',160,27+(1-open)*36,col.mint,13);c.globalAlpha=1}
+  k.text(after?t>1.4?'08 00 = IPv4':'reading left to right…':'What does this code mean?',160,142,t>1.4&&after?col.mint:col.pale,12)
+ }},
+ 19:{len:4.6,cues:[[.4,'travel'],[2.8,'scan']],draw(k,t,after){
+  let {col}=k,u=after?clipSeg(t,.4,2.6):0;k.rect(6,54,58,44,'#22364f',col.ink);k.text('card',35,76,col.pale,12);
+  for(let i=0;i<8;i++){let y=14+i*15.5,n=Math.round(i?u*2:16-u*14),busy=n>6;k.line(65,76,110,y,i&&!after?'#22364f':busy?col.red:col.mint,1.5);k.rect(112,y-6,170,12,col.dark,busy?col.red:n?col.mint:col.ink,2);for(let b=0;b<n;b++)k.rect(115+b*10.4,y-4,8,8,busy?col.red:col.gold,null,1);k.dot(296,y,4.5,busy?col.red:n?col.mint:'#33506c')}
+  k.text(after?u>=1?'RSS shares the lanes':'':'1 worker swamped, 7 waiting',160,142,u>=1?col.mint:col.gold,12)
+ }}
+};
+let clipNow=null;
+const clipFor=n=>clipScenes[n]&&plainCard(n)?clipScenes[n]:null;
+const clipMarkup=n=>clipFor(n)?'<canvas class="clip" id="clip" role="img" aria-label="'+esc(pictureThis[n][0])+'"></canvas>':'';
+function clipFrame(t){
+ let {el,scene,after}=clipNow,k=Math.min(3,typeof devicePixelRatio==='number'?devicePixelRatio:1)*((el.clientWidth||320)/320);
+ let w=Math.round(320*k),h=Math.round(150*k);if(el.width!==w||el.height!==h){el.width=w;el.height=h}
+ let c=el.getContext('2d');c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,320,150);c.fillStyle='#071528';c.fillRect(0,0,320,150);scene.draw(clipKit(c),t,after)
+}
+function playClip(after=false){
+ let el=$('#clip'),scene=clipFor(id);if(!el||!scene||!el.getContext)return;
+ let me=clipNow={el,scene,after,cues:after?[...scene.cues]:[]},start=null,wait=after?.75:0;
+ if(!motionOK()||typeof performance==='undefined')return clipFrame(after?scene.len:0);
+ let tick=now=>{
+  if(clipNow!==me||!el.isConnected)return;start??=now;let t=(now-start)/1000-wait;
+  clipFrame(after?Math.max(0,Math.min(scene.len,t)):Math.max(0,t));
+  while(me.cues.length&&t>=me.cues[0][0])sound(me.cues.shift()[1]);
+  if(!after||t<scene.len)requestAnimationFrame(tick)
+ };
+ requestAnimationFrame(tick)
+}
+function clipToAnswer(){
+ let el=$('#clip'),slot=$('#clipSlot');if(!clipFor(id)||!el||!slot?.append)return;
+ slot.append(el);playClip(true)
+}
+// CLIPS END
 
 function followPath(){
  refreshCheckpoint();
