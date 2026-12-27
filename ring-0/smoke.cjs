@@ -2726,4 +2726,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 26 mixed record sizes checked against 476 individual arrival and removal simulations.')
  }
 
+
+ {
+ let coincident=0,positions=new Set(),results=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(24,n);
+  let bytes=q.split('offset 0, are ')[1].split('.')[0].split(' ').map(x=>parseInt(x,16));
+  let data=new DataView(Uint8Array.from(bytes).buffer);
+  assert.equal(data.getUint16(4,true),v);if(data.getUint16(t.position,true)===v){coincident++;assert.ok(readReplay(t).includes('Same value'))}
+  assert.ok(readReplay(t).includes('= '+v));positions.add(t.position);results.add(v);
+  assert.ok(q!==challengeFor(24,n+1)[0]&&q!==transferCheck(24,n)[0]);
+  assert.ok(!challengeFor(25,n)[0].includes('Next, 1 records'))
+ }
+ assert.ok(coincident>0&&coincident<476);assert.equal(positions.size,2);assert.ok(results.size>40);
+ console.log('Week 25 compares two stale offsets against independent little-endian reads of the displayed bytes.')
+ }
+
 `);

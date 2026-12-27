@@ -3367,6 +3367,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='relocatedCount')return layoutCheckReplay(trace);
  if(trace?.kind==='mixedBurst')return mixedBurstReplay(trace);
  if(trace?.kind==='publication')return publicationReplay(trace);
  if(trace?.kind==='scanAudit')return scanReplay(trace);
@@ -3781,7 +3782,7 @@ function publicationReplay({batch,states}){
 function mixedBurst(a,b,n){
  let first=a+b,width=2+n%3,next=3+(n+1)%4,capacity=first*width+n%width,drain=b;
  let room=capacity-(first-drain)*width,arrivals=Math.max(1,Math.floor(room/next)+a%8-1);
- return [`An empty queue holds ${capacity} bytes. It takes ${first} records of ${width} bytes each, then removes ${drain} records. Next, ${arrivals} records of ${next} bytes arrive together. Ignore overhead. How many new records are dropped if only whole records fit?`,Math.max(0,arrivals-Math.floor(room/next)),'Convert the remaining old records to bytes. Divide the free bytes by the new record width and round down. Only arrivals beyond that capacity are lost.',{kind:'mixedBurst',first,width,next,capacity,drain,arrivals}]
+ return [`An empty queue holds ${capacity} bytes. It takes ${first} records of ${width} bytes each, then removes ${drain} records. The next burst contains ${arrivals} ${arrivals===1?'record':'records'} of ${next} bytes. Ignore overhead. How many new records are dropped if only whole records fit?`,Math.max(0,arrivals-Math.floor(room/next)),'Convert the remaining old records to bytes. Divide the free bytes by the new record width and round down. Only arrivals beyond that capacity are lost.',{kind:'mixedBurst',first,width,next,capacity,drain,arrivals}]
 }
 function mixedBurstReplay({first,width,next,capacity,drain,arrivals}){
  let held=(first-drain)*width,room=capacity-held,fit=Math.min(arrivals,Math.floor(room/next)),left=room-fit*next,unit=314/capacity;
@@ -3792,6 +3793,26 @@ function mixedBurstReplay({first,width,next,capacity,drain,arrivals}){
  let eq=`${arrivals} − ${fit} = ${arrivals-fit} dropped`;
  s+=labelFX(180,90,`${fit} new × ${next} B · ${left} B unused`,mintFX,15)+labelFX(180,119,eq,paleFX,16);
  return panelFX(s,`${held} bytes retained. ${room} available. ${left} unused. ${eq}`,139)
+}
+
+
+function relocatedRead(a,b,n){
+ let low=a,high=1+n%3,insert=b+1;
+ let data=[b,0,insert,1,low,high],position=n%2?2:0;
+ let bytes=data.map(v=>v.toString(16).padStart(2,'0')).join(' ');
+ return [`A collector reads a two-byte unsigned count in little-endian order. Its offset moved from ${position} to 4. New object bytes in hex, starting at offset 0, are ${bytes}. What decimal count should the relocated reader report?`,low+256*high,'Read offsets 4 and 5. The first byte is the low part, the next byte counts groups of 256. A stale offset can still produce a plausible number.',{kind:'relocatedCount',data,position}]
+}
+function layoutCheckReplay({data,position}){
+ let old=data[position]+data[position+1]*256,value=data[4]+data[5]*256;
+ let s=labelFX(180,20,'Offset above · hex byte below',paleFX,14);
+ data.forEach((v,i)=>{
+  let x=12+i*56,k=i>=4?mintFX:i===position||i===position+1?goldFX:iceFX;
+  s+=labelFX(x+25,43,i,k,14)+moverFX(boxFX(x,50,51,33,k,k+'33')+labelFX(x+25,72,v.toString(16).padStart(2,'0'),k,16),0,-7,i*30)
+ });
+ let note=old===value?'Same value · different field':`Old offset ${position} reads ${old}`;
+ let eq=`${data[4]} + 256 × ${data[5]} = ${value}`;
+ s+=labelFX(180,110,note,goldFX,15)+labelFX(180,136,eq,mintFX,17);
+ return panelFX(s,`Old offset ${position} reads ${old}. Count at 4 in decimal: ${eq}`,155)
 }
 
 function challengeFor(w,n){
@@ -3808,7 +3829,8 @@ function challengeFor(w,n){
  case 25:return mixedBurst(a,b,n);
  case 7:return queueCheck(a,b,n,false);
  case 39:return tagAudit(a,b,n);
- case 8:case 24:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
+ case 24:return relocatedRead(a,b,n);
+ case 8:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
  case 46:return stallBudget(a,b,n);
  case 10:case 18:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
