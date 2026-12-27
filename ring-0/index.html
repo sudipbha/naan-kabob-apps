@@ -410,6 +410,13 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.intervalPlot{display:block;position:relative;height:32px;background:#101927;border-radius:6px;margin-top:6px}
+.intervalPlot i,.intervalPlot b,.intervalPlot em{position:absolute}
+.intervalPlot i{top:14px;height:4px;background:var(--mint);border-radius:3px}
+.intervalPlot b{top:10px;width:12px;height:12px;margin-left:-6px;background:var(--mint);border-radius:50%}
+.intervalPlot em{height:100%;border-left:2px dashed #ffd084}
+.intervalKey{display:flex;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--mint);margin:3px 0 6px}
+.intervalKey b{color:#ffd084}
 .gapList{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
 .gapList button{font:14px var(--mono);padding:5px;min-width:44px;min-height:44px;border-radius:7px;background:#14283c}
 .gapList .midGap{box-shadow:inset 0 0 0 2px var(--mint)}
@@ -5592,7 +5599,28 @@ function inspectGap(j){
  revealMath(modal,$('#gap'+j),detail)
 }
 
+
+function intervalPlot(s,target){
+ let left=Math.min(s.lo,target),right=Math.max(s.hi,target);
+ let at=v=>5+90*(v-left)/(right-left||1);
+ return `<span class="intervalPlot" aria-hidden="true"><i style="left:${at(s.lo)}%;width:${at(s.hi)-at(s.lo)}%"></i><b style="left:${at(s.mean)}%"></b><em style="left:${at(target)}%"></em></span>`
+}
+function studyMoment(run,at){
+ let {stats:s,target,work}=run.study;
+ let sourceCall='Simulation '+(work+1)+' · B − A in ns';
+ if(at<run.count){
+  let gaps=run.pairs.slice(0,at).map(([a,b])=>b-a);
+  let cells=[['B−A',at?fmtR(gaps.at(-1)):'—'],['Mean so far',at?fmtR(avgR(gaps)):'—'],['Pairs left',run.count-at]];
+  return {cells,sourceCall,caption:'Step through all eight pairs before comparing the interval with the target.'}
+ }
+ let cells=[['Low',fmtR(s.lo)],['Mean',fmtR(s.mean)],['High',fmtR(s.hi)]];
+ let bar=intervalPlot(s,target)+`<span class="intervalKey">● Mean · 95% interval <b>┆ Target ${target} ns</b></span>`;
+ let caption=`High = mean + 2.365 × sample SD / √8. Is ${fmtR(s.hi)} strictly below ${target} ns?`;
+ return {cells,sourceCall,bar,caption}
+}
+
 function pairMoment(run,at){
+ if(run.study)return studyMoment(run,at);
  let rows=run.pairs.slice(0,at),gaps=rows.map(([a,b])=>b-a).sort((a,b)=>a-b);
  let k=Math.floor(at/2),median=at%2?gaps[k]:(gaps[k-1]+gaps[k])/2;
  let mean=gaps.reduce((a,b)=>a+b,0)/at;
@@ -6845,9 +6873,9 @@ function compareStudy(t,which){
  if(!d.phase)return 'Lock the study plan before viewing results.';
  if(work&&d.phase<2)return 'Finish workload 1 before opening the replication.';
  let z=studyResult(work,d);
- t.replay={unit:'Pair',pairs:z.rows,count:z.rows.length};
+ t.replay={unit:'Pair',pairs:z.rows,count:z.rows.length,study:{stats:z.stats,target:-d.margin,work}};
  t.note=`Simulated workload ${work+1} · batch ${d.batch}. Is the full interval below −${d.margin} ns? Use all eight pairs.`;
- return [`Simulation ${work+1} · batch ${d.batch} · target < −${d.margin} ns`,'pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(2)}, ${z.stats.hi.toFixed(2)}]`].join('\n')
+ return [`Simulation ${work+1} · batch ${d.batch} · target < −${d.margin} ns`,'pair   A(ns)   B(ns)',...z.rows.map(([a,b],j)=>`${j+1}      ${a}    ${b}`),`mean B-A = ${z.stats.mean.toFixed(2)} ns`,`95% CI [${z.stats.lo.toFixed(3)}, ${z.stats.hi.toFixed(3)}]`].join('\n')
 }
 
 

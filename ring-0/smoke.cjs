@@ -2109,7 +2109,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    let out=terminalRun(t,'./compare '+(work+1));
    if(phase<=work){assert.ok(!out.includes('95% CI'));assert.ok(!t.replay);continue}
    let z=studyResult(work,state.study);
-   assert.ok(out.includes(z.stats.hi.toFixed(2)+']'));assert.ok(out.includes('−'+margin+' ns'));
+   assert.ok(out.includes(z.stats.hi.toFixed(3)+']'));assert.ok(out.includes('−'+margin+' ns'));
    for(let n=0;n<=8;n++)assert.ok(!pairMoment(t.replay,n).caption.includes('00000000'))
   }
   shellSubmit('reset');assert.equal(terminalRun(t,'./compare').includes('95% CI'),phase>0);
@@ -4402,6 +4402,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  openTerminal(0,'rig',2);assert.ok(!activeTerm.shellMenu.includes('--saved'));modal.close();closeTerminal();
  state.research=original;
  console.log(count+' saved experiment runs replay their own inputs before claim defense without changing scores or exposing answer choices.')
+ }
+
+
+ {
+ let original=state.study,count=0;
+ for(let batch of [4,8,16])for(let margin of [2,5,10])for(let work of [0,1]){
+  state.study={phase:2,batch,margin};
+  openTerminal(11,'study');let t=activeTerm;shellSubmit('./compare '+(work+1));
+  let z=studyResult(work,state.study);
+  for(let k=0;k<8;k++){
+   let m=pairMoment(t.replay,k);assert.equal(m.cells[2][1],8-k);assert.ok(!m.bar);
+   if(k)assert.equal(m.cells[1][1],fmtR(avgR(z.delta.slice(0,k))))
+  }
+  let view=pairMoment(t.replay,8);
+  assert.equal(view.cells[2][1],fmtR(z.stats.hi));assert.ok($('#shellLog').textContent.includes(z.stats.hi.toFixed(3)+']'));
+  assert.equal(+view.cells[2][1]< -margin,z.pass);
+  assert.ok(view.caption.includes('strictly below -'+margin));
+  assert.ok(view.bar.includes('intervalPlot')&&!view.bar.includes('NaN'));
+  assert.ok(!$('#traceValues').innerHTML.includes('Median'));
+  if(batch===8&&margin===10&&!work)assert.equal(view.cells[2][1],'-10.004');
+  count++;modal.close();closeTerminal()
+ }
+ state.study=original;
+ console.log(count+' paired study diagrams match the notebook decision boundary and suppress incomplete intervals until pair eight.')
  }
 
 `);
