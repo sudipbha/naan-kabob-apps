@@ -7485,4 +7485,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' rewound AF_XDP steps become editable command prefixes without rerunning, replacing the trace or awarding credit.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(11,'lab',1);let t=activeTerm;
+ shellInsert(0);shellSubmit();let pairs=JSON.stringify(t.replay.pairs),log=$('#shellLog').textContent;
+ inspectGap(4);let detail=$('#gapDetail').textContent;
+ assert.ok(detail.includes('Without pair 4 only, mean 11.2 → 4 ns and median 4 → 4 ns'));
+ assert.equal(JSON.stringify(t.replay.pairs),pairs);assert.equal($('#shellLog').textContent,log);
+ replayMoment(1);inspectGap(0);assert.ok($('#gapDetail').textContent.includes('second pair'));
+ shellSubmit(statsExample([9,8,5,9],[0,4,1,12],'median'));inspectGap(1);
+ assert.ok($('#gapDetail').textContent.includes('median -4 → -4 ns'));assert.equal(t.replay.pairs.length,4);
+ shellSubmit('./pairs AB BA');inspectGap(0);assert.ok(!$('#gapDetail').textContent.includes('Without pair'));
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('Paired sensitivity checks preserve every reported observation and handle negative gaps, ties and partial replays.')
+ }
+
 `);

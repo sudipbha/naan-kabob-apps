@@ -6718,14 +6718,25 @@ function sortedPairs(rows){
 function pairMiddle(index,n){
  return index===Math.floor(n/2)||index===Math.floor((n-1)/2)
 }
-function gapStrip(rows){
+function gapStrip(rows,influence=false){
  let sorted=sortedPairs(rows),n=rows.length;
  let buttons=sorted.map(({d,i},j)=>{
   let middle=pairMiddle(j,n);
   return `<button class="${middle?'midGap':''}" id="gap${j}" aria-label="Pair ${i+1}, ${fmtR(d)} nanoseconds${middle?', median position':''}" aria-pressed="false" onclick="inspectGap(${j})">${fmtR(d)}</button>`
  });
- return `<span class="gapList">${buttons.join('')}</span><span id="gapDetail">Sorted gaps · tap a value. The outlined ${n%2?'gap is the median.':'gaps are averaged for the median.'}</span>`
+ return `<span class="gapList">${buttons.join('')}</span><span id="gapDetail">Sorted gaps · ${influence?'tap to test its influence.':'tap a value.'} The outlined ${n%2?'gap is the median.':'gaps are averaged for the median.'}</span>`
 }
+
+ function gapInfluence(sorted,j){
+  if(sorted.length<2)return ' A second pair is needed for a leave-one-out comparison.';
+  let summary=rows=>{
+   let k=Math.floor(rows.length/2),mid=rows.length%2?rows[k].d:(rows[k-1].d+rows[k].d)/2;
+   return [rows.reduce((s,r)=>s+r.d,0)/rows.length,mid].map(n=>Number(n.toFixed(2)))
+  };
+  let [mean,median]=summary(sorted),[next,center]=summary(sorted.filter((_,k)=>k!==j));
+  return ` Without pair ${sorted[j].i+1} only, mean ${mean} → ${next} ns and median ${median} → ${center} ns. Sensitivity check only. All pairs stay in the report.`
+ }
+
 function inspectGap(j){
  let run=activeTerm?.replay;
  if(!run?.pairs||inPause()||!Number.isInteger(j)||j<0||j>=run.at)return;
@@ -6734,6 +6745,7 @@ function inspectGap(j){
  let detail=$('#gapDetail');
  let order=run.order?' · '+run.order[i]:'';
  detail.textContent=`Pair ${i+1}${order} · ${fmtR(b)} − ${fmtR(a)} = ${fmtR(d)} ns. `+(pairMiddle(j,run.at)?'Median position.':'Outside the middle.');
+ if(activeTerm.kind==='lab'&&activeTerm.i===11&&!run.order&&!run.study)detail.textContent+=gapInfluence(sorted,j);
  revealMath(modal,$('#gap'+j),detail)
 }
 
@@ -6784,7 +6796,7 @@ function pairMoment(run,at){
   caption+=at%2?`Middle gap: ${fmtR(median)} ns.`:`Middle gaps: ${fmtR(gaps[k-1])} and ${fmtR(gaps[k])} ns.`;
   if(at>2&&fmtR(mean)!==fmtR(median))caption+=' Large gaps pull the mean.'
  }
- return {cells,caption,bar:timingBars(run,at)+gapStrip(rows)}
+ return {cells,caption,bar:timingBars(run,at)+gapStrip(rows,!run.order&&activeTerm?.kind==='lab'&&activeTerm.i===11)}
 }
 
 
