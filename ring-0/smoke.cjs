@@ -3184,4 +3184,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 07 compares serialized and overlapping increments plus 79 equal-total per-CPU distributions.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(7,'lab',0);
+ let t=activeTerm,run=(a,b,list)=>terminalRun(t,burstScript(a,b,list));
+ let inputs=[8,8,2,4,12];
+ run(4,2,inputs);assert.equal(t.fieldPrompt.label,'Edit queue capacity');assert.ok(t.note.includes('empty queue'));
+ run(16,2,inputs);assert.equal(t.fieldPrompt.label,'Edit read budget');assert.ok(t.note.includes('14 slots were still occupied'));
+ assert.ok(t.note.includes('Capacity 4 → 16'));
+ assert.equal(t.fieldPrompt.code.slice(t.fieldPrompt.from,t.fieldPrompt.to),'2');
+ run(16,8,inputs);assert.ok(t.note.includes('Lost 10 → 0'));assert.ok(t.note.includes('Queued 14 → 4'));
+ run(16,12,inputs);assert.equal(t.fieldPrompt.label,'Edit queue capacity');
+ run(20,8,inputs);assert.ok(!t.note.includes('→'));
+ run(24,8,[0,22]);assert.ok(!t.note.includes('→'));
+ terminalRun(t,'reset');assert.ok(!t.previousBurst&&!t.fieldPrompt);
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log('Lab 08 distinguishes oversized bursts from previous backlog and compares only one-variable reruns.')
+ }
+
 `);

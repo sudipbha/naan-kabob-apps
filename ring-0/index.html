@@ -5269,6 +5269,28 @@ function compareBursts(t,raw,budget){
  return frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' ')).join('\n')
 }
 
+
+function burstEdit(t,code,frames,first,list){
+ if(t.kind!=='lab'||t.i!==7)return;
+ let {cap,budget,lost,used}=frames.at(-1),key=list.join(','),prev=t.previousBurst;
+ let script="python3 - <<'PY'\n"+code.trim()+"\nPY";
+ let capacity=first>0?frames[first].n>cap:!used;
+ if(first>0){
+  let n=frames[first].n,waiting=frames[first-1].used;
+  t.note+=capacity?` Even an empty queue with ${cap} slots cannot admit ${n} arrivals.`:` ${waiting} slots were still occupied when ${n} arrived. Try reading more between bursts.`
+ }else if(used)t.note+=' Some events still need reading.';
+ else if(cap&&list.some(Boolean))t.note+=' Try a smaller queue with the same arrivals.';
+ else t.note+=' Increase the arrivals to test the queue.';
+ if(prev?.key===key&&(prev.cap!==cap)!==(prev.budget!==budget)){
+  let name=prev.cap!==cap?'Capacity':'Read budget';
+  let change=prev.cap!==cap?`${prev.cap} → ${cap}`:`${prev.budget} → ${budget}`;
+  t.note=`${name} ${change}. Lost ${prev.lost} → ${lost}. Queued ${prev.used} → ${used}. `+t.note
+ }
+ t.previousBurst={key,cap,budget,lost,used};
+ if(capacity)selectLabValue(t,script,/^cap\s*=\s*(\d+)/m,'Edit queue capacity');
+ else selectLabValue(t,script,/^\s*budget\s*=\s*(\d+)/m,'Edit read budget')
+}
+
 function burstOutput(t,code){
  let m=code.match(/^cap\s*=\s*(\d{1,5})\s+budget\s*=\s*(\d{1,5})\s+bursts\s*=\s*\[([\d, ]{1,140})\]/);
  let list=m?m[3].split(',').map(Number):[],clean=s=>s.replace(/\s+/g,'');
@@ -5276,7 +5298,9 @@ function burstOutput(t,code){
  let frames=burstSeries(+m[1],+m[2],list),first=frames.findIndex(f=>f.drop>0);
  let {read,used,lost}=frames.at(-1),rows=['in read queued lost',...frames.slice(1).map(f=>[f.n,f.read,f.used,f.lost].join(' '))];
  t.replay={frames,unit:'Burst',count:list.length};
- t.note=(first>0?'First loss on burst '+first+'. ':'No events lost. ')+`${read} read + ${used} queued + ${lost} lost = ${read+used+lost} attempted. Read and lost are running totals.`;
+ t.note=(first>0?'First loss on burst '+first+'. ':'No events lost. ')+`${read} read + ${used} queued + ${lost} lost = ${read+used+lost} attempted.`;
+ if(t.i!==7||t.kind!=="lab")t.note+=" Read and lost are running totals.";
+ burstEdit(t,code,frames,first,list);
  return rows.join('\n')
 }
 
@@ -6063,7 +6087,7 @@ function terminalRun(t,input){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&secondShell(raw))return terminalLine(t,raw);
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';
