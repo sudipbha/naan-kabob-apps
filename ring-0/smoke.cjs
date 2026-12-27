@@ -3593,4 +3593,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 80 guided experiment controls refresh on terminal return without rewriting a newer checkpoint.')
  }
 
+
+ {
+ pathHome();state.study={phase:0,time:100,batch:4,margin:2,real:0,hyp:'First hypothesis',setup:'Same machine'};save();
+ trail=pathJob(48,3);project();
+ openTerminal(11,'study');shellWrite('./compare --help');
+ let other=JSON.parse(storage[key]);other.study.hyp='Updated prediction';other.study.time=101;
+ let raw=JSON.stringify(other);storage[key]=raw;receiveDeviceEvent({key,newValue:raw});
+ assert.equal($('#shellBox').value,'./compare --help');
+ modal.close();modal.onclose();
+ assert.ok(main.innerHTML.includes('Updated prediction'));assert.equal(storage[key],raw);
+ assert.ok($('#studyWarn').textContent.includes('Newer notebook'));
+ openTerminal(11,'study');shellWrite('./compare --help');
+ let next={study:{...state.study,phase:1,time:102,locked:new Date().toISOString()}};
+ Object.assign(state,reconcile(capture(),next));storeState();raw=storage[key];
+ assert.equal(activeTerm.plan.phase,0);assert.equal($('#shellBox').value,'./compare --help');
+ modal.close();modal.onclose();assert.equal(screen,'outcome');
+ assert.ok(main.innerHTML.includes('Study checkpoint passed')&&main.innerHTML.includes('Next'));
+ assert.equal(storage[key],raw);assert.equal(state.study.phase,1);pathHome();
+ console.log('Study return refreshes updated notebook text and respects a newly locked plan without advancing a second phase.')
+ }
+
 `);

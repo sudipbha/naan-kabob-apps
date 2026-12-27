@@ -4711,8 +4711,25 @@ function renderField(initial=false,wonNow=false){
 let visibleLabStamp='';
 function labStamp(checkpoint){return checkpoint?(checkpoint.time||0)+'/'+checkpoint.taps.join():''}
 
+
+let visibleStudyStamp='';
+function studyStamp(d){return [d?.phase||0,d?.time||0,d?.locked||''].join('/')}
+function restoreStudyView(){
+ if(!main.querySelector('#studyWarn'))return;
+ readHomeCheckpoint();
+ if(visibleStudyStamp===studyStamp(state.study))return;
+ if(trail?.kind==='study'&&yearDone(trail.w,trail.j)){
+  wayResult('Study checkpoint passed','Another session finished this stage. Next continues from your latest checkpoint.');
+  return
+ }
+ project(true);
+ let warn=$('#studyWarn');
+ if(warn)warn.textContent='Newer notebook restored. Review the updated entries before continuing.'
+}
+
 function resumeTerminalLab(t){
  if(!t||screen!=='labs'||inPause()||modal.open)return;
+ if(t.kind==='study')return restoreStudyView();
  if(t.kind==='rig'&&t.i===ri&&t.part===rb&&rb<2&&trail?.kind==='rig'&&main.querySelector('#rigLive')){
   readHomeCheckpoint();
   restoreRigControls();
@@ -7876,7 +7893,7 @@ function studyResult(work,d){
  return {rows,delta,stats,pass:stats.hi< -d.margin}
 }
 function storeStudy(){
- let d=state.study;d.time=Date.now();markPlace({kind:'study'});save()
+ let d=state.study;d.time=Math.max(Date.now(),(d.time||0)+1);visibleStudyStamp=studyStamp(d);markPlace({kind:'study'});save()
 }
 
 function studyEvidence(n,d){
@@ -7941,6 +7958,7 @@ function studyTable(n,d){
  return `<div class="rInstrument"><strong>${n?'Replication':'First experiment'} · B − A in ns</strong><div class="forest">${r.delta.map((v,j)=>`<div><span>${j+1}</span><div><i style="left:${50+Math.min(0,v)*50/peak}%;width:${50*Math.abs(v)/peak}%;background:${v>0?'#ffad83':'#63f4cd'}"></i></div><span>${fmtR(v)}</span></div>`).join('')}</div><div class="rNumbers">${[['Low',s.lo],['Mean',s.mean],['High',s.hi]].map(([l,v])=>`<div><strong>${fmtR(v)}</strong><small>${l}</small></div>`).join('')}</div><details><summary>Raw pairs and method</summary>${lineBox('A / B in ns',...r.rows.map(([a,b],j)=>(j+1)+' · '+a+' / '+b))}<p>Mean ± 2.365 × sample SD / √8. Sample SD is ${fmtR(s.sd)} ns. Upper endpoint ${s.hi.toPrecision(7)} ns. This 95% paired t interval assumes independent pairs with approximately normal differences. Synthetic runs illustrate the calculation only.</p></details></div>`
 }
 function project(initial=false){
+ visibleStudyStamp=studyStamp(state.study);
  leave();screen='labs';head();
  let d=state.study,p=d.phase||0;d.batch??=4;d.margin??=2;d.real??=0;
  if(!restoring&&!initial){markPlace({kind:'study'});save()}
