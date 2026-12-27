@@ -5268,7 +5268,7 @@ function quickStart(){
 }
 function quickEnd(){
  if(screen!=='quick'||inPause())return;
- clearInterval(blitzPulse);fastRound=null;clockIn()
+ clearInterval(blitzPulse);fastRound=null;enterShift()
 }
 function quickDraw(){
  let pool=quickPool();if(!pool.length)return quickEnd();
@@ -5478,7 +5478,7 @@ function dockScene(d,title,body){
 function showClock(d){
  let story=dockStory[d.w]?.[0]||'Noor needs a stronger test before the next release. Use the evidence to explain what changed.';
  let plan=recallPlan();
- dockScene(d,'Your shift',`<p>${esc(story)}</p>${dockFloor()}<p>About 10 minutes · ${plan.queue.length?plan.queue.length+' due reviews · ':''}one path task · one repair</p><button class="primary" onclick="${state.quests?.bigMap?'clockIn()':'mapTour()'}">Clock in</button>${quickPool().length?'<button class="secondary" onclick="quickStart()">Optional · Packet Blitz · 60 s</button>':''}`)
+ dockScene(d,'Your shift',`<p>${esc(story)}</p>${dockFloor()}<p>About 10 minutes · ${plan.queue.length?plan.queue.length+' due reviews · ':''}one path task · one repair</p><button class="primary" onclick="enterShift()">Clock in</button>${quickPool().length?'<button class="secondary" onclick="quickStart()">Optional · Packet Blitz · 60 s</button>':''}`)
 }
 function clockIn(){
  let d=dutyNow();if(!d||d.phase!=='in'||inPause())return;
@@ -5767,13 +5767,13 @@ const mapHomes=[
  ['stack','Linux turns the message around in here. It never reaches the card.'],
  ['socket','The port number picks which inbox gets the message.'],
  ['socket','The read empties one message from the inbox, even if your box was too small.'],
- ['wire','Sent means it left. It can still get lost out here.'],
+ ['wire','Linux accepted the send. That doesn’t prove it arrived. It can get lost out here.'],
  ['socket','Messages that arrived but weren’t read yet wait here.'],
  ['app','The app holds a number for each open inbox it uses.'],
- ['app','The app asks to read, then sleeps until something comes.'],
+ ['app','A normal read waits here when nothing has arrived yet.'],
  ['app','The app gets some bytes and must decide whether to keep reading.'],
  ['app','TCP hands over one stream. The app finds where each message ends.'],
- ['app','A read of zero tells the app the other side finished.'],
+ ['app','On TCP, a read that returns zero means the other side finished.'],
  ['memory','Programs use virtual addresses. Linux maps them to real places.'],
  ['memory','Each program gets its own private view.'],
  ['memory','Count steps from the start to find one field.'],
@@ -5788,7 +5788,7 @@ const mapHomes=[
  ['loader','A compiler turns your C into kernel instructions.'],
  ['verifier','Linux inspects the program before it may run.'],
  ['xdp','Your program’s last answer decides what happens to the packet.'],
- ['loader','A loaded program does nothing until you connect it.'],
+ ['loader','You can test a loaded program, but it sees no live traffic until you connect it.'],
  ['verifier','The inspector wants proof you stay inside the packet.'],
  ['verifier','Check first, then read. The order is what it inspects.'],
  ['verifier','All the bytes you read must fit, not only the first.'],
@@ -5845,10 +5845,10 @@ const mapHomes=[
  ['shelf','Submitting tells the reader that the note is finished.'],
  ['shelf','Discard cancels a note so the reader skips it.'],
  ['shelf','Finish each note exactly once: submit it or cancel it.'],
- ['card','Linux takes a limited batch each turn, so others get a turn.'],
- ['card','Report how much you really did, not how much you could.'],
+ ['card','Linux takes in a limited number of packets, then lets others have a turn.'],
+ ['card','Report the work you did. If packets still wait, report a full batch.'],
  ['card','Packets left over wait for the next turn.'],
- ['card','Stop asking the card only when its line is empty.'],
+ ['card','Tell Linux you’re finished only when no packets are waiting.'],
  ['card','A long turn for one line makes the others wait.'],
  ['card','The card turns addresses into a number that helps pick a line.'],
  ['card','A small table says which line each number goes to.'],
@@ -5865,7 +5865,7 @@ const mapHomes=[
  ['bench','More packets each second means less time for each one.'],
  ['bench','More workers help only when the work is shared evenly.'],
  ['bench','Leave spare room, so a short burst doesn’t pile up.'],
- ['memory','Build the new copy in private, then switch everyone over at once.'],
+ ['memory','Build the new copy in private, then send new readers to it.'],
  ['memory','Someone already reading the old copy may still be using it.'],
  ['memory','Wait for the earlier readers to finish, not for everyone.'],
  ['memory','Free the old copy only when nobody can still reach it.'],
@@ -5904,6 +5904,8 @@ function mapArt({at='',from='',tap='',ask=false}={}){
  }
  return `<svg class="bigMap" viewBox="0 0 312 330" ${tap?'role="group"':'role="img"'} aria-label="${at?'You are at '+esc(mapStop(at)[1]):'Map from the cable up to the app'}">${lines}${boxes}${ball}</svg>`
 }
+// Every way into a shift goes through here, so the tour can't be skipped by accident.
+function enterShift(){state.quests?.bigMap?clockIn():mapTour()}
 function mapTour(done='clockIn'){
  if(inPause())return;
  bigMapNow={step:0,done};drawTour()
