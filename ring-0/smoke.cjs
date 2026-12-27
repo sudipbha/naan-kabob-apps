@@ -8266,4 +8266,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Capacity drill-down finds first loss or peak occupancy and restores run, script and save.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(7,'lab',1);let t=activeTerm;
+ for(let [original,bad,selected,good] of [['4, 16, 64','16','16','16,'],['8, 8, 2, 4, 20','42','42','42,'],['4, 16, 64','16, 08','08','8'],['4, 16, 64','-1, 16','-1','4'],['8, 8, 2','8,, 2','','8'],['min(used, 4)','min(used, -3)','-3','0'],['== 42','== 10000000','10000000','42']]){
+  let script=labs[7][3].replace(original,bad);shellSubmit(script);
+  let p=t.fieldPrompt;assert.ok(p&&!t.replay);assert.equal(p.code,script);assert.equal(script.slice(p.from,p.to),selected);
+  editSocketLine();assert.equal($('#shellBox').value,script);
+  shellSubmit(script.slice(0,p.from)+good+script.slice(p.to));
+  assert.ok(t.replay?.arrivals&&!$('#shellLog').textContent.endsWith('AssertionError'))
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));console.log('Python queue edits select the invalid tuple, missing burst, budget or total and recover in place.')
+ }
+
 `);

@@ -7614,7 +7614,48 @@ function statsReplay(t,src,block){
 
 
  
- function listEdit(t,p,out){
+ 
+ function burstInputRepair(t,code,out){
+  if(!/^(?:TypeError: 'int' object|Practice range: use 1–20 capacities)/.test(out))return;
+  let fields=[
+   ['capacities',/for cap in \(([-\d, ]*)/],
+   ['arrival bursts',/for emitted in \(([-\d, ]*)/],
+   ['read budget',/take = min\(used, (-?\d+)/],
+   ['expected total',/assert read \+ used \+ lost == (-?\d+)/]
+  ];
+  for(let i=0;i<fields.length;i++){
+   let [label,pattern]=fields[i],m=pattern.exec(code);
+   if(!m)continue;
+   let raw=m[1],offset=m.index+m[0].length-raw.length,selected=raw,why='';
+   if(out.startsWith('TypeError')){
+    if(i>=2||raw.includes(','))continue;
+    let n=raw.trim();
+    why=`For ${label}, (${n}) is a number. Add a comma to loop over one value, like (${n},).`
+   }else{
+    let parts=raw.split(',');
+    if(i<2&&parts.length>1&&!parts.at(-1).trim())parts.pop();
+    if(parts.length>20)why=`Use at most 20 ${label} in this simulation.`;
+    else for(let item of parts){
+     let n=item.trim();
+     if(!n||!(/^(0|[1-9]\d*)$/.test(n))||+n>(i===3?9999999:99999)){
+      offset+=item.length-item.trimStart().length;
+      selected=n;
+      why=!n?`Missing value in ${label}. Type a whole number here or remove the extra comma.`:
+       /^0\d/.test(n)?`Check ${label}. Write the number without leading zeros.`:
+       `Use a whole number from 0 to ${i===3?9999999:99999} for ${label} in this simulation.`;
+      break
+     }
+     offset+=item.length+1
+    }
+   }
+   if(!why)continue;
+   t.note=why;
+   t.fieldPrompt={label:'Edit '+label,code,line:code.slice(0,offset).split('\n').length,from:offset,to:offset+selected.length};
+   return
+  }
+ }
+
+function listEdit(t,p,out){
   if(t.kind!=='lab'||t.repair||t.fieldPrompt||p.trace)return;
   let code=p.header+'\n'+p.body+p.end;
   if(t.i===10){
@@ -7622,6 +7663,7 @@ function statsReplay(t,src,block){
    else if(out.startsWith('AssertionError: sum'))selectLabValue(t,code,/len\(set\.union\(\*groups\)\) == (\d+)/,'Edit expected pool size');
    else if(t.replay?.pool||out.startsWith('AssertionError: i in'))selectLabValue(t,code,/move\(src,\s*dst,\s*(\d+)/,'Edit frame ID')
   }
+  if(t.i===7&&!t.replay)burstInputRepair(t,code,out);
   if(t.i===7&&t.replay?.unit==='Run'&&t.replay.frames){
    if(out.endsWith('AssertionError'))selectLabValue(t,code,/assert read \+ used \+ lost == (\d+)/,'Edit expected total');
    else selectLabValue(t,code,/for emitted in \(([\d, ]+)/,'Edit arrival bursts')
@@ -7713,8 +7755,8 @@ function pythonFixture(ctx,src,trace,block){
  if(offsets&&clean(src.replace(offsets[0],'for i in [0, n-1, n, n+7]:'))===clean(model(2)))return mappedAddresses(ctx,offsets[1]);
  let frame=src.match(/bytes\.fromhex\((["'])([0-9a-fA-F]*)\1\)/),sizes=src.match(/for n in \[([^\]\n]*)\]:/),fmt=src.match(/unpack_from\((["'])([!<>])H\1/);
  if(frame&&sizes&&fmt&&clean(src.replace(frame[0],'bytes.fromhex("00112233445566778899aabb0800")').replace(sizes[0],'for n in [12, 13, 14]:').replace(fmt[0],'unpack_from("!H"'))===clean(model(3)))return frameSlices(ctx,frame[2],sizes[1],fmt[2]);
- let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
- let arrivals=src.match(/for emitted in \(([\d, ]+)\):/),claim=src.match(/assert read \+ used \+ lost == (\d+)/);
+ let cap=src.match(/for cap in \(([-\d, ]+)\):/),take=src.match(/take = min\(used, (-?\d+)\)/);
+ let arrivals=src.match(/for emitted in \(([-\d, ]+)\):/),claim=src.match(/assert read \+ used \+ lost == (-?\d+)/);
  if(cap&&take&&arrivals&&claim&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)').replace(arrivals[0],'for emitted in (8, 8, 2, 4, 20):').replace(claim[0],'assert read + used + lost == 42'))===clean(model(7))){
   return compareBursts(ctx,cap[1],take[1],arrivals[1],claim[1])
  }
