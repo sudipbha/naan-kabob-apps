@@ -7213,4 +7213,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' capture maps underline the requested pair without revealing data beyond the slice.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),seen=0;
+ for(let raw=0;raw<65536;raw++){
+  let hex=raw.toString(16).padStart(4,'0');
+  let d=vlanBits({off:14,n:16,visible:'000102030405060708090a0b8100'+hex});
+  assert.equal(d.priority,Math.floor(raw/8192));assert.equal(d.eligible,Math.floor(raw/4096)%2);assert.equal(d.id,raw%4096);
+  assert.equal(d.binary.length,16);seen++
+ }
+ openTerminal(3,'lab',1);let t=activeTerm;
+ shellSubmit(t.prompts[0].replace('000786dd','b00786dd'));assert.ok(visibleCommands(t).includes('Inspect VLAN'));
+ tryTagOffset();shellSubmit();let svg=vlanPicture(t.decoded);
+ assert.ok(svg.includes('PCP 5')&&svg.includes('DEI 1')&&svg.includes('VLAN ID 7'));
+ tryTagOffset();shellSubmit();assert.ok(t.fieldPrompt.frameGoal&&t.note.includes('IPv6'));
+ for(let n of [12,13,14,15]){
+  shellSubmit(frameExample('000102030405060708090a0b8100000786dd',n,14,'!'));assert.equal(vlanPicture(t.decoded),'');assert.equal(tagCompare(t),'')
+ }
+ shellSubmit(frameExample('000102030405060708090a0b0800000786dd',18,14,'!'));assert.equal(vlanPicture(t.decoded),'');
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(seen+' VLAN tag values decode into priority, drop eligibility and ID independently of the inner EtherType.')
+ }
+
 `);

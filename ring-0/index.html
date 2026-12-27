@@ -6435,6 +6435,12 @@ function decodeFrame(ctx,m,order){
  let [a,b]=pair,little=order==='<',v=parseInt(little?b+a:a+b,16);
  let tagged=hex.slice(24,28)==='8100',field=off===12||off===16&&tagged;
  let meaning=({2048:'IPv4',33024:'VLAN tag',34525:'IPv6'})[v];
+ let info=vlanBits(ctx.decoded);
+ if(info){
+  let hint=info.id===0?'ID 0 is a priority tag.':info.id===4095?'ID 4095 is reserved.':'The low 12 bits give VLAN ID '+info.id+'.';
+  ctx.note=(little?'The script reversed the bytes. The diagram uses wire order. ':'')+'PCP sets priority. DEI marks drop eligibility. '+hint+' The inner type starts at byte 16.';
+  return '0x'+v.toString(16)
+ }
  ctx.note=!field?'These bytes are outside the EtherType fields in this example. Check the offset.':
   little?'The second byte became the high byte. Use !H for network order.':
   off===12&&tagged?'A VLAN tag starts here. The inner type begins at byte 16.':
@@ -6455,6 +6461,38 @@ function compareHigh(high){
  math.innerHTML=orderMath(d,high);
  revealMath(modal,$('#wireByte'+high),math)
 }
+
+
+ function vlanBits(d){
+  if(d.off!==14||d.visible.slice(24,28)!=='8100'||d.n<16)return null;
+  let bits=parseInt(d.visible.slice(28,32),16);
+  return {priority:bits>>>13,eligible:(bits>>>12)&1,id:bits&4095,binary:bits.toString(2).padStart(16,'0')}
+ }
+ function vlanPicture(d){
+  let data=vlanBits(d);
+  if(!data)return '';
+  let {priority,eligible,id,binary}=data;
+  let body=labelFX(180,17,'Tag control information · wire order',paleFX,14);
+  for(let j=0;j<16;j++){
+   let x=5+22*j,col=j<3?iceFX:j===3?goldFX:mintFX;
+   body+=boxFX(x,25,19,24,col,'#112034',3)+labelFX(x+9.5,42,binary[j],col,15)
+  }
+  body+=labelFX(36,68,'PCP '+priority,iceFX,14)+labelFX(94,68,'DEI '+eligible,goldFX,14)+labelFX(233,68,'VLAN ID '+id,mintFX,14);
+  return panelFX(body,`Tag control information in network order. Priority ${priority}, drop eligible indicator ${eligible}, VLAN ID ${id}.`,77)
+ }
+ function tagCompare(t){
+  let d=t.decoded;
+  if(t.kind!=='lab'||t.i!==3||!d||d.visible.slice(24,28)!=='8100'||!t.fieldPrompt?.code||d.n<16||![12,14,16].includes(d.off))return '';
+  let next=d.off===14?16:14;
+  if(next+2>d.n)return '';
+  return `<button onclick="tryTagOffset()">Read ${next===14?'tag info':'inner type'} · byte ${next}</button>`
+ }
+ function tryTagOffset(){
+  let t=activeTerm;
+  if(!t||inPause()||!tagCompare(t))return;
+  let off=t.decoded.off===14?16:14;
+  shellWrite(t.fieldPrompt.code.replace(/(offset\s*=\s*)\d+/,(_,before)=>before+off),true)
+ }
 
  function captureStrip(d){
   let {off,n,visible}=d;
@@ -6485,7 +6523,7 @@ function decodeTiles(t){
   `<button id="wireByte${j}" aria-label="Make byte ${off+j}, hex ${v}, the high byte" aria-pressed="${j===high}" onclick="compareHigh(${j})">Byte ${off+j}<strong>${v}</strong></button>`).join('');
  let result=short?'Read stopped':esc(order)+'H → 0x'+(high?pair.slice().reverse():pair).join('');
  let compare=short?'':`<small>Tap either byte to give it the × 256 place. The script stays unchanged.</small><span id="wireMath">${orderMath(d,high)}</span>`;
- return captureStrip(d)+'<span class="wireDecode orderRead">'+cells+'<span>Script<strong>'+result+'</strong></span></span>'+compare
+ return captureStrip(d)+vlanPicture(d)+'<span class="wireDecode orderRead">'+cells+'<span>Script<strong>'+result+'</strong></span></span>'+compare
 }
 
 
@@ -9185,7 +9223,7 @@ function shellGuide(t){
   }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
-  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),comparePage(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),tagCompare(t),comparePage(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
@@ -9339,6 +9377,7 @@ function shellKey(e){
  }
  function visibleCommands(t){
   let menu=shellGuide(t),tip=experimentTip(t);
+  if(!t.python&&tagCompare(t))return menu.replace('More commands</summary>','More commands · Inspect VLAN</summary>');
   if(!t.python&&comparePage(t))return menu.replace('More commands</summary>','More commands · Compare frames</summary>');
   if(!tip||t.python||t.replay&&!t.replay.trials)return menu;
   return menu.replace('More commands</summary>','More commands · '+tip.title+'</summary>')
