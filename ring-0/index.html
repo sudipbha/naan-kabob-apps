@@ -5099,6 +5099,29 @@ for byte in range(start, start + ${length}):
     print(byte, page, offset, frames[page] * 4096 + offset)`
 }
 
+
+function selectLabValue(t,code,pattern,label){
+ if(t.kind!=='lab'||t.python||t.repair||code.length>12000||code.split('\n').length>300)return;
+ let match=pattern.exec(code);
+ if(!match)return;
+ let from=match.index+match[0].length-match[1].length;
+ t.fieldPrompt={code,label,line:code.slice(0,from).split('\n').length,from,to:from+match[1].length}
+}
+function pageEdit(t,source,frame,width){
+ if(t.i!==2||t.kind!=='lab')return;
+ let code="python3 - <<'PY'\n"+source.trim()+"\nPY";
+ if(!width||width>8||width===1&&t.memory){
+  selectLabValue(t,code,/range\(start,\s*start\s*\+\s*(\d+)/,'Edit read length');
+  if(width===1)t.note='One byte always fits on one page. Increase the length before testing a split.'
+ }else if(frame>65535||t.memory?.length===2){
+  selectLabValue(t,code,/frames\s*=\s*\[\s*5\s*,\s*(\d+)/,'Edit second frame');
+  if(t.memory)t.note+=frame===6?' Try frame 8 and compare the physical addresses.':' Try frame 6 and compare the physical addresses.'
+ }else{
+  selectLabValue(t,code,/start\s*=\s*(\d+)/,'Edit starting byte');
+  if(t.memory)t.note='All bytes fit on page '+t.memory[0].page+'. Keep the length at '+width+' and try starting at 4095.'
+ }
+}
+
 function pageOutput(ctx,src){
  ctx.memory=null;
  const clean=s=>s.trim().replace(/\s+/g,' ');
@@ -5110,6 +5133,9 @@ function pageOutput(ctx,src){
  let start=+m[1],frame=+m[2],width=+size[1];
  if(!width||width>8||start+width>8192||frame>65535){
   ctx.note='The two pages cover bytes 0 through 8191. The last byte is start + length − 1.';
+  if(frame>65535)ctx.note='Use a second frame from 0 through 65535.';
+  if(!width||width>8)ctx.note='Choose a read length from 1 through 8 bytes.';
+  pageEdit(ctx,src,frame,width);
   return 'Practice range: length 1–8, frame 0–65535. The whole read must fit in two pages.'
  }
  let rows=['byte page offset physical'],groups=[];
@@ -5122,6 +5148,7 @@ function pageOutput(ctx,src){
  ctx.memory=groups;
  ctx.note=groups.length===1?'All bytes fit on page '+groups[0].page+'. Try starting at 4095 with a length of 2.':
   'At 4096 the offset resets to 0. '+(frame===6?'The frames are adjacent, so the physical addresses continue.':frame===5?'Both pages map to the same frame. Their matching offsets share storage.':'The virtual bytes are neighbors, but the physical addresses jump.');
+ pageEdit(ctx,src,frame,width);
  return rows.join('\n')
 }
 function memoryTiles(t){
@@ -5969,8 +5996,8 @@ function udpEdit(t,body,end){
 }
 
 function terminalRun(t,input){
- t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
- if(t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
+ t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
+ if(t.fieldPrompt||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
  t.readSplit=null;
  t.repair=null;
  t.showNet=false;
@@ -6251,7 +6278,7 @@ function queuePanel(t){
 
 
 function editSocketLine(){
- let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt;
+ let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt||t?.fieldPrompt;
  if(!r?.line||inPause())return;
  shellWrite(r.code);
  let box=$('#shellBox'),rows=r.code.split('\n');
@@ -6268,7 +6295,7 @@ function editSocketLine(){
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
- let selection=t.udpPrompt||t.streamPrompt;
+ let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python)return fix+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;

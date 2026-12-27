@@ -3127,4 +3127,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream traces offer one extra EOF read only after draining a closed stream. Completed traces let learners vary the split.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(2,'lab',0);let t=activeTerm;
+ for(let [start,frame,width,expected,label] of [[4092,8,4,4092,'starting byte'],[4095,8,4,8,'second frame'],[4095,6,4,6,'second frame'],[4095,5,4,5,'second frame'],[8191,6,4,8191,'starting byte'],[1,2,9,9,'read length'],[4095,50,1,1,'read length'],[0,65536,4,65536,'second frame']]){
+  let code="python3 - <<'PY'"+String.fromCharCode(10)+pageExample(start,frame,width)+String.fromCharCode(10)+'PY';
+  shellWrite(code);shellSubmit();
+  let r=t.fieldPrompt;assert.equal(r.code,code);assert.equal(r.code.slice(r.from,r.to),String(expected));
+  assert.ok(shellGuide(t).includes('Edit '+label));
+  editSocketLine();assert.equal($('#shellBox').value,code);
+  $('#shellBox').value='';
+  if(start===4095&&width===4)assert.equal(t.memory[1].first,4096*frame)
+ }
+ shellSubmit('clear');assert.ok(!t.fieldPrompt);
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Lab 03 keeps the current script and selects the relevant byte, length or frame for the next experiment.')
+ }
+
 `);
