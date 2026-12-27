@@ -113,6 +113,8 @@ pre{font-size:14px;padding:12px}.info{padding:13px}dialog{padding:18px}.hud .ran
 .routing .choice.good kbd{display:inline-grid;min-width:62px;padding:3px 6px;color:var(--mint);border-color:#336c58}
 .routing .choice:not(.good) kbd{visibility:hidden}
 .routing .choice{min-width:0}
+#sequenceArt{width:min(100%,460px);margin:0 auto 8px}
+#sequenceArt .scopeFX{border-radius:8px}
 .routing .choice span{min-width:0}
 .routing{grid-template-columns:repeat(2,minmax(0,1fr))}
 .labboard{overflow:hidden;background:linear-gradient(140deg,#1e2140 0%,#16172e 50%,#132338);border:1px solid #373954;padding:20px;border-radius:18px}
@@ -1170,6 +1172,26 @@ function typeCard(field){
  recordQuestion(id);save();shownCard=cardVersion()
 }
 
+
+ function sequenceArt(k,count,animate=false){
+  let packet=k===4;
+  let labels=packet?['Adapter','XDP','Stack','Socket']:['Build','Open','Verify','Attach','Event'];
+  let width=360/labels.length,x=j=>(j+.5)*width,at=x(count-1);
+  let svg='',done=labels.slice(0,count).join(' → ');
+  for(let j=1;j<labels.length;j++)svg+=lineFX(x(j-1),16,x(j),16,j<count?mintFX:'#445672',j<count?'stroke-width="3"':'stroke-dasharray="4 4"');
+  labels.forEach((name,j)=>{
+   let passed=j<count,c=passed?mintFX:'#a2b2ca';
+   svg+=`<circle cx="${x(j)}" cy="16" r="10" fill="${passed?'#144640':'#132139'}" stroke="${c}"/>`;
+   if(j!==count-1)svg+=labelFX(x(j),21,passed?'✓':j+1,c,14);
+   if(passed)svg+=labelFX(x(j),46,name,c,14)
+  });
+  if(count){
+   let item=`<g transform="translate(${at} 16)"><rect x="-12" y="-9" width="24" height="18" rx="4" fill="${goldFX}"/><path d="${packet?'M-10 -6L0 2L10 -6':'M-3 -4L-8 0L-3 4M3 -4L8 0L3 4'}" stroke="#152638" fill="none" stroke-width="2"/></g>`;
+   svg+=animate&&motionOK()?moverFX(item,count>1?-width:-at,0):item
+  }
+  return panelFX(svg,(packet?'Receive path':'Program path')+' · '+count+' of '+labels.length+(done?' · '+done:''),54)
+ }
+
 function question(n){
  if(trail?.kind==='card')refreshCheckpoint();
  leave();id=n;lev=Math.floor(n/5);q=trail?.kind==='card'?drillCard(n):levels[lev][3+n%5];chosen=[];verdict=false;result=null;
@@ -1186,7 +1208,7 @@ function question(n){
  <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
- ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${field}
+ ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="if(!staleCard())question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
@@ -1199,7 +1221,7 @@ function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.inc
 function answer(a,el){
  if(verdict||el.disabled||staleCard())return;
  let order=q[5]==='order',ok=order?a===chosen.length:q[5]==='number'?el.valueAsNumber===Number(answers[0]):a===0;
- if(order&&ok){chosen.push(a);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save();shownCard=cardVersion()}sound();return}}
+ if(order&&ok){chosen.push(a);$('#sequenceArt').innerHTML=sequenceArt(id,chosen.length,!restoring);el.disabled=true;el.classList.add('good');el.querySelector('kbd').textContent='Step '+chosen.length;if(chosen.length<answers.length){if(!restoring&&!checkAfter){recordQuestion(id,chosen.length);save();shownCard=cardVersion()}sound();return}}
  recordPlay('cards');verdict=true;result=ok;quiet();el.classList.add(ok?'good':'bad');
  main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
  let reward='',fresh=!state.passed[id];

@@ -5178,4 +5178,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('First-sector questions introduce frames, interfaces, receive calls and native XDP before the ordering puzzle.')
  }
 
+
+ {
+ let original=state.due;state.due={};
+ for(let k of [4,24])for(let alt of [false,true]){
+  state.due[k]={step:-1,alternate:alt,at:1};trail=pathJob(Math.floor(k/5),0);
+  trail.kind='card';start(k);let labels=k===4?['Adapter','XDP','Stack','Socket']:['Build','Open','Verify','Attach','Event'];
+  assert.ok(main.innerHTML.includes('id="sequenceArt"'));
+  for(let j=0;j<labels.length;j++){
+   assert.ok(!sequenceArt(k,j).includes('>'+labels[j]+'<'));
+   answer(j,node());if(j===1){restorePlace();assert.equal(chosen.length,2)}let art=$('#sequenceArt').innerHTML;
+   assert.ok(art.includes('>'+labels[j]+'<')&&art.includes((j+1)+' of '+labels.length))
+  }
+  assert.ok(result)
+ }
+ state.due=original;trail=null;save();pathHome();
+ console.log('Four receive and loader sequence puzzles reveal each confirmed stage without exposing future choices.')
+ }
+
 `);
