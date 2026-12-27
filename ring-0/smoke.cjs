@@ -5996,4 +5996,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('985 Lab 12 paths retain correct pairs through early comparisons and identify the next timing control.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult,labTaps];
+ currentLab=11;currentTrial=0;
+ openTerminal(11,'lab',0);let t=activeTerm;
+ for(let [taps,label] of [[[],'Run A/B'],[[0,2],'Run B/A'],[[0,1],'Run A/B'],[[0,1,0],'Run B/A'],[[0,1,0,1],'Compare'],[[0,1,0,1,2],'Continue'],[[0,2,0,1,2],'Undo 3 times'],[[1],'Undo once']]){
+  labTaps=taps;fieldResult=labEngine(11,0,taps);
+  shellSubmit('./pairs AB BA AB BA');
+  assert.equal(timingHandoff(t),'Back to Lab 12 · '+label);
+  assert.ok(shellGuide(t).split('</button>')[0].includes(label));
+  assert.equal(labTaps,taps)
+ }
+ modal.close();closeTerminal();[currentLab,currentTrial,fieldResult,labTaps]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('Timing terminal returns point to the actual run button, exact Undo count or Compare without changing the lab.')
+ }
+
 `);

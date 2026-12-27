@@ -2635,12 +2635,21 @@ function counterDirection(part,m){
  }
 
 
+
+ function pairRepair(m,taps){
+  let bad=m.orders.findIndex((v,j)=>v!==j%2);
+  if(bad<0)return null;
+  let index=taps.map((a,i)=>a<2?i:-1).filter(i=>i>=0)[bad];
+  let count=taps.length-index;
+  return {bad,undo:Number.isFinite(count)?'Undo '+(count===1?'once':count+' times'):'Undo'}
+ }
+
  function pairDirection(part,m,taps){
   if(part)return !m.paired?'Tap Pair times to subtract A from B within each run.':m.median?'Median selected. Tap Report to check the middle gap.':'The 40 ns gap pulls the mean up. Tap Median to check the middle gap.';
-  let bad=m.orders.findIndex((v,j)=>v!==j%2);
-  if(bad>=0){
-   let count=taps.length-taps.map((a,i)=>a<2?i:-1).filter(i=>i>=0)[bad];
-   return `Pair ${bad+1} started with ${bad%2?'A':'B'} instead of ${bad%2?'B':'A'}. Tap Undo ${count===1?'once':count+' times'} to retry pair ${bad+1}.`
+  let repair=pairRepair(m,taps);
+  if(repair){
+   let {bad,undo}=repair;
+   return `Pair ${bad+1} started with ${bad%2?'A':'B'} instead of ${bad%2?'B':'A'}. Tap ${undo} to retry pair ${bad+1}.`
   }
   let n=m.orders.length;
   return n===4?'Four alternating pairs ready. Tap Compare to measure the order effect.':`Pair ${n+1} of 4. Tap Run ${n%2?'B/A':'A/B'} to ${n?'switch the first runner':'start with A'}.`
@@ -6011,7 +6020,7 @@ function pairMoment(run,at){
   let task='Compare the pairs';
   if(r?.ok)task='Continue';
   else if(t.part)task=!m?.paired?'Pair times':!m.median?'Choose Median':'Report';
-  else if(m)task=m.orders.some((x,i)=>x!==i%2)?'Undo to the missed pair':m.orders.length===4?'Compare':`Run pair ${m.orders.length+1}`;
+  else if(m)task=pairRepair(m,labTaps)?.undo||(m.orders.length===4?'Compare':m.orders.length%2?'Run B/A':'Run A/B');
   return 'Back to Lab 12 · '+task
  }
 
