@@ -5061,11 +5061,18 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let s=lookup(name);
 
 
-   let addressAsFlags=s.udp&&(op==='send'||op==='sendall')&&/^b(["'])(?:\\.|(?!\1)[^\\])*\1\s*,\s*(?:\(.+\)|\w+\.getsockname\(\))$/.test(args);
-   let method=addressAsFlags?'sendto':nearMethod(op,s.udp);
-
+   let sendArgs=['send','sendall','sendto'].includes(op)&&args.match(/^(b(["'])(?:\\.|(?!\2)[^\\])*\2)(?:\s*,\s*(.+))?$/);
+   let dest=sendArgs?.[3],tuple=dest&&/^(?:\(.+,.+\)|\w+\.getsockname\(\))$/.test(dest);
+   let addressAsFlags=op!=='sendto'&&tuple;
+   let streamTo=!s.udp&&op==='sendto'&&sendArgs;
+   let method=streamTo?'send':addressAsFlags?(s.udp?'sendto':op):nearMethod(op,s.udp);
    if(method){
     let fixed=raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(');
+    if(!s.udp&&(streamTo||addressAsFlags)){
+     fixed=name+'.'+method+'('+sendArgs[1]+')';
+     if(print)fixed='print('+fixed+')'
+    }
+
     let tail=statements.slice(index+1);
     let code=interactive?[fixed,...tail].join('\n'):[
      (trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'",
@@ -5075,6 +5082,13 @@ function socketPython(ctx,source,trace=false,interactive=false){
      ctx.repair={method,code};
      ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
     }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
+
+    if(streamTo||addressAsFlags&&!s.udp){
+     ctx.note='A stream pair already has a peer. Send just the bytes. '+ctx.note;
+     if(streamTo)fail(dest?'[simulation] Use send or sendall on this connected pair.':'TypeError: sendto requires a destination address')
+     fail("TypeError: 'tuple' object cannot be interpreted as an integer")
+    }
+
     if(addressAsFlags){
      ctx.note='The second argument to '+op+' is a flags number. Use sendto for a destination address. '+ctx.note;
      fail("TypeError: 'tuple' object cannot be interpreted as an integer")
@@ -5120,6 +5134,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
      if(interactive)ctx.note=py.ports.has(p)?'Port '+p+' received '+payload.length+(payload.length===1?' byte.':' bytes.')+(payload.length>1?' Try a smaller receive buffer.':' Read one datagram with recvfrom(1).'):'No listener on port '+p+'. A successful send alone cannot prove delivery.';
      py.ports.get(p)?.queue.push([payload,addr(s,true),name,s.fd,s.port]);ctx.packets++;ctx.wire=(ctx.wire||0)+28+payload.length;
     }else{
+     if(to&&to!=='0'){
+      ctx.note='This simulation supports stream sends with flags omitted or zero. Your bytes are still queued as before.';
+      fail('[simulation] Unsupported send flags.')
+     }
      if(s.shut||s.peer.closed)fail('BrokenPipeError: [Errno 32] Broken pipe');
      py.watch=s.peer;s.peer.buf+=payload;
      if(interactive)ctx.note='The receiver has '+s.peer.buf.length+' bytes available. Read part of the stream.';log(`sendto(${s.fd}, ${byteLiteral(payload)}, ${payload.length}, 0, NULL, 0) = ${payload.length}`)

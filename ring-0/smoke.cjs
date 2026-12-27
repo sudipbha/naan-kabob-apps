@@ -3813,4 +3813,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('UDP send and sendall reject address tuples before delivery and offer a runnable sendto correction.')
  }
 
+
+ {
+ openTerminal(1,'lab',1);let t=activeTerm;
+ shellSubmit('import socket;a,b=socket.socketpair();a.sendall(b"KE")');
+ let peer=t.python.names.get('b');
+ for(let line of ['a.send(b"A,B",("localhost",9000))','a.sendall(b"A,B",("127.0.0.1",9000))','a.sendto(b"A,B")','a.sendto(b"A,B",("127.0.0.1",9000))']){
+  shellSubmit('print('+line+')');
+  assert.equal(peer.buf,'KE');assert.ok(t.note.includes('already has a peer'));
+  assert.equal(t.repair.code,line.includes('sendall')?'print(a.sendall(b"A,B"))':'print(a.send(b"A,B"))')
+ }
+ shellSubmit(t.repair.code);assert.equal(peer.buf,'KEA,B');
+ shellSubmit('a.send(b"X",9999)');assert.equal(peer.buf,'KEA,B');assert.ok(t.note.includes('flags'));
+ shellSubmit('a.send(b"Y",0)');assert.equal(peer.buf,'KEA,BY');
+ modal.close();closeTerminal();
+ console.log('Stream send errors retain queued bytes and preserve payload commas and print wrappers in corrections.')
+ }
+
 `);
