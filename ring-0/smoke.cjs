@@ -5885,4 +5885,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All six memory settings distinguish pending reads, split direction and frame mapping on resume.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),count=0;
+ for(let p of [0,1])for(let field of [0,1])for(let order of [2,3])for(let tested of [false,true]){
+  let taps=[field,order];if(tested)taps.push(4);
+  for(let j=0;j<3;j++){
+   let r=labEngine(3,p,taps);if(r.ok)break;
+   let line=labResumeLine(3,p,taps),next=r.actions.findIndex(a=>line.includes('Tap '+a[0]));
+   assert.equal(next,!r.actions[1][1]?1:r.model.little?2:4);
+   if(!tested)assert.ok(!line.includes('You decoded'));
+   taps.push(next)
+  }
+  assert.ok(labEngine(3,p,taps).ok);assert.equal(labResumeLine(3,p,taps),'');count++
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log(count+' Ethernet resume paths fix missing bytes, field position and wire order one control at a time.')
+ }
+
 `);

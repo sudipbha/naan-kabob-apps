@@ -1955,6 +1955,7 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
  if(i===2&&r.problem)msg=pageDirection(t,r);
+ if(i===3&&!r.ok&&labTaps.length)msg=decodeDirection(t,r);
  if(i===6&&!r.ok&&labTaps.length){
   let direction=counterDirection(t,r.model);
   if(counterNeedsUndo(t,r.model)||initial)msg=direction
@@ -2570,7 +2571,19 @@ function pathHome(){
  }
 
  
- function pageDirection(part,r){
+ 
+ function decodeDirection(part,r){
+  let {n,off,little,value}=r.model;
+  if(value===null)return `Only ${n} bytes available. Byte 13 is missing. Tap 14 bytes to include it.`;
+  if(part&&off===12)return 'Offset 12 is the outer VLAN tag. Tap Offset 16 to reach the inner type.';
+  if(little){
+   let result=r.problem?'You decoded 0x'+digits(value,4)+'. ':'';
+   return result+'The first byte has the higher place value on the wire. Tap Big-endian.'
+  }
+  return `Both bytes at ${off} and ${off+1} are available in network order. Tap Decode.`
+ }
+
+function pageDirection(part,r){
   let {off,frame,physical}=r.model;
   if(!r.problem)return (part?'Frame '+frame+' for page 1':'Start offset '+off)+' selected. Tap Read 4 bytes to test it.';
   if(part){
@@ -2608,7 +2621,7 @@ function labResumeLine(i,t,taps){
   if(r.problem)return streamRetry(t,r)?.message||'Undo the extra read.';
   return `You read ${m.read.join(' then ')}. ${m.source} is still queued. Choose a read large enough to take it.`;
  case 2:return pageDirection(t,r);
- case 3:return r.problem?'Check the field position and byte order before decoding again.':`${t?'Offset '+m.off:m.n+' bytes'} · ${m.little?'little':'big'}-endian. Tap Decode to inspect the field.`;
+ case 3:return decodeDirection(t,r);
  case 4:return m.imm!==2?'Set R0 to the PASS action, then load the new instruction.':m.loaded===2?'PASS is loaded. Tap Test run to check the frames.':'The instruction changed. Load it before testing.';
  case 5:return m.blocked?'Load rejected. Increase the minimum length to protect byte 33, then tap Run tests.':r.problem?'The 34-byte frame passed when it should drop. Check equality, then tap Run tests.':`${last} selected. Run tests to check the exact fit.`;
  case 6:return counterDirection(t,m);
