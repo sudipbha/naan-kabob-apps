@@ -4181,7 +4181,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    }
    shellSubmit(line);count++
   }
-  if(lab&&!part){assert.ok(shellGuide(t).split('<details')[0].includes('Check EOF'));shellSubmit('b.recv(1)')}
+  if(lab&&!part){assert.ok(shellGuide(t).split('<details')[0].includes('Return to challenge')&&shellGuide(t).split('<details')[1].includes('Check EOF'));shellSubmit('b.recv(1)')}
   assert.ok(shellGuide(t).split('<details')[0].includes('Return to challenge'));
   modal.close();closeTerminal()
  }
@@ -6131,6 +6131,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  modal.close();closeTerminal();[currentLab,currentTrial,fieldResult]=prior;
  assert.equal(JSON.stringify(capture()),saved);
  console.log('KER and NEL finish the first stream rehearsal, with optional EOF and stage-specific return labels.')
+ }
+
+
+ {
+ let saved=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult];
+ currentLab=1;
+ for(let p of [0,1]){
+  currentTrial=p;fieldResult=labEngine(1,p,p?[1,3]:[2]);
+  openTerminal(1,'lab',p);let t=activeTerm;
+  shellSubmit('python3');
+  for(let cmd of t.steps.slice(0,6))shellSubmit(cmd);
+  let menu=shellGuide(t).split('<details');
+  if(!p){
+   assert.ok(menu[0].includes('recv(3) for NEL')&&menu[1].includes('Check EOF'));
+   assert.ok(t.note.includes('optional'));
+   shellSubmit('ss -xan');assert.ok(shellGuide(t).split('<details')[0].includes('recv(3) for NEL'))
+  }else assert.ok(menu[0].includes('Check EOF')&&!menu[0].includes('Return to challenge'));
+  shellSubmit('b.recv(1)');assert.ok(shellGuide(t).split('<details')[0].includes(p?'Read once more for EOF':'recv(3) for NEL'));
+  if(!p){
+   for(let cmd of t.steps.slice(1,4))shellSubmit(cmd);
+   shellSubmit('b.recv(6)');assert.ok(shellGuide(t).split('<details')[0].includes('Check EOF'))
+  }
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('Guided Python keeps the extra read optional for KER + NEL and required for KE + RNEL, even after inspecting sockets.')
  }
 
 `);
