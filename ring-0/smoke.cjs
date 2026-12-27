@@ -4447,4 +4447,32 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' near-threshold notebook and text reports distinguish strict improvement from exact ties and small misses.')
  }
 
+
+ {
+ let old=state.study,nl=String.fromCharCode(10),checks=0;
+ for(let n of [0,1]){
+  let key=n?'externalB':'externalA',good=Array(8).fill('100 90'),d=state.study={phase:n+1,real:1,margin:5,batch:4,externalA:good.join(' '),verdict:1};
+  for(let sep of [' ',nl,', ',String.fromCharCode(9)]){
+   d[key]=good.join(sep);assert.ok(!pairIssue(n,d));assert.ok(!studyEvidence(n,d).includes('disabled'))
+  }
+  for(let i=0;i<8;i++)for(let bad of ['100','100 90 20','100 oops','100 -2','100 0','100,,90','100 1000000000']){
+   let list=good.slice();list[i]=bad;d[key]=list.join(nl);
+   let issue=pairIssue(n,d);
+   assert.ok(issue&&issue.message.includes('Line '+(i+1)+' '));
+   assert.ok(studyEvidence(n,d).includes('focusPairIssue'));assert.ok(!studyEvidence(n,d).includes('oops'));
+   assert.ok(issue.start<=issue.end&&issue.end<=d[key].length);checks++
+  }
+  d[key]=['100','90 100 90',...good.slice(2)].join(nl);
+  assert.ok(studyResult(n,d));assert.ok(pairIssue(n,d));project();studyNext();assert.equal(d.phase,n+1);
+  d[key]=good.join(nl);assert.ok(!pairIssue(n,d));
+  let oldQuery=main.querySelector,range=[];
+  d[key]=['100 invalid',...good.slice(1)].join(nl);project();
+  let box={focus(){},setSelectionRange(a,b){range=[a,b]}};
+  main.querySelector=sel=>sel.includes('data-study-field')?box:oldQuery.call(main,sel);
+  focusPairIssue();main.querySelector=oldQuery;assert.equal(d[key].slice(...range),'invalid')
+ }
+ state.study=old;pathHome();
+ console.log(checks+' personal data entry errors identify the affected line without echoing measurements or shifting pair boundaries.')
+ }
+
 `);

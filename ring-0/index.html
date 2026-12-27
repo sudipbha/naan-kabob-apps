@@ -2530,7 +2530,8 @@ function studyResume(job,data){
   return 'Your prediction and controls are ready. Check your margin and lock the plan.'
  }
  if(p===1||p===2){
-  if(d.real&&!studyResult(p-1,d))return 'Complete the eight pairs of measured times in nanoseconds.';
+  let issue=pairIssue(p-1,d);
+  if(issue)return issue.message;
   return d.verdict==null?'Compare the upper endpoint with your release threshold and choose a verdict.':'Your verdict is selected. Check it against the interval to continue.'
  }
  if(p===3){
@@ -8438,7 +8439,43 @@ function storeStudy(){
  let d=state.study;d.time=Math.max(Date.now(),(d.time||0)+1);rememberStudy(d);markPlace({kind:'study'});save()
 }
 
+
+function pairIssue(n,d){
+ if(!d.real)return null;
+ let raw=String(d[n?'externalB':'externalA']||'').replace(/\r\n?/g,'\n');
+ let lines=Array.from(raw.matchAll(/[^\n]+/g)).filter(m=>m[0].trim());
+ let count=0;
+ for(let line of lines){
+  let tokens=Array.from(line[0].matchAll(/[^\s,]+/g));
+  let row=raw.slice(0,line.index).split('\n').length;
+  let issue=(message,index,len=0)=>({message:'Line '+row+' · '+message,start:line.index+index,end:line.index+index+len});
+  let hole=/^\s*,|,\s*,|,\s*$/.exec(line[0]);
+  if(hole)return issue('Check the empty value by this comma.',hole.index,hole[0].length);
+  for(let token of tokens){
+   let num=Number(token[0]);
+   if(count===16)return issue('Eight pairs already entered. Check the extra value.',token.index,token[0].length);
+   if(!(num>0&&num<1e9)||!/^\+?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(token[0]))return issue('Pair '+(Math.floor(count/2)+1)+', '+(count%2?'B':'A')+' needs a positive number below 1 billion ns.',token.index,token[0].length);
+   count++
+  }
+  if(tokens.length%2&&tokens.length>2)return issue('Check the unmatched value at the end of this line.',tokens.at(-1).index,tokens.at(-1)[0].length);
+  if(tokens.length%2)return issue('Pair '+Math.ceil(count/2)+' needs its B time after A.',line[0].length)
+ }
+ if(count<16)return {message:(count/2)+' of 8 pairs · Enter A and B for pair '+(count/2+1)+' in ns.',start:raw.length,end:raw.length};
+ return null
+}
+function focusPairIssue(){
+ if(staleStudyAction())return;
+ let d=state.study,n=d.phase-1;
+ if(![0,1].includes(n)||!d.real)return;
+ let error=pairIssue(n,d),box=main.querySelector('[data-study-field="'+(n?'externalB':'externalA')+'"]');
+ if(!error||!box)return;
+ box.focus();box.setSelectionRange?.(error.start,error.end);
+ box.scrollIntoView?.({block:'center'})
+}
+
 function studyEvidence(n,d){
+ let issue=pairIssue(n,d);
+ if(issue)return `<div role="status" class="info">${esc(issue.message)}</div><button class="secondary" onclick="focusPairIssue()">Go to entry</button><div class="rControl"><strong>Does this set meet the rule?</strong><div style="--cols:2"><button disabled>Yes</button><button disabled>No</button></div></div>`;
  let valid=!!pairedData(n,d);
  let buttons=['Yes','No'].map((label,j)=>`<button ${valid?'':'disabled'} aria-pressed="${d.verdict===1-j}" onclick="studySet('verdict',${1-j},true)">${label}</button>`).join('');
  return studyTable(n,d)+`<div class="rControl"><strong>Does this set meet the rule?</strong><div style="--cols:2">${buttons}</div></div>`
@@ -8465,6 +8502,8 @@ function studyNext(){
  let d=state.study,p=d.phase||0,notice=msg=>{$('#studyWarn').textContent=msg};
  if(!p&&(!d.hyp?.trim()||!d.setup?.trim()))return notice('Write your prediction and controls first.');
  if(p===1||p===2){
+  let issue=pairIssue(p-1,d);
+  if(issue)return notice(issue.message);
   let result=studyResult(p-1,d);
   if(!result)return notice('Enter eight positive numeric A B pairs in ns. Use spaces, commas or line breaks.');
   if(d.verdict==null)return notice('Choose Yes or No for the current measurements.');
