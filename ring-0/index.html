@@ -5324,13 +5324,38 @@ function pairMoment(run,at){
  return {cells,caption}
 }
 
+
+function orderEdit(t,cmd,order){
+ let ab=order.filter(x=>x==='AB').length,ba=order.length-ab;
+ let summary=`Synthetic timing · AB × ${ab}, BA × ${ba}. `;
+ if(order.length%2){
+  t.note=summary+'The second run costs 6 ns extra. Add the less frequent order to reduce the imbalance.';
+  t.fieldPrompt={code:cmd+' ',line:1,from:cmd.length+1,to:cmd.length+1,label:'Append a pair'};
+  return
+ }
+ let token=ab>ba?'AB':ba>ab?'BA':order.at(-1);
+ let from=cmd.lastIndexOf(token);
+ t.fieldPrompt={code:cmd,label:'Edit one run order',from,to:from+2,line:1};
+ t.note=summary+(ab===ba?'Equal counts cancel the 6 ns second-run penalty in this model. Reverse one pair to see the bias.':`The second run costs 6 ns extra. Reverse one ${token} pair and compare the mean.`)
+}
+function metricEdit(t,source,metric,x,y,value){
+ if(t.i!==11||t.kind!=='lab')return;
+ let key=JSON.stringify([x,y]),previous=t.previousMetric;
+ if(previous?.key===key&&previous.metric!==metric){
+  let same=value===previous.value;
+  t.note=`Same pairs · ${previous.metric} ${fmtR(previous.value)} ns, ${metric} ${fmtR(value)} ns. `+(same?'The two summaries agree for these data.':'The mean uses every gap. The median uses the middle of the sorted gaps.')
+ }
+ t.previousMetric={key,metric,value};
+ selectLabValue(t,"python3 - <<'PY'\n"+source+"\nPY",/statistics\.(mean|median)/,'Edit statistic')
+}
+
 function pairOrder(t,cmd){
  let order=cmd.split(/\s+/).slice(1);
  if(!order.length||order.length>4||order.some(k=>!['AB','BA'].includes(k)))return 'usage: ./pairs AB BA (one to four pairs)';
  let {rows}=labEngine(11,0,order.map(k=>+(k==='BA'))).model;
  t.replay={unit:'Pair',pairs:rows,order,count:rows.length};
  let avg=rows.reduce((s,[a,b])=>s+b-a,0)/rows.length;
- t.note='The second run costs an extra 6 ns in this model. Swap AB for BA and compare the mean. These are synthetic timings.';
+ orderEdit(t,cmd,order);
  return ['order   A    B   B-A (ns)',...rows.map(([a,b],i)=>`${order[i]}    ${a}  ${b}   ${b-a}`),'mean B-A = '+Number(avg.toFixed(3))+' ns'].join('\n')
 }
 function statsExample(a,b,metric){
@@ -5352,6 +5377,7 @@ function statsReplay(t,src){
  let d=y.map((n,i)=>n-x[i]),s=[...d].sort((a,b)=>a-b),k=Math.floor(s.length/2),even=s.length%2===0;
  let v=metric==='mean'?d.reduce((a,b)=>a+b,0)/d.length:even?(s[k-1]+s[k])/2:s[k];
  t.note='Candidate minus baseline in ns. '+(metric==='mean'?'The mean includes the full size of each outlier. Try median.':'The median uses the middle of the sorted differences. Try mean.');
+ metricEdit(t,src,metric,x,y,v);
  return ['['+d.join(', ')+']','['+s.join(', ')+']',metric==='median'&&even&&Number.isInteger(v)?v.toFixed(1):String(v)].join('\n')
 }
 
@@ -6126,7 +6152,7 @@ function terminalRun(t,input){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&secondShell(raw))return terminalLine(t,raw);
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';

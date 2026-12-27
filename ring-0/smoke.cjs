@@ -3264,4 +3264,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 11 highlights the first invalid ownership handoff even after later moves and appends to partial traces.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());openTerminal(11,'lab',0);let t=activeTerm;
+ for(let n=1;n<=4;n++)for(let mask=0;mask<2**n;mask++){
+  let orders=Array.from({length:n},(_,i)=>mask>>i&1?'BA':'AB'),cmd='./pairs '+orders.join(' ');
+  terminalRun(t,cmd);let r=t.fieldPrompt;
+  if(n%2)assert.equal(r.code,cmd+' ');
+  else{
+   let balanced=orders.filter(o=>o==='AB').length===n/2;
+   assert.equal(t.note.includes('Equal counts'),balanced);
+   assert.equal(r.code.slice(r.from,r.to),orders[r.code.slice(0,r.from).trim().split(' ').length-1])
+  }
+ }
+ modal.close();closeTerminal();openTerminal(11,'lab',1);t=activeTerm;
+ let first=t.prompts[0];terminalRun(t,first);
+ assert.equal(t.fieldPrompt.code.slice(t.fieldPrompt.from,t.fieldPrompt.to),'mean');
+ terminalRun(t,first.replace('statistics.mean','statistics.median'));
+ assert.ok(t.note.includes('mean 11.2 ns, median 4 ns'));
+ terminalRun(t,first.replace('151','115'));assert.ok(!t.note.includes('Same pairs'));
+ terminalRun(t,'reset');assert.ok(!t.previousMetric);
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log('All 30 timing orders guide the next edit. Metric comparisons require identical paired inputs.')
+ }
+
 `);
