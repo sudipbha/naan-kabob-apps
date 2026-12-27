@@ -6,6 +6,19 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: a right answer you can feel
+
+The owner played the simpler version, said it was much better and that he was
+learning. What he had wanted all along was feel, not more content.
+
+- **A real chime and burst** when an answer is right. The old sound was about
+  four times quieter and easy to miss.
+- **Answers in a row climb** in pitch, so a streak sounds like one.
+- **A miss stays gentle:** one soft low sound, no punishment.
+
+Only this changed. Labs still have their old sounds. The owner tries it before
+the next step.
+
 ## 2026-12-27 — RING-0: right or wrong, plain words and short rounds
 
 Four small additions to last night's version, all asked for by the owner.
