@@ -6,6 +6,18 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: moving pictures and a Refresh button
+
+- **Eight cards now move.** A forklift drives three slots to show why p + 3 is
+  12 bytes. Boxes line up on a ring. The picture waits before the answer, so it
+  never gives it away, and plays the rest afterwards.
+- **Only the next eight cards** (13 to 20), so the owner can say if they help
+  before more are drawn.
+- **Refresh on Home.** The owner asked for it because the installed iPhone
+  version has no reload button.
+- **Next, already agreed:** a button that reads the question aloud in a
+  natural voice, not the robotic one built into the computer.
+
 ## 2026-12-27 — RING-0: a right answer you can feel
 
 The owner played the simpler version, said it was much better and that he was
