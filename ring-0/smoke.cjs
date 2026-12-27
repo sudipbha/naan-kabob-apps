@@ -4594,4 +4594,12 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' read-only shell checks preserve exact UDP and stream correction buttons through diagnostics.')
  }
 
+
+ {
+ let bottom=701.5,host={scrollTop:30,clientHeight:620,clientTop:1,getBoundingClientRect:()=>({top:14}),querySelector:()=>({getBoundingClientRect:()=>({bottom})})};
+ revealRun(host);assert.equal(host.scrollTop,105);bottom=627;revealRun(host);assert.equal(host.scrollTop,105);
+ bottom=480;revealRun(host);assert.equal(host.scrollTop,105);
+ console.log('Tall terminal corrections reveal Run with minimal scrolling while visible controls stay still.')
+ }
+
 `);

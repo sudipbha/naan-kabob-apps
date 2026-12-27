@@ -6929,8 +6929,17 @@ function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
  };
  fit()
 }
+
+ function revealRun(host){
+  const row=host.querySelector?.('.shellKeys')?.getBoundingClientRect?.();
+  if(!row||!host.clientHeight)return;
+  const bottom=host.getBoundingClientRect().top+host.clientTop+host.clientHeight;
+  if(row.bottom>bottom-8)host.scrollTop+=Math.ceil(row.bottom-bottom+8)
+ }
+
 function showShellWork(result=false){
- if(result||modal.dataset?.shellFit==='short')modal.scrollTop=0
+ if(result||modal.dataset?.shellFit==='short')modal.scrollTop=0;
+ else revealRun(modal)
 }
 
 function closeTerminal(){
