@@ -2194,6 +2194,44 @@ const rigBrief=[
 
 
 
+
+ function pollRun(t,args){
+  let match=args.match(/^(\d{1,2})\s+(\d{1,2})(?:\s+(repoll|complete))?$/);
+  let limit=t.part?32:24;
+  if(!match||+match[1]>96||!+match[2]||+match[2]>limit){
+   t.note='Use a positive RX budget within the challenge cap. This model leaves out TX completions and new arrivals.';
+   return `usage: ./experiment --poll PACKETS BUDGET [repoll|complete]\nPACKETS 0..96   BUDGET 1..${limit}`
+  }
+  let packets=+match[1],budget=+match[2],policy=match[3]||'repoll';
+  let left=packets,reads=[],lines=['poll  processed  return  pending'],done=false,exactAt=-1;
+  while(!done){
+   let before=left,work=Math.min(budget,before);
+   left-=work;
+   let exact=!left&&work===budget;
+   if(exact)exactAt=reads.length;
+   done=!left&&(!exact||policy==='complete');
+   let reported=exact&&done?budget-1:work;
+   let caption=left?'Full budget used. The queue still has work.':
+    exact?done?'Exact fit. Complete now and report budget minus one. All packets were processed.':
+    'Exact fit. Report the full budget and leave completion to the next poll.':
+    before?'Below budget. The queue is empty, so this poll completes.':reads.length?'The extra poll finds no packets and completes.':'Empty from the start. No RX packets to process.';
+   reads.push({cells:[['Processed',work],['Returned',reported],['Pending',left]],sourceCall:`${before} queued − ${work} processed = ${left} left`,caption});
+   lines.push([reads.length,work,reported,left].map((v,j)=>String(v).padEnd([6,11,8,3][j])).join('').trimEnd())
+  }
+  t.replay={unit:'Poll',compare:true,count:reads.length-1,start:exactAt<0?reads.length-1:exactAt,reads,poll:{packets,budget,policy,exactAt}};
+  t.note=`RX only · budget ${budget}. On an exact fit this model uses ${policy}. The return value signals whether to poll again.`;
+  return lines.join('\n')+`\n${packets} packets serviced in ${reads.length} poll${reads.length===1?'':'s'}.`
+ }
+ function pollChoices(run){
+  let {packets,budget,policy,exactAt}=run.poll;
+  let offer=(n,mode,label)=>`<button onclick="shellWrite('./experiment --poll ${n} ${budget} ${mode}')">${label}</button>`;
+  let back='<button onclick="modal.close()">Return to experiment · test the budget</button>';
+  let compare=offer(packets,policy==='repoll'?'complete':'repoll',policy==='repoll'?'Compare · complete now':'Compare · poll again');
+  if(run.at<run.count)return [`<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.at===exactAt?'Inspect the empty poll':'Show next poll'}</button>`,exactAt>=0?compare:''];
+  if(exactAt<0)return [offer(2*budget,'repoll','Try an exact fit · '+2*budget+' packets'),back];
+  return policy==='complete'?[back,compare]:[compare,back]
+ }
+
  function ringTimes(part){return part===1?[8,6]:[5,3]}
  function ringRun(t,args){
   let ticks=args?args.split(/\s+/):ringTimes(t.part).map(String);
@@ -6774,7 +6812,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7776,6 +7814,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===4&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--poll(?:\s+(.+))?$/)))return pollRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===10&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--ring(?:\s+(.+))?$/)))return ringRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===15&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--sample(?:\s+(.+))?$/)))return sampleRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===23&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--upper(?:\s+(.+))?$/)))return upperRun(t,m[1]||'');
@@ -8198,6 +8237,10 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===4&&part<2){
+  let cap=part?32:24,budget=Math.min(cap,[8,16,24,32][x]);
+  t.prompts.push('./experiment --poll '+(part?77:46)+' '+budget,'./experiment --poll '+(2*budget)+' '+budget+' repoll')
+ }
  if(kind==='rig'&&i===10&&part<2)t.prompts.push('./experiment --ring '+ringTimes(part).join(' '));
  if(kind==='rig'&&i===15&&part<2)t.prompts.push(sampleCommand([2,3,4,5][x],y,part?6:4));
  if(kind==='rig'&&i===23&&part<2)t.prompts.push(...[0,-.1,.1].map(d=>'./experiment --upper '+(marginCase(part).margin+d)));
@@ -8484,6 +8527,10 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.poll&&t.menuButtons){
+   let [next,more]=pollChoices(t.replay);
+   return commandChoices(next,more+t.menuButtons.join(''))
+  }
   if(t.replay?.ring&&t.menuButtons){
    let [next,swap]=ringControls(t.replay);
    return commandChoices(next,swap+t.menuButtons.join(''))

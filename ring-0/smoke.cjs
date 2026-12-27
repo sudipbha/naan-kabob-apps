@@ -6547,4 +6547,34 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' shared-ring ticks distinguish committed records from the readable prefix, including simultaneous commits.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(4,'rig',p,0,0);let t=activeTerm;
+  for(let budget of [1,8,16,24,p?32:19])for(let packets of [0,1,budget-1,budget,budget+1,2*budget,p?77:46,96])for(let mode of ['repoll','complete']){
+   shellSubmit('./experiment --poll '+packets+' '+budget+' '+mode);let run=t.replay;
+   let total=0,exact=packets>0&&packets%budget===0;
+   for(let [j,row] of run.reads.entries()){
+    let [work,reported,left]=row.cells.map(c=>c[1]);total+=work;
+    assert.equal(total+left,packets);assert.ok(work<=budget);
+    assert.equal(reported<budget,j===run.count);
+    assert.equal(reported,work-Number(!left&&work===budget&&mode==='complete'))
+   }
+   assert.equal(total,packets);assert.equal(run.count+1,Math.max(1,Math.ceil(packets/budget))+Number(exact&&mode==='repoll'));
+   if(exact&&mode==='repoll'){
+    assert.ok(shellGuide(t).includes('Inspect the empty poll'));replayMoment(run.count);
+    assert.ok(shellGuide(t).includes('Compare · complete now'))
+   }
+   assert.ok(!t.lastTrial);count++
+  }
+  for(let invalid of ['','1 0','10 33','-1 1','97 1','4 2 bad','4 1.5','4 2 repoll 1']){
+   assert.ok(terminalRun(t,'./experiment --poll '+invalid).includes('usage'));assert.ok(!t.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' NAPI simulations conserve packets and distinguish a reported count from actual work on exact budget use.')
+ }
+
 `);
