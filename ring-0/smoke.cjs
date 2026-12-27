@@ -8554,4 +8554,42 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('250 routed pairs, three-minute end, local-only plan, unchanged save, storage and pause checks passed.')
  }
 
+
+ {
+ let old=JSON.stringify(state);
+ for(let k of Object.keys(state))delete state[k];
+ Object.assign(state,{passed:{},due:{},labStars:{},defended:{},skins:[],quests:{},id:0});
+ save();pathHome();homeContinue();assert.equal(screen,'exam');
+ let today=localDay(),prompts=new Set([...reviewPacks.flatMap(p=>p.items.map(v=>v.prompt)),...cardItems.map(l=>l[0]),...weekItems.map(l=>l[1]),...dockCases.flat()]);
+ for(let n of [0,1,2]){
+  assert.equal(examDue(),n);openExam();assert.equal(heldOut[n].length,20);
+  for(let j=0;j<20;j++){
+   let e=heldOut[n][j];assert.equal(e.i,heldOut[0][j].i);
+   assert.ok(e.sources.every(u=>u.startsWith('https://')));assert.ok(!prompts.has(e.q));prompts.add(e.q);
+   assert.equal(new Set(e.options).size,3);assert.ok(e.q.split(' ').length<45);
+   if(j===5){let snapshot=capture();pathHome();homeContinue();openExam();assert.equal(examView.j,5);assert.equal(JSON.stringify(snapshot),JSON.stringify(capture()))}
+   examChoice(examView.choices.findIndex(x=>x.k===(j%2)));
+   assert.ok(main.innerHTML.includes('How sure'));examRate(1);
+   if(j<19){assert.equal(scoreExam(resultFor(n)),null);assert.equal(screen,'exam')}
+  }
+  assert.equal(screen,'memory');assert.equal(scoreExam(resultFor(n)),10);
+  validSave(capture());let finish=capture(),unfinished=capture();unfinished.quests['snapshot'+n].results.pop();unfinished.quests['snapshot'+n].end=null;
+  assert.equal(scoreExam(resultFor(n,reconcile(unfinished,finish))),10);
+  if(!n){
+   assert.equal(examDue(state,today+29),-1);assert.equal(examDue(state,today+30),1);
+   resultFor(0).end=today-30
+  }else if(n===1){
+   assert.equal(examDue(state,today+59),-1);assert.equal(examDue(state,today+60),2);
+   resultFor(0).end=today-90
+  }
+ }
+ assert.equal(examDue(),-1);assert.equal(memoryReport().total,0);
+ let fake={quests:{}};
+ for(let i=0;i<3;i++)fake.quests[ideaKey(i)]={first:20001,due:20002,days:[[20030,0,i],[20031,i,i],[20032,0,i]]};
+ assert.equal(memoryReport(fake,20030).total,0);
+ assert.equal(memoryReport(fake,20032).correct,1);assert.equal(memoryReport(fake,20032).total,3);
+ for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));
+ console.log('60 unique held-out questions, matched coverage, dates, no interim results, resuming and 30-day first attempts passed.')
+ }
+
 `);
