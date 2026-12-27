@@ -8175,16 +8175,28 @@ function routeLookup(t,ip){
  if(t.ns&&(!t.up||!loop))return 'RTNETLINK answers: Network is unreachable';
  let local=loop||self,dev=local?'lo':'eth0',src=loop?ip:'192.0.2.10';
  let hop=local?'Local':direct?'Direct':'Gateway';
- t.routeView={hop,dev,src};
+ t.routeView={hop,dev,src,dest:ip};
  t.nextRoute=t.ns?'':loop?'192.0.2.10':self?'192.0.2.20':direct?'198.51.100.7':'';
  t.note=(loop?'The destination is loopback. The packet would stay on this machine.':self?'This is our own eth0 address. Linux selects lo for local delivery.':direct?'The destination shares the connected /24 network. The kernel would send directly to the neighbor.':'The destination is outside the connected /24. The next hop is the default gateway at 192.0.2.1.')+' No packet was sent.';
  return (local?'local ':'')+ip+(local||direct?'':' via 192.0.2.1')+' dev '+dev+' src '+src+' uid 1000\n    cache'+(local?' <local>':'')
 }
+
 function routeTiles(t){
  let r=t.routeView;
  if(!r)return '';
- return '<span class="wireDecode"><span>Path<strong>'+r.hop+'</strong></span><span>Device<strong>'+r.dev+'</strong></span><span>Source<strong>'+r.src+'</strong></span></span>'
+ let {hop,dev,src,dest}=r,local=hop==='Local',gateway=hop==='Gateway';
+ let next=gateway?'192.0.2.1':dest,col=local?mintFX:gateway?goldFX:iceFX;
+ let body=labelFX(180,16,`Lookup only · destination ${dest}`,paleFX);
+ body+=boxFX(5,23,local?350:219,56,col,'#112641',9);
+ if(!local)body+=boxFX(239,23,116,56,col,'#162034',9);
+ body+=labelFX(64,42,'Source',paleFX)+labelFX(64,65,src,iceFX);
+ body+=labelFX(175,42,'Device',paleFX)+labelFX(175,65,dev,col);
+ body+=labelFX(297,42,local?'Same host':gateway?'Gateway':'Neighbor',paleFX);
+ body+=labelFX(297,65,next,col);
+ for(let x of [120,222])body+=lineFX(x,60,x+17,60,col)+lineFX(x+12,55,x+17,60,col)+lineFX(x+12,65,x+17,60,col);
+ return panelFX(body,`${hop} route to ${dest}. Source ${src}, device ${dev}, ${local?'local delivery':'next hop '+next}. No packet sent.`,85)
 }
+
 function routeButton(t){
  if(t.kind!=='lab'||t.i!==0)return '';
  if(t.scopeNext)return `<button onclick="shellWrite('${t.scopeNext}')">${t.scopeNext==='ip -br addr'?'Remove filters':'Compare'} · ${t.scopeNext}</button>`;
@@ -8235,7 +8247,7 @@ function terminalLine(t,line){
  if(/^ping(?:\s|$)/.test(cmd))return localPing(t,cmd.replace(/\s+/g,' '));
  if(/^ip (?:-6 )?(?:route|r) get ::1$/.test(cmd)){
   if(t.ns&&!t.up)return 'RTNETLINK answers: Network is unreachable';
-  t.routeView={hop:'Local',dev:'lo',src:'::1'};
+  t.routeView={hop:'Local',dev:'lo',src:'::1',dest:'::1'};
   t.nextRoute=t.ns?'':'127.0.0.1';
   t.note='::1 is IPv6 loopback. Compare it with 127.0.0.1 in IPv4. Both stay on lo. No packet was sent.';
   return 'local ::1 from :: dev lo table local proto kernel src ::1 metric 0 pref medium'

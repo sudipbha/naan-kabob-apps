@@ -6982,4 +6982,17 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' Lab 01 address forms explain loopback state and lead to the matching route or filter reset.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0);let t=activeTerm;
+ for(let [dst,via,label] of [['::1','::1','Same host'],['127.0.0.1','127.0.0.1','Same host'],['192.0.2.10','192.0.2.10','Same host'],['192.0.2.20','192.0.2.20','Neighbor'],['198.51.100.7','192.0.2.1','Gateway'],['203.0.113.7','192.0.2.1','Gateway']]){
+  shellSubmit('ip route get '+dst);let map=routeTiles(t);
+  assert.ok(map.includes('destination '+dst));assert.ok(map.includes('>'+via+'<'));assert.ok(map.includes('>'+label+'<'));
+  assert.ok(map.includes('No packet sent'));assert.equal(t.packets,0)
+ }
+ shellSubmit('ip -br addr');assert.equal(routeTiles(t),'');
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Six route maps distinguish local delivery, direct neighbors and gateways without generating traffic.')
+ }
+
 `);
