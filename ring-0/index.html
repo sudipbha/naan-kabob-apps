@@ -6596,6 +6596,18 @@ function editSocketLine(){
 }
 
 
+
+function duplexTiles(t){
+ if(t.i!==1||t.kind!=='lab'||!t.python)return '';
+ let a=t.python.names.get('a'),b=t.python.names.get('b');
+ if(!a||!b||a.peer!==b||a.closed||b.closed||!(a.shut||b.shut))return '';
+ function direction(label,tx,rx){
+  let status=rx.eof?'EOF seen':tx.shut?rx.buf?'Draining':'Check EOF':'Open';
+  return `<span>${label}<strong>${status}</strong></span>`
+ }
+ return '<span class="wireDecode">'+direction('a → b',a,b)+direction('b → a',b,a)+'</span>'
+}
+
 function duplexExample(t){
  if(t.kind!=='lab'||t.i!==1||!t.python)return;
  let a=t.python.names.get('a'),b=t.python.names.get('b');
@@ -6729,7 +6741,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):udpSendTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

@@ -3524,4 +3524,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 02 offers an editable reverse reply after a write shutdown and a clear return after both stream paths.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let sender of ['a','b']){
+  openTerminal(1,'lab',1);let t=activeTerm,peer=sender==='a'?'b':'a';
+  shellSubmit('import socket;a,b=socket.socketpair()');assert.equal(duplexTiles(t),'');
+  shellSubmit(sender+'.sendall(b"OK")');shellSubmit(sender+'.shutdown(socket.SHUT_WR)');
+  let path=sender+' → '+peer+'<strong>';
+  assert.ok(duplexTiles(t).includes(path+'Draining'));assert.ok(duplexTiles(t).includes('Open'));
+  shellSubmit(peer+'.recv(2)');assert.ok(duplexTiles(t).includes(path+'Check EOF'));
+  shellSubmit(peer+'.recv(0)');assert.ok(!duplexTiles(t).includes('EOF seen'));
+  shellSubmit(peer+'.recv(1)');assert.ok(duplexTiles(t).includes(path+'EOF seen'));
+  shellSubmit(peer+'.shutdown(socket.SHUT_WR)');assert.ok(!duplexTiles(t).includes('Open'));
+  shellSubmit(sender+'.recv(1)');assert.equal(duplexTiles(t).split('EOF seen').length,3);
+  shellSubmit(sender+'.close()');assert.equal(duplexTiles(t),'');
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log('The duplex display tracks each direction independently through draining, zero-length reads and confirmed EOF.')
+ }
+
 `);
