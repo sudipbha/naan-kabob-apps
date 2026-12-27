@@ -510,7 +510,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short]>.stack,#modal[data-shell-fit=short] .shellUI{gap:6px}
 #modal[data-shell-fit=short] .consolePane{grid-row:1;padding:6px;gap:3px}
 #modal[data-shell-fit=short] .shellKeys{grid-row:2;gap:4px}
-#modal[data-shell-fit=short] #shellChoices:has(>.commandRepairButton){grid-row:4}
+#modal[data-shell-fit=short] .shellUI:has(#shellLog[data-ran])>small{order:2}
 #modal[data-shell-fit=short] .shellKeys button{padding-inline:8px}
 #modal[data-shell-fit=short] #shellNote{grid-row:3;font-size:14px}
 @media(max-height:740px){#modal[data-shell-fit=full] #shellLog{max-height:22dvh}}
@@ -7800,6 +7800,7 @@ function shellSubmit(command){
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
  $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note)+readHistory(t);
+ if(log.dataset){if(raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

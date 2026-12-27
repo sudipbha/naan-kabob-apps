@@ -5228,4 +5228,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Guided address comparison leads to a local route for the host’s own Ethernet IP.')
  }
 
+
+ {
+ let log=$('#shellLog');log.dataset={};let snapshot=JSON.stringify([state,storage]);
+ for(let i=0;i<12;i++){
+  openTerminal(i,'lab');assert.equal(log.dataset.ran,undefined);
+  shellSubmit(' ');assert.equal(log.dataset.ran,undefined);
+  shellSubmit('help');assert.equal(log.dataset.ran,'');
+  shellSubmit('reset');assert.equal(log.dataset.ran,undefined);
+  modal.close();closeTerminal()
+ }
+ delete log.dataset;assert.equal(JSON.stringify([state,storage]),snapshot);
+ console.log('Compact command priority starts on first run and resets across all twelve labs.')
+ }
+
 `);
