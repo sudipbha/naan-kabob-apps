@@ -8184,7 +8184,30 @@ function routeLookup(t,ip){
 }
 
 
+
+ function matchRoute(t,ip){
+  let out=routeLookup(t,ip),r=t.routeView;
+  if(!r)return out;
+  let local=r.hop==='Local',gateway=r.hop==='Gateway',own=ip==='192.0.2.10';
+  let prefix=own||ip==='127.0.0.1'?ip:local?'127.0.0.0/8':gateway?'default':'192.0.2.0/24';
+  let dev=local&&!own?'lo':'eth0';
+  t.note='The forwarding information base (FIB) lists routes. '+(own?'This local entry belongs to eth0. Resolve it to see where Linux delivers the packet.':local?'This local entry keeps the destination on this host.':gateway?'No more specific entry matches. The default sends traffic toward 192.0.2.1.':'The /24 matches the first three numbers. This connected route wins over the default.');
+  t.nextRoute=ip;t.routeView=null;
+  t.fib={ip,prefix,dev,table:local?'local':'main'};
+  if(gateway)return 'default via 192.0.2.1 dev eth0';
+  return (local?'local ':'')+prefix+' dev '+dev+(local?' table local':'')+' proto kernel scope '+(local?'host':'link')+' src '+r.src
+ }
+ function fibButton(t){
+  let ip=t.routeView?.dest;
+  if(!ip||ip==='::1'||t.ns||t.i!==0||t.kind!=='lab')return '';
+  return `<button onclick="shellWrite('ip route get fibmatch ${ip}')">See matching route · ${ip}</button>`
+ }
+
 function routeTiles(t){
+ if(t.fib){
+  let {prefix,dev,table}=t.fib;
+  return '<span class="wireDecode"><span>Table<strong>'+table+'</strong></span><span>Match<strong>'+prefix+'</strong></span><span>Device<strong>'+dev+'</strong></span></span>'
+ }
  let r=t.routeView;
  if(!r)return '';
  let {hop,dev,src,dest}=r,local=hop==='Local',gateway=hop==='Gateway';
@@ -8235,10 +8258,10 @@ function udpStats(t,cmd){
  }
 
 function terminalLine(t,line){
- t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.scopeNext='';t.nextTable=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.fib=null;t.nextRoute='';t.scopeNext='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
- if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get ::1   ip route get 127.0.0.1   ping -c 1 127.0.0.1   ping -6 -c 1 ::1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
+ if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get fibmatch 192.0.2.10','ip route get ::1   ip route get 127.0.0.1   ping -c 1 127.0.0.1   ping -6 -c 1 ::1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
  if(/^ip\s/.test(cmd))cmd=cmd.replace(/\s+/g,' ');
  if(t.net&&!t.ns){let reply=netPractice(t,cmd);if(reply!==undefined)return reply}
  if(/^nstat(?:\s|$)/.test(cmd))return udpStats(t,cmd);
@@ -8257,6 +8280,7 @@ function terminalLine(t,line){
  }
  if(/^ip -4 (?:route|r) get ::1$/.test(cmd))return '::1 is IPv6. Try ip -6 route get ::1.';
  if(/^ip -6 (?:route|r) get /.test(cmd))return 'Practice IPv6 routes: try ip -6 route get ::1.';
+ if(!t.ns&&(m=cmd.match(/^ip (?:-4 )?(?:route|r) get fibmatch (\S+)$/)))return matchRoute(t,m[1]);
  if(m=cmd.match(/^ip (?:-4 )?(?:route|r) get (\S+)$/))return routeLookup(t,m[1]);
  if(m=cmd.match(/^ip (?:-4 )?(?:route|r)(?: (?:show|list|ls))?(?: table (local|main|254|255))?$/))return routeTable(t,m[1]);
  if(cmd==='ip link set lo up'){t.up=true;return ''}
@@ -8492,7 +8516,7 @@ function terminalRun(t,input,cleaned=false){
  }
  t.readSplit=null;
  if(!t.repair?.freePort||!secondShell(input))t.repair=null;
- t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.scopeNext='';t.showNet=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.fib=null;t.nextRoute='';t.scopeNext='';t.showNet=false;
  t.layoutView=null;
  t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
@@ -9038,7 +9062,7 @@ function shellGuide(t){
   }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
-  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);

@@ -7026,4 +7026,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' simulated route destinations distinguish loopback aliases, the host, direct neighbors and remote networks.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0);let t=activeTerm;
+ for(let [ip,prefix,entry,dev] of [['127.0.0.1','127.0.0.1','lo','lo'],['127.0.0.2','127.0.0.0/8','lo','lo'],['192.0.2.10','192.0.2.10','eth0','lo'],['192.0.2.11','192.0.2.0/24','eth0','eth0'],['198.51.100.7','default','eth0','eth0']]){
+  shellSubmit('ip route get '+ip);assert.ok(shellGuide(t).includes('fibmatch '+ip));
+  let out=terminalRun(t,'ip route get fibmatch '+ip);
+  assert.ok(out.includes(prefix));assert.ok(out.includes('dev '+entry));assert.equal(t.fib.prefix,prefix);assert.equal(t.nextRoute,ip);
+  assert.ok(routeTiles(t).includes(prefix));assert.ok(!t.routeView);
+  if(prefix==='default')assert.ok(shellGuide(t).split('<details')[0].includes('Trace this challenge'));
+  shellSubmit('ip route get '+ip);assert.equal(t.routeView.dev,dev);assert.ok(!t.fib);
+ }
+ shellSubmit('ip route get fibmatch 192.0.2.10');shellSubmit('clear');assert.ok(!routeTiles(t));
+ assert.ok(terminalRun(t,'ip route get fibmatch 192.0.2.999').includes('Practice routes'));assert.ok(!t.fib);
+ assert.equal(t.packets,0);modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Five FIB matches resolve to the correct delivery device and clear cleanly without generating traffic.')
+ }
+
 `);
