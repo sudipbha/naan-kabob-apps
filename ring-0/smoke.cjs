@@ -6103,4 +6103,11 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 01 returns after complete PING or HELLO only, preserving queued messages and excluding short, peek, wrong-port and error paths.')
  }
 
+
+ {
+ let css=fs.readFileSync(process.argv[2]||'index.html','utf8').split('<script>')[0];
+ assert.ok(css.includes('#shellReturn[hidden]{display:none!important}'));
+ console.log('Terminal fallback has a hidden-state CSS rule that overrides button display styles.')
+ }
+
 `);
