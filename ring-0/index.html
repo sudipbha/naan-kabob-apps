@@ -5876,7 +5876,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
    note=(actual?'Replay your order. ':'Try two example pairs. ')+'AB runs A first. BA runs B first. This simulated helper accepts up to four pairs.'
   }
  }
- return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],udpSample:null,udpStats:{UdpInDatagrams:0,UdpNoPorts:0,UdpOutDatagrams:0},packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
+ return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],netVerified:false,udpSample:null,udpStats:{UdpInDatagrams:0,UdpNoPorts:0,UdpOutDatagrams:0},packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
 
@@ -6335,6 +6335,16 @@ function commandChoices(first,more){
  return first+'<details class="extraCommands"><summary>More commands</summary><div class="shellPicks">'+more+'</div></details>'
 }
 
+
+ function namespaceReturn(t){
+  let r=currentLab===9&&currentTrial===t.part&&fieldResult;
+  if(!r)return 'Return to challenge';
+  let m=r.model;
+  let step=t.part?(!m.pair?'Create pair':!m.left?'Enable A':!m.right?'Enable B':'Test A to B'):
+   (!m.guest?'Select Guest':!m.left?'Bring lo up':'Test local');
+  return 'Return to challenge · '+(r.ok?'Continue':step)
+ }
+
 function namespaceGuide(t,action=""){
  if(!t.showNet||!t.net||!t.menuButtons){
   if(!t.menuButtons)return action;
@@ -6347,7 +6357,7 @@ function namespaceGuide(t,action=""){
  let end=t.part?4:2;
  let first=`<button onclick="shellInsert(${next})">Next · ${title[next]}</button>`;
  let more=t.menuButtons.slice(end+1).join('');
- if(t.pingOK)first='<button onclick="modal.close()">Return to challenge</button>';
+ if(t.netVerified)first='<button onclick="modal.close()">'+namespaceReturn(t)+'</button>';
  return commandChoices(first,t.menuButtons[0]+more)
 }
 
@@ -6430,7 +6440,6 @@ function namespaceRoute(t,ns,op){
 }
 
 function netPractice(t,cmd){
- t.pingOK=false;
  cmd=cmd.replace(/^ip netns exec (guest|A|B) ip /,'ip -n $1 ');
  t.showNet=cmd===pairCmd||/^ip (?:-n |netns )/.test(cmd);
  let s=t.net,m;
@@ -6442,10 +6451,10 @@ function netPractice(t,cmd){
  if(m=cmd.match(/^ip -n (guest|A|B) (.+)$/)){
   let [,ns,op]=m,guest=ns==='guest',a=ns==='A',dev=a?'va':'vb',side=a?'left':'right';
   if(guest===!!t.part)return `Cannot open network namespace "${ns}": No such file or directory`;
-  if(guest&&/^link set (?:dev )?lo (up|down)$/.test(op)){s.left=op.endsWith('up');t.note='Only guest lo changed. Compare ip -br addr with ip -n guest -br addr.';return ''}
+  if(guest&&/^link set (?:dev )?lo (up|down)$/.test(op)){t.netVerified=false;s.left=op.endsWith('up');t.note='Only guest lo changed. Compare ip -br addr with ip -n guest -br addr.';return ''}
   if(!guest&&/^link set (?:dev )?v[ab] (up|down)$/.test(op)){
    if(!s.pair||!op.split(' ').includes(dev))return 'Cannot find device in '+ns;
-   s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Inspect ip -n A route or try the ping again.':'The peer link needs both ends enabled.';return ''
+   t.netVerified=false;s[side]=op.endsWith('up');t.note=s.left&&s.right?'Both ends have carrier. Inspect ip -n A route or try the ping again.':'The peer link needs both ends enabled.';return ''
   }
   let path=namespaceRoute(t,ns,op);
   if(path!==undefined)return path;
@@ -6463,7 +6472,8 @@ function netPractice(t,cmd){
    if(!s.pair||!(ns==='A'?s.left:s.right))return 'ping: connect: Network is unreachable';
    if(!s.left||!s.right)return '1 packets transmitted, 0 received, 100% packet loss'
   }else return 'Practice ping: use the destination in the lab example.';
-  t.pingOK=true;
+  if(!t.part||ns==='A')t.netVerified=true;
+  else if(!t.netVerified)t.note+=' Now test A to B as requested.';
   return `PING ${ip} (${ip}) 56(84) bytes of data.\n64 bytes from ${ip}: icmp_seq=1 ttl=64 time=0.036 ms\n1 packets transmitted, 1 received, 0% packet loss`
  }
 }
@@ -6916,7 +6926,7 @@ function terminalRun(t,input,cleaned=false){
  }
  t.readSplit=null;
  t.repair=null;
- t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;
  t.layoutView=null;
  t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;

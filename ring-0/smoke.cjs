@@ -4764,4 +4764,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' field lookups distinguish fixed-offset practice from following count by name across builds.')
  }
 
+
+ {
+ let prior=[currentLab,currentTrial,fieldResult],saved=JSON.stringify(capture()),n=0;
+ for(let p of [0,1]){
+  let seq=p?[0,1,2,3]:[1,2,3],labels=p?['Create pair','Enable A','Enable B','Test A to B','Continue']:['Select Guest','Bring lo up','Test local','Continue'];
+  for(let k=0;k<labels.length;k++){
+   currentLab=9;currentTrial=p;fieldResult=labEngine(9,p,seq.slice(0,k));
+   openTerminal(9,'lab',p,[0,0,0,0]);let t=activeTerm;
+   for(let cmd of t.prompts.slice(1,p?4:2))shellSubmit(cmd);
+   if(p){shellSubmit('ip netns exec B ping -c 1 10.0.0.1');assert.ok(shellGuide(t).startsWith('<button onclick="shellInsert(4)'))}
+   shellSubmit(t.prompts[p?4:2]);shellSubmit(p?'ip -n A route':'ip -n guest -br addr');
+   assert.ok(shellGuide(t).split('<details')[0].includes(labels[k])&&$('#shellReturn').hidden);
+   shellSubmit(p?'ip -n B link set vb down':'ip -n guest link set lo down');assert.ok(!$('#shellReturn').hidden);
+   shellSubmit(t.prompts[p?3:1]);assert.ok(shellGuide(t).includes('Next · Ping'));
+   shellSubmit(t.prompts[p?4:2]);shellSubmit('reset');assert.ok(!t.netVerified);
+   modal.close();closeTerminal();n++
+  }
+ }
+ ;[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' namespace checkpoints retain the requested ping across inspections and invalidate it after link changes.')
+ }
+
 `);
