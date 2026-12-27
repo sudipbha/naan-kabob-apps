@@ -6598,4 +6598,36 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(seen+' poll diagrams count work and reported slots independently and render only the selected tick.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(13,'rig',p);let t=activeTerm;
+  for(let x=0;x<4;x++)for(let y=0;y<4;y++){
+   let r=rig(13,p,x,y),cap=r.opts[x],rate=r.alts[y],arrival=p?16:12,burst=p?31:20;
+   shellSubmit('./experiment --backlog '+cap+' '+rate+' 24');let run=t.replay;
+   assert.equal(run.reads[0].cells[0][1],r.readings[0][1]);
+   assert.equal(run.reads[0].lost,r.readings[1][1]);
+   let prior=0,removed=0,lost=0,slots=Math.floor(cap/(p?3:2));
+   for(let j=0;j<=24;j++){
+    let row=run.reads[j];removed+=Math.min(prior,rate);lost+=row.lost;
+    let held=row.cells[0][1];assert.equal(held+lost+removed,burst+j*arrival);
+    assert.equal(row.cells[1][1],slots-held);assert.equal(row.cells[2][1],lost);
+    assert.ok(backlogPicture(run,j).includes('free slots')&&!row.bar);prior=held;count++
+   }
+   let expected=slots<burst?0:rate>=arrival?-1:Math.floor((slots-burst)/(arrival-rate))+1;
+   assert.equal(run.backlog.first,expected);
+   assert.equal(run.at,expected<0?24:expected);
+   assert.ok(!t.lastTrial);
+   if(expected>0){replayMoment(expected-1);assert.ok(shellGuide(t).includes('Inspect first loss'))}
+  }
+  for(let arg of ['1 1','16 0','16 4 25','16 4 0','64 4 extra']){
+   assert.ok(terminalRun(t,'./experiment --backlog '+arg).includes('usage'));assert.ok(!t.replay)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' backlog turns conserve every record and match the analytical first-loss time for both workloads.')
+ }
+
 `);

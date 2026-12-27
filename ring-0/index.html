@@ -2196,6 +2196,54 @@ const rigBrief=[
 
 
 
+
+ function backlogInputs(part){
+  return part===1?{burst:31,cost:3,need:16}:{burst:20,cost:2,need:12}
+ }
+ function backlogRun(t,args){
+  let match=args.match(/^(16|32|64|128)\s+(4|8|12|16)(?:\s+([1-9]|1\d|2[0-4]))?$/);
+  if(!match){
+   t.note='Use capacity in storage units, then records drained each turn. Optionally set the number of turns after the burst.';
+   return 'usage: ./experiment --backlog CAPACITY DRAIN [TURNS]\nCAPACITY 16|32|64|128   DRAIN 4|8|12|16   TURNS 1..24'
+  }
+  let {burst,cost,need}=backlogInputs(t.part),space=+match[1],drain=+match[2],turns=+(match[3]||12);
+  let slots=Math.floor(space/cost),used=0,total=0,first=-1,reads=[],lines=['turn   out    in  held  lost'];
+  for(let tick=0;tick<=turns;tick++){
+   let incoming=tick?need:burst,out=Math.min(used,drain),kept=used-out;
+   let accepted=Math.min(incoming,slots-kept),lost=incoming-accepted;
+   used=kept+accepted;total+=lost;
+   if(lost&&first<0)first=tick;
+   let caption=lost?`${slots-kept} free slots for ${incoming} arrivals. ${lost} lost this turn.`:
+    !tick?'The first burst fits. No drain before this arrival.':
+    drain<need?`The backlog grows by ${need-drain} per turn until the queue fills.`:
+    drain===need?'Arrivals replace the records just drained. No spare service capacity.':
+    out===need?'The queue clears before the next arrival.':'The reader removes more than arrive this turn.';
+   reads.push({cells:[['Held',used],['Free',slots-used],['Lost total',total,total>0]],sourceCall:`${used-accepted+out} − ${out} drained + ${accepted} accepted = ${used}`,caption,kept,accepted,lost});
+   lines.push([tick,out,incoming,used,lost].map(n=>String(n).padStart(5)).join(' '))
+  }
+  t.replay={unit:'Turn',count:turns,start:first<0?turns:first,reads,backlog:{slots,space,drain,turns,first,need}};
+  t.note=`${space} units ÷ ${cost} per record = ${slots} whole slots. Turn 0 is the burst. Then drain before each arrival. The log shows loss per turn.`;
+  return lines.join('\n')+'\n'+(first<0?'No loss in this window.':`First loss at turn ${first}. Total lost: ${total}.`)
+ }
+ function backlogPicture(run,at){
+  let {slots}=run.backlog,{kept,accepted}=run.reads[at],w=312/slots;
+  let body=labelFX(180,16,`${kept} carried over + ${accepted} new · ${slots} slots`,paleFX);
+  for(let j=0;j<slots;j++){
+   let c=j<kept?iceFX:j<kept+accepted?mintFX:'#455571';
+   body+=boxFX(24+j*w,25,w-2,16,c,j<kept+accepted?c:'#0f192c',2)
+  }
+  return panelFX(body,`${kept} retained, ${accepted} new, ${slots-kept-accepted} free slots.`,48)
+ }
+ function backlogNext(run){
+  let {slots,space,drain,turns,first,need}=run.backlog;
+  let offer=(cap,rate,n,label)=>`<button onclick="shellWrite('./experiment --backlog ${cap} ${rate} ${n}')">${label}</button>`;
+  if(first>0&&run.at!==first)return `<button onclick="replayMoment(${first});showShellWork(true)">Inspect first loss · turn ${first}</button>`;
+  if(first===0)return offer(space*2,drain,turns,'Double capacity · same drain');
+  if(first<0&&drain<need)return offer(space,drain,24,'Keep settings · observe 24 turns');
+  if(first>0)return offer(space,need,turns,'Match drain to arrivals · '+need);
+  return '<button onclick="modal.close()">Return to experiment · test minimum settings</button>'
+ }
+
  function pollPicture(run,at){
   let {budget}=run.poll,[work,reported]=run.reads[at].cells.map(c=>c[1]);
   let width=244/budget,body='';
@@ -6819,6 +6867,7 @@ function replayMoment(value){
  if(!run||inPause())return;
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
+ if(run.backlog)bar=backlogPicture(run,at);
  if(run.poll)bar=pollPicture(run,at);
  if(run.prediction){
   if(run.prediction.at===at)caption=run.prediction.message+' '+caption;
@@ -6829,7 +6878,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7831,6 +7880,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===13&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--backlog(?:\s+(.+))?$/)))return backlogRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===4&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--poll(?:\s+(.+))?$/)))return pollRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===10&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--ring(?:\s+(.+))?$/)))return ringRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===15&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--sample(?:\s+(.+))?$/)))return sampleRun(t,m[1]||'');
@@ -8254,6 +8304,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===13&&part<2)t.prompts.push('./experiment --backlog '+[16,32,64,128][x]+' '+[4,8,12,16][y]);
  if(kind==='rig'&&i===4&&part<2){
   let cap=part?32:24,budget=Math.min(cap,[8,16,24,32][x]);
   t.prompts.push('./experiment --poll '+(part?77:46)+' '+budget,'./experiment --poll '+(2*budget)+' '+budget+' repoll')
@@ -8544,6 +8595,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.backlog&&t.menuButtons)return commandChoices(backlogNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.poll&&t.menuButtons){
    let [next,more]=pollChoices(t.replay);
    return commandChoices(next,more+t.menuButtons.join(''))
@@ -9754,7 +9806,7 @@ function rigB(i,pick,x,y){
   return labR('Relocation desk',`Resolve the named field count on a new target. Follow the byte widths in this packed layout, with no extra padding. Read exactly the field.`,'Byte offset',[0,4,8,16],'Read width',[2,4,8],[['Start',offset],['End',offset+width],['Object',start]],[['Named member',field?.name==='count'],['Exact width',width===map[2].size]],map.map(o=>o.name+' ['+o.size+' B]').join(' → ')+' · selected '+(field?.name||'no field start'),'BTF is metadata describing kernel types. Sum preceding widths. A loader uses target type information for CO-RE relocation. Here you also choose the read width manually.','What remains uncertain after the offset is resolved?','Whether the field still has compatible meaning and type','Whether metadata exists in the provided fixture','Whether every kernel has identical offsets','Relocation does not guarantee equivalent semantics. Production readers should handle optional fields, width changes and incompatible targets explicitly.',7)
  }
  if(i===13){
-  let burst=pick(20,31),cost=pick(2,3),space=[16,32,64,128][x],taken=[4,8,12,16][y],lost=Math.max(0,burst-Math.floor(space/cost)),need=pick(12,16);
+  let {burst,cost,need}=backlogInputs(pick(0,1)),space=[16,32,64,128][x],taken=[4,8,12,16][y],lost=Math.max(0,burst-Math.floor(space/cost));
   return labR('Burst and backlog',`An empty queue receives ${burst} records at ${cost} units each before any drain. Then ${need} arrive per turn. Pick the smallest lossless capacity and lowest stable drain.`,'Capacity units',[16,32,64,128],'Drain per turn',[4,8,12,16],[['Accepted',burst-lost],['Lost',lost],['Drift',need-taken]],[['Smallest capacity',space===2**Math.ceil(Math.log2(burst*cost))],['No initial loss',lost===0],['Exact steady rate',taken===need]],`burst → drain → arrive · net ${need-taken} records/turn once busy`,'Model fixed record footprints including any overhead. Round burst × footprint up to a listed power of two. A steady drain equal to arrivals prevents growth but leaves no margin.','If the producer rate stays above the drain rate, what does more space do?','Delays the first loss','Prevents all future losses','Guarantees delivery at constant latency','A finite queue absorbs temporary bursts. Real BPF ring reservations also have headers, alignment, page constraints and producer contention.',1)
  }
  if(i===14){
