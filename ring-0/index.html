@@ -9487,12 +9487,19 @@ function udpEdit(t,body,end){
 
 
 
- function scriptDashFix(t,input){
-  if(t.pending||t.python||input.length>12000)return '';
-  let start=input.trimStart(),head=start.split('\n',1)[0];
-  if(!/^(?:strace\s+[-\u2010-\u2015\u2212]e\s+trace=[\w,]+\s+)?python3\s+[-\u2010-\u2015\u2212]\s*<<\s*['"‘“]?\w+['"’”]?\s*$/.test(head))return '';
-  let fixed=head.replace(/[\u2010-\u2015\u2212]/g,'-');
-  return head===fixed?'':input.slice(0,input.length-start.length)+fixed+start.slice(head.length)
+ 
+ function scriptHeaderRepair(t,input){
+  if(t.pending||t.python||input.length>12000)return;
+  let start=input.trimStart(),head=start.split('\n',1)[0],body=start.slice(head.length);
+  let plain=head.replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+  let m=plain.match(/^(?:(strace\s+-e\s+trace=[\w,]+)\s+)?(python3?)\s*(?:-\s*)?(<{1,3})\s*(['"]?)(\w+)(['"]?)\s*$/);
+  if(!m)return;
+  let [,trace,exe,redirect,left,mark,right]=m;
+  if(redirect!=='<<'&&!body.split('\n').some(row=>row.trim()===mark))return;
+  let reason=redirect!=='<<'?'Use << to start a block of input.':left!==right?'Match the quotes around the closing word.':exe!=='python3'?'The simulator uses python3 for scripts.':/[\u2010-\u2015\u2212]/.test(head)?'Use a plain hyphen in the Python header.':'';
+  if(!reason)return;
+  let fixed=(trace?trace.replace(/\s+/g,' ')+' ':'')+"python3 - <<'"+mark+"'";
+  return {reason,code:input.slice(0,input.length-start.length)+fixed+body}
  }
 
 function pastedCommand(t,input){
@@ -10406,12 +10413,12 @@ function shellSubmit(command){
  raw=clean;
  if(!raw.trim())return;
  const closing=t.pending?.end===raw.trim();
- let fixedHeader=scriptDashFix(t,raw);
+ let fixedHeader=scriptHeaderRepair(t,raw);
  if(fixedHeader){
-  t.commandFix=fixedHeader;
-  t.note='Use a plain hyphen in the Python header. Nothing ran. Insert the correction, then Run.';
+  t.commandFix=fixedHeader.code;
+  t.note=fixedHeader.reason+' Nothing ran. Insert the correction, then Run.';
   $('#shellNote').textContent=t.note;
-  log.textContent=(log.textContent+'\nPython header: use a plain hyphen (-). Nothing ran.').slice(-18000);
+  log.textContent=(log.textContent+'\nPython header: '+fixedHeader.reason+' Nothing ran.').slice(-18000);
   log.scrollTop=log.scrollHeight;
   refreshCommands(t);showShellWork(true);return
  }

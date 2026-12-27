@@ -7885,7 +7885,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   shellWrite(t.commandFix);shellSubmit();assert.ok(!t.commandFix);
   assert.ok(i?t.streamPrompt.matched:t.datagramMatch);
   let body=bad.replace('import socket','import socket # a — b');
-  assert.equal(scriptDashFix(t,body),code.replace('import socket','import socket # a — b'));
+  assert.equal(scriptHeaderRepair(t,body).code,code.replace('import socket','import socket # a — b'));
   modal.close();closeTerminal()
  }
  for(let i=0;i<24;i++){
@@ -7952,6 +7952,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  box.value='s = socket.socket()'+nl+'PY';editPendingBlock();assert.equal(box.value.split(nl).length,4);
  modal.close();closeTerminal();
  assert.equal(before,JSON.stringify(capture()));console.log('Reopen a partial Python, C, namespace or benchmark block without running it, duplicating its end or truncating drafts.')
+ }
+
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [0,1]){
+  openTerminal(i,'lab',0,i?0:9000,4);
+  let t=activeTerm,box=$('#shellBox'),sample=t.prompts[0];
+  for(let bad of ["python3 - <'PY'","python - <<'PY'","python3 - <<'PY","python3 - <<PY'","python3 - <<'PY"+String.fromCharCode(34),"python3 - <<<'PY'"]){
+   let code=sample.replace("python3 - <<'PY'",()=>bad);
+   box.value=code;shellSubmit();assert.equal(box.value,code);assert.equal(t.commandFix,sample);
+   assert.ok(!t.pending&&!t.python&&!t.history.length&&!t.packets);
+   assert.ok(t.note.includes('Nothing ran'))
+  }
+  for(let line of ["python3 - <<'PY'","python3 <<PY","python3 < data","python3 - <<“PY”","python3 - <<'PY'"+nl+"print(2)"])assert.ok(!scriptHeaderRepair(t,line));
+  shellWrite(t.commandFix);shellSubmit();assert.ok(i?t.streamPrompt.matched:t.datagramMatch);
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Python block repairs catch mismatched quotes, redirected scripts and interpreter mistakes while preserving valid input.')
  }
 
 `);
