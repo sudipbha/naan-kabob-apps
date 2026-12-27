@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='publication')return publicationReplay(trace);
  if(trace?.kind==='scanAudit')return scanReplay(trace);
  if(trace?.kind==='lastSafe')return lastSafeReplay(trace);
  if(trace?.kind==='lookupAudit')return lookupReplay(trace);
@@ -3743,6 +3744,33 @@ function scanReplay({held,cap,drain,start,route}){
  return panelFX(s,`${slots} open slots. ${spoken.join(', ')}. ${eq}`,y+43)
 }
 
+
+function publicationCheck(a,b,n){
+ let batch=[a,b,a+b,b+1,a+2],discard=Math.floor(n/3)%4,stop=2+n%3;
+ batch.splice(stop,0,null);
+ let skip=discard%stop;
+ let states=batch.map((size,i)=>!size?'busy':i===skip?'discarded':'ready');
+ let list=batch.map((v,i)=>v?`${v} ${states[i]}`:'busy').join(', ');
+ let bytes=batch.slice(0,stop).reduce((total,v,i)=>total+(i===skip?0:v),0);
+ return [`A ring has six records in reservation order. Payload bytes and states are ${list}. Skip discarded records and stop at the first busy one. How many payload bytes can the reader deliver now?`,bytes,'A discard releases its position without delivering bytes. A busy record blocks every later record, even one already submitted. Add only the ready payloads before it.',{kind:'publication',batch,states}]
+}
+function publicationReplay({batch,states}){
+ let stop=states.indexOf('busy'),delivered=0,waiting=0;
+ let s=labelFX(180,20,'Reservation order →',paleFX,15),spoken=[];
+ batch.forEach((v,i)=>{
+  let locked=i>stop,ok=i<stop&&states[i]==='ready',k=ok?mintFX:locked?iceFX:i===stop?badFX:goldFX;
+  let name=ok?'Read':locked?'Wait':i===stop?'Busy':'Skip',x=12+i*56;
+  if(ok)delivered+=v;
+  if(locked)waiting+=v;
+  let label=v==null?'—':v+' B';
+  s+=moverFX(boxFX(x,35,51,57,k,k+'33')+labelFX(x+25,56,name,k,13)+labelFX(x+25,78,label,k,14),0,-8,i*48);
+  spoken.push(`${name} ${label}`)
+ });
+ let result=`${delivered} B delivered · ${waiting} B blocked`;
+ s+=labelFX(180,121,result,mintFX,15);
+ return panelFX(s,`${spoken.join(', ')}. ${result}`,141)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3776,7 +3804,8 @@ function challengeFor(w,n){
  case 44:return collectorOffset(a,b,n);
  case 21:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
  case 43:return stalledRing(a,b,n);
- case 22:case 37:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
+ case 37:return publicationCheck(a,b,n);
+ case 22:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
  case 42:return separateLoss(a,b,n);
  case 23:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:{let total=a*20+n%19;return [`Use nearest rank for p95 on ${total} sorted observations. What one-based rank is selected?`,Math.ceil(total*95/100),'Multiply by 0.95 and round up to a whole rank.',{kind:'rank',total,percent:95}]}

@@ -2675,4 +2675,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 37 first-overflow IDs match 476 queue simulations with interleaved closed-port traffic.')
  }
 
+
+ {
+ let stops=new Set(),skips=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(37,n),sum=0;
+  let rows=q.split('states are ')[1].split('.')[0].split(', ');
+  assert.equal(rows.length,6);
+  for(let row of rows){if(row==='busy')break;if(row.endsWith(' ready'))sum+=parseInt(row)}
+  assert.equal(v,sum);stops.add(t.batch.indexOf(null));skips.add(t.states.indexOf('discarded'));
+  assert.ok(readReplay(t).includes(v+' B delivered'));
+  assert.ok(q!==challengeFor(37,n+1)[0]&&q!==transferCheck(37,n)[0])
+ }
+ assert.equal(stops.size,3);assert.ok(skips.size>=3);
+ console.log('Week 38 publication checks exclude discard bytes and stop on the first busy record in 476 ordered traces.')
+ }
+
 `);
