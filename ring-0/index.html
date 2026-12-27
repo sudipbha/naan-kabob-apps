@@ -4848,6 +4848,7 @@ function restoreStudyView(){
 function resumeTerminalLab(t){
  if(!t||screen!=='labs'||inPause()||modal.open)return;
  if(t.kind==='study')return restoreStudyView();
+ if(t.kind==='rig'&&t.i===ri&&t.part===2&&rb===2)return restoreDefense();
  if(t.kind==='rig'&&t.i===ri&&t.part===rb&&rb<2&&trail?.kind==='rig'&&main.querySelector('#rigLive')){
   readHomeCheckpoint();
   if(restoreRigControls())return;
@@ -8762,6 +8763,28 @@ function openRig(i,view){
  }
  drawRig()
 }
+
+ let shownDefense='';
+ function defenseVersion(){
+  let d=state.research[ri]||{};
+  return JSON.stringify([ri,d.level||0,d.v0,d.v1,d.claimMiss])
+ }
+ function restoreDefense(){
+  if(rb!==2||trail?.kind!=='rig'||!shownDefense||screen!=='labs')return false;
+  refreshCheckpoint();
+  if(shownDefense===defenseVersion())return false;
+  if(stageOf(ri)>=3){
+   wayResult('Claim already defended','Your other session verified this claim. No extra attempt was counted. Next continues from your saved position.')
+  }else{
+   let choice=state.research[ri]?.claimMiss;
+   rWrong=choice===1||choice===2?choice:-1;
+   rFeedback=rWrong>0?defenseHints[ri][rWrong-1]:'';
+   drawRig();
+   if(rWrong>0)$('#rIssue')?.scrollIntoView({block:'nearest'})
+  }
+  return true
+ }
+
 function newerRig(){
  if(trail?.kind!=='rig'||rb>=2)return false;
  try{if(localStorage.getItem(key)!==lastLocal)storeState()}catch{}
@@ -8819,7 +8842,7 @@ function rigChoice(g,v){
  ];
 
 function assessRig(choice){
- if(newerRig())return;
+ if(restoreDefense()||newerRig())return;
  rigTarget=null;
  let r=rig(ri,rb===1?1:0,rx,ry),right=rb<2?r.ok:choice===0;
  if(rb>2)return;
@@ -8849,6 +8872,7 @@ function rigGuide(){
  let f=rig(ri,rb===1?1:0,rx,ry);dialog('Lab guide',`<p>${f.hint}</p><div class="info"><strong>Model scope</strong><p>All readings are computed from this teaching fixture. Changing controls updates the trace. Submit the settings to test all constraints.</p></div>${rigRef(f.ref)}<button class="primary" onclick="modal.close()">Back to experiment</button>`)
 }
 function drawRig(focus){
+ shownDefense=rb===2&&trail?.kind==='rig'?defenseVersion():'';
  const i=ri,k=Math.floor(i/4),meta=fields[k],r=rig(i,rb===1?1:0,rx,ry),active=rb<2,done=rb===3;
  let ds=state.research[i]||{},body='',advice='',feedback=rFeedback;
  const group=(g,label,opts)=>`<div class="rControl" role="group" aria-label="${label}"><strong>${label}</strong><div style="--cols:${opts.length}">${opts.map((v,j)=>`<button id="rc${g}-${j}" aria-pressed="${j===(g?ry:rx)}" onclick="rigChoice(${g},${j})">${v}</button>`).join('')}</div></div>`;

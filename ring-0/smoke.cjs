@@ -5031,4 +5031,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('24 saved defense retries recover the chosen explanation. Successful answers survive a later stale miss in either merge order.')
  }
 
+
+ {
+ let old=state.research,quests=state.quests;state.research={};state.quests={};
+ for(let i=0;i<24;i++){
+  let [v0,v1]=strategies[i].split(' ').map(v=>v.split('').map(Number));
+  state.research[i]={level:2,time:101,v0,v1};save();
+  trail=pathJob(i+12,3);openRig(i,2);
+  let remote=JSON.parse(localStorage.getItem(key));remote.research[i].claimMiss=1;remote.research[i].time=102;
+  localStorage.setItem(key,JSON.stringify(remote));
+  let logs=JSON.stringify(state.activity);assessRig(2);
+  assert.equal(rWrong,1);assert.equal(JSON.stringify(state.activity),logs);
+  remote.research[i]={level:3,time:103,v0,v1};localStorage.setItem(key,JSON.stringify(remote));
+  if(i%2)assessRig(0);else resumeTerminalLab({kind:'rig',part:2,i});
+  assert.equal(stageOf(i),3);assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Claim already defended'));
+  assert.equal(JSON.stringify(state.activity),logs);assert.ok(!state.research[i].claimMiss)
+ }
+ state.research=old;state.quests=quests;trail=null;save();pathHome();
+ console.log('All 24 defense screens reject stale attempts and honor a remote solve on terminal return or submission.')
+ }
+
 `);
