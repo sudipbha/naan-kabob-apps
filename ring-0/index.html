@@ -6440,6 +6440,23 @@ function replaySavedTrials(t){
  ].join('\n')).join('\n\n')
 }
 
+
+ function experimentDifference(previous,current){
+  let {a,b,r}=current,x=a!==previous.a,y=b!==previous.b;
+  if(x&&y)return 'Both controls changed. Vary one to isolate its effect. ';
+  if(!x&&!y)return 'Same settings. This model repeats the same result. ';
+  let change=x?`${r.one} ${r.opts[previous.a]} → ${r.opts[a]}`:`${r.two} ${r.alts[previous.b]} → ${r.alts[b]}`;
+  let held=x?`${r.two} = ${r.alts[b]}`:`${r.one} = ${r.opts[a]}`;
+  let gained=[],lost=[];
+  r.tests.forEach(([key,pass],i)=>{
+   if(!!pass!==!!previous.r.tests[i][1])(pass?gained:lost).push(key)
+  });
+  let flat=r.readings.every(([,v],i)=>fmtR(v)===fmtR(previous.r.readings[i][1]));
+  return `${change}. ${held} (fixed). `+(flat?'Readings unchanged. ':'')+
+   (gained.length?'✓ Now passing · '+gained.join(', ')+'. ':'')+
+   (lost.length?'Now failing · '+lost.join(', ')+'. ':'')
+ }
+
 function experimentMoment(run,at){
  if(run.saved){
   let {r,a,b}=run.trials[at];
@@ -6447,13 +6464,13 @@ function experimentMoment(run,at){
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,fmtR(v),false,at?trialChange(previous.r.readings[i][1],v):'']);
- let missed=r.tests.filter(([,ok])=>!ok).map(([key])=>key);
- let caption=`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
- if(at){
-  let changes=r.readings.flatMap(([k,v],i)=>fmtR(v)===fmtR(previous.r.readings[i][1])?[]:[k]);
-  caption+=a!==previous.a&&b!==previous.b?'Both controls changed. Vary one to isolate its effect. ':changes.length?'Changed: '+changes.join(', ')+'. ':'Readings unchanged. '
- }
- caption+=missed.length?'Check '+missed.join(', ')+'.':'All model checks pass. Practice only. Return to the lab.';
+ let isolated=at&&((a!==previous.a)!==(b!==previous.b));
+ let missed=r.tests.filter(([,ok],i)=>!ok&&(!isolated||!previous.r.tests[i][1])).map(([key])=>key);
+ let caption=isolated?'':`${r.one} ${r.opts[a]} · ${r.two} ${r.alts[b]}. `;
+ if(at)caption+=experimentDifference(previous,run.trials[at]);
+ if(r.ok)caption+='All model checks pass. Practice only. Return to the lab.';
+ else if(missed.length)caption+='Check '+missed.join(', ')+'.';
+ caption=caption.trim();
  return {cells,caption,sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){

@@ -6234,4 +6234,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Stream history shows only recognized exercise fragments and distinguishes retry, optional EOF, required EOF and confirmed EOF.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0,flat=0;
+ for(let i=0;i<24;i++)for(let p of [0,1]){
+  let base=rig(i,p,0,0),all=[];
+  base.opts.forEach((_,a)=>base.alts.forEach((_,b)=>all.push({a,b,r:rig(i,p,a,b)})));
+  for(let prev of all)for(let next of all){
+   let x=prev.a!==next.a,y=prev.b!==next.b;
+   let run={trials:[prev,next]},m=experimentMoment(run,1),r=next.r;
+   if(x&&y){assert.ok(m.caption.includes('Both controls changed')&&!m.caption.includes('Now passing'));continue}
+   if(!x&&!y){assert.ok(m.caption.includes('Same settings'));continue}
+   assert.ok(m.caption.includes((x?r.two:r.one)+' = ')&&m.caption.includes(' → '));
+   let changed=false;
+   r.tests.forEach(([key,pass],j)=>{
+    assert.equal(key,prev.r.tests[j][0]);
+    if(!!pass===!!prev.r.tests[j][1])return;
+    changed=true;
+    assert.ok(m.caption.includes(pass?'Now passing':'Now failing')&&m.caption.includes(key))
+   });
+   if(changed&&JSON.stringify(r.readings)===JSON.stringify(prev.r.readings)){
+    assert.ok(m.caption.includes('Readings unchanged'));flat++
+   }
+   assert.equal(m.caption.includes('All model checks pass'),r.ok);count++
+  }
+ }
+ assert.ok(flat>0&&count>3000);assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' single-setting comparisons explain changed checks, including '+flat+' with identical readings.')
+ }
+
 `);
