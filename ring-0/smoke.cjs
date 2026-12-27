@@ -7824,4 +7824,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('All eight RSS starting states visit four routes with single-bucket moves, prediction feedback and no trial credit.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(12,'rig',p);let t=activeTerm;
+  for(let off=0;off<=20;off++)for(let w of [1,2,4,8]){
+   shellSubmit('./experiment --relocate '+off+' '+w);
+   for(let j of [0,1]){
+    let row=t.replay.reads[j],b=p!==j;
+    assert.equal(row.exact,off===(b?16:8)&&w===(b?4:8));
+    assert.equal(row.over,Array.from({length:w},(_,i)=>off+i).filter(v=>v>=(b?20:16)).length)
+   }
+   replayMoment(1);assert.equal(shellGuide(t).includes('Return to experiment'),t.replay.reads[0].exact);
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','21 4','8 3','-1 1','16 0'])assert.ok(terminalRun(t,'./experiment --relocate '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ for(let i=0;i<24;i++)for(let p of [0,1]){
+  openTerminal(i,'rig',p);assert.ok(experimentTip(activeTerm));modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('168 packed reads check target and alternate layouts. All 48 guided experiment stages have a trace.')
+ }
+
 `);

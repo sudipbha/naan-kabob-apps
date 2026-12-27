@@ -2461,6 +2461,51 @@ const rigBrief=[
   playCue(correct?'scan':'fail')
  }
 
+
+ function relocationSchema(part){
+  return part?[['flags',8],['id',8],['count',4]]:[['id',4],['flags',4],['count',8]]
+ }
+ function relocateView(part,off,width){
+  let schema=relocationSchema(part),bytes=schema.reduce((n,f)=>n+f[1],0),pos=0,end=off+width,start=bytes-schema[2][1],size=schema[2][1];
+  let touched=[],scale=320/Math.max(20,end),body='';
+  for(let [name,len] of schema){
+   let x=20+pos*scale,c=name==='count'?mintFX:iceFX;
+   body+=boxFX(x,19,len*scale-2,24,c,'#112841',3)+labelFX(x+len*scale/2,36,name,c,11);
+   body+=labelFX(x,14,String(pos),paleFX,11);
+   if(pos<end&&pos+len>off)touched.push(name);
+   pos+=len
+  }
+  body+=labelFX(20+bytes*scale,14,String(bytes),paleFX,11);
+  let exact=off===start&&width===size,over=Math.max(0,end-Math.max(bytes,off));
+  let caption=exact?'The read covers count exactly. Matching offsets and widths alone cannot establish what the value means.':
+   over?`${over} of ${width} requested bytes lie outside this object. Stop before reading.`:
+   off===start?'The read begins at count but stops before its last byte. Check the width.':
+   off>start?'The read starts inside count and misses its beginning.':'The read starts before count. Sum the preceding field widths.';
+  let label=exact?'Exact match':over?'Outside':touched.join(' + ');
+  body+=boxFX(20+off*scale,49,width*scale-1,10,exact?mintFX:over?badFX:goldFX,exact?mintFX:over?badFX:goldFX,2);
+  body+=labelFX(180,78,`Read [${off}, ${end}) · ${label}`,paleFX,12);
+  return {cells:[['Offset',off,off!==start],['Width',width,width!==size],['Object',bytes]],sourceCall:`Layout ${part?'B':'A'} · count [${start}, ${bytes})`,caption,
+   bar:panelFX(body,`Read from ${off} to ${end} exclusive. ${label}. Field count starts at ${start} and spans ${size} bytes.`,85),exact,start,size,over}
+ }
+ function relocateRun(t,arg){
+  let m=arg.match(/^(0|[1-9]|1\d|20)\s+([1248])$/);
+  if(!m){
+   t.note='Try a byte offset and a read width. The model uses packed fields without padding.';
+   return 'usage: ./experiment --relocate OFFSET WIDTH   (0–20, width 1/2/4/8)'
+  }
+  let off=+m[1],width=+m[2],reads=[t.part,1-t.part].map(p=>relocateView(p,off,width));
+  t.replay={unit:'Layout',compare:true,count:1,start:0,reads,relocate:{off,width}};
+  t.note='First view is your target. The second reuses the same read on a different layout. Resolve the field name and verify its width for each.';
+  return [t.part,1-t.part].map((p,i)=>`${p?'B':'A'}: `+relocationSchema(p).map(([key,len])=>key+'['+len+']').join(' ')+' → '+(reads[i].exact?'exact':reads[i].over?'outside':'mismatch')).join('\n')
+ }
+ function relocateNext(run){
+  let {off,width}=run.relocate,r=run.reads[0];
+  if(!run.at&&!r.exact)return `<button onclick="shellWrite('./experiment --relocate ${r.start} ${off===r.start?r.size:width}')">${off===r.start?'Match the field width':'Move to count · keep width'}</button>`;
+  if(run.at&&r.exact)return '<button onclick="modal.close()">Return to experiment · use the original layout</button>';
+  if(!run.at)return '<button onclick="replayMoment(1);showShellWork(true)">Try the same read on another layout</button>';
+  return '<button onclick="replayMoment(0);showShellWork(true)">Recheck the original target</button>'
+ }
+
  function batchRun(t,arg){
   let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
   if(!m||+m[1]<1||+m[1]>128){
@@ -7973,7 +8018,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.interval||run.rss||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.interval||run.rss||run.relocate||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -9215,6 +9260,7 @@ function terminalLine(t,line){
  if(t.kind==='rig'&&t.i===20&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hosts(?:\s+(.+))?$/)))return hostsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===21&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--interval(?:\s+(.+))?$/)))return intervalRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===5&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--rss(?:\s+(.+))?$/)))return rssRun(t,m[1]||'');
+ if(t.kind==='rig'&&t.i===12&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--relocate(?:\s+(.+))?$/)))return relocateRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
@@ -9688,6 +9734,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  if(kind==='rig'&&i===20&&part<2)t.prompts.push('./experiment --hosts '+(part?'8 50':'4 100'));
  if(kind==='rig'&&i===21&&part<2)t.prompts.push('./experiment --interval '+[1.96,2.365,2.776][x]+' '+['one','sqrt','n'][y]);
  if(kind==='rig'&&i===5&&part<2)t.prompts.push('./experiment --rss '+x+' '+y);
+ if(kind==='rig'&&i===12&&part<2)t.prompts.push('./experiment --relocate '+[0,4,8,16][x]+' '+[2,4,8][y]);
  if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
@@ -10026,6 +10073,7 @@ function shellGuide(t){
   if(t.replay?.hosts&&t.menuButtons)return commandChoices(hostsNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.interval&&t.menuButtons)return commandChoices(intervalNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.rss&&t.menuButtons)return commandChoices(rssNext(t.replay),t.menuButtons.join(''));
+  if(t.replay?.relocate&&t.menuButtons)return commandChoices(relocateNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
@@ -10217,6 +10265,7 @@ function shellKey(e){
    hosts:['Compare hosts','Set independent hosts and repeats per host. Compare two ways to double the data.'],
    interval:['Compare intervals','Choose a multiplier and divisor. Compare the resulting range with a paired 95% t interval.'],
    rss:['Predict queue peaks','Set the starting queues for B and C. Predict how many packets reach the busier queue after each move.'],
+   relocate:['Compare layouts','Set offset and width in bytes. Check the same read against both packed layouts.'],
    batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
@@ -11307,7 +11356,7 @@ function rigB(i,pick,x,y){
   return labR('Snapshot illusion',`At tick ${t}, ${n} units transfer atomically from A to B before any reads that tick. Read A strictly before and B after the transfer to produce a false double count in the tightest window.`,'A read tick',[1,3,5,7],'B read tick',[2,4,6,8],[['Read A',u],['Read B',v],['Sum',u+v]],[['Double count',u+v===2*n],['Closest straddle',a===t-2&&b===t+1]],`A@${a} + B@${b} = ${u+v}  ·  true total ${n}`,'Treat each individual read as atomic. Look for the latest listed A tick before the change and earliest B tick after it.','What would make this a consistent aggregate in this model?','Retry if a properly synchronized sequence counter indicates a write','Make both counters wider','Read sequentially on a faster CPU','Individual atomic operations do not imply one simultaneous snapshot. A sequence protocol also needs correctly serialized writers and memory ordering.',10)
  }
  if(i===12){
-  let schema=pick([['id',4],['flags',4],['count',8]],[['flags',8],['id',8],['count',4]]),offset=[0,4,8,16][x],width=[2,4,8][y],start=0,map=schema.map(([name,size])=>{let pos=start;start+=size;return {pos,name,size}}),field=map.find(o=>o.pos===offset);
+  let schema=relocationSchema(pick(0,1)),offset=[0,4,8,16][x],width=[2,4,8][y],start=0,map=schema.map(([name,size])=>{let pos=start;start+=size;return {pos,name,size}}),field=map.find(o=>o.pos===offset);
   return labR('Relocation desk',`Resolve the named field count on a new target. Follow the byte widths in this packed layout, with no extra padding. Read exactly the field.`,'Byte offset',[0,4,8,16],'Read width',[2,4,8],[['Start',offset],['End',offset+width],['Object',start]],[['Named member',field?.name==='count'],['Exact width',width===map[2].size]],map.map(o=>o.name+' ['+o.size+' B]').join(' → ')+' · selected '+(field?.name||'no field start'),'BTF is metadata describing kernel types. Sum preceding widths. A loader uses target type information for CO-RE relocation. Here you also choose the read width manually.','What remains uncertain after the offset is resolved?','Whether the field still has compatible meaning and type','Whether metadata exists in the provided fixture','Whether every kernel has identical offsets','Relocation does not guarantee equivalent semantics. Production readers should handle optional fields, width changes and incompatible targets explicitly.',7)
  }
  if(i===13){
