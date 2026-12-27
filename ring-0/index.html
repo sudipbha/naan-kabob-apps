@@ -409,6 +409,11 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.gapList{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+.gapList button{font:14px var(--mono);padding:5px;min-width:44px;min-height:44px;border-radius:7px;background:#14283c}
+.gapList .midGap{box-shadow:inset 0 0 0 2px var(--mint)}
+.gapList button[aria-pressed=true]{background:#234e61;color:white}
+#gapDetail{display:block;font-size:13px;color:#b3ebff;margin-bottom:6px}
 .frameOwners{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 7px}
 .frameOwner{font-size:13px;padding:4px 7px;border-radius:5px;background:#132f39;color:var(--mint)}
 .frameOwner b{margin-right:6px}
@@ -5546,6 +5551,32 @@ function burstOutput(t,code){
 
 
 
+
+function sortedPairs(rows){
+ return rows.map(([a,b],i)=>({a,b,i,d:b-a})).sort((x,y)=>x.d-y.d||x.i-y.i)
+}
+function pairMiddle(index,n){
+ return index===Math.floor(n/2)||index===Math.floor((n-1)/2)
+}
+function gapStrip(rows){
+ let sorted=sortedPairs(rows),n=rows.length;
+ let buttons=sorted.map(({d,i},j)=>{
+  let middle=pairMiddle(j,n);
+  return `<button class="${middle?'midGap':''}" id="gap${j}" aria-label="Pair ${i+1}, ${fmtR(d)} nanoseconds${middle?', median position':''}" aria-pressed="false" onclick="inspectGap(${j})">${fmtR(d)}</button>`
+ });
+ return `<span class="gapList">${buttons.join('')}</span><span id="gapDetail">Sorted gaps · tap a value. The outlined ${n%2?'gap is the median.':'gaps are averaged for the median.'}</span>`
+}
+function inspectGap(j){
+ let run=activeTerm?.replay;
+ if(!run?.pairs||inPause()||!Number.isInteger(j)||j<0||j>=run.at)return;
+ let sorted=sortedPairs(run.pairs.slice(0,run.at)),{a,b,i,d}=sorted[j];
+ for(let k=0;k<sorted.length;k++)$('#gap'+k).setAttribute?.('aria-pressed',String(k===j));
+ let detail=$('#gapDetail');
+ let order=run.order?' · '+run.order[i]:'';
+ detail.textContent=`Pair ${i+1}${order} · ${fmtR(b)} − ${fmtR(a)} = ${fmtR(d)} ns. `+(pairMiddle(j,run.at)?'Median position.':'Outside the middle.');
+ revealMath(modal,$('#gap'+j),detail)
+}
+
 function pairMoment(run,at){
  let rows=run.pairs.slice(0,at),gaps=rows.map(([a,b])=>b-a).sort((a,b)=>a-b);
  let k=Math.floor(at/2),median=at%2?gaps[k]:(gaps[k-1]+gaps[k])/2;
@@ -5561,7 +5592,7 @@ function pairMoment(run,at){
   caption+=at%2?`Middle gap: ${fmtR(median)} ns.`:`Middle gaps: ${fmtR(gaps[k-1])} and ${fmtR(gaps[k])} ns.`;
   if(at>2&&fmtR(mean)!==fmtR(median))caption+=' Large gaps pull the mean.'
  }
- return {cells,caption}
+ return {cells,caption,bar:gapStrip(rows)}
 }
 
 

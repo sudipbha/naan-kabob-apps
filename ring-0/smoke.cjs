@@ -4116,4 +4116,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('AF_XDP replay identifies ownership at each stage and consistently directs premature A handoffs to B during overlap practice.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),checks=0;
+ openTerminal(11,'lab',1);let t=activeTerm;
+ shellSubmit(statsExample([100,120,90,111,105],[104,125,93,151,109],'median'));
+ let log=$('#shellLog').textContent;
+ for(let n=1;n<=5;n++){
+  replayMoment(n);
+  let values=$('#traceValues').innerHTML;
+  assert.equal(values.split('class="midGap"').length-1,n%2?1:2);
+  let expected=[2,0,4,1,3].filter(i=>i<n);
+  for(let j=0;j<n;j++){
+   inspectGap(j);assert.ok($('#gapDetail').textContent.startsWith('Pair '+(expected[j]+1)+' ·'));
+   assert.equal(t.replay.at,n);checks++
+  }
+ }
+ assert.equal(log,$('#shellLog').textContent);
+ shellSubmit('./pairs AB BA');inspectGap(0);assert.ok($('#gapDetail').textContent.includes('Pair 2 · BA'));
+ shellSubmit(statsExample([9,8],[0,4],'median'));inspectGap(0);assert.ok($('#gapDetail').textContent.includes('= -9 ns'));
+ replayMoment(0);assert.ok(!$('#traceValues').innerHTML.includes('inspectGap'));
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(checks+' sorted gap selections preserve pair identity through tied values, reversed order and negative differences.')
+ }
+
 `);
