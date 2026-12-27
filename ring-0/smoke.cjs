@@ -3730,4 +3730,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Alternate socket practice follows active variable names, queued data, EOF and reset in Labs 01 and 02.')
  }
 
+
+ {
+ for(let i of [0,1]){
+  openTerminal(i,'lab',1);let t=activeTerm;
+  shellSubmit('import socket');shellSubmit('writer,reader=socket.socketpair()');
+  assert.equal(alternateQueue(t)[1],'writer.sendall(b"KERNEL")');
+  shellSubmit(alternateQueue(t)[1]);shellSubmit('writer.close()');
+  assert.ok(shellGuide(t).includes('reader.recv(2)'));
+  shellSubmit('reader.recv(6)');assert.ok(shellGuide(t).includes('reader.recv(1)'));
+  shellSubmit('reader.recv(1)');assert.ok(shellGuide(t).includes('Return to challenge'));
+  shellSubmit('reset');shellSubmit('import socket');
+  shellSubmit('receiver=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');
+  shellSubmit('receiver.bind(("127.0.0.1",9000))');
+  shellSubmit('client=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');
+  shellSubmit('client.sendto(b"FIVE!",receiver.getsockname())');
+  assert.ok(shellGuide(t).includes('receiver.recvfrom(5)'));
+  modal.close();closeTerminal()
+ }
+ console.log('Custom socket names keep working within the original lab as well as across transport types.')
+ }
+
 `);

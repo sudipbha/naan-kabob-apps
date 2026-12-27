@@ -6701,10 +6701,11 @@ function alternateQueue(t){
  if(t.kind!=='lab'||t.i>1||!t.python)return;
  let py=t.python,entries=Array.from(py.names).filter(([,s])=>!s.closed);
  let entry=entries.find(([,s])=>s===py.watch);
- if(!entry&&!entries.some(([,s])=>s.udp===(t.i===0)))entry=entries[0];
+ if(!entry)entry=entries[0];
  if(!entry)return;
  let [name,s]=entry;
- if(s.udp===(t.i===0))return;
+ if(s.udp&&t.i===0&&(name==='s'||name==='t'))return;
+ if(!s.udp&&t.i===1&&py.names.get('a')?.peer===py.names.get('b')&&(name==='a'||name==='b'))return;
  if(s.udp){
   if(s.queue.length)return ['Read one datagram',name+'.recvfrom('+Math.max(1,s.queue[0][0].length)+')'];
   return ['Inspect UDP','ss -lun']
@@ -6712,6 +6713,7 @@ function alternateQueue(t){
  if(s.buf.length)return ['Read stream bytes',name+'.recv(2)'];
  if(s.eof)return ['Stream EOF observed',''];
  if(s.peer.closed||s.peer.shut)return ['Check stream EOF',name+'.recv(1)'];
+ if(!py.watch&&!s.shut&&!s.peer.buf.length)return ['Send sample bytes',name+'.sendall(b"KERNEL")'];
  return ['Inspect stream','ss -xan']
 }
 
