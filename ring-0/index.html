@@ -6172,7 +6172,7 @@ function splitTiles(t){
 function udpSendTiles(t){
  if(t.repair?.portCall){
   let bind=t.repair.portCall==='bind';
-  return '<span class="wireDecode"><span>Call<strong>'+t.repair.portCall+'</strong></span><span>Port<strong>Invalid</strong></span><span>Result<strong>'+(bind?'No bind':'No send')+'</strong></span></span>'
+  return '<span class="wireDecode"><span>Call<strong>'+t.repair.portCall+'</strong></span><span>'+(t.repair.addressKind?'Address<strong>'+esc(t.repair.addressKind):'Port<strong>Invalid')+'</strong></span><span>Result<strong>'+(bind?'No bind':'No send')+'</strong></span></span>'
  }
  let sent=t.udpSend;
  if(!sent)return '';
@@ -6275,6 +6275,27 @@ function packetBytes(raw,q){
 
 
  
+
+
+ function addressProblem(ctx,source,block,start,op,tuple){
+  let m=tuple?.match(/^\(\s*(['"])([\w.:-]{1,64})\1\s*,\s*\d+\s*\)$/);
+  if(!m||m[2]==='localhost'||m[2]==='127.0.0.1')return;
+  let host=m[2],bind=op==='bind',quad=validQuad(host),local=quad&&host.startsWith('127.'),broadcast=host==='127.255.255.255';
+  if(local&&!broadcast&&!bind)return;
+  let kind=!quad?'Format':broadcast?'Broadcast':'Lab scope';
+  let advice=!quad?(/^[\d.-]+$/.test(host)?'Use four decimal parts from 0 to 255 without leading zeros.':'This simulator accepts dotted IPv4 and localhost. It does not resolve other names or IPv6.'):
+   broadcast?'This is the loopback broadcast address. The lab models unicast only.':
+   local?'This is a loopback address. The simulated listener only binds to 127.0.0.1.':
+   'This IPv4 address is outside the loopback range used in this socket lab.';
+  let head=block?block.header+'\n':'',tail=source.slice(start),code=block?head+source+block.end:tail;
+  let match=tail.match(/\(\s*(["'])([\w.:-]{1,64})\1\s*,\s*\d+\s*\)\s*\)/);
+  if(match&&match[2]===host&&code.length<=12000&&code.split('\n').length<=300){
+   let from=head.length+(block?start:0)+match.index+match[0].indexOf(match[1])+1;
+   ctx.repair={portCall:op,addressKind:kind,code,line:code.slice(0,from).split('\n').length,from,to:from+host.length}
+  }
+  ctx.note=advice+' Try 127.0.0.1 with the same port.';
+  return '[simulation] '+(bind?'No address bound.':'No packet sent.')+' '+kind+'.'
+ }
 
  function portProblem(ctx,source,block,start,op,tuple){
   let m=tuple?.match(/^\(\s*["'](?:localhost|127\.[\d.]+)["']\s*,\s*(-?\d+(?:\.\d+)?|"[^"]*"|'[^']*')\s*\)$/);
@@ -6579,7 +6600,8 @@ function socketPython(ctx,source,trace=false,interactive=false,block=null){
 
    let sendArgs=['send','sendall','sendto'].includes(op)&&args.match(/^(b(["'])(?:\\.|(?!\2)[^\\])*\2)(?:\s*,\s*(.+))?$/);
    if(s.udp&&(op==='bind'||op==='sendto')){
-    let issue=portProblem(ctx,source,block,statementStart,op,op==='bind'?args:sendArgs?.[3]);
+    let endpoint=op==='bind'?args:sendArgs?.[3];
+    let issue=addressProblem(ctx,source,block,statementStart,op,endpoint)||portProblem(ctx,source,block,statementStart,op,endpoint);
     if(issue)fail(issue)
    }
    let dest=sendArgs?.[3],tuple=dest&&/^(?:\(.+,.+\)|\w+\.getsockname\(\))$/.test(dest);

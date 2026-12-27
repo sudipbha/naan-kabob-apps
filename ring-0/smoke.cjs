@@ -8050,4 +8050,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('UDP port errors highlight the original argument before binding or sending, while valid closed ports still count a send.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let bind of [false,true])for(let ip of ['127.0.0.300','127.0.0.02','127.1','::1','192.0.2.10','127.255.255.255','example.org','127.0.0.2']){
+  openTerminal(0,'lab',0,9000,4);let t=activeTerm,lines=t.prompts[0].split(nl);
+  let index=bind?3:6;lines[index]=lines[index].replace('127.0.0.1',ip);
+  shellSubmit(lines.join(nl));
+  if(!bind&&ip==='127.0.0.2'){
+   assert.ok(!t.repair&&t.udpPrompt&&t.packets===1)
+  }else{
+   let f=t.repair;assert.equal(f.code.slice(f.from,f.to),ip);
+   assert.equal(f.line,index+1);assert.equal(t.packets,0);
+   assert.ok(udpSendTiles(t).includes('Address'));
+   assert.equal(f.addressKind,ip==='127.255.255.255'?'Broadcast':validQuad(ip)?'Lab scope':'Format');
+   shellSubmit(f.code.slice(0,f.from)+'127.0.0.1'+f.code.slice(f.to));
+   assert.ok(t.datagramMatch&&t.packets===1)
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('16 bind and send examples separate address format, simulation scope, broadcast and valid loopback aliases.')
+ }
+
 `);
