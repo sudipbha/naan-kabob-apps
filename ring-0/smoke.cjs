@@ -5214,4 +5214,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Address scope, device and family filters passed.')
  }
 
+
+ {
+ openTerminal(0,'lab');let t=activeTerm,saved=JSON.stringify(state);
+ let i=t.prompts.indexOf('ip -br addr scope host');assert.ok(i>0);
+ shellInsert(i);shellSubmit();assert.ok(shellGuide(t).startsWith('<button')&&shellGuide(t).split('</button>')[0].includes('scope global'));
+ shellSubmit('ip -br addr scope global');assert.ok(shellGuide(t).split('</button>')[0].includes('ip route get 192.0.2.10'));
+ shellSubmit('ip route get 192.0.2.10');assert.equal(t.routeView.dev,'lo');
+ shellSubmit('ip -6 addr scope global');assert.ok(shellGuide(t).split('</button>')[0].includes('Remove filters'));
+ shellSubmit('ip -br addr');assert.ok(shellGuide(t).split('</button>')[0].includes('ip route get 127.0.0.1'));
+ shellSubmit('ip -br addr scope host');shellSubmit('clear');assert.ok(!t.scopeNext);
+ assert.equal(JSON.stringify(state),saved);modal.close();activeTerm=null;
+ console.log('Guided address comparison leads to a local route for the host’s own Ethernet IP.')
+ }
+
 `);

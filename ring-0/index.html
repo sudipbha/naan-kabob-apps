@@ -5984,7 +5984,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
  let sample=advanced?`./experiment ${x} ${y}`:report?'./compare':labs[i][3];
  let py=sample.match(/(?:strace .*? )?python3 - <<'PY'[\s\S]*?\nPY/);
  let prompts=advanced?[sample,'./experiment --help','./experiment 0 0']:report?['./compare','./compare 2']:[
-  ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1','nstat -az'],
+  ['ip -br addr',py?.[0],'python3','ip -s link show lo','ping -c 1 127.0.0.1','nstat -az','ip -br addr scope host'],
   [py?.[0],'python3','ss -xan'],
   ['getconf PAGESIZE',py?.[0]],
   [py?.[0],'ip -s link show lo'],
@@ -6891,7 +6891,12 @@ function interfaceReport(t,cmd){
    for(let side of ['RX','TX'])out.push(side+': '+'bytes'.padStart(bw-4)+' '+'pkts'.padStart(pw)+' err drop',String(bytes).padStart(bw)+' '+String(packets).padStart(pw)+'   0    0')
   }
  }
- if(scope)t.note=!out.length?'No matching addresses here. Try ip -br addr to remove the filters.':scope==='host'?'Scope host means the address is local to this machine. Compare with ip -br addr scope global.':'Scope global can reach beyond this host. It does not guarantee internet access. Compare with ip -br addr scope host.';
+ if(scope&&!t.ns&&t.kind==='lab'&&t.i===0){
+  if(!out.length)t.scopeNext='ip -br addr';
+  else if(scope==='host')t.scopeNext='ip -br addr scope global';
+  else t.nextRoute='192.0.2.10'
+ }
+ if(scope)t.note=!out.length?'No matching addresses here. Try ip -br addr to remove the filters.':scope==='host'?'Scope host means the address is local to this machine. Compare with ip -br addr scope global.':'Scope global can reach beyond this host. It does not guarantee internet access. Which device handles a packet to your own eth0 address?';
  return out.join('\n')
 }
 
@@ -6938,6 +6943,7 @@ function routeTiles(t){
 }
 function routeButton(t){
  if(t.kind!=='lab'||t.i!==0)return '';
+ if(t.scopeNext)return `<button onclick="shellWrite('${t.scopeNext}')">${t.scopeNext==='ip -br addr'?'Remove filters':'Compare'} · ${t.scopeNext}</button>`;
  if(t.nextTable)return `<button onclick="shellWrite('ip route show table local')">Compare · ip route show table local</button>`;
  if(!t.nextRoute)return '';
  return `<button onclick="shellWrite('ip route get ${t.nextRoute}')">${t.routeView?'Compare':'Try'} · ip route get ${t.nextRoute}</button>`
@@ -6970,7 +6976,7 @@ function udpStats(t,cmd){
  }
 
 function terminalLine(t,line){
- t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.nextTable=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.scopeNext='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
  if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
@@ -7153,7 +7159,7 @@ function terminalRun(t,input,cleaned=false){
  }
  t.readSplit=null;
  if(!t.repair?.freePort||!secondShell(input))t.repair=null;
- t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.scopeNext='';t.showNet=false;
  t.layoutView=null;
  t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
@@ -7753,7 +7759,7 @@ function refreshCommands(t){
   if(t.pending||t.python&&!secondShell(raw)||raw.length>100||/[\r\n]/.test(raw)||!/^Practice (?:shell:|ip:|ss:|counters:|ping )/.test(out))return;
   let line=raw.trim().replace(/\s+/g,' ');
   if(!/^[\w .\u2010-\u2015\u2212-]+$/.test(line))return;
-  let options=['ip -br addr','ip -br address','ip -br link','ip addr show lo','ip addr show dev lo','ip -s link show lo','ip route','ip route show table local','ip route get 127.0.0.1','ss -lun','ss -xan','nstat -az','ping -c 1 localhost','ping -c 1 127.0.0.1','python3','python3 --version','getconf PAGESIZE','uname -r'];
+  let options=['ip -br addr scope host','ip -br addr scope global','ip -br addr','ip -br address','ip -br link','ip addr show lo','ip addr show dev lo','ip -s link show lo','ip route','ip route show table local','ip route get 127.0.0.1','ss -lun','ss -xan','nstat -az','ping -c 1 localhost','ping -c 1 127.0.0.1','python3','python3 --version','getconf PAGESIZE','uname -r'];
   let normalized=line.toLowerCase().replace(/[\u2010-\u2015\u2212]/g,'-');
   let hits=options.filter(c=>(!t.python||secondShell(c))&&c.replace(/\D/g,'')===line.replace(/\D/g,'')&&nearCommand(normalized,c.toLowerCase()));
   let pick=hits.find(c=>c.toLowerCase()===normalized)||(hits.length===1&&hits[0]);
