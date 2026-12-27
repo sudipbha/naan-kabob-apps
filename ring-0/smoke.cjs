@@ -1922,7 +1922,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   for(let bound of [33,34])for(let ge of [false,true])for(let marker of [7,8]){
    let t=labConsole(5),op=ge?'>=':'>',guard=bound+' '+op+' end';
    let test=terminalRun(t,'./check-bounds '+bound+(ge?' ge':' gt'));
-   assert.ok(test.includes((bound===33?ge:!ge)?'4/4 passed':'3/4 passed'));
+   assert.ok(test.includes(bound===33&&!ge?'0 frames tested':(bound===33?ge:!ge)?'4/4 passed':'3/4 passed'));
    assert.ok(boundaryTiles(t).includes('Model')&&boundaryCompare(t).includes('Compare'));
    let output=terminalRun(t,t.sample.replace('34 > end',guard).replace('frame[33] = 7','frame[33] = '+marker));
    assert.equal(t.boundary.marker,marker);assert.equal(t.boundary.bound,bound);assert.equal(t.boundary.ge,ge);
@@ -5499,6 +5499,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  }
  assert.equal(JSON.stringify([state,storage]),saved);
  console.log('Eight Lab 06 guard rebuilds keep source, object, load rejection and exact-fit results distinct.')
+ }
+
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(5,'lab');let t=activeTerm;
+ shellSubmit('clear');shellSubmit('./check-bounds 33 gt');let out=$('#shellLog').textContent;
+ assert.ok(out.includes('Load rejected')&&out.includes('0 frames tested')&&!out.includes('passed')&&!out.includes('[ok]'));
+ assert.ok(out.includes('33 B')&&out.includes('UNSAFE'));
+ let tiles=boundaryTiles(t);assert.ok(tiles.includes('Predictions only')&&!tiles.includes('✓'));
+ for(let j=0;j<3;j++){inspectGuard(j);assert.ok($('#guardMath').innerHTML.includes('Prediction only'))}
+ shellSubmit('clear');shellSubmit('./check-bounds 34 ge');
+ assert.ok($('#shellLog').textContent.includes('3/4 passed')&&!t.boundary.blocked);assert.ok(boundaryTiles(t).includes('Need DROP'));
+ shellSubmit('clear');shellSubmit('./check-bounds 34 gt');
+ assert.ok($('#shellLog').textContent.includes('4/4 passed')&&!t.boundary.blocked);
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Blocked verifier examples show predictions without passing scores. Valid exact-fit errors still score separately.')
  }
 
 `);
