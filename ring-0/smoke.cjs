@@ -7590,4 +7590,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('42 lookup policies distinguish NULL, valid zero, the last slot and a one-past index without recording a trial.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(3,'rig',p);let t=activeTerm;
+  for(let n=0;n<=4;n++)for(let branch of ['return','submit','discard'])for(let miss=0;miss<=4;miss++){
+   shellSubmit('./experiment --reserve '+n+' '+branch+(miss?' '+miss:''));
+   let run=t.replay,r=run.reserve;
+   assert.equal(r.sent+r.dropped+r.open+Number(!!miss),4);
+   assert.equal(r.open,branch==='return'?4-n-Number(miss>n):0);
+   if(miss){
+    if(!r.first)assert.equal(shellGuide(t).includes('hidden branch'),n!==p+2||branch!=='discard');
+    assert.equal(run.at,miss-1);
+    assert.equal(run.reads[miss-1].cells[1][1],'skip')
+   }else assert.equal(!r.first,n===2+p&&branch==='discard');
+   if(r.first){replayMoment(r.first-1);assert.ok(run.reads[run.at].cells[1][2])}
+   assert.ok(!t.lastTrial)
+  }
+  for(let arg of ['','5 submit','2 free','3 discard 0','2 discard 5'])assert.ok(terminalRun(t,'./experiment --reserve '+arg).includes('usage'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('150 reservation scenarios distinguish misses, ownership leaks, invalid submissions and lost valid records.')
+ }
+
 `);

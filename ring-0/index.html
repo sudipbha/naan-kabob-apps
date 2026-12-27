@@ -2234,6 +2234,43 @@ const rigBrief=[
  function slotDecision(n,mode,cut){
   return n===null?['fault','skip','zero'][mode]:n<=cut?'read':'skip'
  }
+
+ function reserveRun(t,arg){
+  let m=arg.match(/^([0-4])\s+(return|submit|discard)(?:\s+([1-4]))?$/);
+  if(!m){
+   t.note='Choose the number of leading submissions and the fallback action. Optionally make one reservation fail.';
+   return 'usage: ./experiment --reserve N return|submit|discard [MISS]   (N 0–4, MISS 1–4)'
+  }
+  let n=+m[1],other=m[2],miss=+(m[3]||0),quota=t.part?3:2;
+  let lines=['id  reserve  action   expected'],reads=[],first=0,open=0,sent=0,dropped=0;
+  for(let i=1;i<=4;i++){
+   let held=i!==miss,want=!held?'skip':i<=quota?'submit':'discard',actual=!held?'skip':i<=n?'submit':other;
+   if(actual==='return')open++;
+   if(actual==='submit')sent++;
+   if(actual==='discard')dropped++;
+   let bad=actual!==want;
+   if(!first&&bad)first=i;
+   let caption=!held?'No reservation exists. Count the miss and skip the payload. There is nothing to discard.':
+    actual==='return'?'Returning leaves a live reservation. This path would block verification. Close it with '+want+'.':
+    bad?actual==='submit'?'This record failed validation. Submit releases it but also publishes invalid data.':'Discard releases the reservation but loses a valid record.':
+    actual==='submit'?'Validation passed. Submit publishes the record and ends ownership.':'Validation failed. Discard ends ownership without publishing.';
+   reads.push({sourceCall:'Attempt '+i+' · '+(!held?'reserve → NULL':i<=quota?'validation passed':'validation failed'),cells:[['Reserve',held?'held':'NULL'],['Action',actual,bad],['Expected',want]],caption});
+   lines.push(i+'   '+(held?'held':'NULL')+'     '+actual.padEnd(9)+want)
+  }
+  t.replay={unit:'Attempt',count:3,start:(miss||first||1)-1,compare:true,reads,reserve:{n,other,miss,first,open,sent,dropped,quota}};
+  t.note='Model only. Attempts 1…'+quota+' carry valid data. '+(miss?'A missed attempt does not renumber later records.':open?'An open reservation can prevent the whole program from loading.':'Check validity as well as ownership.');
+  return lines.join('\n')+`\nModel totals · submit ${sent} / discard ${dropped} / open ${open} / miss ${+!!miss}`
+ }
+ function reserveNext(run){
+  let {n,other,miss,first,quota}=run.reserve;
+  if(first&&run.at!==first-1)return `<button onclick="replayMoment(${first-1});showShellWork(true)">Inspect mismatch · attempt ${first}</button>`;
+  if(!first&&miss&&(n!==quota||other!=='discard'))return `<button onclick="shellWrite('./experiment --reserve ${n} ${other}')">Remove the miss · test the hidden branch</button>`;
+  if(!first&&miss)return '<button onclick="modal.close()">Return to experiment · check all four successes</button>';
+  let args=first?n!==quota?quota+' '+other:n+' discard':n+' '+other+' '+quota;
+  let label=first?n!==quota?'Align the validation cutoff':'Discard rejected records':'Fail reservation '+quota+' · compare';
+  return `<button onclick="shellWrite('./experiment --reserve ${args}')">${label}</button>`
+ }
+
  function lookupRun(t,arg){
   let match=arg.match(/^(read|skip|zero)\s+([0-6])$/);
   if(!match){
@@ -7568,7 +7605,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8805,6 +8842,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===3&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reserve(?:\s+(.+))?$/)))return reserveRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===2&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--lookup(?:\s+(.+))?$/)))return lookupRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===14&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hist(?:\s+(.+))?$/)))return histRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===8&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--rcu(?:\s+(.+))?$/)))return graceRun(t,m[1]||'');
@@ -9267,6 +9305,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===3&&part<2)t.prompts.push('./experiment --reserve '+[0,2,3,4][x]+' '+['return','submit','discard'][y]);
  if(kind==='rig'&&i===2&&part<2)t.prompts.push('./experiment --lookup '+['read','skip','zero'][x]+' '+[0,3,5,6][y]);
  if(kind==='rig'&&i===14&&part<2)t.prompts.push('./experiment --hist '+(part?31:12));
  if(kind==='rig'&&i===8&&part<2)t.prompts.push('./experiment --rcu '+[1,2,4][x]+' '+[3,6,8,10][y]);
@@ -9595,6 +9634,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.reserve&&t.menuButtons)return commandChoices(reserveNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.lookup&&t.menuButtons)return commandChoices(lookupNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.hist&&t.menuButtons)return commandChoices(histNext(t.replay.hist),t.menuButtons.join(''));
   if(t.replay?.grace&&t.menuButtons)return commandChoices(graceNext(t.replay),t.menuButtons.join(''));
@@ -9776,6 +9816,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   reserve:['Trace reservations','Follow four attempts. Add a final number from 1 to 4 to simulate a failed reservation.'],
    lookup:['Trace a lookup','Compare a missing key with a real slot zero. Change the miss rule and index cutoff separately.'],
    hist:['Edit a delay','Replace one delay in milliseconds. Compare the raw rank with cumulative counts.'],
    sample:['Trace samples','Step through the visited phases and predict the next one.'],
