@@ -7096,11 +7096,41 @@ function counterWords(part){return part?['0','1','sum']:['r0','r1','w0','w1']}
   return panelFX(body,`Read and write order. ${spoken.join('. ')}. ${result}.`,111)
  }
 
+
+ function slotPicture(run,at,slots){
+  let prior=at===run.count&&run.priorSlots,rows=prior?[prior,slots]:[slots];
+  let total=slots[0]+slots[1],sum=run.taps[at-1]===2;
+  let title=prior?'Same total · different split':sum?'Sum both CPU slots':'One event increments one slot';
+  let body=labelFX(180,17,title,paleFX,15);
+  rows.forEach(([a,b],row)=>{
+   let y=26+row*36;
+   body+=labelFX(5,y+17,prior&&!row?'Before':'Now',paleFX,14,'start');
+   body+=boxFX(65,y,208,23,'#42516c','#0a1524',4);
+   if(total&&total<=12){
+    let w=208/total;
+    for(let j=0;j<total;j++){
+     let c=j<a?mintFX:iceFX;
+     let tile=boxFX(66+j*w,y+1,w-2,21,c,'#132840',3)+labelFX(65+(j+.5)*w,y+17,j<a?'0':'1',c,14);
+     let fresh=!prior&&((run.taps[at-1]===0&&j===a-1)||(run.taps[at-1]===1&&j===total-1));
+     body+=fresh?moverFX(tile,0,-6):tile
+    }
+   }else if(total){
+    let w=208*a/total;
+    if(a)body+=boxFX(65,y,w,23,mintFX,mintFX,1);
+    if(b)body+=boxFX(65+w,y,208-w,23,iceFX,iceFX,1)
+   }
+   body+=labelFX(314,y+17,a+' + '+b,paleFX,14)
+  });
+  let y=rows.length*36+41;
+  body+=labelFX(65,y,'CPU 0',mintFX,15)+labelFX(174,y,'CPU 1',iceFX,15)+labelFX(288,y,'Total '+total,paleFX,15);
+  return panelFX(body,title+'. '+rows.map(([a,b],i)=>(prior&&!i?'Before':'Now')+`, CPU 0 counted ${a}, CPU 1 counted ${b}.`).join(' '),y+9)
+ }
+
 function counterMoment(run,at){
  let {model:m,trace,problem}=labEngine(6,run.part,run.taps.slice(0,at),true);
  let caption=trace.at(-1)||'Before the first operation.';
  let tap=run.taps[at-1],sourceCall=at?'Step '+at+' · '+counterWords(run.part)[tap]:'';
- if(run.part)return {cells:[['CPU 0',m.slots[0]],['CPU 1',m.slots[1]],['Total',m.slots[0]+m.slots[1],problem]],caption,sourceCall};
+ if(run.part)return {bar:slotPicture(run,at,m.slots),cells:[['CPU 0',m.slots[0]],['CPU 1',m.slots[1]],['Total',m.slots[0]+m.slots[1],problem]],caption,sourceCall};
  let lost=m.wrote.every(Boolean)&&m.shared===11;
  let cells=m.reg.map((v,i)=>{
   let stale=!m.wrote[i]&&v!==null&&v!==m.shared;
@@ -7453,6 +7483,7 @@ function compareSchedule(t,part,tokens,m,rows){
   let total=m.slots[0]+m.slots[1];
   if(!total||tokens.at(-1)!=='sum')return;
   if(prev?.part===part&&prev.total===total&&prev.split!==m.slots[0]){
+   run.priorSlots=[prev.split,total-prev.split];
    rows.push(`Same total ${total}: [${prev.split}, ${total-prev.split}] → [${m.slots.join(', ')}]`);
    t.note='The total stayed at '+total+'. Check which CPU handled the event that moved.'
   }

@@ -7332,4 +7332,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));console.log(n+' two-CPU timeline positions expose overwritten increments without revealing future reads.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;openTerminal(6,'lab',1);let t=activeTerm;
+ for(let n=1;n<=79;n++){
+  let tokens=Array.from({length:n},(_,j)=>j%2);
+  shellSubmit('./counter slots '+tokens.join(' ')+' sum');
+  let next=t.replay.compareCommand;assert.ok(next);shellSubmit(next);
+  let run=t.replay;
+  assert.ok(run.priorSlots);assert.equal(run.priorSlots[0],Math.ceil(n/2));
+  for(let i of [0,n,run.count]){
+   let pic=counterMoment(run,i).bar;
+   assert.equal(pic.includes('Same total'),i===run.count);assert.ok(pic.includes('Total '+(i?n:0)));
+   assert.ok(!pic.includes('NaN')&&!pic.includes('undefined'));count++
+  }
+ }
+ shellSubmit('reset');shellSubmit('./counter slots 0 0 1 1 1 sum');assert.ok(!t.replay.priorSlots);
+ shellSubmit('./counter slots 0 1 sum');assert.ok(!t.replay.priorSlots);
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' per-CPU replay views show only completed comparisons with equal totals and clear them after reset.')
+ }
+
 `);
