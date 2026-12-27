@@ -544,7 +544,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
 .proofNote ol{padding-left:22px;margin:0}.proofNote>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.proofNote button{flex:1;min-height:44px}.proofNote [aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#10352f}.proofNote [aria-pressed="true"]::before{content:"✓ "}.reviewRefs summary,.reviewRefs a{display:block;padding:12px 0;min-height:44px;cursor:pointer;color:var(--mint)}
 .reviewRefs summary{list-style:inside;display:list-item}
-.dockFloor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;width:100%;margin:10px 0 6px}.dockFloor span{text-align:center;font:12px/24px monospace;background:#1f3240;color:#b9ccd7;border-radius:5px}.dockFloor .online{background:#7cf8cc;color:#06231f;font-weight:bold}@media(max-width:430px){.dockFloor{grid-template-columns:repeat(6,minmax(0,1fr))}}</style></head><body>
+.dockFloor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;width:100%;margin:10px 0 6px}.dockFloor span{text-align:center;font:12px/24px monospace;background:#1f3240;color:#b9ccd7;border-radius:5px}.dockFloor .online{background:#7cf8cc;color:#06231f;font-weight:bold}@media(max-width:430px){.dockFloor{grid-template-columns:repeat(6,minmax(0,1fr))}}.recallLight{background:#123d35;border:1px solid #66f1b9;color:#a5ffdb;border-radius:12px;padding:14px;font-weight:bold}#blitzClock:empty{display:none}@media(prefers-reduced-motion:no-preference){html:not([data-still="yes"]) .recallLight{animation:recallOn .5s ease-out}}@keyframes recallOn{from{box-shadow:0 0 0 0 #66f1b986}to{box-shadow:0 0 0 14px transparent}}</style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
@@ -1065,7 +1065,7 @@ function sound(name='tap',delay=0){
  bonus:[[330,330,0,.2,.085],[494,494,.11,.3,.08],[660,660,.22,.3,.085],[988,988,.34,.52,.075]]
  };
  for(let [a,b,t,l,p,h] of shapes[name]||shapes.tap)pingTone(a,b,delay+t,l,p,h)
- if(!state.ambience||name==='tap'||name==='bonus')return;
+ if(!state.ambience||name==='tap'||name==='bonus'||['warm','decision','explain','fault','duty','proof','play','outcome'].includes(screen))return;
  let low=/fail|dropped|truncated/.test(name),hz=low?106:name==='rest'?175:name==='travel'?151:133;
  if(ctx.currentTime+delay>lastAir||low||name==='rest'){
  lastAir=ctx.currentTime+delay+.32;
@@ -1098,12 +1098,12 @@ function particles(target){
  if(!motionOK())return;let r=target.getBoundingClientRect();
  for(let i=0;i<30;i++){let el=document.createElement('i');el.className='particle';el.style.cssText='top:'+(r.top+r.height/2)+'px;left:'+(r.left+r.width/2)+'px;background:'+mix(skins)[0][1]+';--x:'+(Math.random()-.5)*330+'px;--y:'+(Math.random()*235-165)+'px';document.body.append(el);setTimeout(()=>el.remove(),820)}
 }
-const xp=()=>Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50+Object.keys(state.defended||{}).length*75+Object.values(state.research||{}).reduce((n,d)=>n+([0,25,50,100][d.level]||0),0), done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
+const xp=()=>recallCredits().score+Object.keys(state.passed).length*25+Object.keys(state.labStars||{}).length*50+Object.keys(state.defended||{}).length*75+Object.values(state.research||{}).reduce((n,d)=>n+([0,25,50,100][d.level]||0),0), done=i=>Array.from({length:5},(_,j)=>state.passed[i*5+j]).filter(Boolean).length;
 const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pilot','Research Trainee','Trace Explorer','Kernel Analyst','Lab Specialist','Experiment Lead','Research Fellow','Principal Investigator','Ring Keeper','Lab Navigator','Trace Lead','Data Steward','Methods Lead','Protocol Designer','Replication Lead','Systems Researcher','League Champion'][Math.min(20,Math.floor(xp()/300))];
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
-function leave(){if(screen==='explain'){let input=$('#ownInput');if(input)input.value='';tutor=null}pendingEditor=null;detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
+function leave(){clearInterval(blitzPulse);if(screen==='explain'){let input=$('#ownInput');if(input)input.value='';tutor=null}pendingEditor=null;detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
 function go(n){pathHome()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -3740,7 +3740,7 @@ const reviewPacks=reviewSource.split('\n\n').map(block=>{
   let tomorrow=!good||q.assisted?' A different case is due tomorrow.':' '+next;
   leave();screen='outcome';head();
   main.innerHTML=`<section class="journey deck stack"><span class="label">Warm-up · ${esc(name)}</span><h1>${esc(title)}</h1>
-    <p>${esc(evidence)}</p>
+    ${good&&!q.assisted?memoryLight(q):''}<p>${esc(evidence)}</p>
     ${!good?`<div class="info"><b>${esc(q.answer||name)}</b></div>`:''}
     ${q.gloss&&(!good||q.showGloss)?`<small>${esc(q.gloss)}</small>`:''}
     <small>${esc(tomorrow)}</small>${warmSources(q)}${wayNext()}</section>`;
@@ -4152,11 +4152,11 @@ Reproducible report|Which deliverable should include raw paired results, protoco
   leave();trail=liveCheck=null;screen='warm';head();
   let q=warmTask={i,version:warmVersion(state,i,plan.day),...reviewTask(i,rec,plan.day),audit:evidenceFor(i,rec)};
   main.innerHTML=`<section class="journey deck stack"><span class="label">Warm-up ${plan.done+1} of ${plan.done+plan.queue.length} · Week ${w+1}</span>
-   <small>${stageLabels[q.stage]||'Fresh example'} · Think it through before you choose.</small>
+   <small id="blitzClock"></small><small>${stageLabels[q.stage]||'Fresh example'} · Think it through before you choose.</small>
    <h1>${esc(q.prompt)}</h1>
    ${q.choices.map((choice,index)=>`<button class="secondary" style="white-space:normal;text-align:left;min-height:48px" onclick="answerWarm(${index})">${esc(choice.label)}</button>`).join('')}
    <button class="wayMore" onclick="answerWarm(-1)">Hint · review again tomorrow</button>
-   <p id="warmClue" aria-live="polite"></p></section>`
+   <p id="warmClue" aria-live="polite"></p></section>`;runBlitzClock()
  }
  function answerWarm(index){
   let q=warmTask;
@@ -4372,6 +4372,7 @@ function noteStep(kind,i,part){
  }
 
 function combineProofs(a,b,c){
+ if(a.quests?.packetReader||b.quests?.packetReader)c.quests.packetReader=true;
  for(let [k,v] of Object.entries(b.quests||{})){
   if(!/^dock[0-9]+_[01]$/.test(k))continue;
   let u=a.quests?.[k];
@@ -4633,6 +4634,95 @@ for(let [k,[problem,truth,error]] of lateRows.entries()){
  let [name,one,two]=ideaBank[k+60];
  dockCases.push([problem,'Operator assumption · '+error,one,'Check '+name.toLowerCase(),truth,two])
 }
+let blitzPulse=null,packetPick=null;
+function creditForRecall(rec,until=Infinity){
+ let start=rec.first,total=0,latest=0,long=0;
+ for(let [day,result] of rec.days){
+  if(day>until)break;
+  let gap=day-start;
+  latest=result?0:gap>=30?90:gap>=11?35:gap>=4?15:5;
+  if(latest===90)long++;
+  total+=latest;if(result)start=day
+ }
+ return {total,latest,long}
+}
+function recallCredits(data=state){
+ let score=0,long=0,hits=0;
+ for(let [key,rec] of Object.entries(data.quests||{})){
+  if(!/^recall[0-9]+$/.test(key)||!rec?.days?.length)continue;
+  let reward=creditForRecall(rec);score+=reward.total;long+=reward.long;
+  hits+=rec.days.filter(v=>!v[1]).length
+ }
+ return {score,long,hits}
+}
+function weeklyShifts(data=state,day=localDay()){
+ let weekday=(new Date(day*86400000).getUTCDay()+6)%7;
+ return dutyRecords(data).filter(r=>r.day>=day-weekday&&r.day<=day).length
+}
+function shiftBadges(){
+ let credits=recallCredits(),count=dutyRecords().length;
+ return [
+  ['On the dock',count>0,'Complete one shift'],
+  ['Recall',credits.hits>=1,'Remember an idea without help'],
+  ['Three stations',medals()>=3,'Earn both stars at three stations'],
+  ['Long memory',credits.long>0,'Recall after at least 30 days'],
+  ['Packet reader',!!state.quests?.packetReader,'Predict a packet outcome'],
+  ['Evidence',count>=10,'Complete ten shifts on any schedule']
+ ]
+}
+function earnedBadges(){return medals()+shiftBadges().filter(b=>b[1]).length}
+function showShiftAwards(){
+ let d=dutyNow();if(!d||d.phase!=='out')return;
+ dockScene(d,'Trophy room',`<p>${xp()} XP · ${weeklyShifts()} shifts this week</p>
+ ${shiftBadges().map(([label,ok,why])=>'<div class="info"><b>'+esc((ok?'✓ ':'')+label)+'</b><br>'+esc(why)+'</div>').join('')}
+ <p>Lab badges · ${medals()} of 12</p>${dockStory.map(([,name],w)=>labCount(w)===2?'<span class="mint">✓ '+esc(name)+'</span>':'').join('')}
+ <button class="primary" onclick="pathHome()">Back home</button>`)
+}
+function memoryLight(q){
+ let c=creditForRecall(state.quests[ideaKey(q.i)]);
+ let name=dockStory[Math.floor(q.i/5)]?.[1]||'Test bench';
+ return `<div class="recallLight" role="status">✦ ${esc(name)} · +${c.latest} XP${c.latest===90?' · 30+ day recall':''}</div>`
+}
+function blitzSeconds(){
+ let d=dutyNow();
+ if(!d?.blitzEnd||d.phase!=='work')return 0;
+ return Math.max(0,Math.min(60,Math.ceil((d.blitzEnd-Date.now())/1000)))
+}
+function runBlitzClock(){
+ clearInterval(blitzPulse);
+ let el=$('#blitzClock');if(!el||!blitzSeconds())return;
+ let tick=()=>{
+  let time=blitzSeconds();
+  if(!el.isConnected||!time||screen!=='warm')clearInterval(blitzPulse);
+  el.textContent=time?'Packet Blitz · '+time+' s · no speed penalty':'At your own pace'
+ };
+ tick();blitzPulse=setInterval(tick,500)
+}
+const packetWords={delivered:'Delivered in full',truncated:'Cut short',dropped:'No listener'};
+function showPacketShift(d){
+ packetPick=null;
+ let s=makeFreight(d.parcel,d.seed);
+ dockScene(d,'Packet Shift',`<p>Eli is listening for UDP on 9000. Predict the result of one send and one ordinary read.</p>
+ <div class="info">Label · <b>${s.data}</b><br>Destination · ${s.dest}<br>Room · ${s.cap} bytes</div>
+ ${mix(Object.keys(packetWords)).map(k=>incidentButton("guessPacket('"+k+"')",packetWords[k])).join('')}`)
+}
+function guessPacket(k){
+ let d=dutyNow();if(screen!=='duty'||d?.parcel==null||inPause()||!packetWords[k]||d.predicted)return;
+ packetPick=k;pickConfidence(packetWords[k],'packetSure')
+}
+function packetSure(n){
+ let d=dutyNow();if(!packetPick||!assured[n]||screen!=='duty'||inPause()||d?.parcel==null||d.predicted)return;
+ let s=makeFreight(d.parcel,d.seed),r=freightRead(s),got=packetPick===r.event;
+ if(!got)restartIdea(r.event==='dropped'?1:2,n===2);
+ else (state.quests??={}).packetReader=true;
+ let answer=packetPick;packetPick=null;
+ if(!holdDuty(d,{predicted:true}))return;
+ let explain=r.event==='dropped'?'That destination has no receiving app.':r.event==='truncated'?r.got+' arrived. The read discarded '+s.data.slice(s.cap)+'.':r.got+' fit in one read.';
+ dockScene(d,packetWords[r.event],`<p>${got?'Your forecast matched.':'You predicted “'+esc(packetWords[answer])+'”. Review due tomorrow.'}</p>
+ ${showUDP(r,r.event)}<p>${esc(explain)}</p><button class="primary" onclick="dockNext()">Next →</button>`);
+ if(r.event!=='dropped')sound('send');
+ playCue(r.event)
+}
 const dutyKey=(day,n)=>'dock'+day+'_'+n;
 function dutyNow(data=state,day=localDay()){
  let q=data.quests||{},a=q[dutyKey(day,0)],b=q[dutyKey(day,1)];
@@ -4674,7 +4764,10 @@ function showClock(d){
 }
 function clockIn(){
  let d=dutyNow();if(!d||d.phase!=='in'||inPause())return;
- if(holdDuty(d,{phase:'work'}))dockNext()
+ let known=state.quests?.recall1&&state.quests?.recall2;
+ let blitzEnd=recallPlan().queue.length?Date.now()+60000:0;
+ let packet=known&&!d.slot?{parcel:Math.floor(Math.random()*3),seed:Math.floor(Math.random()*12)}:{};
+ if(holdDuty(d,{phase:'work',blitzEnd,...packet}))dockNext()
 }
 function dutySolved(d){
  if(d.only)return teachDue()<0;
@@ -4692,6 +4785,7 @@ function dockNext(){
  if(plan.queue.length)return openWarm(plan);
  if(teachDue()>=0)return explainIdea(teachDue());
  if(d.phase==='work'){
+  if(d.parcel!=null&&!d.predicted)return showPacketShift(d);
   if(!dutySolved(d))return followPath(true);
   let isLab=pathJob(d.w,d.j).kind==='lab'&&!d.only&&!d.returning;
   d=holdDuty(d,{phase:isLab?'fixed':'clues'});if(!d)return
@@ -4751,7 +4845,7 @@ function clockOut(){
  d=holdDuty(d,{phase:'out'});if(d)showClockOut(d)
 }
 function showClockOut(d){
- dockScene(d,'Shift complete',`<p>Today you verified how to ${esc(dockCases[d.repair][3][0].toLowerCase()+dockCases[d.repair][3].slice(1))}.</p>${dockFloor()}<p>Your work is saved. This is a good place to stop.</p><button class="primary" onclick="pathHome()">Back home</button>`)
+ dockScene(d,'Shift complete',`<p>Today you verified how to ${esc(dockCases[d.repair][3][0].toLowerCase()+dockCases[d.repair][3].slice(1))}.</p>${dockFloor()}<p>Your work is saved. This is a good place to stop.</p><button class="primary" onclick="pathHome()">Back home</button><button class="secondary" onclick="showShiftAwards()">Trophy room · ${earnedBadges()} badges</button>`)
 }
 function dockExplore(w,j){
  let d=dutyNow();
@@ -4794,6 +4888,9 @@ function drawPathHome(){
  }
 
  let duty=dutyNow();
+ if(duty?.phase==='work'&&!warm&&teachDue()<0&&duty.parcel!=null&&!duty.predicted){
+  job={name:'Packet Shift'};why='Predict what arrives before the receiver reads a label.'
+ }
  if(duty?.phase==='out'){
   job={name:'Shift complete'};why='Your repairs are saved. Stop here for today.';status=''
  }else if(duty?.phase==='in'){job={name:'Clock in at Dock 7'};why='Start your saved shift.'}
@@ -4807,7 +4904,7 @@ function drawPathHome(){
  <h1>${esc(job?.name||(time?'Rest before recall':'All topics learned'))}</h1>
  <p>${job?esc(why):time?'Your next memory check opens '+time+'.':'You solved every step and passed every delayed check.'}</p>
  ${job?`<button class="primary carry" onclick="dockNext()">${duty?.phase==='out'?'Shift summary':'Continue'} ${icon('resume')}</button>`:''}
- ${dockFloor()}<div class="wayInfo"><span>${plan.learned.length} ideas learned</span><span>${plan.weak.length} weak</span><span>${plan.pending.length} awaiting recall</span></div>
+ <div class="wayInfo"><span>${xp()} XP</span><span>${earnedBadges()} badges</span><span>${weeklyShifts()} shifts this week</span></div>${dockFloor()}<div class="wayInfo"><span>${plan.learned.length} ideas learned</span><span>${plan.weak.length} weak</span><span>${plan.pending.length} awaiting recall</span></div>
  ${status?`<small>${esc(status)}</small>`:""}
  <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`;
  if(lastHomeMarkup===html)return;
@@ -12089,7 +12186,7 @@ function validSave(s){
  }
  for(let [k,v] of Object.entries(s.quests||{})){
   if(/^dock[0-9]+_[01]$/.test(k)){
-   if(!v||!index(v.day,10000000)||!index(v.slot,2)||k!==dutyKey(v.day,v.slot)||!index(v.w,52)||!index(v.j,5)||!index(v.id,260)||!index(v.repair,260)||!index(v.seen,4)||!Number.isSafeInteger(v.time)||!Number.isSafeInteger(v.round)||v.round<0||!['in','work','clues','prove','sure','again','fixed','out'].includes(v.phase)||['prove','sure','again'].includes(v.phase)&&!index(v.pick,260)||['sure','again'].includes(v.phase)&&!index(v.claim,260))throw Error('Invalid shift state.')
+   if(!v||v.parcel!=null&&(!index(v.parcel,3)||!index(v.seed,12))||v.blitzEnd!=null&&!Number.isSafeInteger(v.blitzEnd)||!index(v.day,10000000)||!index(v.slot,2)||k!==dutyKey(v.day,v.slot)||!index(v.w,52)||!index(v.j,5)||!index(v.id,260)||!index(v.repair,260)||!index(v.seen,4)||!Number.isSafeInteger(v.time)||!Number.isSafeInteger(v.round)||v.round<0||!['in','work','clues','prove','sure','again','fixed','out'].includes(v.phase)||['prove','sure','again'].includes(v.phase)&&!index(v.pick,260)||['sure','again'].includes(v.phase)&&!index(v.claim,260))throw Error('Invalid shift state.')
   }
   if(/^outage/.test(k)){
    let n=+k.slice(6);

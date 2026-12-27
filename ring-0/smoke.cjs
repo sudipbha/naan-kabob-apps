@@ -8506,4 +8506,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Two Dock 7 shifts, evidence, repairs, resuming, daily limit, due fault and merged clock-out passed.')
  }
 
+
+ {
+ let r={first:20450,due:20451,days:[]},earned=0;
+ for(let [j,n] of returnDays.entries()){
+  r.days.push([20450+n,0,0]);let v=creditForRecall(r);
+  assert.equal(v.latest,[5,15,35,35,90,90,90][j]);earned+=v.latest;assert.equal(v.total,earned)
+ }
+ r.days.push([20780,1,1]);assert.equal(creditForRecall(r).total,earned);
+ let old=JSON.stringify(state);for(let k of Object.keys(state))delete state[k];
+ Object.assign(state,{passed:{1:true,2:true},due:{},labStars:{},defended:{},skins:[],quests:{},id:0});
+ save();let day=localDay();state.quests.recall1.due=day;save();dockNext();clockIn();assert.equal(screen,'warm');
+ assert.ok(blitzSeconds()<=60&&blitzSeconds()>0);
+ answerWarm(warmTask.choices.findIndex(c=>c.id===warmTask.i));rateWarm(1);assert.ok(main.innerHTML.includes('recallLight'));
+ dockNext();assert.equal(screen,'duty');assert.ok(main.innerHTML.includes('Packet Shift'));
+ let d=dutyNow();let result=freightRead(makeFreight(d.parcel,d.seed));guessPacket(result.event);packetSure(1);
+ assert.ok(dutyNow().predicted&&state.quests.packetReader);validSave(capture());
+ assert.ok(main.innerHTML.includes('Next →'));dockNext();assert.equal(screen,'decision');
+ assert.equal(weeklyShifts({quests:{dock21000_0:{day:21000,phase:'out'}}},21000),1);
+ assert.equal(weeklyShifts({quests:{dock21000_0:{day:21000,phase:'out'}}},21007),0);
+ for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));trail=null;
+ console.log('Blitz uses due material, Packet Shift predicts before action, 30-day memory XP and weekly totals passed.')
+ }
+
 `);
