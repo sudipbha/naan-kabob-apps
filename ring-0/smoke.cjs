@@ -5719,4 +5719,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Python frame pools replay the chosen ID and isolate out-of-range IDs from ownership-count assertions.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),t=labConsole(11);
+ for(let n=1;n<=4;n++)for(let mask=0;mask<2**n;mask++){
+  let seq=Array.from({length:n},(_,i)=>mask>>i&1?'BA':'AB');terminalRun(t,'./pairs '+seq.join(' '));
+  assert.equal(timingBars(t.replay,0),'');
+  for(let at=1;at<=n;at++){
+   let order=seq[at-1],bar=pairMoment(t.replay,at).bar,base=100+4*(at-1);
+   assert.ok(bar.indexOf('<b>'+order[0]+'</b>')<bar.indexOf('<b>'+order[1]+'</b>'));
+   assert.ok(bar.includes('<strong>'+(base+(order==='AB'?4:0))+' + 6 ns</strong>'));
+   assert.ok(bar.includes('<strong>'+(base+(order==='BA'?4:0))+' ns</strong>'));
+   assert.ok(bar.includes('gapList')&&!bar.includes('NaN'))
+  }
+ }
+ terminalRun(t,labConsole(11,'lab',1).prompts[0]);assert.ok(!pairMoment(t.replay,2).bar.includes('clockPair'));
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Thirty run schedules visualize the synthetic second-run cost without applying it to Python data.')
+ }
+
 `);
