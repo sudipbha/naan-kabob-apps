@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='stalledRing')return stalledRingReplay(trace);
  if(trace?.kind==='collector')return collectorReplay(trace);
  if(trace?.kind==='hotAudit')return hotReplay(trace);
  if(trace?.kind==='stallBudget')return stallReplay(trace);
@@ -3605,6 +3606,30 @@ function collectorReplay({bytes,cpu,field,old}){
  return panelFX(s+labelFX(180,126,eq,paleFX,17),`CPU ${cpu} begins at ${base}. Count is now at +${field}. ${eq}.`,145)
 }
 
+
+function stalledRing(a,b,n){
+ let used=a+1,free=b,old=used+free,extra=2+n%8,large=old+extra,attempts=free+(a+n)%12;
+ let saved=Math.min(extra,attempts-free);
+ return [`A ring starts with one busy head and ${a} ready records behind it. The reader cannot skip the head. Compare capacities of ${old} and ${large} records. During the stall, ${attempts} new reservations each need one slot. How many failures does the larger ring prevent?`,saved,'Compute failures for each ring separately. Every occupied slot counts, including the busy head. More capacity can save reservations while the reader still makes no progress.',{kind:'stalledRing',old,large,used,attempts}]
+}
+function stalledRingReplay({old,large,used,attempts}){
+ let u=230/large,s=labelFX(180,21,'Busy head · zero reads in both runs',paleFX,14);
+ let failed=[];
+ for(let [i,cap] of [old,large].entries()){
+  let fit=Math.min(attempts,cap-used),lost=attempts-fit,y=36+i*40;
+  failed.push(lost);s+=labelFX(19,y+19,cap,paleFX,14);
+  for(let j=0;j<cap;j++){
+   let k=!j?badFX:j<used?iceFX:j<used+fit?mintFX:'#4b5267';
+   let cell=boxFX(41+j*u,y,u-1.7,26,k,k+'55',1);
+   s+=j>=used&&j<used+fit?moverFX(cell,0,-7,20*(j-used)):cell
+  }
+  s+=labelFX(315,y+19,`${lost} fail`,lost?badFX:mintFX,13)
+ }
+ let eq=`${failed[0]} − ${failed[1]} = ${failed[0]-failed[1]} prevented`;
+ s+=labelFX(180,126,'Red busy · blue ready · green new',paleFX,14)+labelFX(180,151,eq,mintFX,16);
+ return panelFX(s,`${used} occupied. ${attempts} attempts. ${old} slots: ${failed[0]} failed. ${large} slots: ${failed[1]} failed. ${eq}. No records drained.`,169)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3633,7 +3658,8 @@ function challengeFor(w,n){
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.',{kind:'grace',start:b,ends:[c],inclusive:false}];
  case 44:return collectorOffset(a,b,n);
  case 21:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
- case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
+ case 43:return stalledRing(a,b,n);
+ case 22:case 37:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
  case 23:case 42:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:{let total=a*20+n%19;return [`Use nearest rank for p95 on ${total} sorted observations. What one-based rank is selected?`,Math.ceil(total*95/100),'Multiply by 0.95 and round up to a whole rank.',{kind:'rank',total,percent:95}]}
  case 27:{let step=n%2?a:c,period=n%2?a*b:c;return [`A pattern repeats every ${period} events. Sample every ${step} events starting at phase zero. How many phases are never sampled?`,period-period/step,'Count the visited phases before the first repeat and subtract from the period.',{kind:'phase',period,step}]}

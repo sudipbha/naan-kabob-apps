@@ -2584,4 +2584,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 45 relocated field checks cover every padding length from zero to seven and all reads stay inside the chosen value.')
  }
 
+
+ {
+ let outcomes=new Set(),values=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(43,n);
+  let fails=cap=>{let slots=t.used,miss=0;for(let j=0;j<t.attempts;j++)if(slots<cap)slots++;else miss++;return miss};
+  assert.equal(v,fails(t.old)-fails(t.large));assert.ok(readReplay(t).includes(v+' prevented'));
+  assert.ok(q!==challengeFor(43,n+1)[0]&&q!==transferCheck(43,n)[0]);
+  outcomes.add(Math.sign(t.large-t.used-t.attempts));values.add(v)
+ }
+ assert.equal(outcomes.size,3);assert.ok(values.size>=6);
+ console.log('Week 44 compares reservation failures with spare, exactly full and overloaded rings under the same head stall.')
+ }
+
 `);
