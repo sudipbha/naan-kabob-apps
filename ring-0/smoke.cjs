@@ -5358,4 +5358,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Zero-size EOF repair changes only the final argument on drained, closed streams and leaves lab progress untouched.')
  }
 
+
+ {
+ let nl=String.fromCharCode(10),saved=JSON.stringify([state,storage]);
+ openTerminal(1,'lab',1);let t=activeTerm;
+ for(let header of ['python3 - <<END','python3 <<"END"', "python3 - <<'END'"]){
+  let body=[header,'import socket','src,dst=socket.socketpair()','src.sendall(b"KERNEL")','src.close()','print(dst.recv(2))','print(dst.recv(8))'];
+  for(let zero of [false,true]){
+   let code=body.concat(zero?['print(dst.recv(0))','END']:['END']).join(nl);
+   let out=terminalRun(t,code),p=t.streamPrompt;
+   assert.ok(!out.includes('recvfrom(')&&out.includes("b'RNEL'"));
+   assert.equal(p.code,body.concat(['print(dst.recv(1))','END']).join(nl));assert.equal(p.code.slice(p.from,p.to),'1');
+   let result=terminalRun(t,p.code);
+   assert.equal(result,["b'KE'","b'RNEL'","b''"].join(nl));
+   assert.ok(t.streamPrompt.matched);assert.equal(t.streamPrompt.code,p.code)
+  }
+ }
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Six plain Python EOF retries keep custom socket names, heredoc markers and clean output.')
+ }
+
 `);

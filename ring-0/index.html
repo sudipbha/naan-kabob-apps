@@ -5401,7 +5401,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     if(!n&&op==='recv'){
      // CPython 3.12 sock_recv_guts returns before invoking the kernel for recv(0).
      chunk='';peek=false;ctx.readSplit=null;
-     ctx.streamEnd=trace&&!interactive&&!s.udp&&!s.buf&&!s.eof&&(s.peer.closed||s.peer.shut)?{name,zero:true}:null;
+     ctx.streamEnd=!interactive&&!s.udp&&!s.buf&&!s.eof&&(s.peer.closed||s.peer.shut)?{name,zero:true}:null;
      ctx.note='Python returned empty bytes without a system call. '+(s.udp?'No datagram was consumed. Request a positive size to read one.':'A zero-size request cannot confirm EOF. Try recv(1).');
      if(interactive&&!s.udp)streamOutcome(s,0,'No test');
      let left=s.udp?s.queue.length+' queued':s.buf.length+' B';
@@ -5428,7 +5428,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      captureRead(reads,s,n,peek,chunk,s.buf,sourceCall);
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
      log(`recvfrom(${s.fd}, ${byteLiteral(chunk)}, ${n}, ${peek?"MSG_PEEK":"0"}, NULL, NULL) = ${chunk.length}`);
-     if(!interactive&&trace)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
+     if(!interactive)ctx.streamEnd={name,drained:!!(n&&!peek&&chunk&&!s.buf&&(s.peer.closed||s.peer.shut)&&!s.eof),eof:!!(n&&!chunk)};
      if(interactive)streamOutcome(s,n,!n?'No test':!chunk?'EOF':peek?'Peek '+chunk.length:chunk.length+' B read');
      if(n&&!peek)s.startedRead=true;
      if(n&&!chunk)s.eof=true;
@@ -7130,12 +7130,11 @@ function terminalLine(t,line){
   return {start:row.indexOf(call)+size.index+size[0].length-size[1].length,length:size[1].length}
  }
 
-function streamEdit(t,body,end){
+function streamEdit(t,body,end,header){
  if(t.kind!=='lab'||t.i!==1||t.repair||t.python||!t.streamEnd)return;
  let rows=body.trimEnd().split('\n');
  let name=t.streamEnd.name;
  if(rows.length>=298||!streamReadRange(rows.at(-1),name))return;
- let header="strace -e trace=socketpair,sendto,recvfrom python3 - <<'"+end+"'";
  let label,at;
  if(t.streamEnd.zero){
   label='Replace 0 with 1 · Check EOF';
@@ -7264,8 +7263,8 @@ function terminalRun(t,input,cleaned=false){
    if(p.type==='py'){
     out.push(pythonFixture(t,p.body,p.trace));
     if(raw.endsWith('\n'+p.end)){
-     if(p.trace)streamEdit(t,p.body,p.end);
-     else udpEdit(t,p.body,p.end)
+     if(t.i===1)streamEdit(t,p.body,p.end,p.header);
+     else if(!p.trace)udpEdit(t,p.body,p.end)
     }
    }
    if(p.type==='ns'){
@@ -7282,7 +7281,7 @@ function terminalRun(t,input,cleaned=false){
    continue
   }
   let s=line.trim(),m;
-  if(m=s.match(/^(strace -e trace=socketpair,sendto,recvfrom )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',body:'',trace:!!m[1],end:m[2]};
+  if(m=s.match(/^(strace -e trace=socketpair,sendto,recvfrom )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',header:s,body:'',trace:!!m[1],end:m[2]};
   else if(m=s.match(/^cat > (gate\.c|run\.c) <<'EOF'$/))t.pending={type:'file',file:m[1],body:'',end:'EOF'};
   else if(s==="sudo unshare --net sh -c '")t.pending={type:'ns',body:'',end:"'"};
   else if(t.files.has('experiment.sh')&&s==='(')t.pending={type:'experiment',body:'',end:') > experiment.txt'};
