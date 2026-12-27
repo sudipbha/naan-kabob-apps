@@ -436,9 +436,11 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .memRead>span{background:#112638;color:#9de1ff;border-left:3px solid currentColor;padding:5px 7px;border-radius:6px;overflow-wrap:anywhere}
 .memRead>span+span{background:#26213e;color:#d8c6ff}
 .memBytes{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0}
+.orderRead button{display:block;padding:5px;background:#112638;color:#cde6ff;min-height:44px;overflow-wrap:anywhere;border-radius:6px;font:inherit}
+.orderRead button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--mint);background:#173d40}
 .memBytes button{background:#050b18;padding:4px;min-height:44px;min-width:44px;border-radius:6px;font:13px var(--mono)}
 .memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
-#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -5396,14 +5398,31 @@ function decodeFrame(ctx,m,order){
   (off===16?'Inner type. ':'')+(meaning?'This field identifies '+meaning+'.':v<=1500?'This field holds a frame payload length.':'This value has no protocol label in the lab.');
  return '0x'+v.toString(16)
 }
+
+function orderMath(d,high){
+ let a=d.pair[high],b=d.pair[1-high];
+ let value=parseInt(a+b,16);
+ return (high?'Little-endian':'Network order')+' · 0x'+a+b+'<br>'+parseInt(a,16)+' × 256 + '+parseInt(b,16)+' = '+value
+}
+function compareHigh(high){
+ let d=activeTerm?.decoded;
+ if(!d||inPause()||d.pair.includes(null)||![0,1].includes(high))return;
+ for(let i of [0,1])$('#wireByte'+i).setAttribute?.('aria-pressed',String(i===high));
+ let math=$('#wireMath');
+ math.innerHTML=orderMath(d,high);
+ revealMath(modal,$('#wireByte'+high),math)
+}
 function decodeTiles(t){
  let d=t.decoded;
  if(!d)return '';
- let {off,pair,order}=d;
- let cells=pair.map((v,j)=>`<span class="${v?'present':'missing'}">Byte ${off+j}<strong>${v??'missing'}</strong></span>`).join('');
- let result=pair.includes(null)?'Read stopped':esc(order)+'H → 0x'+(order==='<'?pair.slice().reverse():pair).join('');
- return '<span class="wireDecode">'+cells+'<span>Result<strong>'+result+'</strong></span></span>'
+ let {off,pair,order}=d,short=pair.includes(null),high=Number(order==='<');
+ let cells=pair.map((v,j)=>short?`<span class="${v?'present':'missing'}">Byte ${off+j}<strong>${v??'missing'}</strong></span>`:
+  `<button id="wireByte${j}" aria-label="Make byte ${off+j}, hex ${v}, the high byte" aria-pressed="${j===high}" onclick="compareHigh(${j})">Byte ${off+j}<strong>${v}</strong></button>`).join('');
+ let result=short?'Read stopped':esc(order)+'H → 0x'+(high?pair.slice().reverse():pair).join('');
+ let compare=short?'':`<small>Tap either byte to give it the × 256 place. The script stays unchanged.</small><span id="wireMath">${orderMath(d,high)}</span>`;
+ return '<span class="wireDecode orderRead">'+cells+'<span>Script<strong>'+result+'</strong></span></span>'+compare
 }
+
 
 function burstScript(cap,budget,bursts){
  return `cap = ${cap}

@@ -3939,4 +3939,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Byte selection reveals offscreen math within the terminal while keeping the chosen byte below the sticky header.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ openTerminal(3,'lab',1);let t=activeTerm,count=0;
+ for(let order of ['!','>','<'])for(let bytes of ['0800','8100','86dd','0000','ffff','00ff','ff00','1212']){
+  shellSubmit(frameExample('000102030405060708090a0b'+bytes,14,12,order));
+  let html=decodeTiles(t),log=$('#shellLog').textContent;
+  assert.equal(html.split('aria-pressed="true"').length,2);
+  for(let high of [0,1]){
+   compareHigh(high);let math=$('#wireMath').innerHTML;
+   let hex=high?bytes.slice(2)+bytes.slice(0,2):bytes;
+   assert.ok(math.includes('0x'+hex));assert.ok(math.endsWith(' = '+parseInt(hex,16)));
+   assert.equal($('#shellLog').textContent,log);assert.equal(t.decoded.order,order);count++
+  }
+ }
+ shellSubmit(frameExample('000102030405060708090a0b0800',13,12,'!'));
+ assert.ok(!decodeTiles(t).includes('compareHigh'));
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' high-byte comparisons leave the original script output intact and disable comparison on short captures.')
+ }
+
 `);
