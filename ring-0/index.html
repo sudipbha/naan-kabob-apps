@@ -542,6 +542,7 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 #modal[data-shell-fit=short] #shellLog{max-height:var(--shell-log);min-height:42px;line-height:1.36}
 #modal[data-shell-fit=short] #shellBox{max-height:var(--shell-editor);padding:5px}
 #modal[data-shell-fit=short]>.stack>.between:first-child{top:-6px}
+.verdict{font-size:22px}.verdict.miss{color:#ff9db0}.theAnswer{margin:6px 0}.picture{margin:12px 0;background:#1a2436;border-left:3px solid var(--yellow);border-radius:8px;padding:11px 13px;line-height:1.5}#feedback details{margin-top:8px;color:var(--muted)}#feedback summary{cursor:pointer;padding:6px 0}.roundDone{text-align:center}.roundDone ul{text-align:left;padding-left:20px;line-height:1.5}.roundDone li{margin:8px 0}.roundStars{font-size:44px;color:var(--yellow)}.roundStars i{font-style:normal;margin:0 6px}.roundNote{display:block;margin-top:8px}
 </style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
@@ -1233,13 +1234,13 @@ function question(n){
  <div class="row stage">${list?(list.quick?'SPRINT':'REVIEW'):'MISSION'} ${num(k+1)}/${num(count)}<span class="meter">${Array.from({length:Math.min(10,count)},(_,j)=>'<i class="'+(j<=k?'on':'')+'"></i>').join('')}</span></div>
  <button class="pause" id="pause" aria-label="Pause session" title="Pause session" onclick="pauseGame()">${icon('pause')}</button></div>
  <div class="body"><div class="eyebrow label ${id%5===4?'gold':''}">${icon(id%5===4?'flame':'target')}${id%5===4?'Sector boss · ':''}${cat}</div>
- ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2><p class="desc">${esc(q[1])}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
+ ${list?'<span class="reviewTag">'+sprintReason(id)+'</span>':''}<h2>${esc(q[0])}</h2>${plainCard(id)?'<p class="picture">📦 '+esc(pictureThis[id][0])+'</p>':''}<p class="desc">${esc(askText())}</p>${q[6]?'<pre>'+esc(q[6])+'</pre>':''}${q[5]==='order'?'<div id="sequenceArt" role="status" aria-atomic="true">'+sequenceArt(id,0)+'</div>':''}${field}
  <div id="feedback" aria-live="polite"></div>
  <div class="between actions" id="actions"><button class="hint" onclick="hint()">${icon('hint')}Show hint</button><div class="row">${q[5]==='order'?'<button class="hint" onclick="if(!staleCard())question(id)">Undo all</button>':''}<button class="hint" onclick="pin()" id="pin">${icon('bookmark')}${state.pins.includes(id)?'Saved':'Save'}</button></div></div>
  </div></div>
 
 ${saved?'':'<p class="sub">Storage unavailable. Progress is temporary.</p>'}`;
- paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+q[1]);
+ paused=false;landscape($('canvas'),lev);if(state.narrate&&state.audio)speak(q[0]+'. '+(plainCard(id)?pictureThis[id][0]+' ':'')+askText());
 }
 function hint(){if(staleCard())return;sound();$('#feedback').innerHTML='<div class="info note">'+esc(q[3])+'</div>';$('#actions button').textContent='Hint shown';$('#actions button').disabled=true}
 function pin(){state.pinTime??={};state.pinTime[id]=Date.now();if(state.pins.includes(id))state.pins=state.pins.filter(v=>v!==id);else state.pins.push(id);save();sound();$('#pin').innerHTML=icon('bookmark')+(state.pins.includes(id)?'Saved':'Save')}
@@ -1275,11 +1276,11 @@ function answer(a,el){
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
- $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div><strong class="${ok?'mint':''}">${ok?'Correct!'+reward:'Try again'}</strong><p>${esc(msg)}</p>${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
+ $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
  if(state.narrate&&state.audio)speak(msg);
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
-function advance(){if(!verdict)return;if(trail?.kind==='card')return result?followPath():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
+function advance(){if(!verdict)return;if(trail?.kind==='card')return result?nextStep():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
 function finish(){
  
  leave();let bonus='',full=done(lev)===5;
@@ -3855,7 +3856,7 @@ function drawPathHome(){
  ${job?.kind==='card'&&!a.review?'<span class="cardCount">'+cardProgress(job.w)+'</span>':''}
  <h1>${esc(job?.name||(time?'Rest before recall':'All topics learned'))}</h1>
  <p>${job?esc(why):time?'Your next memory check opens '+time+'.':'You solved every step and passed every delayed check.'}</p>
- ${job?`<button class="primary carry" onclick="followPath()">Continue ${icon('resume')}</button>`:''}
+ ${job?`<button class="primary carry" onclick="beginRound()">Continue ${icon('resume')}</button><small class="roundNote">${todayPoints()>=roundSize?'✓ Done for today. Anything more is extra.':'A few small wins, then you stop.'}</small>`:''}
  <div class="wayInfo"><span>${s.learned.length} learned</span><span>${s.weak.length} weak</span><span>${s.pending.length} awaiting recall</span></div>
  ${status?`<small>${esc(status)}</small>`:""}
  <button class="wayMore" onclick="pathExplore()">Explore ${icon('map')}</button></div></section>`;
@@ -3876,6 +3877,89 @@ function pathExplore(w){
  <p>Learned · ${names(s.learned)}</p><p>Weak · ${names(s.weak)}</p><p>Awaiting recall · ${names(s.pending)}</p>
  <div class="wrap"><button class="secondary" onclick="settings()">Settings</button><button class="secondary" onclick="syncPanel()">Device sync</button>${s.solved>=1?'<button class="secondary" onclick="codex()">Glossary</button>':''}${state.study?.phase===4?'<button onclick="project()">Report</button>':''}</div></section>`
 }
+// RIGHT OR WRONG START
+// Plain warehouse words for the first 20 cards: a picture before the question, and one line after it.
+const pictureThis=[
+ ['A truck pulls up. Before anyone inside can touch the box, it has to come in somewhere.','The network card is the dock door. Everything from outside comes in there first.'],
+ ['Someone has to run the dock equipment, even when the office is empty.','Linux runs the driver itself, like the warehouse runs its own dock doors. No app has to be open.'],
+ ['A guard at the dock looks at each box. He can let it in, throw it out or send it back.','PASS means “let it in”. DROP throws it out. TX sends it back out the same door.'],
+ ['Your order is in the building. It’s waiting at one pickup point.','A socket is the app’s pickup point. The app only gets what lands there.'],
+ ['Follow one box from the truck to the person who ordered it.','Dock door, guard, sorting, pickup point. A box that gets all the way in goes in that order.'],
+ ['Customers stay out front. Only staff go behind the counter, where the machines are.','Your browser is a customer. It stays out front, called user space. If it freezes, Linux keeps running.'],
+ ['You need something from the back, but customers can’t walk in there.','A system call is like ringing the bell at the counter. Linux gets it for you.'],
+ ['You check your coat and get a numbered ticket. You show that ticket to get the right coat back.','7 is the ticket. It tells Linux which socket you mean. 128 is only the most you’ll take.'],
+ ['The truck isn’t here yet. You can pace the dock, or sit down until someone calls you.','The program sits down and Linux wakes it when data comes. Meanwhile the computer does other work.'],
+ ['You’ve been unloading a truck. You ask for the next box and get nothing at all.','Zero means the other side is done and nothing is left. If it was only slow, you’d still be waiting.'],
+ ['The paper says “Bin 12”, but that’s only a name. A list says where Bin 12 really is.','Page tables are that list. They turn a program’s address into the real place in memory.'],
+ ['Two different warehouses both have an aisle called A-12.','Same label, different building. Two programs can use the same address and never touch each other.'],
+ ['Each pallet spot is 4 feet long. You walk past 3 of them.','3 spots times 4 is 12. A pointer moves by whole items, not by single bytes.'],
+ ['A rack has 16 slots, and the first one is labelled 0.','Start counting at 0 and the last slot is labelled 15. Slot 16 is off the end of the rack.'],
+ ['A long box sits across two racks, so part of it is on the second one.','Two bytes fit at the end of the first page. The other two land on the next page.'],
+ ['Trucks arrive faster than you can unload them.','The receive ring is the staging lane. Packets line up there until Linux gets to them.'],
+ ['You could walk to the dock for every single box, or take a full pallet each trip.','Fewer trips, more boxes. Linux takes packets in batches, so it gets interrupted less.'],
+ ['Every pallet has a sheet: how big it is, where it came from, where it goes next.','That sheet is called sk_buff. Linux keeps one for each packet so it can track it.'],
+ ['The label on a box has a short code that says what’s inside.','0800 is the code for IPv4. Linux reads it to know how to open the rest.'],
+ ['Eight workers are ready, but every pallet goes to the same lane.','RSS spreads traffic over the lanes, so one worker isn’t buried while seven wait.']
+];
+// The question in everyday words. The wording on file stays for tests and older saves.
+const plainAsk=["A scan comes in through the network cable. Which part of the computer gets it first?",
+ "A driver is the software that runs the network card. Who runs the driver?",
+ "XDP is a small check at the very start. Which answer lets the message keep going?",
+ "The dispatch app wants to read what arrived. Where does it read from?",
+ "A scan arrives and passes the check. Tap the four steps in order.",
+ "Linux keeps two areas apart: one for everyday programs, and one for itself. Which one is your browser in?",
+ "Your app wants data that only Linux can reach. How does it ask?",
+ "This line of code reads from a connection. Which number says which connection?",
+ "A program asks to read, but nothing has arrived yet. The connection is still open. What can the program do?",
+ "A program asks a TCP connection for more and gets back zero bytes. What happened?",
+ "Programs use their own made-up memory addresses. Where does the computer look up the real place?",
+ "Can two programs both use address 0x4000 at the same time?",
+ "A pointer is an arrow to a place in memory. Each item here is 4 bytes long. How many bytes does the arrow move for p + 3?",
+ "A buffer is a row of 16 bytes, and counting starts at 0. What number is the last byte?",
+ "Memory comes in pages of 4,096 bytes. You read 4 bytes starting at position 4,094. How many land on the second page?",
+ "A ring is a fixed set of slots in memory. Why does Linux use one for arriving packets?",
+ "Every interruption costs time. Why does Linux pick packets up in groups?",
+ "Linux keeps notes about every packet. What is that set of notes called?",
+ "Bytes 12 and 13 say what kind of message is inside. Here they are 08 00, read left to right. What is it?",
+ "Eight processors are ready, but one queue gets all the traffic. Which feature spreads it out?"];
+const askText=()=>q===levels[Math.floor(id/5)][3+id%5]&&plainAsk[id]||q[1];
+// The same help for the memory checks at the end of the first four topics.
+const plainCheck=[
+ ['A message has to fit in the box you hold out. Whatever doesn’t fit falls on the floor for good.','Message size minus box size. UDP throws away what doesn’t fit.'],
+ ['The driver has finished unloading, but boxes are still on the floor. You just picked some up.','What was waiting minus what you took. After the last one, a read gives zero.'],
+ ['A long box starts on the first rack and sticks out onto the second.','Length of the box minus the room left on the first rack.'],
+ ['Two digits side by side, like 12. The left one is worth more than the right one.','The left byte counts 256 times. Then add the right byte.']
+];
+const roundSize=3;
+let roundNow=null;
+// A second example of these six uses other numbers or asks something else, so it keeps its own explanation.
+const plainCard=n=>q!==levels[Math.floor(n/5)][3+n%5]&&[7,9,12,13,14,18].includes(n)?null:pictureThis[n];
+function todayPoints(){
+ let d=new Date(),t=state.activity?.[[d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-')]||{};
+ return (t.cards||0)+roundSize*((t.labs||0)+(t.cases||0)+(t.checks||0))
+}
+function beginRound(){roundNow={from:todayPoints(),steps:pathStats().solved,xp:xp(),got:[]};followPath()}
+function nextStep(){
+ // Three right answers, or one whole step such as a lab, make a round.
+ if(roundNow&&(roundNow.check||pathStats().solved>roundNow.steps||todayPoints()-roundNow.from>=roundSize))return roundDone();
+ followPath()
+}
+function answerShown(){
+ return q[5]==='order'?answers.join(' → '):q[5]==='number'?String(Number(answers[0])):answers[0]
+}
+function cardVerdict(ok,reward,msg){
+ let plain=plainCard(id)?.[1];
+ if(ok&&roundNow&&pictureThis[id]&&!roundNow.got.includes(id))roundNow.got.push(id);
+ return `<strong class="verdict ${ok?'mint':'miss'}">${ok?'✓ Right'+reward:'✗ Not quite'}</strong>${ok?'':'<p class="theAnswer">Answer: <b>'+esc(answerShown())+'</b></p>'}<p>${esc(plain||msg)}</p>${plain?'<details><summary>The technical version</summary><p>'+esc(ok?msg:q[4])+'</p></details>':''}`
+}
+function roundDone(){
+ let {got,xp:before}=roundNow,gain=xp()-before;roundNow=null;
+ leave();trail=null;screen='outcome';head();
+ main.innerHTML=`<section class="journey deck stack roundDone"><div class="roundStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><h1>Done for today</h1>${gain>0?'<p class="gold"><b>+'+gain+' XP</b></p>':''}${got.length?'<p>Here’s what you know now:</p><ul>'+got.map(i=>'<li>'+esc(pictureThis[i][1])+'</li>').join('')+'</ul>':'<p>You finished today’s step.</p>'}<button class="primary" onclick="pathHome()">Stop here</button><button class="secondary" onclick="beginRound()">One more round</button><small>Stopping here is a full day’s work. Nothing is lost if you skip a day.</small></section>`;
+ sound('finish');let s=$('.roundStars');if(s?.getBoundingClientRect)particles(s)
+}
+// RIGHT OR WRONG END
+
 function followPath(){
  refreshCheckpoint();
  let a=nextPath();if(!a)return pathHome();
@@ -3897,7 +3981,7 @@ function runPath(w,j){
 }
 function wayNext(){
  let a=nextPath();
- return `<div class="wayNext"><button class="primary" onclick="followPath()">Next →</button><small>${a?esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
+ return `<div class="wayNext"><button class="primary" onclick="nextStep()">Next →</button><small>${a?esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
 }
 
 
@@ -5350,7 +5434,7 @@ function openProof(now=Date.now()){
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
  let [prompt,answer,hint,trace]=delayed?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed,trace,version:proofVersion(w,j)};
- main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span>${proofPrompt(prompt)}
+ main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span>${j===4&&!delayed&&plainCheck[w]?'<p class="picture">📦 '+esc(plainCheck[w][0])+'</p>':''}${proofPrompt(prompt)}
  <form class="stack proofEntry" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
  <input aria-label="Your answer" aria-describedby="proofQuestion" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
  <button class="primary">Check answer</button></form>
@@ -5976,7 +6060,7 @@ function proofFeedback(trace,value,answer){
 
 function judgeProof(value,now=Date.now()){
  if(!liveCheck||!Number.isInteger(value)||staleProof())return;
- let {w,j,n,answer,hint,help,trace}=liveCheck,p=proof(w,j);
+ let {w,j,n,answer,help,trace,delayed}=liveCheck,plain=j===4&&!delayed&&plainCheck[w]?.[1],hint=plain||liveCheck.hint,p=proof(w,j);
  if((p.n||0)!==n+Number(!!help))return openProof();
  let ok=value===answer,first=p.first||0,learned=!!p.learned;
  if(j===4&&!learned){
@@ -5984,11 +6068,11 @@ function judgeProof(value,now=Date.now()){
   else if(!first)first=now;
   else if(liveCheck.delayed&&now-first>=delayPath)learned=true;
  }
- recordPlay('checks');
+ recordPlay('checks');if(ok&&roundNow)roundNow.check=true;
  let repair=!!(j===4&&p.learned&&(!ok||help&&needsRepair(p)));
  writeProof(w,j,{repair,solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
  liveCheck=null;
- let title=!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory';
+ let title=(ok?'✓ Right. ':'✗ Not quite. ')+(!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory');
  let feedback=j===0&&!n?'':proofFeedback(trace,value,answer);
  let message=`${answer} · ${feedback||hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
  if(ok&&help&&repair)message+='Try a fresh example without a hint to clear this miss.';
@@ -11364,7 +11448,7 @@ function defend(j,reset=false){
  }
  function retryCase(reason){
   stash('',false,attempt+1);
-  wayResult('Try a new example',reason+' Your next case uses new data.');sound('fail')
+  wayResult('✗ Not quite. Try a new example',reason+' Your next case uses new data.');sound('fail')
  }
  if(!restoring){markPlace({kind:'defense',i:j});save()}
  if(!part){
