@@ -4991,7 +4991,14 @@ function socketPython(ctx,source,trace=false,interactive=false){
  const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
- const unavailable=(s,msg)=>{
+ const unavailable=(s,n,msg)=>{
+
+  if(reads.length){
+   let outcome=s.timeout===0?'EAGAIN':s.timeout?'Timeout':'Would block';
+   let caption=s.udp?'No datagram was waiting. An empty datagram would return bytes of length zero.':'No bytes were waiting. The writer is open, so this is not EOF.';
+   reads.push({cells:[['Asked',n+' B'],['No result',outcome,true],['Queue','Empty']],caption})
+  }
+
   if(s.udp&&s.port&&py.lastSend&&py.lastSend.port!==s.port){
    ctx.udpSend={...py.lastSend,waiting:s.port};
    if(py.missedSend&&s!==py.missedSend.sender)py.missedSend.reader=s
@@ -5165,7 +5172,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     py.watch=s;let n=+m[1],peek=!!m[2]&&m[2]!=='0',chunk,from;
     if(n>65536)fail('Practice read limit is 65536 bytes.');
     if(s.udp){
-     if(!s.queue.length)unavailable(s,'Waiting for a datagram. Check the destination port.');
+     if(!s.queue.length)unavailable(s,n,'Waiting for a datagram. Check the destination port.');
      let [packet,peer,sender,fd,sourcePort]=peek?s.queue[0]:s.queue.shift();
      if(!peek&&py.lastSend?.port===s.port&&!s.queue.length)py.lastSend=null;
      if(!peek)s.resend=interactive&&n<packet.length&&packet.length<=256&&!s.queue.length?{sender,fd,receiver:name,payload:packet}:null;
@@ -5180,7 +5187,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      else ctx.note=`UDP copied ${chunk.length} bytes and discarded ${packet.length-chunk.length}. Receive cannot recover the tail.`+(interactive&&resendExample(ctx)?' Resend to try a new datagram.':'')
      if(!peek&&s.queue.length)ctx.note+=' The next datagram is '+s.queue[0][0].length+' B and stays separate.';
     }else{
-     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,'Read would block. The sending side is still open.');
+     if(n&&!s.peer.closed&&!s.peer.shut&&!s.buf)unavailable(s,n,'Read would block. The sending side is still open.');
      chunk=s.buf.slice(0,n);if(!peek)s.buf=s.buf.slice(n);
      captureRead(reads,s,n,peek,chunk,s.buf);
      ctx.readSplit=!peek&&n&&s.buf.length?readSplit(false,chunk,s.buf):null;
@@ -5211,7 +5218,6 @@ function socketPython(ctx,source,trace=false,interactive=false){
    if(print||interactive&&value!==null)out.push(prefix+(value??'None'))
   }
   if(reads.length>1){
-   ctx.replay={unit:'Read',reads,compare:true,count:reads.length-1};
    ctx.readSplit=null;
    ctx.note="Final state · "+ctx.note
   }
@@ -5234,6 +5240,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
     ctx.note=names.length?'Check the variable name. Open sockets: '+names.join(', ')+'.':'Create a socket before calling its methods.'
    }else if(e.message.startsWith('Practice Python')&&!e.message.includes('[0]'))ctx.note='Check the method, quotes and parentheses. Tap ↑ to edit your last input.';
   }out.push(e.message);if(trace&&!e.message.startsWith('[simulation]'))out.push('+++ exited with 1 +++')}
+ if(reads.length>1)ctx.replay={unit:'Read',reads,compare:true,count:reads.length-1};
  return out.join('\n')
 }
 

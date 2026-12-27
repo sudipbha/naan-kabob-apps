@@ -3869,4 +3869,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('UDP replay distinguishes a discarded suffix from the next independent message, including peek and empty packets.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let lab of [0,1])for(let [mode,result] of [['None','Would block'],['0','EAGAIN'],['2','Timeout']]){
+  openTerminal(lab,'lab',1);let t=activeTerm;
+  let setup=t.steps.slice(0,lab?3:6),receiver=lab?'b':'s',read=receiver+'.recv(8)';
+  let script=setup.concat(receiver+'.settimeout('+mode+')',read,read).join(';');
+  shellSubmit(script);
+  assert.equal(t.replay.count,1);assert.equal(t.replay.at,1);
+  assert.equal(t.replay.reads[1].cells[1][1],result);
+  assert.ok(t.replay.reads[1].caption.includes(lab?'not EOF':'No datagram'));
+  replayMoment(0);assert.ok($('#traceValues').innerHTML.includes(lab?'KERNEL':'HELLO'));
+  replayMoment(1);assert.ok($('#traceValues').innerHTML.includes(result));
+  shellSubmit(lab?'a.close()':'t.sendto(b"",s.getsockname())');shellSubmit(read);
+  assert.ok(!t.replay);assert.ok(t.note.includes(lab?'stream EOF':'empty UDP'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Multi-read replay retains successful bytes and distinguishes timeout, EAGAIN and blocking from EOF or empty UDP.')
+ }
+
 `);
