@@ -7101,4 +7101,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 02 matches ss IDs to each socket and distinguishes return traffic, EOF, timeout and nonblocking reads.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ openTerminal(1,'lab',1);let t=activeTerm;
+ let calls=['socketpair','sendto','close','shutdown','recvfrom'];
+ for(let mask=1;mask<32;mask++)for(let half of [false,true]){
+  let filter=calls.filter((v,j)=>mask&(1<<j)),sample=t.prompts[0].replace(calls.join(','),filter.join(','));
+  if(half)sample=sample.replace('a.close()','a.shutdown(socket.SHUT_WR)');
+  let answer=terminalRun(t,sample);
+  for(let c of calls)assert.equal(answer.includes(c+'('),filter.includes(c)&&(c==='close'?!half:c==='shutdown'?half:true));
+  assert.ok(answer.includes("b'KE'")&&answer.includes("b'RNEL'")&&answer.includes("b''"));count++
+ }
+ let out=terminalRun(t,t.prompts[0]);assert.ok(out.indexOf('close(3)')>out.indexOf('sendto('));assert.ok(out.indexOf('close(3)')<out.indexOf('recvfrom('));
+ assert.ok(!terminalRun(t,t.prompts[1]).includes('close('));modal.close();closeTerminal();
+ assert.equal(saved,JSON.stringify(capture()));console.log(count+' stream syscall filters preserve Python output while distinguishing close from shutdown before EOF.')
+ }
+
 `);

@@ -5857,7 +5857,10 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 function socketPython(ctx,source,trace=false,interactive=false){
  let py=interactive?ctx.python:freshSockets(),out=[],reads=[],matched=false;
  if(interactive){py.guideLines=[];py.emptyRead=false}
- const fail=s=>{throw Error(s)},log=s=>{if(trace)out.push(s)};
+ const filter=trace===true?'socketpair,sendto,recvfrom':trace;
+ const traceHeader=filter?'strace -e trace='+filter+' ':'';
+ const selected=new Set(filter?filter.split(','):[]);
+ const fail=s=>{throw Error(s)},log=s=>{if(selected.has(s.split('(',1)[0]))out.push(s)};
  const addr=(s,source=false)=>`('${!s.port||s.auto&&!source?'0.0.0.0':'127.0.0.1'}', ${s.port||0})`,bytes=s=>"b"+byteLiteral(s,s.includes("'")&&!s.includes('"')?'"':"'");
  const lookup=name=>{let s=py.names.get(name);if(!s)fail(`NameError: name '${name}' is not defined`);if(s.closed)fail('OSError: [Errno 9] Bad file descriptor');return s};
  const unavailable=(s,n,sourceCall,msg)=>{
@@ -5926,7 +5929,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
   function offerFix(index,method,fixed){
    let tail=statements.slice(index+1);
     let code=interactive?[fixed,...tail].join('\n'):[
-     (trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'",
+     traceHeader+"python3 - <<'PY'",
      ...statements.slice(0,index),fixed,...tail,'PY'
     ].join('\n');
     if(code.length<=12000&&code.split('\n').length<=300){
@@ -6029,10 +6032,10 @@ function socketPython(ctx,source,trace=false,interactive=false){
    }
 
    if(op==='close'){
-    release(s);
+    log('close('+s.fd+') = 0');release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
    }
-   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){s.shut=true;if(interactive&&!s.udp){if(!s.peer.closed)py.watch=s.peer;ctx.note=s.peer.closed?'The other socket is closed.':name+' stopped sending but can still receive. '+(s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.')}}
+   else if(op==='shutdown'&&/^(socket\.)?SHUT_WR$/.test(args)){if(!s.udp)log('shutdown('+s.fd+', SHUT_WR) = 0');s.shut=true;if(interactive&&!s.udp){if(!s.peer.closed)py.watch=s.peer;ctx.note=s.peer.closed?'The other socket is closed.':name+' stopped sending but can still receive. '+(s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Read the other end to observe EOF.')}}
    else if((op==='setblocking'&&/^(True|False|1|0)$/.test(args))||(op==='settimeout'&&/^(None|-?(?:\d+\.?\d*|\.\d+))$/.test(args))){
     let timeout=op==='setblocking'?(['True','1'].includes(args)?null:0):args==='None'?null:Number(args);
     if(timeout!==null&&(timeout<0||!Number.isFinite(timeout)))fail('ValueError: Timeout value out of range');
@@ -6174,7 +6177,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
   if(trace)out.push('+++ exited with 0 +++')
  }catch(e){matched=false;ctx.streamEnd=null;ctx.readSplit=null;
   if(e.line){
-   let header=(trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'\n";
+   let header=traceHeader+"python3 - <<'PY'\n";
    let code=interactive?source:header+source.trimEnd()+'\nPY',line=e.line+Number(!interactive);
    let fits=code.length<=12000&&code.split('\n').length<=300;
    if(fits)ctx.repair={code,line};
@@ -8611,7 +8614,7 @@ function terminalRun(t,input,cleaned=false){
    continue
   }
   let s=line.trim(),m;
-  if(m=s.match(/^(strace -e trace=socketpair,sendto,recvfrom )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',header:s,body:'',trace:!!m[1],end:m[2]};
+  if(m=s.match(/^(?:strace -e trace=((?:socketpair|sendto|recvfrom|close|shutdown)(?:,(?:socketpair|sendto|recvfrom|close|shutdown)){0,4}) )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',header:s,body:'',trace:m[1]||false,end:m[2]};
   else if(m=s.match(/^cat > (gate\.c|run\.c) <<'EOF'$/))t.pending={type:'file',file:m[1],body:'',end:'EOF'};
   else if(s==="sudo unshare --net sh -c '")t.pending={type:'ns',body:'',end:"'"};
   else if(t.files.has('experiment.sh')&&s==='(')t.pending={type:'experiment',body:'',end:') > experiment.txt'};
@@ -8725,7 +8728,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
    current=t.prompts[1].replace('0))','9000))').replace('b"hello", s.getsockname()', 'b"'+message+'", ("127.0.0.1", '+port+')').replace('recvfrom(32)','recvfrom('+width+')');
    t.note=port!==9000?'Your sender targets 8000. The listener uses 9000. Trace the timeout, then edit the destination.':part?'Your buffer holds '+width+' bytes. Compare recvfrom(3) and recvfrom(5) on HELLO.':'Trace PING to the listener on 9000. Which port did the sender get?'
   }else{
-   current=t.prompts[0].replace('b"kernel"','b"KERNEL"').replace('print(b.recv(3))\nprint(b.recv(3))\na.close()\nprint(b.recv(3))',part?'a.close()\nprint(b.recv(2))\nprint(b.recv(6))\nprint(b.recv(6))':'a.close()\nprint(b.recv(3))\nprint(b.recv(3))');
+   current=t.prompts[0].replace('sendto,recvfrom ','sendto,close,shutdown,recvfrom ').replace('b"kernel"','b"KERNEL"').replace('print(b.recv(3))\nprint(b.recv(3))\na.close()\nprint(b.recv(3))',part?'a.close()\nprint(b.recv(2))\nprint(b.recv(6))\nprint(b.recv(6))':'a.close()\nprint(b.recv(3))\nprint(b.recv(3))');
    t.note=part?'Trace KE, RNEL and the last empty read. Compare the requested size with the number actually returned.':'Trace two reads of three bytes. Where does the second one start?'
   }
   t.prompts.unshift(current)
