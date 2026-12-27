@@ -4934,7 +4934,9 @@ function socketPython(ctx,source,trace=false,interactive=false){
  };
 
  try{
-  for(let raw of socketStatements(source)){
+  let statements=socketStatements(source);
+  for(let index=0;index<statements.length;index++){
+   let raw=statements[index];
    let l=raw.trim(),m;
    if(interactive)py.guideLines.push(l);
    if(!l||l.startsWith('#')||/^(?:import socket|from socket import \*)$/.test(l))continue;
@@ -4957,14 +4959,22 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let [,name,op,args]=call,value=null;args=args.trim();
    if(op==='close'&&!args&&py.names.get(name)?.closed){if(print)out.push('None');continue}
    let s=lookup(name);
-   if(interactive){
-    let method=nearMethod(op,s.udp);
-    if(method){
-     ctx.repair={method,code:raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(')};
-     ctx.note='Did you mean '+method+'()? Insert the corrected line, check it, then tap Run.';
-     fail("AttributeError: 'socket' object has no attribute '"+op+"'")
-    }
+
+   let method=nearMethod(op,s.udp);
+   if(method){
+    let fixed=raw.trim().replace(name+'.'+op+'(',name+'.'+method+'(');
+    let tail=statements.slice(index+1);
+    let code=interactive?[fixed,...tail].join('\n'):[
+     (trace?'strace -e trace=socketpair,sendto,recvfrom ':'')+"python3 - <<'PY'",
+     ...statements.slice(0,index),fixed,...tail,'PY'
+    ].join('\n');
+    if(code.length<=12000&&code.split('\n').length<=300){
+     ctx.repair={method,code};
+     ctx.note=`Statement ${index+1} · Did you mean ${method}()? `+(interactive?(tail.length?'Insert the fix and remaining lines. Earlier statements already ran.':'Insert the corrected line, check it, then tap Run.'):'Insert the corrected script and review it before running again. It starts with fresh sockets.')
+    }else ctx.note=`Statement ${index+1} · Did you mean ${method}()? Tap ↑ to edit your input.`;
+    fail("AttributeError: 'socket' object has no attribute '"+op+"'")
    }
+
    if(op==='close'){
     release(s);
     if(interactive)ctx.note=s.udp?'Socket closed. Its queued datagrams are gone.':s.peer.closed?'Both ends are closed.':s.peer.buf?'Drain the remaining bytes before checking for EOF.':'Try a positive-size read on the other end to observe EOF.'
@@ -6173,7 +6183,8 @@ function queuePanel(t){
 
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- if(!t.python)return experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
+ let fix=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ if(!t.python)return fix+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+t.shellMenu;
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
@@ -6181,7 +6192,7 @@ function shellGuide(t){
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let line=shellExample(t);
- let repair=t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ let repair=fix;
  return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(line)}</button>`:'')+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
 }
 function shellCancel(){

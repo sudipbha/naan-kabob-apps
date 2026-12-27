@@ -3046,4 +3046,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 12 labs protect typed drafts when inserting examples and restore selection before or after running.')
  }
 
+
+ {
+ for(let i of [0,1])for(let part of [0,1]){
+  openTerminal(i,'lab',part);
+  let t=activeTerm,correct=t.prompts[0],method=i?'recv':'recvfrom',bad=correct.replace(method+'(',i?'rcv(':'recfrom(');
+  shellWrite(bad);shellSubmit();assert.equal(t.repair.method,method);
+  assert.equal(t.repair.code,correct);assert.ok(shellGuide(t).includes('Insert fix'));
+  shellWrite(t.repair.code);shellSubmit();assert.ok(!t.repair&&!t.python);
+  assert.ok($('#shellLog').textContent.includes(i?'+++ exited with 0 +++':part?'HEL':'PING'));
+  modal.close();closeTerminal()
+ }
+ let t=labConsole(1),lines=['import socket','a,b=socket.socketpair()','a.sendall(b"kernel")','print(b.rcv(2))','a.close()','print(b.recv(6))','print(b.recv(6))'];
+ let result=terminalRun(t,lines.join(';'));assert.ok(result.includes('AttributeError'));
+ assert.ok(!t.repair.code.includes('sendall'));assert.ok(t.repair.code.includes('a.close()'));
+ assert.equal(terminalRun(t,t.repair.code),["b'ke'","b'rnel'","b''"].join(String.fromCharCode(10)));
+ console.log('Python typo recovery reruns complete standalone labs and only the unexecuted tail in interactive mode.')
+ }
+
 `);
