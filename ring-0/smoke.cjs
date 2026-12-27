@@ -5973,4 +5973,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Namespace typos and unreachable addresses give distinct diagnostics without credit or echo counts.')
  }
 
+
+ {
+ let before=JSON.stringify([state,storage]);
+ for(let p of [0,1])for(let k=0;k<(p?256:729);k++){
+  let taps=[],n=k,base=p?4:3,r=labEngine(11,p,taps);
+  for(let j=0;j<(p?4:6)&&!r.ok;j++){
+   taps.push(n%base);n=Math.floor(n/base);r=labEngine(11,p,taps)
+  }
+  for(let j=0;j<8&&!r.ok;j++){
+   let msg=taps.length?labResumeLine(11,p,taps):pairDirection(p,r.model,taps),index=r.actions.findIndex(a=>msg.includes('Tap '+a[0]));
+   if(msg.includes('Tap Undo')){
+    let count=msg.includes('once')?1:Number(msg.split('Tap Undo ')[1].split(' ')[0]);
+    let bad=r.model.orders.findIndex((v,i)=>v!==i%2);
+    taps.splice(-count);assert.equal(labEngine(11,p,taps).model.orders.length,bad)
+   }else{assert.ok(index>=0);taps.push(index)}
+   r=labEngine(11,p,taps)
+  }
+  assert.ok(r.ok)
+ }
+ assert.equal(JSON.stringify([state,storage]),before);
+ console.log('985 Lab 12 paths retain correct pairs through early comparisons and identify the next timing control.')
+ }
+
 `);

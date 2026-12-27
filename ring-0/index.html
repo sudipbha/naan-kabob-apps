@@ -1955,6 +1955,11 @@ function drawSceneLab(i,t,r,initial,wonNow,earn){
  else if(m.pending)msg=m.cap<m.pending.length?'HELLO is queued. A 3-byte read would discard LO.':m.pending+' is waiting at the socket.';
  else if(a<2)msg=t?'Space for '+m.cap+' bytes. '+(m.pending?'Ready to receive.':'Send a new message.'):'Target port '+m.dest+'. '+(m.pending?'Read the waiting message first.':'Tap Send.')
  }
+ if(i===11&&!r.ok){
+  let next=pairDirection(t,r.model,labTaps);
+  if(r.problem&&r.trace.at(-1)?.startsWith('Mean difference'))next=r.trace.at(-1).split(' ns.')[0]+' ns. '+next;
+  msg=next
+ }
  if(i===8&&!r.ok&&labTaps.length)msg=layoutDirection(t,r);
  if(i===4&&!r.ok&&labTaps.length)msg=registerDirection(r);
  if(i===2&&r.problem)msg=pageDirection(t,r);
@@ -2629,6 +2634,18 @@ function counterDirection(part,m){
   return `Both CPUs copied 10. Tap Write ${m.wrote.indexOf(false)} to store a cached increment.`
  }
 
+
+ function pairDirection(part,m,taps){
+  if(part)return !m.paired?'Tap Pair times to subtract A from B within each run.':m.median?'Median selected. Tap Report to check the middle gap.':'The 40 ns gap pulls the mean up. Tap Median to check the middle gap.';
+  let bad=m.orders.findIndex((v,j)=>v!==j%2);
+  if(bad>=0){
+   let count=taps.length-taps.map((a,i)=>a<2?i:-1).filter(i=>i>=0)[bad];
+   return `Pair ${bad+1} started with ${bad%2?'A':'B'} instead of ${bad%2?'B':'A'}. Tap Undo ${count===1?'once':count+' times'} to retry pair ${bad+1}.`
+  }
+  let n=m.orders.length;
+  return n===4?'Four alternating pairs ready. Tap Compare to measure the order effect.':`Pair ${n+1} of 4. Tap Run ${n%2?'B/A':'A/B'} to ${n?'switch the first runner':'start with A'}.`
+ }
+
 function labResumeLine(i,t,taps){
  if(!taps?.length)return '';
  let r=labEngine(i,t,taps),m=r.model;
@@ -2666,10 +2683,8 @@ function labResumeLine(i,t,taps){
   return `Frame A is at ${steps[a]}. ${tap}`
 
  }
- case 11:
-  if(t)return !m.paired?'Pair the times before choosing a summary.':m.median?'The median is selected. Report the paired difference.':'Check which summary resists the extreme value.';
-  if(m.orders.some((v,j)=>v!==j%2))return 'The order broke the alternating pattern. Undo back to the first mismatch.';
-  return m.orders.length>=4?'Four pairs are ready. Compare them to check the order effect.':`${m.orders.length} of 4 pairs ready. Switch which version runs first.`
+ case 11:return pairDirection(t,m,taps);
+
  }
 }
 
