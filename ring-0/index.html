@@ -5150,7 +5150,7 @@ function streamOutcome(s,asked,result){
   if(t.i!==1||t.kind!=='lab'||socket?.closed||!rows?.length||rows.length<2)return '';
   let name=Array.from(t.python.names).find(([,v])=>v===socket)?.[0];
   if(!name)return '';
-  return `<span class="readTrail"><small>${esc(name)} · Last ${rows.length} reads · newest on right</small><span class="wireDecode">${rows.map(({asked,result})=>`<span class="${['Timeout','EAGAIN','Wait'].includes(result)?'missing':result==='No test'?'idle':'present'}">Ask ${asked} B<strong>${esc(result)}</strong></span>`).join('')}</span></span>`
+  return `<span class="readTrail"><small>${esc(name)} · Last ${rows.length} reads · newest on right</small><span class="wireDecode">${rows.map(({asked,result,fragment,miss})=>`<span class="${miss||['Timeout','EAGAIN','Wait'].includes(result)?'missing':result==='No test'?'idle':'present'}">Ask ${asked} B<strong>${esc(result)}</strong>${fragment?'<code>'+esc(fragment)+'</code>':''}</span>`).join('')}</span></span>`
  }
 
 function socketQueue(t){
@@ -5160,7 +5160,9 @@ function socketQueue(t){
  if(!name)return '';
  const bytes=s.udp?s.queue[0]?.[0]||'':s.buf;
  const status=s.udp?(s.queue.length?s.queue.length+' queued · first '+bytes.length+' B':'No datagrams'):
-  s.eof?'EOF observed':bytes.length?bytes.length+' B queued':s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
+  s.eof?'EOF observed':bytes.length?bytes.length+' B queued':
+  s.splitMiss?'Drained · Retry the split':s.splitStage===2?(t.part?'Drained · Check EOF next':'Drained · EOF optional'):
+  s.peer.closed||s.peer.shut?'Drained · read again':'Empty · sender open';
  const label=s.udp?name+' :'+(s.port||0):name+' · stream'+(s.peer.shut&&!s.peer.closed?' · peer write side closed':'');
  const strip=Array.from(bytes.slice(0,10),c=>'<b>'+esc(c===' '?'␣':c.charCodeAt(0)<32||c.charCodeAt(0)>=127?byteLiteral(c).slice(1,-1):c)+'</b>').join('')+(bytes.length>10?'…':'');
  return '<span class="receiveQ"><span>'+esc(label)+' · '+status+'</span>'+(strip?'<span aria-label="Next bytes">'+strip+'</span>':'')+nextDatagrams(s)+'</span>'
@@ -7955,6 +7957,9 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   if(!s.startedRead&&chunk+s.buf==='KERNEL')s.splitStage=0;
   if(s.splitStage!==0&&s.splitStage!==1)return;
   let wanted=(t.part?['KE','RNEL']:['KER','NEL'])[s.splitStage];
+  let record=s.recentReads.at(-1);
+  if(chunk.length<6)record.fragment=chunk;
+  record.miss=chunk!==wanted;
   if(chunk===wanted)s.splitStage++;
   else{
    s.splitMiss={at:s.splitStage,got:chunk,wanted};

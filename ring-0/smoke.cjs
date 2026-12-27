@@ -6210,4 +6210,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' incorrect interactive splits can rebuild the stream and replay only the correct prefix without lab credit.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1]){
+  openTerminal(1,'lab',p);let t=activeTerm;
+  shellSubmit('python3');for(let c of t.steps.slice(0,6))shellSubmit(c);
+  let html=readHistory(t);
+  for(let chunk of p?['KE','RNEL']:['KER','NEL'])assert.ok(html.includes('<code>'+chunk+'</code>'));
+  assert.ok(socketQueue(t).includes(p?'Check EOF next':'EOF optional'));
+  shellSubmit('b.recv(0)');assert.ok(socketQueue(t).includes(p?'Check EOF next':'EOF optional'));
+  shellSubmit('b.recv(1)');assert.ok(socketQueue(t).includes('EOF observed'));
+  assert.ok(!socketQueue(t).includes('optional'));
+  for(let c of t.steps.slice(1,4))shellSubmit(c);
+  shellSubmit('b.recv(4)');shellSubmit('b.recv(2)');
+  assert.ok(socketQueue(t).includes('Retry the split'));
+  assert.ok(readHistory(t).includes('missing')&&readHistory(t).includes('<code>KERN</code>'));
+  for(let c of t.steps.slice(1,6))shellSubmit(c.replace('KERNEL','SECRET'));
+  assert.ok(!readHistory(t).includes('<code>')&&!readHistory(t).includes('SEC'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log('Stream history shows only recognized exercise fragments and distinguishes retry, optional EOF, required EOF and confirmed EOF.')
+ }
+
 `);
