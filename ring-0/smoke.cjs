@@ -2974,4 +2974,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  openProof();assert.ok(liveCheck.prompt!==initial);
  console.log(checked+' replication, sensitivity, sign permutation and margin mistakes checked.')
  }
+
+ {
+ openTerminal(0,'lab',0);
+ let t=activeTerm,box=$('#shellBox');
+ shellSubmit('python3');
+ for(let line of t.steps.slice(0,6))shellSubmit(line);
+ let py=t.python,s=py.names.get('s'),step=t.step;
+ assert.ok(s.queue.length===1&&shellGuide(t).includes('ip -s link show lo'));
+ box.value='s.recvfrom(3)';
+ for(let cmd of ['ip -br addr','ip -s link show lo','ip route get 127.0.0.1','ip addr show dev missing']){
+  shellSubmit(cmd);
+  assert.ok($('#shellLog').textContent.includes('[second shell] $ '+cmd));
+  assert.equal($('#shellPS').textContent,'>>>');assert.equal(t.step,step);
+  assert.equal(box.value,'s.recvfrom(3)');assert.equal(t.python,py);assert.equal(s.queue.length,1)
+ }
+ assert.ok($('#shellLog').textContent.includes('5152   65'));
+ assert.ok(!secondShell('ip link set lo up')&&!secondShell('ip -br addr'+String.fromCharCode(10)+'s.close()'));
+ shellSubmit();assert.equal(s.queue.length,0);assert.ok($('#shellLog').textContent.includes("b'PIN'"));
+ modal.close();closeTerminal();
+ console.log('Live ip inspection preserves Python sockets, pending datagram, input and guide position.')
+ }
+
 `);
