@@ -5242,4 +5242,20 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Compact command priority starts on first run and resets across all twelve labs.')
  }
 
+
+ {
+ let t=labConsole(0),snapshot=JSON.stringify([state,storage]),run=x=>terminalRun(t,x);
+ assert.ok(run('ip -6 addr').includes('::1/128'));assert.ok(routeButton(t).includes('ip route get ::1'));
+ for(let cmd of ['ip route get ::1','ip -6 route get ::1','ip -6 r get ::1']){
+  let out=run(cmd);assert.ok(out.includes('local ::1')&&out.includes('dev lo')&&out.includes('src ::1'));
+  assert.ok(routeTiles(t).includes('::1')&&routeButton(t).includes('127.0.0.1'));assert.equal(t.packets,0)
+ }
+ assert.ok(!run('ip -4 route get ::1').includes('dev lo'));assert.equal(routeTiles(t),'');
+ assert.ok(!run('ip -6 route get 127.0.0.1').includes('dev lo'));
+ run('ip -6 addr scope global');assert.ok(routeButton(t).includes('Remove filters'));
+ run('python3');let py=t.python;assert.ok(run('ip -6 r get ::1').includes('src ::1'));assert.ok(t.python===py);
+ assert.equal(JSON.stringify([state,storage]),snapshot);
+ console.log('IPv6 loopback routing compares families without sending traffic or exiting Python.')
+ }
+
 `);
