@@ -8357,4 +8357,46 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Passed recall timing, seven rounds for 260 ideas, daily cap, migration, lapse and sync merge.')
  }
 
+
+ {
+ let old=JSON.stringify(state);
+ for(let k of Object.keys(state))delete state[k];
+ Object.assign(state,{passed:{},due:{},labStars:{},defended:{},skins:[],quests:{},id:0});
+ save();pathHome();followPath(true);
+ assert.ok(decision.card);renderDecision();let initial=decision.prompt;
+ pickDecision(decision.choices.findIndex(x=>x.trap===1));assert.ok(main.innerHTML.includes('How sure'));
+ assert.ok(!state.passed[0]);finishDecision(2);followPath(true);
+ assert.ok(initial!==decision.prompt);assert.equal(decision.choices.length,3);
+ pickDecision(decision.choices.findIndex(x=>!x.trap));finishDecision(1);
+ assert.ok(state.passed[0]);assert.equal(state.quests.recall0.days.length,0);
+ let decisions=0;
+ for(let w of weeks)for(let j of [0,4]){
+  let job={...pathJob(w,j),kind:'check'};
+  let d=makeDecision(job,0);assert.ok(!d.choices.some(c=>Number.isFinite(Number(c.label))));
+  for(let n=0;n<9;n++){
+   let m=makeDecision(job,n);
+   assert.equal(m.choices.length,3);assert.equal(m.errors.length,2);
+   assert.equal(new Set(m.choices.map(v=>v.label)).size,3);
+   assert.ok(m.sources.every(x=>x.startsWith('https://')));
+   assert.ok(m.prompt!==makeDecision(job,n+1).prompt)
+  }
+  launchDecision(job);let first=decision.prompt;pickDecision(decision.choices.findIndex(x=>x.trap));finishDecision(2);
+  assert.ok(!proof(w,j).solved);
+  launchDecision(job);assert.ok(first!==decision.prompt);pickDecision(decision.choices.findIndex(x=>!x.trap));finishDecision(2);
+  assert.ok(proof(w,j).solved);decisions++
+ }
+ assert.equal(decisions,104);
+ for(let i=0;i<60;i++){
+  let d=makeDecision({w:Math.floor(i/5),j:0,index:i,kind:'card'},0);
+  assert.equal(d.choices.length,3);assert.ok(d.errors.length===2&&lessonWhy[i])
+ }
+ let r={first:20001,due:20002,days:[[20002,0,0],[20006,0,1],[20027,0,0]]};
+ assert.ok(ideaStatus(r).learned);state.quests.recall5=r;restartIdea(5,true,20028);assert.ok(!ideaStatus(r).learned);
+ let normal={first:20001,due:20002,days:[]};
+ assert.equal(recallPlan({quests:{recall5:r,recall0:normal}},dayStart(20029)).queue[0],5);
+ assert.equal(joinRecall(r,normal).sure,20028);
+ validSave(capture());for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));
+ console.log('60 guided cards, 104 confidence-gated decisions, three choices on all retries and confident lapse priority passed.')
+ }
+
 `);
