@@ -4038,6 +4038,46 @@ function hintProof(button){
  liveCheck.version=proofVersion(w,j);
  button.disabled=true;$('#wayHint').textContent=hint
 }
+
+function proofFeedback(trace,value,answer){
+ if(!trace||value===answer)return '';
+ if(Array.isArray(trace)){
+  let [kind,read,left,next]=trace;
+  if(kind===0){
+   if(next!=null){
+    if(value===left)return `${value} is the discarded tail of datagram 1. The next read starts at datagram 2.`;
+    if(value===left+next)return `${value} combines the discarded tail with datagram 2. UDP keeps those messages separate.`;
+    if(value===64)return '64 is the buffer limit. The next datagram can be smaller.'
+   }else{
+    if(value===read)return `${value} bytes fit in the buffer. Count the bytes that did not fit.`;
+    if(value===0)return 'A UDP read consumes one message even when the buffer holds only part of it.'
+   }
+   if(value===read+left)return `${value} is the entire first datagram. The read already consumed it.`
+  }
+  if(kind===1){
+   if(value===0)return `The sender closed, but ${left} queued bytes still come before EOF.`;
+   if(value===read+left)return `${value} is the original stream length. The first read already removed ${read} bytes.`;
+   if(value===read)return `${value} is what the first read took. The next read gets the remaining bytes.`;
+   if(value===32&&next!=null)return '32 is the requested maximum. A stream can return fewer bytes.'
+  }
+ }
+ if(trace.kind==='pages'){
+  let {a,b,reverse}=trace;
+  if(reverse&&value===b)return `${b} is the byte count. Offsets start at 0, so the final offset is one less.`;
+  if(!reverse&&value===b-1)return `${value} is the last offset on the new page. Include offset 0 when counting bytes.`;
+  if(value===a)return `${a} bytes fit before the boundary. The question concerns the next page.`;
+  if(value===a+b)return `${value} is the whole read. Separate the bytes on each page.`
+ }
+ if(trace.kind==='order'){
+  let {a,b,reverse}=trace;
+  if(!reverse&&value===a*256+b)return 'That value reverses the two bytes. Network order puts the most significant byte first.';
+  if(!reverse&&value===a+b)return 'Adding the bytes directly gives them equal weight. Each unit of the first byte is worth 256.';
+  if(value===b)return `${b} is the high byte. ${reverse?'Find the low byte.':'Include both bytes in the result.'}`;
+  if(value===b*256)return 'That is the high byte’s contribution. The low byte holds the remaining units.'
+ }
+ return ''
+}
+
 function judgeProof(value,now=Date.now()){
  if(!liveCheck||!Number.isInteger(value)||staleProof())return;
  let {w,j,n,answer,hint,help,trace}=liveCheck,p=proof(w,j);
@@ -4053,7 +4093,8 @@ function judgeProof(value,now=Date.now()){
  writeProof(w,j,{repair,solved:ok||!!p.solved,n:n+1,first,sample:p.first?p.sample:n,learned,hinted:!!help,missed:!ok});
  liveCheck=null;
  let title=!ok?'Try another example':!j?'Prediction verified':help?'Solved with help':needsRepair(p)?'Recall restored':p.learned?'Practice solved':learned?'Topic learned':'Solved from memory';
- let message=`${answer} · ${hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
+ let feedback=proofFeedback(trace,value,answer);
+ let message=`${answer} · ${feedback||hint} `+(!ok?'You’ll get another example with different numbers.':j&&!learned?help?'Try the next example without a hint.':'A different example will return after three days.':'');
  if(ok&&help&&repair)message+='Try a fresh example without a hint to clear this miss.';
  wayResult(title,trace?(!ok?'You entered '+value+'. ':'')+(trace.kind?'Answer · ':'Answer in bytes · ')+message:message,readReplay(trace));playCue(ok?learned&&!p.learned?'finish':'win':'fail')
 }

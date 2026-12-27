@@ -2760,4 +2760,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 19 reclaim targets verified against all possible completions. All 52 main checks have distinct prompts after number removal.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let n=0;n<119;n++)for(let w=0;w<=3;w++)for(let fn of [challengeFor,transferCheck]){
+  let [,answer,,t]=fn(w,n),wrong=w===0?t[3]!=null?t[2]:t[1]:w===1?0:w===2?t.reverse?t.b:t.b-1:t.reverse?t.b:t.a*256+t.b;
+  assert.equal(proofFeedback(t,answer,answer),'');
+  if(wrong!==answer)assert.ok(proofFeedback(t,wrong,answer).length>16);
+  assert.equal(proofFeedback(t,-99999,answer),'')
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ state.quests={};save();trail=pathJob(0,4);openProof();
+ assert.ok(!main.innerHTML.includes('Count the bytes that did not fit'));
+ let prior=liveCheck.prompt;judgeProof(liveCheck.trace[1]);
+ assert.ok(main.innerHTML.includes('Count the bytes that did not fit')&&main.innerHTML.includes('Next →'));
+ assert.ok(!proof(0).first&&!proof(0).learned);
+ openProof();assert.ok(liveCheck.prompt!==prior);
+ console.log('Specific feedback appears after grading on 952 networking and memory examples and never grants credit for a miss.')
+ }
+
 `);
