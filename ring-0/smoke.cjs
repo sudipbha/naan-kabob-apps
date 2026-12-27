@@ -2914,4 +2914,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' independent host, uncertainty, sign and release threshold mistakes checked.')
  }
 
+
+ {
+ let checked=0;
+ for(let w=36;w<40;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===36?t.route?t.cap-t.held+t.drain:t.sent-t.received:w===37?t.events?t.count+1:t.batch.slice(0,t.states.indexOf("busy")).reduce((a,b)=>a+b,0):w===38?t.header?answer+1:t.prefix+t.width:t.tags?14+4*t.tags:t.offset+t.available;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(36,4);openProof();let initial=liveCheck.prompt,t=liveCheck.trace,w=36,answer=liveCheck.answer;
+ judgeProof(w===36?t.route?t.cap-t.held+t.drain:t.sent-t.received:w===37?t.events?t.count+1:t.batch.slice(0,t.states.indexOf("busy")).reduce((a,b)=>a+b,0):w===38?t.header?answer+1:t.prefix+t.width:t.tags?14+4*t.tags:t.offset+t.available);
+ assert.ok(main.innerHTML.includes('available queue slots')&&!proof(36).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' queue overflow, publication, page split and parser mistakes checked.')
+ }
 `);

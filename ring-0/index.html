@@ -4402,9 +4402,60 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function auditFeedback(t,v){
+  switch(t.kind){
+  case 'scanAudit':{
+   let free=t.cap-t.held+t.drain;
+   if(v===free)return 'That counts available queue slots. Give the scan ID that arrives after all those slots fill.';
+   if(v===t.start+free)return 'That ID assumes every scan occupies a slot. Skip closed-port scans before testing for overflow.';
+   if(t.route[v-t.start]===true)return 'That scan went to a closed port. Only scans that reach the queue can overflow it.';
+   break
+  }
+  case 'loss':
+   if(v===t.sent-t.received)return 'That counts every unconfirmed message. The queue and drop counter explain some of them.';
+   if(v===t.sent-t.received-t.queued)return 'That includes the recorded drops. Remove them to isolate messages with no explanation.';
+   break;
+  case 'publication':{
+   let stop=t.states.indexOf('busy');
+   if(v===t.batch.slice(0,stop).reduce((a,b)=>a+b,0))return 'That includes discarded payloads. Skip their bytes while continuing to the first busy record.';
+   if(v===t.batch.reduce((a,b,i)=>a+(t.states[i]==='ready'?b:0),0))return 'That includes ready records behind the busy one. Delivery follows reservation order.';
+   break
+  }
+  case 'packed':
+   if(!t.events)break;
+   if(v===t.count+1)return `The final event has only ${t.tail} of ${t.width} bytes. Keep those bytes until the next read.`;
+   if(v===t.count*t.width)return 'That counts bytes in complete events. Divide by the event width to count events.';
+   break;
+  case 'lastSafe':{
+   let usable=4096-t.start-t.header;
+   if(v===Math.floor(usable/t.width))return 'That counts complete records. The first record has index zero, so the last index is one less.';
+   if(v===usable)return 'That is the space in bytes after the header. Convert it to whole records before finding the final index.';
+   break
+  }
+  case 'splitField':
+   if(v===t.before)return 'That many field bytes fit on the first page. Subtract them from the field width.';
+   if(v===t.prefix+t.width)return 'That counts the entire object. Exclude the prefix and the field bytes on the first page.';
+   if(v===t.prefix+t.before)return 'That is the space before the boundary, including the prefix. Count only field bytes beyond it.';
+   break;
+  case 'tagAudit':{
+   let end=14+4*t.tags;
+   if(v===t.lengths.filter(n=>n>=14&&n<=end).length)return `A capture of exactly ${end} bytes includes the entire field. Count only shorter captures accepted by the old check.`;
+   if(v===end)return 'That is the required length in bytes. Count the accepted captures shorter than that length.';
+   break
+  }
+  case 'moved':
+   if(v===t.offset+t.available)return 'That is the entire packet length. Skip the bytes before the relocated field.';
+   if(v===t.width)return 'That is the full field width. Passing the old guard does not guarantee all those bytes still fit.';
+   if(v===t.width-t.available)return 'That counts missing bytes. Report the part of the relocated field inside the packet.';
+   break
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
