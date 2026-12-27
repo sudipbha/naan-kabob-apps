@@ -7943,20 +7943,20 @@ function frameReplay(t,cmd){
 
 
 
+
 function streamListing(t,cmd){
- const rows=cmd.includes('H')?[]:['Netid State Recv-Q Local ID Peer ID'];
- let count=0,buffered=0,ended=false,eof=false;
- for(let s of t.python?.names.values()||[]){
+ const rows=cmd.includes('H')?[]:['Netid State Recv-Q Local ID Peer ID'],guide=[];
+ for(let [name,s] of t.python?.names||[]){
   if(s.closed||!s.peer)continue;
-  let waiting=s.buf.length;
-  count++;buffered+=waiting;ended||=s.peer.closed||s.peer.shut;eof||=!!s.eof;
-  rows.push('u_str ESTAB '+String(waiting).padEnd(7)+String(10000+s.fd).padEnd(9)+(s.peer.closed?'*':10000+s.peer.fd))
+  let waiting=s.buf.length,id=10000+s.fd,ended=s.peer.closed||s.peer.shut;
+  rows.push('u_str ESTAB '+String(waiting).padEnd(7)+String(id).padEnd(9)+(s.peer.closed?'*':10000+s.peer.fd));
+  let status=waiting?`${waiting} B unread`+(ended?' · drain before EOF':''):
+   s.eof?'a read confirmed EOF':ended?'drained · check EOF with a positive-size read':
+   s.timeout===0?'empty · a read would give EAGAIN':s.timeout?'empty · a read could time out':'empty · a blocking read would wait';
+  guide.push(`${name} (${id}) ${status}.`)
  }
- t.note=(!count?'No local stream pair is open. Start python3 and create a socketpair first.':
-  buffered?'Recv-Q counts unread stream bytes here. Compare the queue before and after recv().':
-  eof?'The queue is empty and a read has already confirmed EOF.':
-  ended?'The sender stopped. A zero queue alone cannot confirm EOF. Make a positive-size read.':
-  'The queue is empty but the sender is open. A blocking read would wait.')+' Selected columns · simulated IDs.';
+ t.note=!guide.length?'No local stream pair is open. Start python3 and create a socketpair first.':
+  'Recv-Q by socket · simulated IDs. '+guide.slice(0,4).join(' ')+(guide.length>4?' See the table for '+(guide.length-4)+' more.':'');
  return rows.join('\n')
 }
 

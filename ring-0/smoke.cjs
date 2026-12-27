@@ -7087,4 +7087,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' route-to-UDP rehearsals hold the destination port fixed and leave the original challenge untouched.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(1,'lab',1);let t=activeTerm;
+ for(let l of ['python3','import socket','a,b=socket.socketpair()','a.sendall(b"KERNEL")','a.shutdown(socket.SHUT_WR)','b.recv(2)','ss -xan'])shellSubmit(l);
+ assert.ok(t.note.includes('a (10003) empty'));assert.ok(t.note.includes('b (10004) 4 B unread'));
+ shellSubmit('b.recv(6)');shellSubmit('ss -xan');assert.ok(t.note.includes('b (10004) drained'));assert.ok(t.note.includes('a blocking read would wait'));
+ shellSubmit('b.recv(1)');shellSubmit('b.sendall(b"ACK")');shellSubmit('ss -xan');
+ assert.ok(t.note.includes('b (10004) a read confirmed EOF'));assert.ok(t.note.includes('a (10003) 3 B unread'));
+ shellSubmit('c,d=socket.socketpair()');shellSubmit('c.setblocking(False)');shellSubmit('d.settimeout(1)');shellSubmit('ss -Hxan');
+ assert.ok(t.note.includes('EAGAIN'));assert.ok(t.note.includes('time out'));assert.equal(t.python.names.get('a').buf,'ACK');
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Lab 02 matches ss IDs to each socket and distinguishes return traffic, EOF, timeout and nonblocking reads.')
+ }
+
 `);
