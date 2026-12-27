@@ -524,3 +524,29 @@ whenever the app goes to the background).
 - **Data:** saved only in that browser or installed app, with backup and restore under You. No server, account or tracking. "Copy my report for Claude" copies a progress summary.
 - **Hours goal:** the app measures against about 600 hours for the bilingual goal, and says plainly what the current pace leads to.
 - **Editing:** see `voie10/README.md`. Item ids come from line order in `tools/voie10/course.txt`, so add lines at the end of a list and never reorder.
+
+---
+
+# RING-0: the Big Map
+
+RING-0 (`ring-0/index.html`) is a separate single-file learning game about
+Linux networking and eBPF. It shares nothing with the restaurant apps. Its own
+`ring-0/README.md` covers the rest of the game. This section covers the Big Map.
+
+- **What it is:** one picture of the whole system. The left side is a packet's
+  trip: cable or Wi-Fi, network card, XDP check, Linux network, socket, app.
+  The right side is the workshop: build and load, verifier, memory, maps and
+  events, test bench.
+- **First shift after the update:** Clock in opens a seven-tap tour that moves
+  one message from the cable to the app. It shows once, then clocks in.
+- **Every new idea in Topics 1 to 12:** the player first taps where they think
+  it happens. The game then lights up the right place with one sentence saying
+  why, and *Zoom in* opens that idea's scene. An idea already met skips the
+  guess.
+- **Guesses are practice only.** They are never saved, scored or synced.
+- **Explore → Big map** opens it any time. Tapping a place says what it does and
+  lists the ideas met there.
+- **Saved data:** only `quests.bigMap`, which records that the tour was seen.
+- **Where the code is:** between `BIG MAP START` and `BIG MAP END`. Every idea
+  has one row in `mapHomes`, in idea order.
+- **Tests:** run `node smoke.cjs` and `node map.test.cjs` from `ring-0/`.

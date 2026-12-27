@@ -8713,7 +8713,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
 {
  let orig=screen;screen='decision';
  for(let i=0;i<senseRows.length;i++){
-  startSense(i);assert.ok(main.innerHTML.includes('Follow it'));zoomSense();
+  startSense(i);if(bigMapNow.pick==null){assert.ok(main.innerHTML.includes('guessStop'));guessStop('app')}assert.ok(main.innerHTML.includes('Zoom in'));zoomSense();
   for(let j=1;j<=(i>=15?2:senseRows[i].length-3);j++){
    moveSense(j);assert.ok(!/NaN|undefined/.test($('#senseArt').innerHTML));assert.ok($('#senseNote').textContent.length>0);
    if($('#senseNext').innerHTML)assert.ok($('#senseNext').innerHTML.includes('renderDecision'));

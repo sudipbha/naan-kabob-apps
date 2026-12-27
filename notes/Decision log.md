@@ -6,6 +6,21 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0 gets a Big Map, built by Claude beside ChatGPT
+
+The owner learns by seeing the whole picture first. RING-0 had good small
+scenes, but every new idea opened with the same three boxes, and nothing
+showed where the idea belonged.
+
+- **One map for everything.** It follows a message from the cable up to the
+  app, with the eBPF workshop beside it. A short tour plays once.
+- **Guess first.** Before each new idea, the player taps where they think it
+  happens. Then the map shows the real place and why. Wrong guesses cost
+  nothing and aren't saved.
+- **Two builders, one file.** ChatGPT and Claude now share the work. Claude
+  took the map. ChatGPT is drawing the scenes for the later topics. Each works
+  on its own branch, so neither erases the other's changes.
+
 ## 2026-12-26 — Voie 10, a French app built around ten minutes a day
 
 The owner wants to be bilingual in thirty months, starting from almost zero,
