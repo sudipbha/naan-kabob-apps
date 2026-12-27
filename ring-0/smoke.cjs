@@ -6348,4 +6348,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 48 sign flips display the true signed sum and full distribution independent of proposed answers.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(22,'rig',p);let t=activeTerm,size=4+p;
+  assert.ok(t.shellMenu.includes('--flip'));
+  for(let mask=0;mask<2**size;mask++){
+   let cmd=signCommand(size,mask),ans=signSample(size,mask);
+   shellSubmit(cmd);let run=t.replay;
+   assert.equal(run.signMask,mask);assert.equal(run.at,run.count);
+   assert.equal(run.reads.at(-1).cells[0][1],ans.sum);
+   assert.ok(run.reads.at(-1).caption.includes(ans.description));
+   assert.ok(!run.trials&&!t.lastTrial);replayMoment(0);
+   assert.equal(run.reads[0].cells[0][1],ans.limit);count++
+  }
+  for(let tail of ['0','2 2','six','1.5',String(size+1)]){
+   assert.ok(terminalRun(t,'./experiment --flip '+tail).includes('usage'));assert.ok(!t.replay)
+  }
+  shellSubmit('./experiment --flip 3 1');assert.equal(t.replay.reads[1].cells[0][1],signSample(size,4).sum);
+  shellSubmit('./experiment 0 0');assert.ok(t.replay.trials);
+  modal.close();closeTerminal()
+ }
+ for(let [i,p] of [[21,0],[22,2],[23,1]]){
+  let t=labConsole(i,'rig',p);terminalRun(t,'./experiment --flip 1');assert.ok(!t.replay)
+ }
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' sign assignments replay one swap at a time in the terminal without marking trials as passed.')
+ }
+
 `);

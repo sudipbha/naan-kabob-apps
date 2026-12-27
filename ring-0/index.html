@@ -2186,6 +2186,32 @@ const rigBrief=[
 ];
 
 
+ 
+ function signCommand(size,mask){
+  let args=signSample(size,mask).terms.flatMap((v,j)=>v<0?[j+1]:[]);
+  return ['./experiment','--flip',...args].join(' ')
+ }
+ function signRun(t,args){
+  let size=t.part===1?5:4,indices=args?args.split(/\s+/):[];
+  if(indices.some(x=>!/^[1-5]$/.test(x)||+x>size)||new Set(indices).size!==indices.length){
+   t.note='List each pair once. Leave the list empty to see the original signs.';
+   return 'usage: ./experiment --flip [pair ...]   (unique numbers 1 to '+size+')'
+  }
+  let mask=0,reads=[],output=[];
+  for(let k of [0,...indices.map(Number)]){
+   if(k)mask|=1<<(k-1);
+   let {terms,sum,limit,description}=signSample(size,mask);
+   let line=terms.map(v=>v<0?String(v):'+'+v).join(' ')+' = '+sum;
+   let previous=reads.at(-1)?.cells[0][1];
+   reads.push({cells:[['Sum',sum],['|Sum|',Math.abs(sum)],['Observed |sum|',limit]],sourceCall:line,
+    caption:(k?'Pair '+k+' moved the sum by '+(sum-previous>0?'+':'')+(sum-previous)+'. ':'Original labels. ')+description});
+   output.push((k?'flip '+k:'start ')+'   '+line)
+  }
+  t.replay={unit:'Step',reads,compare:true,count:indices.length,signMask:mask};
+  t.note='Each run starts with the observed signs. A swap changes +d to −d. Compare the absolute sums, including ties.';
+  return output.join('\n')
+ }
+
  function signSample(size,mask){
   let terms=Array.from({length:size},(_,j)=>(mask&(1<<j)?-1:1)*(j+1));
   let sum=terms.reduce((a,b)=>a+b,0),limit=size*(size+1)/2;
@@ -7575,6 +7601,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===22&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--flip(?:\s+(.+))?$/)))return signRun(t,m[1]);
  if(t.kind==='rig'&&cmd==='./experiment --saved')return replaySavedTrials(t);
  if(t.kind==='rig'&&(m=cmd.match(/^\.\/experiment(?: (\d+) (\d+)| --help)?$/))){
   let a=m[1]==null?t.x:+m[1],b=m[2]==null?t.y:+m[2],base=rig(t.i,Number(t.part===1));
@@ -7992,6 +8019,10 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  if(savedTrials(t)){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
+ }
+ if(kind==='rig'&&i===22&&part<2){
+  let mask=ri===i&&rb===part?Number($('#signLab')?.dataset?.mask)||0:0;
+  t.prompts.push(signCommand(part?5:4,mask||1))
  }
  if(kind==='study')studyShell(t,state.study);
  let names=p=>kind==='lab'&&p===t.prompts[0]?'Trace this challenge':p===pairCmd?'Create pair':p.includes('exec guest ping')?'Ping guest lo':p.includes('exec A ping')?'Ping B':p.startsWith('strace')?'Trace reads':p.startsWith('python3 -')?(i===7&&p.includes('min(used, 8)')?'42 events · budget 8':i===7?'42 events · budget 4':'Python example'):p.startsWith('cat >')?'Build + run':p.includes('unshare')?'New namespace':p.startsWith('sudo bpftool')?p.includes('vmlinux')?'Kernel types':'Object types':p.length>25?p.split(' |')[0]:p;
