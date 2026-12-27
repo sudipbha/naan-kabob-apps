@@ -5741,18 +5741,21 @@ function burstMoment(run,at){
  }
  return {cells,caption,bar,sourceCall:at&&!run.compare?n+' arrived · '+accepted+' fit · '+drop+' lost · '+take+' read':''}
 }
-function compareBursts(t,raw,budget){
- if(!raw.includes(','))return "TypeError: 'int' object is not iterable. Use (4,) for a single capacity.";
- let args=raw.split(',').map(v=>v.trim());
- if(args.at(-1)==='')args.pop();
- if(!args.length||args.length>20||args.some(v=>!/^\d{1,5}$/.test(v))||!/^\d{1,5}$/.test(budget))return 'Practice range: use 1–20 capacities and a read budget from 0 to 99999.';
- let frames=args.map(k=>burstSeries(+k,+budget,[8,8,2,4,20]).at(-1));
- t.replay={frames,compare:true,unit:'Run',count:frames.length-1};
- t.note='Same 42 events in every run. Compare total loss and unread events as capacity changes.';
- return frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' ')).join('\n')
-}
 
-
+ function compareBursts(t,raw,budget,arrivals,claim){
+  let tuple=s=>s.trim().replace(/,$/,'').split(',').map(v=>v.trim());
+  let args=tuple(raw),items=tuple(arrivals);
+  if(!raw.includes(',')||!arrivals.includes(','))return "TypeError: 'int' object is not iterable. Use (4,) for a single value.";
+  if(args.length>20||items.length>20||[...args,...items,budget].some(v=>!/^(0|[1-9]\d{0,4})$/.test(v))||!/^(0|[1-9]\d{0,6})$/.test(claim))return 'Practice range: use 1–20 capacities and bursts, whole numbers from 0 to 99999 and a total up to 9999999.';
+  let list=items.map(Number),total=list.reduce((a,b)=>a+b,0),failed=total!==+claim;
+  let frames=(failed?args.slice(0,1):args).map(k=>burstSeries(+k,+budget,list).at(-1));
+  t.replay={frames,compare:true,unit:'Run',count:frames.length-1};
+  t.note=failed?`The first run accounted for ${total} events. The assertion expected ${claim}, so Python stopped before another run. Check the burst sum.`:
+   frames.length===1?`All ${total} events accounted for. Add another capacity to compare losses.`:`Same ${total} events in every run. Compare total loss and unread events as capacity changes.`;
+  let rows=frames.map(v=>[v.cap,v.read,v.used,v.lost].join(' '));
+  if(failed)rows.push('AssertionError');
+  return rows.join('\n')
+ }
 
  function burstTarget(t,cap,budget,list,lost){
   let part=t.part;
@@ -6031,8 +6034,9 @@ function pythonFixture(ctx,src,trace){
  let frame=src.match(/bytes\.fromhex\((["'])([0-9a-fA-F]*)\1\)/),sizes=src.match(/for n in \[([^\]\n]*)\]:/),fmt=src.match(/unpack_from\((["'])([!<>])H\1/);
  if(frame&&sizes&&fmt&&clean(src.replace(frame[0],'bytes.fromhex("00112233445566778899aabb0800")').replace(sizes[0],'for n in [12, 13, 14]:').replace(fmt[0],'unpack_from("!H"'))===clean(model(3)))return frameSlices(ctx,frame[2],sizes[1],fmt[2]);
  let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
- if(cap&&take&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)'))===clean(model(7))){
-  return compareBursts(ctx,cap[1],take[1])
+ let arrivals=src.match(/for emitted in \(([\d, ]+)\):/),claim=src.match(/assert read \+ used \+ lost == (\d+)/);
+ if(cap&&take&&arrivals&&claim&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)').replace(arrivals[0],'for emitted in (8, 8, 2, 4, 20):').replace(claim[0],'assert read + used + lost == 42'))===clean(model(7))){
+  return compareBursts(ctx,cap[1],take[1],arrivals[1],claim[1])
  }
  if(clean(src)===clean(model(10))){
   ctx.replay={unit:'Move',handoffs:[0,1,2,3,4,5],part:0,id:0,count:6};

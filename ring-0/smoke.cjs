@@ -5556,4 +5556,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 07 repeat editing preserves marker and guard, distinguishes stale runner and stale gate, and restores fresh totals.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(7,'lab');let t=activeTerm,base=t.sample,nl=String.fromCharCode(10);
+ let change=(list,total)=>base.replace('8, 8, 2, 4, 20',list).replace('== 42','== '+total);
+ let cmd=change('20, 4, 2, 8, 8',42);let result=terminalRun(t,cmd);
+ assert.equal(t.replay.frames.length,3);assert.ok(!result.includes('AssertionError'));assert.ok(t.note.includes('42 events'));
+ assert.equal(terminalRun(t,change('8, 8',42)),['4 8 0 8','AssertionError'].join(nl));assert.equal(t.replay.frames.length,1);
+ assert.equal(terminalRun(t,change('8, 8',16)),['4 8 0 8','16 8 8 0','64 8 8 0'].join(nl));
+ for(let list of ['0,','4, 0, 9,','99999, 99999'])for(let budget of [0,4,99999]){
+  let sum=list.split(',').reduce((a,b)=>a+Number(b),0);
+  terminalRun(t,change(list,sum).replace('min(used, 4)','min(used, '+budget+')'));
+  assert.equal(t.replay.frames.length,3);for(let f of t.replay.frames)assert.equal(f.read+f.used+f.lost,sum)
+ }
+ for(let list of ['02, 2','8,,8','100000,','1,'.repeat(21),'5']){
+  let out=terminalRun(t,change(list,0));assert.ok(!t.replay&&(out.includes('Practice range')||out.includes('TypeError')))
+ }
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Queue comparisons respect edited arrivals, stop on a failed assertion and reconcile every completed run.')
+ }
+
 `);
