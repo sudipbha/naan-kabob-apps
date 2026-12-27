@@ -6138,7 +6138,28 @@ function udpEdit(t,body,end){
  else t.note+=' Change the receive size and send a fresh datagram.'
 }
 
-function terminalRun(t,input){
+
+function pastedCommand(t,input){
+ if(t.pending||input.length>12000)return input;
+ const raw=input.trim().replaceAll('\r',''),shell=/^(?:student@ring0:~\/ring0|\[second shell\] )?\$[ \t\u00a0]+/;
+ if(/^>>>[ \t\u00a0]/.test(raw)){
+  let lines=raw.split('\n');
+  if(lines.some(line=>line.trim()&&!/^\s*(>>>|\.\.\.)(?:[ \t\u00a0]|$)/.test(line)))return null;
+  return lines.map(line=>line.replace(/^\s*(>>>|\.\.\.)[ \t\u00a0]?/,'')).join('\n')
+ }
+ if(shell.test(raw)){
+  let lines=raw.split('\n');
+  if(lines[0].includes('<<'))return raw.replace(shell,'');
+  if(lines.every(line=>!line.trim()||shell.test(line)))return lines.map(line=>line.replace(shell,'')).join('\n');
+  if(["sudo unshare --net sh -c '","("].includes(lines[0].replace(shell,'')))return raw.replace(shell,'');
+  return null
+ }
+ return input
+}
+
+function terminalRun(t,input,cleaned=false){
+ if(!cleaned)input=pastedCommand(t,input);
+ if(input===null)return 'Paste commands without output. Nothing ran.';
  t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  if(t.fieldPrompt||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded)t.note=t.launchNote??t.baseNote;
  t.readSplit=null;
@@ -6533,6 +6554,14 @@ function shellSubmit(command){
  let t=activeTerm;if(!t||inPause())return;
  let box=$('#shellBox'),log=$('#shellLog'),ps=$('#shellPS'),raw=command??box.value;
  if(!raw.trim())return;
+ let clean=pastedCommand(t,raw);
+ if(clean===null){
+  log.textContent=(log.textContent+'\nPaste commands without output. Nothing ran.').slice(-18000);
+  log.scrollTop=log.scrollHeight;
+  return
+ }
+ raw=clean;
+ if(!raw.trim())return;
  if(!command){
   t.inserted=null;
   let draft=raw.trim()==='reset'?null:(t.peekDraft?.cursor??t.cursor)<t.history.length?t.edits.get(t.history.length):t.peekDraft?.entry;
@@ -6543,7 +6572,7 @@ function shellSubmit(command){
  }
  if(t.python){t.python.guideLines=[];t.python.emptyRead=false}
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
- let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw);
+ let output=command==='help'&&t.pending?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
  socketGuide(t,raw,output);loadReplay(t);
  let choices=$('#shellChoices'),menu=shellGuide(t);

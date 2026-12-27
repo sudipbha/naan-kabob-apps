@@ -3288,4 +3288,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 30 timing orders guide the next edit. Metric comparisons require identical paired inputs.')
  }
 
+
+ {
+ let nl=String.fromCharCode(10),prompt='student@ring0:~/ring0$ ',t=labConsole(0);
+ assert.equal(terminalRun(t,prompt+'ip -br addr'),terminalRun(t,'ip -br addr'));
+ assert.ok(terminalRun(t,prompt+'pwd'+nl+'$ whoami').endsWith(nl+'student'));
+ assert.ok(terminalRun(t,prompt+t.prompts[1]).includes("b'hello'"));
+ let script=['>>> import socket','>>> a,b=socket.socketpair()',">>> a.sendall(b'>>> $')",'>>> b.recv(','...     3)','>>> b.recv(2)'];
+ assert.equal(terminalRun(t,script.join(nl)),["b'>>>'","b' $'"].join(nl));
+ assert.ok(terminalRun(t,'>>> a.close()'+nl+"b'output'").includes('without output'));
+ assert.ok(!t.python.names.get('a').closed);
+ openTerminal(1,'lab',0);t=activeTerm;
+ shellWrite('>>> import socket'+nl+'>>> a,b=socket.socketpair()');shellSubmit();
+ assert.ok(t.python&&t.python.names.has('a'));
+ shellWrite('[second shell] $ ss -xan');shellSubmit();
+ assert.ok(!$('#shellLog').textContent.includes('[second shell] $ [second shell]'));
+ assert.equal($('#shellPS').textContent,'>>>');
+ shellWrite('>>> a.close()'+nl+'some result');shellSubmit();assert.ok(!t.python.names.get('a').closed);
+ assert.ok($('#shellBox').value.includes('some result'));
+ modal.close();closeTerminal();
+ console.log('Copied shell and Python prompts work, quoted prompt text survives and mixed Python output stays editable.')
+ }
+
 `);
