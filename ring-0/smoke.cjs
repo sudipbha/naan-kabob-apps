@@ -4204,4 +4204,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' Python suggestions explain the next operation above the exact editable statement.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let [mode,timeout] of [['setblocking(False)',0],['setblocking(True)',null],['settimeout(0.125)',0.125],['settimeout(None)',null],['settimeout(0)',0],['settimeout(3)',3]]){
+  openTerminal(0,'lab',0,8000,4);
+  let t=activeTerm;
+  for(let x of t.steps.slice(0,3))shellSubmit(x);
+  shellSubmit('s.settimeout(-1)');assert.equal(t.step,3);
+  shellSubmit('s.'+mode);
+  assert.equal(t.step,4);assert.equal(shellExample(t),t.steps[4]);
+  for(let x of t.steps.slice(4,7))shellSubmit(x);
+  assert.equal(t.python.names.get('s').timeout??null,timeout);
+  let out=$('#shellLog').textContent;
+  assert.ok(out.includes(timeout===null?'Waiting for a datagram':timeout===0?'BlockingIOError':'TimeoutError'));
+  assert.ok(shellGuide(t).includes('Edit port'));
+  modal.close();closeTerminal();count++
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' custom receive modes advance the UDP guide without replacing the chosen timeout or blocking behavior.')
+ }
+
 `);

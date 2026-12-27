@@ -6860,6 +6860,7 @@ function udpGuideLine(t,line){
  let s=line.trim().replace(/\s+/g,'');
  if(s.startsWith('print(')&&s.endsWith(')'))s=s.slice(6,-1);
  s=byteRead(s)?.call??s;
+ if(t.step===3&&/^s\.(?:settimeout|setblocking)\(/.test(s))t.step=4;
  if(t.step===5&&/^t\.sendto\(b.+,s\.getsockname\(\)\)$/.test(s)){
   t.retrySend=line.trim();t.step=6
  }
