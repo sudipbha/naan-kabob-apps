@@ -8615,4 +8615,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(allPrompts.size,2080);assert.ok(maxWords<45);
  console.log('Verified 2080 distinct prompts, stage routing, answer keys and later idea identities.')
 }
+{
+ let seen=new Set(reviewPacks.flatMap(p=>p.items.map(q=>q.prompt)));
+ for(let i=0;i<260;i++){
+  for(let trap of [1,2]){
+   let k=ideaKey(i),data={quests:{[k]:{first:20500,due:20501,days:[]}}},copy=JSON.parse(JSON.stringify(data));
+   assert.ok(markRecall(data,i,1,dayStart(20501),trap));
+   for(let merged of [reconcile(data,copy),reconcile(copy,data)]){
+    validSave(merged);assert.equal(reviewStage(merged.quests[k]),7+trap)
+   }
+   let q=reviewTask(i,data.quests[k],20502);
+   assert.equal(q.stage,7+trap);assert.ok(!seen.has(q.prompt));seen.add(q.prompt);
+   assert.ok(q.prompt.split(' ').length<45);assert.equal(new Set(q.choices.map(c=>c.label)).size,3);
+   assert.ok(q.sources.length&&q.errors.length===2);
+   assert.ok(markRecall(data,i,1,dayStart(20502),trap));
+   assert.equal(reviewStage(data.quests[k]),7);
+   assert.ok(markRecall(data,i,2,dayStart(20503)));
+   assert.equal(reviewStage(data.quests[k]),0);
+   assert.ok(markRecall(data,i,0,dayStart(20504)));assert.equal(reviewStage(data.quests[k]),1);
+   assert.ok(!data.quests[k].follow)
+  }
+ }
+ assert.equal(seen.size,2600);
+ console.log('520 targeted retries, ordinary and hint resets, no immediate repetition and both merge orders passed.')
+}
 `);
