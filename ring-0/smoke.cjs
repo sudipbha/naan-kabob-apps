@@ -2507,4 +2507,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 50 checks all five leave-one-host-out estimates per scenario, including reversals and ties at zero.')
  }
 
+
+ {
+ let odd=0,over=0;
+ for(let n=0;n<238;n++){
+  let [q,v,h,t]=challengeFor(48,n);
+  let best=Infinity;
+  for(let i=0;i<=40;i++)for(let j=0;j<=40;j++)if(t.ab+i===t.ba+j&&t.ab+t.ba+i+j>=t.minimum)best=Math.min(best,i+j);
+  assert.equal(v,best);if(t.minimum%2)odd++;if(t.ab+t.ba>=t.minimum&&v)over++;
+  assert.ok(q!==challengeFor(48,n+1)[0]&&q!==transferCheck(48,n)[0]);
+  assert.ok(readReplay(t).includes('= '+v+' more hosts'))
+ }
+ assert.ok(odd&&over);console.log('Week 49 scenarios find the smallest balanced host allocation even with odd targets or excess assignments.')
+ }
+
 `);

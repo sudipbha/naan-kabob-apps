@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='planBalance')return balanceReplay(trace);
  if(trace?.kind==='influence')return influenceReplay(trace);
  if(trace?.kind==='marginAudit')return marginReplay(trace);
  if(trace?.kind==='signAudit')return signAuditReplay(trace);
@@ -3491,6 +3492,29 @@ function influenceReplay({rows}){
  return panelFX(s,`${all}. ${rest}. ${eq}.`,164)
 }
 
+
+function planBalance(a,b,n){
+ let ab=n%2?a:b,ba=n%2?b:a,minimum=2*(b+3)+n%3;
+ let each=Math.max(ab,ba,Math.ceil(minimum/2)),total=each*2-ab-ba;
+ return [`Plan at least ${minimum} independent hosts, split equally between A then B and B then A. Already assigned: ${ab} AB and ${ba} BA. Keep every assignment. What is the smallest number of additional hosts needed?`,total,'Each side must reach at least half the target, rounded up. Neither side can shrink. Fill both to the larger required count before observing outcomes.',{kind:'planBalance',ab,ba,each,minimum}]
+}
+function balanceReplay({ab,ba,each,minimum}){
+ let u=212/each,total=2*each-ab-ba;
+ let s=labelFX(180,21,`At least ${minimum} hosts · ${each} per order`,paleFX,15);
+ for(let [j,v] of [ab,ba].entries()){
+  let y=36+39*j;
+  s+=labelFX(25,y+19,j?'BA':'AB',paleFX,16);
+  for(let i=0;i<each;i++){
+   let k=i<v?iceFX:mintFX,x=48+i*u;
+   s+=moverFX(boxFX(x,y,u-2,26,k,k+(i<v?'33':'88'),2),0,-6,i*18)
+  }
+  s+=labelFX(307,y+18,`${v} + ${each-v}`,paleFX,14)
+ }
+ let eq=`${each-ab} + ${each-ba} = ${total} more hosts`;
+ s+=labelFX(180,128,'Blue assigned · green added',paleFX,14)+labelFX(180,153,eq,mintFX,17);
+ return panelFX(s,`AB starts at ${ab}, BA at ${ba}. Finish with ${each} each. ${eq}.`,170)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3524,7 +3548,8 @@ function challengeFor(w,n){
  case 29:return [`A batch of ${b} packets takes ${a*b+c} ns, including ${c} ns of fixed cost. How many ns per packet after subtracting fixed cost?`,a,'Remove the fixed cost once, then divide.',{kind:'harness',fixed:c,items:b,net:a*b}];
  case 30:case 47:return [`A common test mix has one small frame for every three large ones. B saves ${4*a} ns on small frames and ${4*b} ns on large ones. What is the mean saving per frame in ns?`,a+3*b,'Add the savings for four frames and divide by four.',{kind:'mix',small:4*a,large:4*b}];
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
- case 32:case 48:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
+ case 48:return planBalance(a,b,n);
+ case 32:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
  case 49:return influenceCheck(a,b,n);
  case 33:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
  case 50:return signAudit(n);
