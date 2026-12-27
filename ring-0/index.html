@@ -2683,7 +2683,7 @@ function plotRig(i,r,x,y,b=rb===1){
   cells((b?[6,5,1,4]:[7,2,3,4]).map((n,j)=>'ABCD'[j]+' · '+n),j=>q[j]?g:c,25);cells(['Q0 · '+a,'Q1 · '+d],j=>j?g:c,71);break
  }
  case 6:return poolPicture(r)
- case 7:title='Millions of packets / second';bars([['Wire',a],['Workers',d]]);break;
+ case 7:return wirePicture(r)
  case 8:title='Reader vs reclaim · ticks';bar(30,39,d*29,c);line(30+a*29,31,30+a*29,65,g);dot(30+f*29,45,f<=d?e:p);txt(180,85,'Publish '+a+' · end '+d+' · free '+f);break;
  case 9:return perCpuPicture(r)
  case 10:title='Record state · tick '+f;cells([f>=(b?8:5)?'A ready':'A busy',f>=(b?6:3)?'B ready':'B busy'],(_,q)=>q.endsWith('busy')?g:c);txt(180,90,v+' → '+d+' visible',p);break;
@@ -6939,6 +6939,31 @@ function replaySavedTrials(t){
 
  
 
+
+ function wirePicture(r){
+  if(!r.wire)return '';
+  let {frame,extra}=r.wire,lead=extra===8||extra===20,idle=extra===12||extra===20;
+  let [[,rate],[,capacity]]=r.readings,scale=320/(frame+20);
+  let body=labelFX(180,16,'Preamble + SFD   ·   Frame   ·   Gap',paleFX);
+  let x=20;
+  for(let [n,on,col] of [[8,lead,iceFX],[frame,true,mintFX],[12,idle,goldFX]]){
+   body+=boxFX(x,23,n*scale-2,23,on?col:badFX,on?'#143040':'#3a1726',2)+labelFX(x+n*scale/2-1,39,on?String(n):'×',on?col:badFX,12);
+   x+=n*scale
+  }
+  let parts=`${lead?8:0} + ${frame} + ${idle?12:0} = ${frame+extra} byte-times`;
+  body+=labelFX(180,63,parts,extra===20?mintFX:goldFX);
+  let max=Math.max(rate,capacity);
+  for(let [j,value] of [rate,capacity].entries()){
+   let y=72+j*23,col=j?mintFX:iceFX;
+   body+=labelFX(8,y+11,j?'Workers':'Estimate',col,12,'start')+boxFX(81,y,193*value/max,12,col,col,2)+labelFX(351,y+11,fmtR(value),col,13,'end')
+  }
+  let summary=`${parts}. ${lead?'Included':'Missing'} preamble and start delimiter. ${idle?'Included':'Missing'} interframe gap. Estimate ${fmtR(rate)} Mpps. Worker capacity ${capacity} Mpps.`;
+  return panelFX(body+labelFX(180,129,'Million packets per second',paleFX,12),summary,136)
+ }
+ function rigPicture(r,previous){
+  return wirePicture(r)||perCpuPicture(r)||poolPicture(r)||rssPicture(r,previous)
+ }
+
  function perCpuPicture(r){
   if(!r.perCpu)return '';
   let {n,bytes,stride,count,expected}=r.perCpu;
@@ -7009,7 +7034,7 @@ function experimentMoment(run,at){
   let base=run.trials[0].r.readings;
   let sourceCall=at?'Replication · first run below each result':'First run';
   let summary=at?'First run: '+base.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. Replication: '+r.readings.map(([k,v])=>k+' '+readingText(k,v)).join(', ')+'. ':'';
-  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:perCpuPicture(r)||poolPicture(r)||rssPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
+  return {cells:r.readings.map(([k,v])=>[k,readingText(k,v)]),bar:rigPicture(r),sourceCall,summary,caption:r.one+" "+r.opts[a]+" · "+r.two+" "+r.alts[b]+". "+r.goal}
  }
  let {r,a,b}=run.trials[at],previous=run.trials[0];
  let cells=r.readings.map(([key,v],i)=>[key,readingText(key,v),!!r.pool&&i===2&&v<4,at?trialChange(previous.r.readings[i][1],v,key):'']);
@@ -7020,7 +7045,7 @@ function experimentMoment(run,at){
  if(r.ok)caption+='All model checks pass. Practice only. Return to the lab.';
  else if(missed.length)caption+='Check '+missed.join(', ')+'.';
  caption=caption.trim();
- return {cells,caption,bar:perCpuPicture(r)||poolPicture(r)||rssPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
+ return {cells,caption,bar:rigPicture(r,at?previous.r:null),sourceCall:at?'Change from Trial 1 below each value':'Baseline for the next run · ./experiment '+a+' '+b}
 }
 function nextSetting({a,b,r}){
  let width=r.opts.length,height=r.alts.length;
@@ -9998,7 +10023,8 @@ function rigA(i,pick,x,y){
   model.pool={n,batch,held,free};return model
  }
  let rate=pick(10,25),frame=pick(64,128),extra=[0,8,12,20][x],pipes=[1,2,3,4][y],mpps=rate*1000/(8*(frame+extra)),required=Math.ceil(rate*1000/(8*(frame+20)*8));
- return labR('Line-rate budget',`At ${rate} Gb/s a frame is ${frame} bytes including FCS. Include 8 bytes preamble/SFD and 12 byte-times of gap. Use the fewest 8 Mpps workers.`,'Extra byte-times',[0,8,12,20],'Ideal workers',[1,2,3,4],[['Mpps',mpps],['Capacity',pipes*8],['ns/frame',1000/mpps]],[['Wire accounting',extra===20],['Fewest workers',pipes===required]],`${rate} × 1000 / (8 × ${frame+extra}) = ${rndR(mpps)} Mpps`,'Mpps means million packets per second. Divide line rate by the total bits per frame interval, then round workers upward. Ignore PHY coding and contention.','Does this prove a driver reaches line rate?','No. Verify with independent traffic and loss counters','Yes. Worker rates scale perfectly','Yes. Program test runs include all NIC costs','A program test run omits real queue contention and may not represent the receive path, driver or workload.',8)
+ let model=labR('Line-rate budget',`At ${rate} Gb/s a frame is ${frame} bytes including FCS. Include 8 bytes preamble/SFD and 12 byte-times of gap. Use the fewest 8 Mpps workers.`,'Extra byte-times',[0,8,12,20],'Ideal workers',[1,2,3,4],[['Mpps',mpps],['Capacity',pipes*8],['ns/frame',1000/mpps]],[['Wire accounting',extra===20],['Fewest workers',pipes===required]],`${rate} × 1000 / (8 × ${frame+extra}) = ${rndR(mpps)} Mpps`,'FCS is the frame check sequence, already counted. The preamble and start frame delimiter (SFD) precede the frame. The gap is idle time. Mpps means million packets per second. Divide line rate by the total bits per frame interval, then round workers upward. Ignore PHY coding and contention.','Does this prove a driver reaches line rate?','No. Verify with independent traffic and loss counters','Yes. Worker rates scale perfectly','Yes. Program test runs include all NIC costs','A program test run omits real queue contention and may not represent the receive path, driver or workload.',8)
+ model.wire={frame,extra,rate};return model
 }
 
 

@@ -6808,4 +6808,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' sequence checks reject '+retries+' mixed snapshots and preserve every stable total without scoring a retry.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1])for(let x=0;x<4;x++)for(let y=0;y<4;y++){
+  let r=rig(7,p,x,y),frame=p?128:64,extra=[0,8,12,20][x],time=8*(frame+extra)/(p?25:10);
+  let pic=plotRig(7,r,x,y,!!p);
+  assert.equal(pic,experimentMoment({trials:[{a:x,b:y,r}]},0).bar);
+  assert.ok(pic.includes((frame+extra)+' byte-times')&&!pic.includes('NaN'));
+  assert.equal(pic.includes('Missing preamble'),x===0||x===2);
+  assert.equal(pic.includes('Missing interframe gap'),x<2);
+  assert.ok(Math.abs(r.readings[2][1]-time)<.000001);
+  assert.equal(r.ok,extra===20&&y+1===Math.ceil(1000/time/8));count++
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' wire budgets label omitted intervals, count FCS once and compare packet rate with worker capacity.')
+ }
+
 `);
