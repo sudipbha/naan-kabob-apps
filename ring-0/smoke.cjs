@@ -6377,4 +6377,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' sign assignments replay one swap at a time in the terminal without marking trials as passed.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0;
+ for(let p of [0,1]){
+  openTerminal(22,'rig',p);let t=activeTerm,size=4+p;
+  for(let mask=0;mask<2**size;mask++){
+   let order=signSample(size,mask).terms.flatMap((v,j)=>v<0?[j+1]:[]).reverse();
+   let original=['./experiment','--flip',...order].join(' ');
+   for(let at=0;at<=order.length;at++){
+    shellSubmit(original);replayMoment(at);
+    let button=$('#shellChoices').innerHTML.split('</button>')[0];
+    if(at===size){assert.ok(button.includes('Return to experiment')&&$('#shellReturn').hidden);continue}
+    let cmd=button.split("'")[1],seq=cmd.split(' ').slice(2).map(Number);
+    assert.equal(seq.length,at+1);assert.equal(seq.slice(0,at).join(),order.slice(0,at).join());
+    if(at<size-1)assert.ok(seq[at]!==order[at]);
+    assert.ok(button.includes('From step '+(at+1)));
+    let start=t.replay.reads[at].cells[0][1];
+    shellSubmit(cmd);assert.equal(t.replay.reads.at(-1).cells[0][1],start-2*seq[at]);
+    assert.ok(!t.lastTrial&&!$('#shellChoices').innerHTML.includes('undefined'));count++
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' rewound swap commands retain the visible prefix and try another pair where possible.')
+ }
+
 `);

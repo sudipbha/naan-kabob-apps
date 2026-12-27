@@ -2191,6 +2191,17 @@ const rigBrief=[
   let args=signSample(size,mask).terms.flatMap((v,j)=>v<0?[j+1]:[]);
   return ['./experiment','--flip',...args].join(' ')
  }
+
+ function signBranch(run){
+  if(!run?.swaps)return '';
+  let chosen=run.swaps.slice(0,run.at),remaining=[];
+  for(let j=1;j<=run.pairsCount;j++)if(!chosen.includes(j))remaining.push(j);
+  let next=remaining.find(j=>j!==run.swaps[run.at])??remaining[0];
+  if(!next)return '<button onclick="modal.close()">Return to experiment · test your counts</button>';
+  let cmd=['./experiment','--flip',...chosen,next].join(' ');
+  return `<button onclick="shellWrite('${cmd}')">From step ${run.at+1} · flip pair ${next}</button>`
+ }
+
  function signRun(t,args){
   let size=t.part===1?5:4,indices=args?args.split(/\s+/):[];
   if(indices.some(x=>!/^[1-5]$/.test(x)||+x>size)||new Set(indices).size!==indices.length){
@@ -2207,7 +2218,7 @@ const rigBrief=[
     caption:(k?'Pair '+k+' moved the sum by '+(sum-previous>0?'+':'')+(sum-previous)+'. ':'Original labels. ')+description});
    output.push((k?'flip '+k:'start ')+'   '+line)
   }
-  t.replay={unit:'Step',reads,compare:true,count:indices.length,signMask:mask};
+  t.replay={unit:'Step',reads,compare:true,count:indices.length,signMask:mask,swaps:indices.map(Number),pairsCount:size};
   t.note='Each run starts with the observed signs. A swap changes +d to −d. Compare the absolute sums, including ties.';
   return output.join('\n')
  }
@@ -6599,7 +6610,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials)refreshCommands(t)
+ if(run.trials||run.swaps)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -8303,6 +8314,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
