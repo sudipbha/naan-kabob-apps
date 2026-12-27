@@ -7443,4 +7443,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Guest loopback keeps prior ping counts across link changes without copying them onto host or veth namespace loopbacks.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let id of ['0','1','2','3']){
+  openTerminal(10);let t=activeTerm;
+  shellSubmit('./frames '+id+' fill rx app tx done free');
+  for(let j=0;j<=6;j++){
+   let view=handoffMoment(t.replay,j);
+   assert.ok(view.bar.includes('Frame '+id+' at '+['Free','FILL','RX','App','TX','Done','Free'][j]));
+   assert.equal(view.bar.includes('transitFX'),j>0);n++
+  }
+  shellSubmit('./frames '+id+' fill rx app tx free');
+  let blocked=handoffMoment(t.replay,5);assert.ok(blocked.bar.includes('ownership unchanged'));assert.ok(!blocked.bar.includes('transitFX'));
+  modal.close();closeTerminal()
+ }
+ openTerminal(10,'lab',1);let t=activeTerm;shellSubmit('./handoff fill rx app tx B fill rx A done free');
+ let run=t.replay;assert.ok(handoffMoment(run,7).bar.includes('Frame A at TX. Frame B at RX.'));
+ assert.ok(handoffMoment(run,10).bar.includes('Frame A at Free. Frame B at RX.'));
+ assert.ok(!handoffMoment(run,8).bar.includes('transitFX'));modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log(n+' numbered frame positions and parallel handoffs keep ownership visible during rejected moves and frame selection.')
+ }
+
 `);

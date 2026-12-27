@@ -7177,6 +7177,30 @@ function counterMoment(run,at){
 
 
 
+
+ function custodyMap(run,at,positions,frame,problem){
+  let names=['Free','FILL','RX','App','TX','Done'],rows=positions.slice(0,run.part?2:1);
+  let body='',summary=[],last=run.handoffs[at-1];
+  for(let j=0;j<6;j++)body+=labelFX(66+j*53,16,names[j],paleFX,14);
+  rows.forEach((pos,i)=>{
+   let y=23+i*32,id=String(run.id??(i?'B':'A')),active=frame===i;
+   let col=problem&&active?badFX:pos===4?goldFX:pos===5?mintFX:iceFX;
+   body+=labelFX(20,y+18,id,active?col:paleFX,16)+lineFX(46,y+12,342,y+12,'#475672');
+   for(let j=0;j<6;j++){
+    let x=43+j*53;
+    if(j!==pos)body+=boxFX(x,y,46,24,'#405570','#111c32',5);
+    else{
+     let token=boxFX(x,y,46,24,col,'#182c44',5)+labelFX(x+23,y+17,id,col,15);
+     body+=active&&last<6&&!problem?moverFX(token,pos?-53:0,pos?0:-10):token
+    }
+   }
+   summary.push(`Frame ${id} at ${names[pos]}`)
+  });
+  let note=problem?'Move blocked · ownership unchanged':rows.includes(4)?'TX pending · wait before reuse':rows.includes(5)?'Done · ready to reclaim':'Each frame occupies one stage';
+  let h=53+rows.length*32;
+  return panelFX(body+labelFX(180,h-10,note,problem?badFX:rows.includes(4)?goldFX:mintFX,15),summary.join('. ')+'. '+note+'.',h)
+ }
+
 function frameCustody(positions,part,id){
  let labels=['Free pool','Kernel can fill','Ready for app','App holds it','TX pending','Ready to reclaim'];
  let rows=positions.slice(0,part?2:1).map((pos,i)=>{
@@ -7200,7 +7224,7 @@ function handoffMoment(run,at){
  else if(move===6&&!problem)caption+=' Select A to continue the handoff.';
  else if(!problem&&pos===4)caption+=' Wait for completion before recycling.';
  if(!problem&&pos===5&&move!==6)caption+=' The kernel returned the address. Recycle it now.';
- return {cells,caption,bar:frameCustody(positions,run.part,run.id)}
+ return {cells,caption,bar:custodyMap(run,at,positions,frame,problem)+frameCustody(positions,run.part,run.id)}
 }
 
 
