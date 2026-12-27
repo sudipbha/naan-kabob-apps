@@ -409,6 +409,10 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 #modal:has(.shellUI){width:min(740px,96%);padding:clamp(12px,3vw,22px);max-height:94dvh}
 .termReturn{min-height:44px;padding:6px 10px;color:var(--mint);border:1px solid #388882;border-radius:10px}
 .shellUI,.consolePane{min-width:0;display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.burstSteps{margin:6px 0}
+.fillTrack{display:block;height:7px;margin:6px 0;border-radius:4px;background:#394962;overflow:hidden}
+.fillTrack i{display:block;height:100%;background:#83baff}
+#burstState{display:block;font-size:13px;line-height:1.4}
 .burstBar{display:flex;height:8px;background:#33415b;overflow:hidden;border-radius:6px;margin:0 0 6px}
 .burstBar i{background:var(--mint)}.burstBar i:nth-child(2){background:#83baff}.burstBar i:last-child{background:#ff93b9}
 #traceValues:has(.burstBar) .wireDecode span:nth-child(2) strong{color:#83baff}
@@ -5452,6 +5456,27 @@ function burstSeries(cap,budget,list){
  }
  return frames
 }
+
+function burstPhase(frame,step){
+ let {cap,used,take,accepted,n,drop,budget}=frame;
+ let full=used+take,start=full-accepted;
+ let count=[start,full,used][step];
+ let reason=[`${cap-start} free before ${n} arrive.`,`${accepted} fit. ${drop} lost before the reader can free space.`,`Read ${take} of up to ${budget}. ${cap-used} free for the next burst.`][step];
+ return `<span class="fillTrack" aria-hidden="true"><i style="width:${cap?100*count/cap:0}%"></i></span>Queue ${count}/${cap} · ${reason}`
+}
+function inspectBurst(step){
+ let run=activeTerm?.replay;
+ if(!run?.frames||run.compare||!run.at||inPause()||![0,1,2].includes(step))return;
+ for(let i=0;i<3;i++)$('#burstStep'+i).setAttribute?.('aria-pressed',String(i===step));
+ let view=$('#burstState');
+ view.innerHTML=burstPhase(run.frames[run.at],step);
+ revealMath(modal,$('#burstStep'+step),view)
+}
+function burstControls(frame){
+ let steps=['Before','Arrival','Drain'].map((label,i)=>`<button id="burstStep${i}" aria-pressed="${i===1}" onclick="inspectBurst(${i})">${label}</button>`).join('');
+ return `<span class="wireDecode orderRead guardRead burstSteps">${steps}</span><span id="burstState">${burstPhase(frame,1)}</span>`
+}
+
 function burstMoment(run,at){
  let {cap,budget,n,accepted,take,read,used,lost,drop}=run.frames[at];
  let caption=run.compare?`Capacity ${cap} · budget ${budget} · ${read+used+lost} events attempted.`:at?
@@ -5460,7 +5485,11 @@ function burstMoment(run,at){
  let total=read+used+lost;
  let cells=[['Read',read],['Queued',used],['Lost',lost,lost>0]];
  let bar='<span class="burstBar" aria-hidden="true">'+cells.map(([,v])=>`<i style="width:${total?100*v/total:0}%"></i>`).join('')+'</span>';
- return {cells,caption,bar}
+ if(at&&!run.compare){
+  bar='<small>Totals through this burst</small>'+bar+burstControls(run.frames[at]);
+  caption=''
+ }
+ return {cells,caption,bar,sourceCall:at&&!run.compare?n+' arrived · '+accepted+' fit · '+drop+' lost · '+take+' read':''}
 }
 function compareBursts(t,raw,budget){
  if(!raw.includes(','))return "TypeError: 'int' object is not iterable. Use (4,) for a single capacity.";

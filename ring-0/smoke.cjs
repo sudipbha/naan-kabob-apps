@@ -4021,4 +4021,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Counter replay marks the stale CPU before a lost write and keeps free-form sums separate from mission grading.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),checks=0;
+ openTerminal(7,'lab',1);let t=activeTerm;
+ for(let cap of [0,1,4,16,99999])for(let budget of [0,2,18]){
+  let frames=burstSeries(cap,budget,[0,8,4,20,0]);
+  t.replay={frames,unit:'Burst',count:frames.length-1};
+  for(let k=1;k<frames.length;k++){
+   replayMoment(k);
+   let f=frames[k],start=frames[k-1].used,fill=Math.min(cap,start+f.n);
+   for(let j=0;j<3;j++){
+    inspectBurst(j);let output=$('#burstState').innerHTML;
+    assert.ok(output.includes('Queue '+[start,fill,Math.max(0,fill-budget)][j]+'/'+cap+' ·'));
+    assert.ok(!output.includes('NaN')&&!output.includes('Infinity'));
+    assert.equal(t.replay.at,k);checks++
+   }
+  }
+  replayMoment(0);assert.ok(!$('#traceValues').innerHTML.includes('inspectBurst'));
+  t.replay.compare=true;replayMoment(1);assert.ok(!$('#traceValues').innerHTML.includes('inspectBurst'))
+ }
+ modal.close();closeTerminal();assert.equal(saved,JSON.stringify(capture()));
+ console.log(checks+' queue phases show occupancy before arrival, at admission and after draining, including zero capacity.')
+ }
+
 `);
