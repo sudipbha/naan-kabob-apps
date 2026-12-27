@@ -8784,4 +8784,17 @@ for(let lim of [7,8]){
  }
  console.log('Paired states, visual changes and replay passed up to idea '+senseRows.length)
 }
+{
+ for(let i=0;i<senseRows.length;i++){
+ let first=senseFrame(i,0),second=senseFrame(i,1);
+ assert.ok(first.svg!==second.svg,'unchanged screen '+i);
+ assert.ok(senseFrame(i,0,3,false,true).svg.split('fill="#081627"').length>=4,'solid boxes '+i);
+ if(i>=60)for(let k of [0,1]){
+  let f=senseFrame(i,k);
+  let visible=[f.svg.replace(/<[^>]*>/g,' '),f.note,...senseRows[i].slice(4,6),'Change one thing',k?'Next '+reviewPacks[i].name:''].join(' ');
+  assert.ok(visible.trim().split(/\\s+/).length<40,'long scene '+i)
+ }
+ }
+ console.log('Scene changes, opaque route labels and new scene word budgets passed.')
+}
 `);
