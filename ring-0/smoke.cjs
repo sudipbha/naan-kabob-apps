@@ -8469,4 +8469,41 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));
  console.log('400 local teach-back examples, misspellings, ambiguity, retry, storage, schedule and merge passed.')
  }
+
+ {
+ let old=JSON.stringify(state);
+ for(let k of Object.keys(state))delete state[k];
+ Object.assign(state,{passed:{},due:{},labs:{},labSteps:{},labStars:{},labMemo:{},defended:{},skins:[],quests:{},id:0});
+ save();pathHome();
+ assert.equal(dockCases.length,260);assert.equal(dockStory.length,12);
+ for(let row of dockCases)assert.ok(row.length===6&&row.every(Boolean)&&row[0]!==row[5]);
+ for(let slot of [0,1]){
+  if(!slot)dockNext();else extraDuty();
+  assert.equal(dutyNow().phase,'in');clockIn();
+  assert.equal(decision.i,slot);
+  renderDecision();pickDecision(decision.choices.findIndex(x=>!x.trap));finishDecision(2);
+  dockNext();assert.equal(screen,'explain');
+  $('#ownInput').value=slot?'The port selects the right service':'Loopback stays on this computer';readOwn();dockNext();
+  assert.equal(dutyNow().phase,'clues');chooseDock(slot);assert.equal(dutyNow().phase,'clues');
+  inspectDock(0);pathHome();dockNext();assert.equal(dutyNow().seen,1);
+  chooseDock((slot+1)%5);proveDock(slot);rateDock(1);assert.equal(dutyNow().phase,'again');
+  dutyMove('again',{phase:'clues',seen:0});inspectDock(1);chooseDock(slot);proveDock(slot);rateDock(2);
+  assert.equal(dutyNow().phase,'fixed');let previous=capture();clockOut();
+  assert.equal(dutyRecords().length,slot+1);assert.equal(dutyNow().phase,'out');
+  let now=capture();validSave(now);
+  assert.equal(dutyNow(reconcile(previous,now)).phase,'out');assert.equal(dutyNow(reconcile(now,previous)).phase,'out')
+ }
+ extraDuty();dockNext();assert.equal(dutyRecords().length,2);assert.equal(Object.keys(state.passed).length,2);
+ let day=localDay();
+ for(let j of [0,1]){
+  let d=dutyNow(state,day);
+  let k=dutyKey(day,j);state.quests[dutyKey(day-1,j)]={...state.quests[k],day:day-1};delete state.quests[k];
+  state.quests[ideaKey(j)].reset=day-1
+ }
+ dockNext();assert.ok(dutyNow().returning);clockIn();assert.equal(screen,'warm');
+ assert.ok(main.innerHTML.includes('Warm-up'));
+ for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(old));trail=null;
+ console.log('Two Dock 7 shifts, evidence, repairs, resuming, daily limit, due fault and merged clock-out passed.')
+ }
+
 `);
