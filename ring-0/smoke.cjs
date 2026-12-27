@@ -6314,4 +6314,38 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' sign-assignment trials display exact probabilities and exact differences without three-place rounding.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ for(let size of [4,5]){
+  let hit=0,ds=signSample(size,0).terms;
+  for(let mask=0;mask<2**size;mask++){
+   let {sum,limit,description}=signSample(size,mask),graph=signGraph(size,mask);
+   assert.equal(sum,ds.reduce((a,v,i)=>a+v*(mask>>i&1?-1:1),0));
+   assert.equal(graph.split('<circle ').length-2,2**size);
+   assert.ok(graph.includes(description)&&!graph.includes('NaN'));
+   assert.equal(signControls(size,mask).split('onclick="flipPair(').length-1,size);
+   if(Math.abs(sum)===limit)hit++
+  }
+  assert.equal(hit/(2**size),pairP(ds));assert.equal(hit,2)
+ }
+ let prior=[ri,rb,rx,ry],lab=$('#signLab'),keys=Array.from({length:5},()=>({setAttribute(k,v){this[k]=v}}));
+ let old=[lab.dataset,lab.querySelectorAll];lab.querySelectorAll=()=>keys;
+ ri=22;rx=0;ry=0;
+ for(rb of [0,1]){
+  lab.dataset={mask:'0'};
+  for(let i=0;i<4+rb;i++){
+   flipPair(i);assert.equal(keys[i]['aria-pressed'],'true');assert.equal(keys[i].textContent,String(-1-i));
+   assert.ok($('#signPicture').innerHTML.includes($('#signStatus').textContent))
+  }
+  assert.ok($('#signStatus').textContent.includes('matches'));
+  flipPair(0);assert.equal(keys[0]['aria-pressed'],'false');
+  assert.ok($('#signStatus').textContent.includes('falls below'));
+  assert.equal(rx+ry,0)
+ }
+ ;[lab.dataset,lab.querySelectorAll]=old;[ri,rb,rx,ry]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('All 48 sign flips display the true signed sum and full distribution independent of proposed answers.')
+ }
+
 `);

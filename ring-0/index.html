@@ -483,6 +483,11 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .readSplit .missing strong{text-decoration:line-through}
 .queuePanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;margin-bottom:5px}
 .queuePanel .receiveQ{margin-bottom:0}
+#rigLive .activeRig #sceneBoard:has(.signLab){position:relative;top:auto}
+.signLab{font-size:14px;line-height:1.4;padding:8px;overflow-wrap:anywhere}
+.signKeys{display:flex;gap:5px;margin:6px 0}
+.signKeys button{flex:1;min-width:0;min-height:44px;padding:5px 0}
+.signKeys button[aria-pressed=true]{color:var(--mint);border-color:currentColor}
 .readTrail{display:block;margin-top:5px}
 .readTrail .wireDecode{grid-template-columns:repeat(auto-fit,minmax(min(70px,29%),1fr));margin:2px 0 0;font-size:12px}
 .queuePanel button{min-height:44px;padding:6px 10px;color:var(--mint);border-color:#388882;background:#123b3d;font-size:14px}
@@ -2180,6 +2185,48 @@ const rigBrief=[
  ['Decide whether the new build meets the slowdown limit before rollout.','The margin is the maximum accepted slowdown. Compare the whole uncertainty interval to it.']
 ];
 
+
+ function signSample(size,mask){
+  let terms=Array.from({length:size},(_,j)=>(mask&(1<<j)?-1:1)*(j+1));
+  let sum=terms.reduce((a,b)=>a+b,0),limit=size*(size+1)/2;
+  let description='Sum '+sum+'. Absolute sum '+Math.abs(sum)+(Math.abs(sum)===limit?' matches ':' falls below ')+'the observed '+limit+'.';
+  return {terms,sum,limit,description}
+ }
+ function signGraph(size,mask=0){
+  let {sum,limit,description}=signSample(size,mask),bins=new Map();
+  for(let k=0;k<2**size;k++){
+   let n=signSample(size,k).sum;
+   bins.set(n,(bins.get(n)||0)+1)
+  }
+  let x=n=>180+n*148/limit;
+  let body=labelFX(180,17,'One dot per sign assignment',iceFX)+lineFX(26,77,334,77,paleFX);
+  for(let [n,count] of bins){
+   let color=Math.abs(n)===limit?goldFX:iceFX;
+   for(let j=0;j<count;j++)body+=`<circle cx="${x(n)}" cy="${67-12*j}" r="4.5" fill="${color}"/>`
+  }
+  for(let n of [-limit,0,limit])body+=labelFX(x(n),96,String(n),n?goldFX:paleFX);
+  body+=`<circle cx="${x(sum)}" cy="67" r="8" fill="none" stroke="${mintFX}" stroke-width="2"/>`;
+  return panelFX(body,'Each dot is one assignment. The ring marks the selected sum. '+description,104)
+ }
+ function signControls(size,mask=0){
+  let {terms,description}=signSample(size,mask);
+  return `<div class="signLab" id="signLab" data-mask="${mask}"><small>Flip a pair to swap its labels. The ring tracks the sum.</small><div class="signKeys">${terms.map((v,i)=>`<button class="secondary" aria-label="Flip pair ${i+1}, currently ${v>0?'positive':'negative'} ${Math.abs(v)}" aria-pressed="${v<0}" onclick="flipPair(${i})">${v>0?'+':''}${v}</button>`).join('')}</div><div role="status" id="signStatus">${description}</div></div>`
+ }
+ function flipPair(i){
+  if(ri!==22||rb>1||inPause())return;
+  let el=$('#signLab'),size=rb===1?5:4;
+  if(!el||!Number.isInteger(i)||i<0||i>=size)return;
+  let mask=Number(el.dataset.mask)^(1<<i),sample=signSample(size,mask);
+  el.dataset.mask=String(mask);
+  let key=el.querySelectorAll('button')[i],v=sample.terms[i];
+  key.textContent=(v>0?'+':'')+v;
+  key.setAttribute('aria-pressed',String(v<0));
+  key.setAttribute('aria-label',`Flip pair ${i+1}, currently ${v>0?'positive':'negative'} ${Math.abs(v)}`);
+  $('#signStatus').textContent=sample.description;
+  $('#signPicture').innerHTML=signGraph(size,mask);
+  playCue('scan')
+ }
+
 function plotRig(i,r,x,y,b=rb===1){
  const [a,d,f]=r.readings.map(q=>q[1]),u=r.opts[x],v=r.alts[y],p=mintFX,c=iceFX,g=goldFX,e=badFX,h=paleFX;
  let s='',title='',N=fmtR;
@@ -2233,7 +2280,7 @@ function plotRig(i,r,x,y,b=rb===1){
   line(X(cut),31,X(cut),72,g);bar(X(lo),45,X(hi)-X(lo),c);dot(X(mid),52,p);
   txt(180,90,N(lo)+' to '+N(hi)+' ns');break
  }
- case 22:title='Extreme assignments · '+v+' / '+u;for(let j=0;j<u;j++)bar(29+j%16*19,29+Math.floor(j/16)*18,13,j<v?g:c,12);break
+ case 22:return signGraph(f)
  }
  return panelFX(labelFX(180,18,title,c)+s,r.name+' · '+r.trace,104)
 }
@@ -9634,12 +9681,13 @@ function rigGuide(){
 function drawRig(focus){
  shownDefense=rb===2&&trail?.kind==='rig'?defenseVersion():'';
  const i=ri,k=Math.floor(i/4),meta=fields[k],r=rig(i,rb===1?1:0,rx,ry),active=rb<2,done=rb===3;
+ let mask=i===22&&focus?Number($('#signLab')?.dataset?.mask)||0:0;
  let ds=state.research[i]||{},body='',advice='',feedback=rFeedback;
  const group=(g,label,opts)=>`<div class="rControl" role="group" aria-label="${label}"><strong>${label}</strong><div style="--cols:${opts.length}">${opts.map((v,j)=>`<button id="rc${g}-${j}" aria-pressed="${j===(g?ry:rx)}" onclick="rigChoice(${g},${j})">${v}</button>`).join('')}</div></div>`;
  const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${readingText(name,v)}</strong><small>${name}</small></div>`).join('')}</div>`;
  if(active){
 
-  body=`<p class="sceneBrief">${rb===1&&trail?.kind==='rig'&&trail.w<36?esc(repeatBrief[i]):rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
+  body=`<p class="sceneBrief">${rb===1&&trail?.kind==='rig'&&trail.w<36?esc(repeatBrief[i]):rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${i===22?'<div id="signPicture">'+signGraph(rb===1?5:4,mask)+'</div>'+signControls(rb===1?5:4,mask):plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
   if(feedback&&!feedback.startsWith('+')&&feedback!=='Replay complete'){advice=`<div id="rIssue" class="rError" role="status"><b>Check these constraints</b><br>${esc(feedback)}</div>`;feedback=''}
   body+=advice+`<div class="rButtons"><button class="primary" onclick="assessRig()">Test settings</button><button class="secondary" onclick="rigGuide()">Guide</button></div>`
  }else{
