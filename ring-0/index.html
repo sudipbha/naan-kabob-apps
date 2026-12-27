@@ -3307,7 +3307,7 @@ function projectCompare(t){
 }
 function strideChange(old,size,cpus){
  let prev=Math.ceil(old/8)*8,next=Math.ceil(size/8)*8;
- return {kind:'compare',title:`${cpus} slots · bytes per slot`,rows:[['Old aligned',prev,iceFX],['New aligned',next,mintFX]],eq:`(${next} − ${prev}) × ${cpus} = ${(next-prev)*cpus} bytes`}
+ return {kind:'compare',metric:'growth',cpus,old,size,title:`${cpus} slots · bytes per slot`,rows:[['Old aligned',prev,iceFX],['New aligned',next,mintFX]],eq:`(${next} − ${prev}) × ${cpus} = ${(next-prev)*cpus} bytes`}
 }
 function growthTask(a,b,n){
  let old=8*b-n%4,size=old+1+n%11,delta=(Math.ceil(size/8)-Math.ceil(old/8))*8;
@@ -3315,15 +3315,15 @@ function growthTask(a,b,n){
 }
 function balanceTask(a,b,n){
  let cap=a+b,move=a,hot=n%2,loads=hot?[b,cap+move]:[cap+move,b];
- return [`Two RX queues can each service ${cap} frames. They receive ${loads[0]} and ${loads[1]}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,move,'Move the excess from the hot queue. Real RSS buckets may limit such moves.',{kind:'compare',title:`Capacity · ${cap} per queue`,rows:[['Q0 before',loads[0],iceFX],['Q1 before',loads[1],iceFX],['Each after',cap,mintFX]],eq:`Move ${move} from Q${hot} to Q${1-hot}`}]
+ return [`Two RX queues can each service ${cap} frames. They receive ${loads[0]} and ${loads[1]}. Frames can be reassigned individually before service. What is the minimum number to move to prevent any backlog?`,move,'Move the excess from the hot queue. Real RSS buckets may limit such moves.',{kind:'compare',metric:'balance',cap,loads,title:`Capacity · ${cap} per queue`,rows:[['Q0 before',loads[0],iceFX],['Q1 before',loads[1],iceFX],['Each after',cap,mintFX]],eq:`Move ${move} from Q${hot} to Q${1-hot}`}]
 }
 function freeTask(a,b,n){
  let posted=1+(n*3)%(a+b),left=a+b-posted;
- return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${posted} to FILL. How many frames are still free?`,left,'Add reclaimed completions, then subtract frames newly owned by the kernel.',{kind:'compare',title:'Free frames over time',rows:[['Start',a,iceFX],['Reclaimed',a+b,mintFX],['After FILL',left,goldFX]],eq:`${a} + ${b} − ${posted} = ${left} free`}]
+ return [`A pool starts with ${a} free frames. The app recovers ${b} distinct completions, then posts ${posted} to FILL. How many frames are still free?`,left,'Add reclaimed completions, then subtract frames newly owned by the kernel.',{kind:'compare',metric:'pool',initial:a,recovered:b,posted,title:'Free frames over time',rows:[['Start',a,iceFX],['Reclaimed',a+b,mintFX],['After FILL',left,goldFX]],eq:`${a} + ${b} − ${posted} = ${left} free`}]
 }
 function breakEvenTask(a,b,n){
  let factor=2+n%3,small=a*factor,large=b*factor,total=small+large;
- return [`B saves ${b} ns per small packet and costs ${a} extra ns per large packet. For a batch of ${total} packets, how many must be small to break even exactly?`,small,`The savings from ${small} small packets equal the extra cost for ${large} large packets.`,{kind:'compare',title:`${total} packets · break-even`,rows:[['Small',small,mintFX],['Large',large,goldFX]],eq:`${small} × ${b} = ${large} × ${a} = ${small*b} ns`}]
+ return [`B saves ${b} ns per small packet and costs ${a} extra ns per large packet. For a batch of ${total} packets, how many must be small to break even exactly?`,small,`The savings from ${small} small packets equal the extra cost for ${large} large packets.`,{kind:'compare',metric:'breakEven',total,small,large,title:`${total} packets · break-even`,rows:[['Small',small,mintFX],['Large',large,goldFX]],eq:`${small} × ${b} = ${large} × ${a} = ${small*b} ns`}]
 }
 
 
@@ -4501,9 +4501,61 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function resourceFeedback(t,v){
+  switch(t.kind){
+  case 'collector':{
+   let start=Math.ceil(t.bytes/8)*8*t.cpu;
+   if(v===start+t.old)return 'That is the old field location. Keep the aligned slot start and use the new offset.';
+   if(v===t.bytes*t.cpu+t.field)return 'That packs slots without padding. Round each slot width up to a multiple of eight before indexing.';
+   if(v===start)return 'That locates the CPU slot. Add the field offset within that slot.';
+   break
+  }
+  case 'hotAudit':{
+   let peak=Math.max(...t.rows.map(([a,b,queued])=>b-a+queued));
+   if(v===peak)return 'That is the queue before service. Remove the frames processed by this poll.';
+   if(v===peak-t.cap+t.local)return 'That includes guest loopback traffic. Those packets stay inside the guest and bypass this NIC.';
+   if(v===Math.max(...t.rows.map(([a,b])=>b-a))-t.cap)return 'That accounts for new arrivals only. Include frames already waiting at the start.';
+   break
+  }
+  case 'stallBudget':
+   if(v===t.free-t.keep)return 'That counts usable frames. Divide by the refill size to count full polls.';
+   if(v===Math.floor(t.free/t.rate))return 'That uses the whole pool. Keep the reserve available after the final refill.';
+   if(v===Math.ceil((t.free-t.keep)/t.rate))return 'The last batch would consume part of the reserve. Count only complete batches above the reserve.';
+   break;
+  case 'mixAudit':{
+   let shift=(t.large-t.small)*(t.y-t.x)/4;
+   if(v===shift)return 'That measures the effect of the packet mix alone. Include the saving B gets on every packet.';
+   if(v===4*(shift-t.b))return 'That is the difference between batch totals. Compare the averages over four packets.';
+   if(v===-t.b)return 'That would be the change for a matched mix. B processed a different number of large packets.';
+   break
+  }
+  case 'compare':
+   switch(t.metric){
+   case 'growth':
+    if(v===Math.ceil(t.size/8)*8*t.cpus)return 'That is the new allocation. Subtract the old aligned allocation to find the additional bytes.';
+    if(v===(t.size-t.old)*t.cpus)return 'That uses unpadded sizes. Compare the two aligned slot widths before multiplying by CPU count.';
+    break;
+   case 'balance':
+    if(v===Math.max(...t.loads))return 'That is the full hot queue. Leave enough frames to use its service capacity.';
+    if(v===Math.abs(t.loads[0]-t.loads[1]))return 'That is the gap. Each transfer reduces one queue and increases the other, closing the gap by two.';
+    break;
+   case 'pool':
+    if(v===t.initial+t.recovered)return 'That is the pool after reclaiming completions. Remove the frames posted to FILL.';
+    if(v===t.initial-t.posted)return 'That skips the recovered frames. Completions return ownership to the app before the next refill.';
+    break;
+   case 'breakEven':
+    if(v===t.total)return 'That counts both sizes together. Choose a split where small-packet savings offset large-packet costs.';
+    if(v===t.large)return 'That is the number of large packets at break-even. The rest must be small.';
+    break
+   }
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value)||concurrencyFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value)||inferenceFeedback(trace,value)||auditFeedback(trace,value)||concurrencyFeedback(trace,value)||resourceFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;

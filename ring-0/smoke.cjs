@@ -2944,4 +2944,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  openProof();assert.ok(liveCheck.prompt!==initial);
  console.log(checked+' bit mask, bounds, split read and stalled ring mistakes checked.')
  }
+
+ {
+ let checked=0;
+ for(let w=44;w<48;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===44?t.metric?Math.ceil(t.size/8)*8*t.cpus:Math.ceil(t.bytes/8)*8*t.cpu+t.old:w===45?t.metric?Math.max(...t.loads):Math.max(...t.rows.map(([a,b,q])=>b-a+q)):w===46?t.metric?t.initial+t.recovered:t.free-t.keep:t.metric?t.total:(t.large-t.small)*(t.y-t.x)/4;
+  assert.ok(wrong!==answer);assert.ok(proofFeedback(t,wrong,answer).length>20);checked++;
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ state.quests={};save();trail=pathJob(44,4);openProof();let initial=liveCheck.prompt,t=liveCheck.trace,w=44,answer=liveCheck.answer;
+ judgeProof(w===44?t.metric?Math.ceil(t.size/8)*8*t.cpus:Math.ceil(t.bytes/8)*8*t.cpu+t.old:w===45?t.metric?Math.max(...t.loads):Math.max(...t.rows.map(([a,b,q])=>b-a+q)):w===46?t.metric?t.initial+t.recovered:t.free-t.keep:t.metric?t.total:(t.large-t.small)*(t.y-t.x)/4);
+ assert.ok(main.innerHTML.includes('old field location')&&!proof(44).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' aligned growth, queue service, FILL and traffic mix mistakes checked.')
+ }
 `);
