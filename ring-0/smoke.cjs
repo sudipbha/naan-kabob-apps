@@ -6679,4 +6679,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' frame-pool diagrams separate FILL, TX, application, spare and impossible requests without inventing frames.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),count=0,blocked=0;
+ for(let p of [0,1]){
+  openTerminal(6,'rig',p);let t=activeTerm;
+  for(let batch of [4,8,12,16])for(let held of [0,4,8,12])for(let n=0;n<=batch;n++){
+   let size=p?48:32; shellSubmit('./experiment --reclaim '+batch+' '+held+' '+n);
+   if(batch*2+held>size){assert.ok(!t.replay&&t.note.includes('exceeds'));blocked++;continue}
+   for(let j=0;j<=2;j++){
+    replayMoment(j);
+    let row=t.replay.reads[j],vals=row.cells.map(c=>c[1]);
+    assert.equal(vals.reduce((sum,v)=>sum+v,0)+batch+held,size);
+    assert.equal(vals[0],batch-(j?n:0));assert.equal(vals[1],j===1?n:0);
+    assert.equal(vals[2],size-2*batch-held+(j===2?n:0));
+    assert.ok(shellGuide(t).includes(j===0?'Inspect the completion ring':j===1?'Collect addresses':n<batch?'Compare · return all':'Return to experiment'));
+    assert.ok(!row.bar.includes('NaN'));count++
+   }
+  }
+  for(let args of ['4 0 5','8 4 -1','12 3 0','4 4 1.2','4 4','0 0 0']){
+   assert.ok(terminalRun(t,'./experiment --reclaim '+args).includes('usage'));assert.ok(!t.replay)
+  }
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(saved,JSON.stringify(capture()));
+ console.log(count+' TX ownership stages conserve the pool and '+blocked+' impossible allocations are rejected before any return.')
+ }
+
 `);

@@ -2197,6 +2197,44 @@ const rigBrief=[
 
 
 
+
+ function reclaimRun(t,args){
+  let m=args.match(/^(4|8|12|16)\s+(0|4|8|12)\s+(\d{1,2})$/);
+  if(!m||+m[3]>+m[1]){
+   t.note='Give the batch per ring, frames held by the app and how many TX addresses return. At most one return per TX frame.';
+   return 'usage: ./experiment --reclaim BATCH HELD RETURNED\nBATCH 4|8|12|16   HELD 0|4|8|12   RETURNED 0..BATCH'
+  }
+  let [,batch,held,returned]=m.map(Number),n=t.part?48:32,free=n-held-2*batch;
+  if(free<0){
+   t.note='The initial request exceeds the pool. Future completions cannot fund the initial allocation.';
+   return `Cannot submit: ${2*batch+held} frames requested, ${n} available. Reduce the batch first.`
+  }
+  let reads=[],lines=['stage        TX   CQ  free'];
+  for(let [stage,tx,cq,available,caption] of [
+   ['Submitted',batch,0,free,'The kernel owns the submitted TX frames. Do not reuse those addresses yet.'],
+   ['Returned',batch-returned,returned,free,returned?'The kernel posted addresses on the completion ring (CQ). The app has not collected them yet.':'No completions yet. The TX frames remain unavailable.'],
+   ['Collected',batch-returned,0,free+returned,returned?'The app collected the returned addresses. Only these TX frames rejoin its free list.':'An empty completion ring adds nothing to the free list.']
+  ]){
+   let shapes=Array.from({length:batch},(_,j)=>{
+    let pending=j>=returned||stage==='Submitted',col=pending?iceFX:cq?goldFX:mintFX;
+    let width=320/batch,x=20+j*width;
+    return boxFX(x,5,width-3,22,col,'#101a30',3)+labelFX(x+(width-3)/2,21,pending?'T':cq?'C':'F',col)
+   }).join('');
+   shapes+=labelFX(180,45,'T TX owned · C in CQ · F free',paleFX);
+   reads.push({cells:[['TX owned',tx],['CQ',cq],['Free list',available]],caption,sourceCall:stage+' · FILL '+batch+' and app '+held+' stay fixed',bar:panelFX(shapes,`Of the original TX batch, ${tx} outstanding, ${cq} waiting on CQ and ${available-free} recycled.`,52)});
+   lines.push(stage.padEnd(12)+[tx,cq,available].map(v=>String(v).padStart(4)).join(''))
+  }
+  t.replay={unit:'Stage',reads,count:2,start:0,compare:true,reclaim:{batch,held,returned}};
+  t.note='Follow the original TX batch. Completion returns ownership. It does not prove that a remote host received a packet.';
+  return lines.join('\n')
+ }
+ function reclaimNext(run){
+  let {batch,held,returned}=run.reclaim;
+  if(run.at<2)return `<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.at?'Collect addresses':'Inspect the completion ring'}</button>`;
+  if(returned<batch)return `<button onclick="shellWrite('./experiment --reclaim ${batch} ${held} ${batch}')">Compare · return all ${batch} addresses</button>`;
+  return '<button onclick="modal.close()">Return to experiment · size the initial pool</button>'
+ }
+
  function backlogInputs(part){
   return part===1?{burst:31,cost:3,need:16}:{burst:20,cost:2,need:12}
  }
@@ -6919,7 +6957,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.trials||run.swaps||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.trials||run.swaps||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -7921,6 +7959,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===6&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reclaim(?:\s+(.+))?$/)))return reclaimRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===13&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--backlog(?:\s+(.+))?$/)))return backlogRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===4&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--poll(?:\s+(.+))?$/)))return pollRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===10&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--ring(?:\s+(.+))?$/)))return ringRun(t,m[1]||'');
@@ -8345,6 +8384,11 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===6&&part<2){
+  let batch=[4,8,12,16][x],held=[0,4,8,12][y];
+  t.prompts.push('./experiment --reclaim '+batch+' '+held+' '+batch/2);
+  if(2*batch+held>(part?48:32))t.prompts.push('./experiment --reclaim 8 '+held+' 4')
+ }
  if(kind==='rig'&&i===13&&part<2)t.prompts.push('./experiment --backlog '+[16,32,64,128][x]+' '+[4,8,12,16][y]);
  if(kind==='rig'&&i===4&&part<2){
   let cap=part?32:24,budget=Math.min(cap,[8,16,24,32][x]);
@@ -8636,6 +8680,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.replay?.reclaim&&t.menuButtons)return commandChoices(reclaimNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.backlog&&t.menuButtons)return commandChoices(backlogNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.poll&&t.menuButtons){
    let [next,more]=pollChoices(t.replay);
