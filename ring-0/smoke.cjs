@@ -4162,4 +4162,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(menus+' terminal menus present one suggested action and keep all original samples available under More commands.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ for(let lab of [0,1])for(let part of [0,1]){
+  openTerminal(lab,'lab',part);let t=activeTerm;
+  shellSubmit('python3');
+  for(let line of t.steps){
+   let menu=shellGuide(t),main=menu.split('<details')[0];
+   assert.equal(main.split('<button').length,2);
+   assert.ok(menu.includes('Exit Python')&&menu.includes('help'));
+   if(!lab&&part&&line==='s.close()'){
+    assert.ok(main.includes('Insert resend'));
+    shellSubmit(resendExample(t));assert.ok(shellGuide(t).split('<details')[0].includes('s.close()'))
+   }
+   shellSubmit(line);count++
+  }
+  if(lab&&!part){assert.ok(shellGuide(t).split('<details')[0].includes('Check EOF'));shellSubmit('b.recv(1)')}
+  assert.ok(shellGuide(t).split('<details')[0].includes('Return to challenge'));
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(count+' Python guide steps prioritize recovery and return to the challenge with one primary choice.')
+ }
+
 `);

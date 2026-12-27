@@ -7013,6 +7013,13 @@ function alternateQueue(t){
  return ['Inspect stream','ss -xan']
 }
 
+
+function pythonChoices(...actions){
+ let items=actions.filter(Boolean);
+ items.push(`<button onclick="shellSubmit('exit()')">Exit Python</button>`,`<button onclick="shellSubmit('help')">help</button>`);
+ return commandChoices(items.shift(),items.join(''))
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
@@ -7022,26 +7029,31 @@ function shellGuide(t){
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
   return namespaceGuide(t,suggested.join(''))
  }
- let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
- if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
- if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
- if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
+
+ let inspect=[];
+ if(t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`);
+ if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect.push(`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`);
+ if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`);
+ let resend=resendExample(t)?`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`:'';
  let alternate=alternateQueue(t);
  if(alternate){
   let [label,code]=alternate;
-  let offer=code==='ss -lun'&&!t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:code.startsWith('ss ')?'':code?`<button onclick="shellWrite(alternateQueue(activeTerm)[1])">${label} · ${esc(code)}</button>`:`<button onclick="modal.close()">${label} · Return to challenge</button>`;
   let retry=customPortRetry(t);
-  if(!fix&&retry)offer='<button onclick="editSocketLine()">Edit port · '+esc(retry.code)+'</button>';
-  return fix+offer+inspect+`<button onclick="shellSubmit('exit()')">Exit Python · return to lab commands</button><button onclick="shellSubmit('help')">help</button>`
+  let offer=code.startsWith('ss ')?'':code?`<button onclick="shellWrite(alternateQueue(activeTerm)[1])">${label} · ${esc(code)}</button>`:`<button onclick="modal.close()">${label} · Return to challenge</button>`;
+  if(code==='ss -lun'&&!t.python.ports.size)inspect.unshift(`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`);
+  if(retry)offer='<button onclick="editSocketLine()">Edit port · '+esc(retry.code)+'</button>';
+  return pythonChoices(fix,offer,resend,...inspect)
  }
- let b=t.python.names.get('b');
- if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
+ let b=t.python.names.get('b'),next='';
+ if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))next=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`;
  let example=duplexExample(t);
- if(example)inspect=`<button onclick="shellWrite(duplexExample(activeTerm)[1])">${example[0]}</button>`+inspect;
- else if(t.kind==='lab'&&t.i===1&&b?.eof&&t.step===t.steps.length)inspect='<button onclick="modal.close()">Return to challenge</button>'+inspect;
- let line=shellExample(t);
- let repair=fix||(retryDestination(t)?`<button onclick="editSocketLine()">Edit port · ${esc(retryDestination(t).code)}</button>`:'');
- return repair+(!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${readPurpose(t,b)}${esc(line)}</button>`:'')+routeButton(t)+inspect+`<button onclick="shellSubmit('exit()')">Exit Python</button><button onclick="shellSubmit('help')">help</button>`
+ if(example)next=`<button onclick="shellWrite(duplexExample(activeTerm)[1])">${example[0]}</button>`;
+ else if(t.kind==='lab'&&t.steps.length&&t.step===t.steps.length&&(t.i===0||t.i===1&&b?.eof))next='<button onclick="modal.close()">Return to challenge</button>';
+ let line=shellExample(t),retry=retryDestination(t);
+ let repair=fix||(retry?`<button onclick="editSocketLine()">Edit port · ${esc(retry.code)}</button>`:'');
+ let insert=!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${readPurpose(t,b)}${esc(line)}</button>`:'';
+ return pythonChoices(repair,resend,insert,next,routeButton(t),...inspect)
+
 }
 function shellCancel(){
  if(!activeTerm?.pending||inPause())return;
@@ -7049,8 +7061,6 @@ function shellCancel(){
  shellSubmit('# ^C')
 }
 function shellInsert(i){
- let extra=$('#shellChoices').querySelector?.('.extraCommands');
- if(extra)extra.open=false;
  shellWrite(activeTerm.prompts[i],true)
 }
 function shellSize(box){
@@ -7064,6 +7074,8 @@ function shellWrite(code,start=false,peek=false){
   t.peekDraft={entry:shellEntry(box),cursor:t.cursor};
   $('#peekRestore').hidden=false
  }
+ let extra=$('#shellChoices').querySelector?.('.extraCommands');
+ if(extra)extra.open=false;
  t.inserted=code;
  box.value=code;shellSize(box);box.focus();box.setSelectionRange?.(start?0:code.length,start?0:code.length);box.scrollTop=0;showShellWork()
 }
