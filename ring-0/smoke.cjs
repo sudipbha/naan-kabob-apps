@@ -4678,4 +4678,28 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' Ethernet trace variations reserve the lab return for complete, correctly ordered IPv4 or tagged IPv6 fields.')
  }
 
+
+ {
+ let orig=[currentLab,currentTrial,fieldResult],before=JSON.stringify(capture()),n=0;
+ for(let i of [4,5])for(let p of [0,1]){
+  for(let taps of i===4?[[],[1],[1,2],[1,2,3]]:[[],[1],[1,2]]){
+   currentLab=i;currentTrial=p;let r=fieldResult=labEngine(i,p,taps);
+   openTerminal(i,'lab',p,...labTermArgs(i,p,r.model,taps));let t=activeTerm;
+   let start=t.prompts[0];shellSubmit(start);
+   if(!taps.length)assert.ok(!gateHandoff(t)&&shellGuide(t).startsWith('<button onclick="shellWrite'));
+   let good=i===4?'./check-r0 2':'./check-bounds 34 gt';
+   shellSubmit(good);let mainAction=shellGuide(t).split('<details')[0];
+   let label=r.ok?'Continue':i===4?['Set R0 to PASS','Load the edit','Test run'][taps.length]:taps.length?'Run tests':p?'Check the comparison':'Check the length';
+   assert.ok(mainAction.includes(label)&&$('#shellReturn').hidden);
+   assert.ok(shellGuide(t).includes('Compare'));
+   shellSubmit(i===4?'./check-r0 1':'./check-bounds 34 ge');
+   assert.ok(!$('#shellReturn').hidden&&!gateHandoff(t));n++;
+   modal.close();closeTerminal()
+  }
+ }
+ ;[currentLab,currentTrial,fieldResult]=orig;
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(n+' verifier and boundary checkpoints distinguish a passing terminal model from editing, loading and testing the actual challenge.')
+ }
+
 `);

@@ -6175,6 +6175,19 @@ function programTiles(t){
 }
 
 
+
+ function gateHandoff(t){
+  if(t.kind!=='lab')return '';
+  let r=currentLab===t.i&&currentTrial===t.part&&fieldResult,m=r?.model;
+  let action;
+  if(t.i===4&&t.program?.code===2){
+   action=!m?'Test PASS':m.imm!==2?'Set R0 to PASS':m.loaded!==2?'Load the edit':'Test run'
+  }else if(t.i===5&&t.boundary?.helper&&t.boundary.bound===34&&!t.boundary.ge){
+   action=m?.bound===34&&!m.eq?'Run tests':t.part?'Check the comparison':'Check the length'
+  }else return '';
+  return 'Back to Lab '+num(t.i+1)+' · '+(r?.ok?'Continue':action)
+ }
+
 function programCompare(t){
  if(!t.program)return '';
  let code=t.program.code===2?1:2;
@@ -7300,7 +7313,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
-  let back=streamHandoff(t);
+  let back=streamHandoff(t)||gateHandoff(t);
   if(selection?.pageGoal||selection?.frameGoal){
    let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
    let task=selection.frameGoal?'Decode the field':t.part?'Test your frame':'Test your split';
