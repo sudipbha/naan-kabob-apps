@@ -1216,7 +1216,7 @@ function dialog(title,body,back=false){
  if(!modal.open)modal.showModal();cancelAnimationFrame(raf);modal.scrollTop=0;waveClock()
 }
 function hold(){quiet();paused=true;cancelAnimationFrame(raf)}
-modal.onclose=()=>{closeTerminal();waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.();refreshPath()}};
+modal.onclose=()=>{let terminal=activeTerm;closeTerminal();resumeTerminalLab(terminal);waveClock();if(!modal.open&&!inPause()){paused=false;redraw?.();refreshPath()}};
 function pauseGame(){hold();dialog('Game paused','<p>Take your time. Your completed missions are saved on this browser when storage is available.</p><button class="primary" onclick="modal.close()">Resume</button><button class="secondary" onclick="go(\'map\')">Home</button>')}
 function takeBreak(){hold();dialog('Checkpoint reached','<p>Look away from the screen for a moment. You can close this tab and come back when you’re ready.</p><button class="primary" onclick="go(\'map\')">Back to map</button>')}
 
@@ -4710,12 +4710,26 @@ function renderField(initial=false,wonNow=false){
 }
 let visibleLabStamp='';
 function labStamp(checkpoint){return checkpoint?(checkpoint.time||0)+'/'+checkpoint.taps.join():''}
+
+function resumeTerminalLab(t){
+ if(t?.kind!=='lab'||screen!=='labs'||currentLab!==t.i||currentTrial!==t.part||!main.querySelector('#labActive')||inPause()||modal.open)return;
+ readHomeCheckpoint();
+ let prior=restoring;
+ try{
+  restoring=true;
+  restoreLabView()
+ }finally{restoring=prior}
+}
+
 function resumeChangedLab(){
- let i=currentLab,t=currentTrial,k=2*i+t;
  try{
   const latest=localStorage.getItem(key);
   if(latest&&latest!==lastLocal)storeState()
  }catch{}
+ return restoreLabView()
+}
+function restoreLabView(){
+ let k=currentLab*2+currentTrial;
  if(visibleLabStamp===labStamp(state.labSteps[k]))return false;
  labTaps=(state.labSteps[k]?.taps||[]).slice();
  renderField(true);

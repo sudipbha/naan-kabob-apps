@@ -3545,4 +3545,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('The duplex display tracks each direction independently through draining, zero-length reads and confirmed EOF.')
  }
 
+
+ {
+ for(let remote of [false,true])for(let finished of [false,true]){
+  pathHome();state.labStars={};state.labSteps={3:{time:101,taps:[1]}};state.quests={};save();
+  visitLab(1,1);openTerminal(1,'lab',1);
+  let t=activeTerm; shellWrite('b.recv(6)');
+  let other=JSON.parse(storage[key]);other.labSteps[3]={time:102,taps:finished?[1,3,3]:[1,3]};
+  if(finished)other.labStars[3]=102;
+  if(remote){Object.assign(state,reconcile(capture(),other));storeState()}
+  else{storage[key]=JSON.stringify(other);receiveDeviceEvent({key,newValue:storage[key]})}
+  let disk=storage[key];
+  assert.equal($('#shellBox').value,'b.recv(6)');assert.equal(activeTerm,t);
+  assert.equal(labTaps.join(),'1');
+  modal.close();modal.onclose();
+  assert.equal(activeTerm,null);assert.equal(storage[key],disk);
+  assert.equal(labTaps.join(),other.labSteps[3].taps.join());assert.equal(fieldResult.ok,finished);
+  assert.equal(!!state.labStars[3],finished);assert.equal(restoring,false);
+  if(!finished){assert.ok(eofReady(fieldResult));labAct(3);assert.ok(state.labStars[3])}
+ }
+ console.log('Terminal Back passively restores a newer lab read or solve without consuming a tap, changing the draft early or writing a save.')
+ }
+
 `);
