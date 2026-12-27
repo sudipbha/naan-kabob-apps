@@ -2236,6 +2236,52 @@ const rigBrief=[
  }
 
 
+
+ function bitSet(mask,fixed){
+  let values=Array.from({length:16},(_,x)=>(x&mask)|fixed);
+  let reachable=[...new Set(values)].sort((a,b)=>a-b);
+  let pattern=[8,4,2,1].map(bit=>fixed&bit?'1':mask&bit?'?':'0').join('');
+  let gaps=reachable.at(-1)-reachable[0]+1-reachable.length;
+  return {mask,fixed,values,reachable,pattern,gaps}
+ }
+ function bitPicture(bits,x){
+  let {mask,fixed,values,reachable,pattern}=bits;
+  let body=labelFX(180,16,'Possible outputs · '+pattern,iceFX);
+  for(let v=0;v<16;v++){
+   let px=13+42*(v%8),py=v<8?24:52,selected=v===values[x],possible=reachable.includes(v);
+   let gap=!possible&&v>fixed&&v<reachable.at(-1),c=selected?iceFX:possible?mintFX:gap?goldFX:'#8a99b2';
+   body+=boxFX(px,py,39,24,c,selected?'#285676':possible?'#0e3936':'#10182c',4)+labelFX(px+19.5,py+17,possible?String(v):gap?'×'+v:'·',c,14)
+  }
+  body+=labelFX(180,94,'× gap   · outside   blue = '+values[x],iceFX,12);
+  return panelFX(body,`Possible values ${reachable.join(', ')}. Input ${bin4(x)} AND ${bin4(mask)} OR ${bin4(fixed)} gives ${values[x]}.`,102)
+ }
+ function bitsRun(t,arg){
+  let m=arg.match(/^([01]{4})\s+([01]{4})$/);
+  if(!m){
+   t.note='Enter four binary digits for the AND mask and four for the OR constant.';
+   return 'usage: ./experiment --bits AND OR   (example: 0101 0000)'
+  }
+  let mask=parseInt(m[1],2),fixed=parseInt(m[2],2),bits=bitSet(mask,fixed),{reachable,values,pattern,gaps}=bits;
+  let lines=['input  AND   OR    decimal'],base=t.part?4:8,span=t.part?1:3;
+  let reads=values.map((v,x)=>{
+   let mid=bin4(x&mask),bad=v<base||v>base+span;
+   lines.push(`${bin4(x)}   ${mid}  ${bin4(v)}  ${v}`);
+   return {cells:[['Input',bin4(x)],['AND',mid],['OR',bin4(v),bad]],sourceCall:`(${bin4(x)} & ${m[1]}) | ${m[2]} = ${v}`,
+    caption:`${v} is ${bad?'outside':'inside'} the target ${base}…${base+span}. `+(gaps?'A gap lies inside the range but cannot occur.':'Each ? can be zero or one. A fixed output bit never changes.')}
+  });
+  let start=values.findIndex(v=>v<base||v>base+span);
+  t.replay={unit:'Input',count:15,compare:true,start:Math.max(0,start),reads,bits:{...bits,base,span}};
+  t.note=`${pattern} · ${reachable.length} possible · ${gaps} gaps. `+(mask&fixed?'OR forces some retained bits to one. Remove those bits from AND without changing the outputs.':start>=0?'Starts at the first input outside the target.':reachable.length<span+1?'All results fit, but some target values are missing.':'The full target is reachable.');
+  return lines.join('\n')+'\npossible: '+reachable.join(' ')+'\npattern: '+pattern
+ }
+ function bitsNext({mask,fixed,base,span}){
+  let next=(a,b,title)=>`<button onclick="shellWrite('./experiment --bits ${bin4(a)} ${bin4(b)}')">${title}</button>`;
+  if(mask&fixed)return next(mask&~fixed,fixed,'Remove redundant bits · compare');
+  if(fixed!==base)return next(mask,base,'Set the target base · compare');
+  if(mask!==span)return next(span,base,'Keep only the varying bits');
+  return '<button onclick="modal.close()">Return to experiment · test both masks</button>'
+ }
+
  function boundsRun(t,arg){
   let m=arg.match(/^([1-9]|1[0-5])\s+([1-9]|1[0-6])$/);
   if(!m){
@@ -7625,6 +7671,7 @@ function replayMoment(value){
  let at=run.at=Math.max(0,Math.min(run.count,Math.trunc(Number(value))||0));
  let {cells,caption,bar='',sourceCall='',summary=''}=run.reads?run.reads[at]:run.trials?experimentMoment(run,at):run.pairs?pairMoment(run,at):run.handoffs?handoffMoment(run,at):run.frames?burstMoment(run,at):counterMoment(run,at);
  if(t.kind==='lab'&&t.i===1&&run.reads?.[at]?.streamFrame)bar=streamFrameArt(run.reads[at].streamFrame);
+ if(run.bits)bar=bitPicture(run.bits,at);
  if(run.bounds){let {bytes,w,stride}=run.bounds;bar=readPicture({byteMap:readMap(bytes,w,at,stride),highlight:true})}
  if(run.backlog)bar=backlogPicture(run,at);
  if(run.poll)bar=pollPicture(run,at);
@@ -8874,6 +8921,7 @@ function terminalLine(t,line){
   if(v==='ELF')return '[ELF binary · inspect with llvm-objdump]';
   return m[1]==='cat'?v:v.split('\n').slice(...(m[1]==='head'?[0,10]:[-10])).join('\n')
  }
+ if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===0&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bounds(?:\s+(.+))?$/)))return boundsRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===3&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--reserve(?:\s+(.+))?$/)))return reserveRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===2&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--lookup(?:\s+(.+))?$/)))return lookupRun(t,m[1]||'');
@@ -9338,6 +9386,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
   t.prompts.unshift('./experiment --saved');
   t.note='Review your two saved runs before interpreting the evidence. Other experiment commands use the first model.'
  }
+ if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
  if(kind==='rig'&&i===0&&part<2)t.prompts.push('./experiment --bounds '+[3,5,7,11][x]+' '+[2,4,8][y]);
  if(kind==='rig'&&i===3&&part<2)t.prompts.push('./experiment --reserve '+[0,2,3,4][x]+' '+['return','submit','discard'][y]);
  if(kind==='rig'&&i===2&&part<2)t.prompts.push('./experiment --lookup '+['read','skip','zero'][x]+' '+[0,3,5,6][y]);
@@ -9668,6 +9717,7 @@ function shellGuide(t){
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
+  if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
   if(t.replay?.bounds&&t.menuButtons)return commandChoices(boundsNext(t.replay.bounds),t.menuButtons.join(''));
   if(t.replay?.reserve&&t.menuButtons)return commandChoices(reserveNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.lookup&&t.menuButtons)return commandChoices(lookupNext(t.replay),t.menuButtons.join(''));
@@ -9851,6 +9901,7 @@ function shellKey(e){
    ring:['Replay commits','See why the second record can finish first and still wait.'],
    snapshot:['Trace counters','Move the two reads across a transfer and compare the total.'],
    backlog:['Watch backlog','Change capacity and drain speed to see when losses begin.'],
+   bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
    bounds:['Step through reads','Edit the index cap and stride. Blue squares mark the current read inside the buffer.'],
    reserve:['Trace reservations','Follow four attempts. Add a final number from 1 to 4 to simulate a failed reservation.'],
    lookup:['Trace a lookup','Compare a missing key with a real slot zero. Change the miss rule and index cutoff separately.'],

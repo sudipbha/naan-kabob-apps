@@ -7639,4 +7639,31 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('192 read plans find the earliest overflow, draw coverage by prefix and permit exact fits without trial credit.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let mask=0;mask<16;mask++)for(let fixed=0;fixed<16;fixed++){
+  let r=bitSet(mask,fixed),out=[];
+  for(let i=0;i<16;i++){
+   if((i&fixed)===fixed&&!(i&~(fixed|mask)))out.push(i);
+   assert.equal(r.values[i],(i&mask)|fixed)
+  }
+  assert.equal(r.reachable.join(','),out.join(','));
+  assert.equal(r.gaps,out.at(-1)-out[0]+1-out.length);
+  assert.equal(r.values.join(','),bitSet(mask&~fixed,fixed).values.join(','))
+ }
+ for(let p of [0,1]){
+  openTerminal(1,'rig',p);let t=activeTerm;
+  shellSubmit('./experiment --bits 0101 0000');
+  assert.equal(t.replay.bits.pattern,'0?0?');assert.equal(t.replay.bits.gaps,2);
+  replayMoment(5);assert.ok($('#traceValues').innerHTML.includes('Possible values 0, 1, 4, 5.'));
+  shellSubmit('./experiment --bits 1111 1100');assert.ok(shellGuide(t).includes('Remove redundant'));
+  shellSubmit(p?'./experiment --bits 0001 0100':'./experiment --bits 0011 1000');
+  assert.ok(shellGuide(t).includes('test both masks'));
+  for(let arg of ['','011 0000','0102 1111','0000 11111'])assert.ok(terminalRun(t,'./experiment --bits '+arg).includes('usage'));
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('All 256 four-bit mask combinations match reachable values and gaps, including redundant OR bits.')
+ }
+
 `);
