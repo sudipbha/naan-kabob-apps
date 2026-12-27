@@ -4140,4 +4140,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checks+' sorted gap selections preserve pair identity through tied values, reversed order and negative differences.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),menus=0;
+ for(let lab=0;lab<12;lab++)for(let part of [0,1]){
+  openTerminal(lab,'lab',part);
+  let t=activeTerm;
+  let check=menu=>{
+   let top=menu.split('<details')[0];assert.equal(top.split('<button').length,2);
+   assert.ok(menu.includes('<summary>More commands</summary>'));assert.ok(menu.includes('help'));
+   menus++
+  };
+  check(t.shellMenu);
+  for(let b of t.menuButtons)assert.ok(t.shellMenu.includes(b));
+  shellInsert(0);shellSubmit();
+  if(!t.python)check(shellGuide(t));
+  shellSubmit('reset');assert.equal(shellGuide(t),t.shellMenu);
+  modal.close();closeTerminal()
+ }
+ assert.equal(JSON.stringify(capture()),before);
+ console.log(menus+' terminal menus present one suggested action and keep all original samples available under More commands.')
+ }
+
 `);

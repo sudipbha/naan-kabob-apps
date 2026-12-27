@@ -481,6 +481,10 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padding-inline:4px}
 #rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
 
+#shellChoices>.extraCommands{flex:1 1 120px;min-width:0}
+.extraCommands[open]{flex-basis:100%!important}
+.extraCommands summary{padding:12px 4px;min-height:44px;color:#b8cae2;font:13px/20px var(--mono);cursor:pointer}
+#shellChoices>button:first-child{color:var(--mint);background:#153238}
 #shellChoices button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px}
 
 #modal[data-shell-fit]{position:fixed;top:var(--shell-center);bottom:auto;transform:translateY(-50%);margin-block:0;max-height:var(--shell-limit)}
@@ -6115,8 +6119,18 @@ function netSamples(t){
 }
 
 
-function namespaceGuide(t){
- if(!t.showNet||!t.net||!t.menuButtons)return t.shellMenu;
+
+function commandChoices(first,more){
+ if(!more)return first;
+ return first+'<details class="extraCommands"><summary>More commands</summary><div class="shellPicks">'+more+'</div></details>'
+}
+
+function namespaceGuide(t,action=""){
+ if(!t.showNet||!t.net||!t.menuButtons){
+  if(!t.menuButtons)return action;
+  if(!action)return t.shellMenu;
+  return commandChoices(action,t.menuButtons.join(''))
+ }
  let {pair,left,right}=t.net;
  let next=t.part?(!pair?1:!left?2:!right?3:4):(left?2:1);
  let title=t.part?['','Create pair','Enable A · va','Enable B · vb','Ping B']:['','Enable guest lo','Ping guest lo'];
@@ -6124,7 +6138,7 @@ function namespaceGuide(t){
  let first=`<button onclick="shellInsert(${next})">Next · ${title[next]}</button>`;
  let more=t.menuButtons.slice(end+1).join('');
  if(t.pingOK)first='<button onclick="modal.close()">Return to challenge</button>';
- return first+t.menuButtons[0]+more
+ return commandChoices(first,t.menuButtons[0]+more)
 }
 
 
@@ -6806,7 +6820,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  t.step=0;
  t.menuButtons=t.prompts.map((p,k)=>`<button onclick="shellInsert(${k})">${esc(names(p))}</button>`);
  t.menuButtons.push(`<button onclick="shellSubmit('help')">help</button>`);
- t.shellMenu=t.menuButtons.join('');
+ t.shellMenu=commandChoices(t.menuButtons[0],t.menuButtons.slice(1).join(''));
  dialog('Terminal',`<div class="shellUI">
  <small>Simulated Linux · ${kind==='lab'?'Earn stars in the lab.':'Practice only.'} Commands clear on exit.</small>
  <section id="shellReplay" hidden aria-label="Replay the last command">
@@ -7001,7 +7015,11 @@ function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
- if(!t.python)return fix+routeButton(t)+(selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'')+experimentCompare(t)+layoutCompare(t)+boundaryCompare(t)+programCompare(t)+counterCompare(t)+namespaceGuide(t);
+ if(!t.python){
+  let suggested=[fix,routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
+  return namespaceGuide(t,suggested.join(''))
+ }
  let inspect=t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:'';
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
@@ -7029,6 +7047,8 @@ function shellCancel(){
  shellSubmit('# ^C')
 }
 function shellInsert(i){
+ let extra=$('#shellChoices').querySelector?.('.extraCommands');
+ if(extra)extra.open=false;
  shellWrite(activeTerm.prompts[i],true)
 }
 function shellSize(box){
