@@ -2881,4 +2881,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(checked+' field relocation, queue loss, rank and periodic sampling mistakes checked.')
  }
 
+
+ {
+ let checked=0;
+ for(let w=28;w<=31;w++)for(let f of [challengeFor,transferCheck])for(let n=0;n<119;n++){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===28?t.balanced?t.base+t.penalty:-t.base:w===29?t.items?t.net:answer-1:w===30?Math.abs(t.small+3*t.large):t.compare?t.high:t.slow;
+  if(wrong!==answer){assert.ok(proofFeedback(t,wrong,answer).length>20);checked++}
+  assert.equal(proofFeedback(t,answer,answer),'');assert.equal(proofFeedback(t,98765,answer),'')
+ }
+ assert.ok(checked>890);
+ state.quests={};save();trail=pathJob(29,4);openProof();let initial=liveCheck.prompt;
+ judgeProof(liveCheck.trace.net);
+ assert.ok(main.innerHTML.includes('entire batch')&&!proof(29).first);
+ openProof();assert.ok(liveCheck.prompt!==initial);
+ console.log(checked+' run order, amortization, weighted mix and omitted probe errors checked.')
+ }
+
 `);

@@ -4323,9 +4323,50 @@ function sharedFeedback(t,v){
   return ''
  }
 
+
+ function benchmarkFeedback(t,v){
+  switch(t.kind){
+  case 'runOrder':
+   if(t.balanced){
+    if(v===t.base+t.penalty||v===t.base-t.penalty)return 'That is one run order. Average AB and BA so the second-run penalties cancel.';
+    if(v===2*t.base)return 'That sums the two differences. Give each one half the weight.'
+   }else{
+    if(v===-t.base)return 'That is the isolated saving. B runs second, so part of that advantage disappears.';
+    if(v===-t.base+t.penalty)return 'That would be the saving if A ran second. Here the extra cost falls on B.'
+   }
+   break;
+  case 'harness':
+   if(t.items){
+    if(v===t.net)return `That is the net time for the entire batch. Share it across ${t.items} packets.`;
+    if(v===(t.net+t.fixed)/t.items)return 'That includes the fixed cost. Remove it from the batch before dividing.'
+   }else{
+    if(v===Math.ceil(t.fixed/t.limit)-1)return `${v} items allow only ${v*t.limit} ns in total. The fixed cost exceeds that budget.`;
+    if(v===Math.ceil(t.fixed/t.limit)+1)return 'This batch fits. Test one fewer item to see whether it still meets the budget.'
+   }
+   break;
+  case 'mix':{
+   let total=t.small+3*t.large;
+   if(v===Math.abs(total))return 'That is the magnitude for the entire group. Divide by the four observations.';
+   if(v===Math.abs(t.small+t.large)/2)return 'That gives both sizes equal weight. Three of every four observations are large.';
+   if(t.absolute&&v===(t.small-3*t.large)/4)return 'The extra time on large requests works against the saving. Combine them with opposite signs before taking the magnitude.';
+   break
+  }
+  case 'tail':
+   if(t.compare){
+    if(v===t.high)return `That is the slow latency. Check whether rank ${t.total*0.95} enters the slow group, then measure the change from 1 ms.`;
+    if(v===0||v===t.high-1)return `There are ${t.total-t.slow} fast probes. Rank ${t.total*0.95} is slow only if it exceeds that count.`;
+   }else{
+    if(v===t.slow)return 'That counts every slow request. Remove the number that would fit inside the top 5%.';
+    if(v===t.total/20)return 'That is the size of the top 5%. Count the slow requests beyond that many.'
+   }
+   break
+  }
+  return ''
+ }
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
- let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value);
+ let explanation=executionFeedback(trace,value)||systemsFeedback(trace,value)||verifierFeedback(trace,value)||throughputFeedback(trace,value)||sharedFeedback(trace,value)||collectorFeedback(trace,value)||benchmarkFeedback(trace,value);
  if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
