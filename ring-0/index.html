@@ -5755,7 +5755,7 @@ function senseFrame(i,k=0,size=3,bare=false,overview=false){
  let tx=(x,y,v,c='',hide=false)=>bare&&(hide||/^[A-Za-z]{2,}/.test(v)&&!['HELLO','ABC','RED','TEA'].includes(v))?'':`<text x="${x}" y="${y}" style="fill:${c||'#edf9ff'}">${esc(String(v))}</text>`;
  let line=(x,y,a,b,c=ink)=>`<path d="M ${x} ${y} L ${a} ${b}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
  let dot=(x,y,c=mint,start=40)=>`<g class="go" style="--from:${start-x}px"><circle cx="${x}" cy="${y}" r="8" fill="${c}"/></g>`;
- let box=(x,y,v,c=ink,w=80,hide=false)=>rect(x-w/2,y-21,w,42,c)+tx(x,y,v,c,hide);
+ let box=(x,y,v,c=ink,w=80,hide=false)=>`<rect x="${x-w/2}" y="${y-21}" width="${w}" height="42" rx="8" fill="#081627"/>`+rect(x-w/2,y-21,w,42,c)+tx(x,y,v,c,hide);
  let bytes=(s,x,y,n=99,fall=false)=>[...s].map((v,j)=>`<g style="${j>=n&&fall&&!motionOK()?'display:none':''}" class="${j>=n&&fall?'loss':''}">${box(x+31*j,y,v,j<n?mint:red,27)}</g>`).join('');
  let stop=()=>{cue='dropped';return ''},wait=()=>{cue='queued';return ''};
  if(overview){
