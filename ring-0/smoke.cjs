@@ -4511,9 +4511,9 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  let now=Date.now(),data={passed:[true,true,true,true,true],labStars:[1,1],defended:[1],quests:{proof4:{solved:true,first:now-delayPath+100}}};
  let notice=(d,n)=>recallStatus(nextPath(d,n),pathStats(d),'10 AM',n,d);
  assert.equal(notice({},now),'');assert.equal(notice(data,now),'Next recall · 10 AM');
- assert.equal(notice(data,now+100),'Recall ready · Saved place — Week 2, step 1');
+ assert.equal(notice(data,now+100),'Recall ready · Saved place — Topic 2, step 1');
  data.labStars[2]=1;data.passed.push(true,true,true,true,true);
- assert.ok(notice(data,now+101).includes('Week 2, step 3'));
+ assert.ok(notice(data,now+101).includes('Topic 2, step 3'));
  assert.equal(nextPath(data,now+101).w,0);
  data.quests.proof4.learned=true;assert.equal(nextPath(data,now+101).j,2);
  console.log('Due recall surfaces the saved step at the three-day boundary and releases it after success.')
@@ -8512,7 +8512,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  let old=JSON.stringify(state);for(let k of Object.keys(state))delete state[k];
  Object.assign(state,{passed:{1:true,2:true},due:{},labStars:{},defended:{},skins:[],quests:{},id:0});
  save();let day=localDay();state.quests.recall1.due=day;save();dockNext();clockIn();assert.equal(screen,'warm');
- assert.ok(blitzSeconds()<=60&&blitzSeconds()>0);
+ assert.ok(!main.innerHTML.includes('blitzClock')&&!dutyNow().blitzEnd);
  answerWarm(warmTask.choices.findIndex(c=>c.id===warmTask.i));rateWarm(1);assert.ok(main.innerHTML.includes('recallLight'));
  dockNext();assert.equal(screen,'duty');assert.ok(main.innerHTML.includes('Packet Shift'));
  let d=dutyNow();let result=freightRead(makeFreight(d.parcel,d.seed));guessPacket(result.event);packetSure(1);
@@ -8530,14 +8530,10 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  focusMode();let b=routerBoard;
  assert.ok(inPause()&&b.until>Date.now()+178000);
  let layouts=new Set();
+ b.grid=Array.from({length:12},()=>Array(8).fill(-1));b.grid[11].fill(1,2);b.x=0;laneMove(2);assert.ok(b.grid[11].every(k=>k===-1));assert.ok(b.step<650);
  for(let j=0;j<250;j++){
-  let old=b.target;
-  layouts.add([b.gate,b.gateRow,b.target,b.pair,b.goal,b.wide].join());
-  for(let k=0;k<6&&b.x!==b.gate;k++)laneMove(Math.sign(b.gate-b.x));
-  laneMove(2);assert.ok(b.y>b.gateRow);
-  for(let k=0;k<6&&b.x!==b.target;k++)laneMove(Math.sign(b.target-b.x));
-  if(b.pair[0]!==b.goal[0])laneMove(0);laneMove(2);
-  assert.ok(b.target!==old);assert.equal(b.y,0)
+ layouts.add(JSON.stringify([b.x,b.grid,b.pair]));if(j%2)laneMove(0);laneMove(2);
+ assert.equal(b.y,0);assert.ok(b.step>=220&&b.step<=760);assert.equal(b.grid.length,12);assert.ok(fitsLane(b,b.x,b.y));
  }
  assert.ok(layouts.size>100);laneTick(b.until);assert.equal(routerBoard,null);
  assert.ok($('#breather').innerHTML.includes('One question'));
@@ -8713,5 +8709,69 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   assert.ok(found, expected);
  }
  console.log('Weeks 34–52 corrected recovery, retry, answer and evidence cases passed.');
+}
+{
+ let orig=screen;screen='decision';
+ for(let i=0;i<senseRows.length;i++){
+  startSense(i);assert.ok(main.innerHTML.includes('Follow it'));zoomSense();
+  for(let j=1;j<=(i>=15?2:senseRows[i].length-3);j++){
+   moveSense(j);assert.ok(!/NaN|undefined/.test($('#senseArt').innerHTML));assert.ok($('#senseNote').textContent.length>0);
+   if($('#senseNext').innerHTML)assert.ok($('#senseNext').innerHTML.includes('renderDecision'));
+  }
+  assert.ok(recallArt(i).includes('svg'))
+ }
+ startSense(0);zoomSense();moveSense(1);assert.equal(senseFrame(0,1).cue,'delivered');moveSense(2);assert.equal(senseFrame(0,2).cue,'dropped');
+ startSense(2);zoomSense();resizeSense(3);moveSense(1);assert.equal(senseFrame(2,1).cue,'truncated');resizeSense(5);moveSense(2);assert.equal(senseFrame(2,2,5).cue,'queued');
+ assert.ok(senseFrame(9,3).note.includes('zero'));
+ sense=null;screen=orig;console.log('Whole routes, interactions, replay and recall images passed for '+senseRows.length+' ideas.')
+}
+{let backup=JSON.stringify(state);{
+let now=Date.now(),real=Date.now;Date.now=()=>now;
+try{
+let mockInput=node();$('#math').querySelector=()=>mockInput;
+for(let j of [1,3,4]){
+ for(let key of Object.keys(state))delete state[key];
+ Object.assign(state,{id:0,passed:{0:true,1:true,2:true,3:true,4:true},defended:j===4?{0:true}:{},defenseDraft:{},due:{},quests:{},labs:{},labSteps:{},labStars:j===1?{}:{0:1,1:1},labMemo:{},research:{},study:{},resume:undefined,activity:{},sessionLog:{},inputDraft:{},notes:{},pins:[],skins:[0]});
+ seedIdeas(state,now,true);save();let q=holdDuty({day:localDay(),slot:0,w:0,j,id:j,repair:j,phase:'work',seen:0,round:0});
+ let job={...pathJob(0,j),guided:true};
+ if(j===1){startIncident(job);let f=incidentRun.d.fault;incidentPredict(f);incidentRate(1);observeIncident(0);incidentTest();for(let z=0;z<2;z++){chooseRepair((f+1)%4);verifyRepair(f)}}
+ if(j===3){for(let z=0;z<2;z++){trail=job;defend(0);mockInput.valueAsNumber=999;mockInput.value='999';$('#math').onsubmit({preventDefault(){}})}}
+ if(j===4){for(let z=0;z<2;z++){launchDecision(job);pickDecision(decision.choices.findIndex(c=>c.trap));finishDecision(2)}}
+ let d=dutyNow();if(!d?.assisted||d.walk!==0||yearDone(0,j))throw Error('failed '+j+' '+JSON.stringify(d));
+ let old=capture();clockOut();if(dutyNow().phase==='out')throw Error('early out');for(let z=0;z<3;z++)walkNext(z);clockOut();
+ if(dutyNow().phase!=='out'||yearDone(0,j)||dutyNow(reconcile(old,capture())).phase!=='out')throw Error('clock');
+ validSave(capture());console.log(['assisted',j,forwardStep()]);now+=86400000;
+ }
+}finally{Date.now=real}
+}for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(backup));leave()}
+for(let lim of [7,8]){
+ let vals=[];
+ for(let w=0;w<13;w++){
+ let pts=[0,0,0,0],n=0;
+ for(let p of reviewPacks.slice(w*20,w*20+20))for(let {prompt,answer,traps} of p.items.slice(0,lim)){
+ let words=x=>new Set(x.toLowerCase().match(/[a-z0-9_]+/g)||[]),set=words(prompt),xs=[answer,...traps],len=xs.map(x=>x.length),same=xs.map(x=>[...words(x)].filter(t=>set.has(t)).length);
+ [len,len.map(x=>-x),same,same.map(x=>-x)].forEach((a,i)=>{if(a[0]===Math.max(...a))pts[i]+=1/a.filter(x=>x===a[0]).length});n++}
+ vals.push(pts.map(x=>+(100*x/n).toFixed(1)))
+ }
+ assert.ok(vals.flat().every(x=>x<=38));console.log('Four-week option balance passed for '+lim+' stages')
+}
+{let old=JSON.stringify(state),day=localDay();state.quests={recall0:{first:day-5,days:[[day-4,0]]}};assert.equal(quickPool().length,0);state.quests.recall0.days.push([day-1,0]);assert.equal(quickPool().length,1);assert.equal(quickPool()[0],0);Object.assign(state,JSON.parse(old))}
+{
+ let previous=JSON.stringify(state),day=localDay();
+ for(let k of Object.keys(state))delete state[k];Object.assign(state,{id:0,passed:{},defended:{},defenseDraft:{},due:{},quests:{},labs:{},labSteps:{},labStars:{},labMemo:{},research:{},study:{},activity:{},sessionLog:{},inputDraft:{},notes:{},pins:[],skins:[0]});for(let i=0;i<60;i++)state.quests[ideaKey(i)]={first:day-6,due:day+1,days:[],teach:2};
+ let sample={day,slot:0,w:0,j:0,id:0,repair:0,phase:'fixed',round:0,time:Date.now(),seen:0};
+ for(let k=1;k<=9;k++)state.quests[dutyKey(day-k,0)]={...sample,day:day-k,phase:'out'};
+ assert.equal(pendingMystery(sample),0);
+ for(let id=0;id<10;id++){
+ let r=investigations[id],d={...sample,caseId:id,tools:0,ruled:0,order:[2,0,1],cost:0};
+ state.quests[dutyKey(day,0)]=d;save();showMystery(d);clockOut();assert.equal(dutyNow().phase,'fixed');
+ probeChoose(2);assert.ok(dutyNow().suspect==null);
+ for(let j=0;j<5;j++){probeLook(j);probeLook(j)}
+ assert.equal(dutyNow().cost,9);probeChoose(2);probeProof(+r[7]);assert.equal(dutyNow().ruled,0);
+ let before=capture();
+ for(let k of [1,0,2]){probeChoose(k);probeProof(+r[3+2*k])}
+ assert.equal(dutyNow().proven,true);clockOut();assert.equal(dutyNow().phase,'out');validSave(capture());assert.ok(dutyNow(reconcile(before,capture())).proven)
+ }
+ for(let k of Object.keys(state))delete state[k];Object.assign(state,JSON.parse(previous));leave();console.log('Ten investigations passed evidence, cost, sequence, save and merge checks.')
 }
 `);

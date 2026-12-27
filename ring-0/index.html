@@ -545,7 +545,26 @@ button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padd
 .proofNote ol{padding-left:22px;margin:0}.proofNote>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}.proofNote button{flex:1;min-height:44px}.proofNote [aria-pressed="true"]{border-color:var(--mint);color:var(--mint);background:#10352f}.proofNote [aria-pressed="true"]::before{content:"✓ "}.reviewRefs summary,.reviewRefs a{display:block;padding:12px 0;min-height:44px;cursor:pointer;color:var(--mint)}
 .reviewRefs summary{list-style:inside;display:list-item}
 .dockFloor{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;width:100%;margin:10px 0 6px}.dockFloor span{text-align:center;font:12px/24px monospace;background:#1f3240;color:#b9ccd7;border-radius:5px}.dockFloor .online{background:#7cf8cc;color:#06231f;font-weight:bold}@media(max-width:430px){.dockFloor{grid-template-columns:repeat(6,minmax(0,1fr))}}.recallLight{background:#123d35;border:1px solid #66f1b9;color:#a5ffdb;border-radius:12px;padding:14px;font-weight:bold}#blitzClock:empty{display:none}@media(prefers-reduced-motion:no-preference){html:not([data-still="yes"]) .recallLight{animation:recallOn .5s ease-out}}@keyframes recallOn{from{box-shadow:0 0 0 0 #66f1b986}to{box-shadow:0 0 0 14px transparent}}#switchBoard{width:100%;max-height:49vh;max-height:49dvh;min-height:140px;touch-action:none;display:block;user-select:none;border-radius:14px}.laneControls,.laneFoot{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.laneFoot{grid-template-columns:1fr 1fr}.laneControls button,.laneFoot button{touch-action:manipulation;font-size:16px;font-weight:700;min-height:48px;padding:7px}.laneControls button{background:#173d51;color:#c8fff2}.laneControls button:not(:nth-child(2)){font-size:23px}.savedIntention p{overflow-wrap:anywhere}.savedIntention summary{padding:6px;cursor:pointer}#routeHint{font-size:15px;min-height:36px;color:#cfe1ee}#breather{max-height:94dvh;overscroll-behavior:contain}#breather:has(.laneFoot) .pauseUI{gap:7px}#breather:has([onclick="laneQuestion()"]) [aria-label="Return to game"]{display:none}@media(max-height:640px){#switchBoard{max-height:37dvh}.laneControls button,.laneFoot button{min-height:44px}}
- </style></head><body>
+ </style><style>
+.routeArt{display:block;width:100%!important;height:auto!important;aspect-ratio:340/206;max-height:none!important;max-width:480px;margin:auto;border-radius:18px;background:#081627;box-shadow:inset 0 0 0 1px #335269}
+.routeArt text{font:bold 13px monospace;fill:#eef7ff;text-anchor:middle;dominant-baseline:middle}
+.routeArt .go{animation:ride .68s ease-out both;transform-box:fill-box;transform-origin:center}
+.routeArt .loss{animation:spill .75s ease-in both}
+.routeArt .zoom{animation:magnify .4s ease-out both;transform-origin:center}
+@keyframes ride{from{transform:translateX(var(--from,-55px));opacity:.18}}
+@keyframes spill{to{transform:translateY(70px) rotate(5deg);opacity:0}}
+@keyframes magnify{from{transform:scale(.72);opacity:.12}}
+.senseBtns{display:flex;flex-wrap:wrap;gap:8px}.senseBtns button{flex:1 1 110px;min-height:48px;white-space:normal}.senseBtns input{width:100%;height:44px;accent-color:#4fffe2}
+@media(prefers-reduced-motion:reduce){.routeArt *{animation:none!important}}
+.routeArt.still *{animation:none!important}</style><style>
+#breather:has(#switchBoard){width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));border:none;border-radius:0;box-sizing:border-box}
+#breather:has(#switchBoard) .pauseUI{width:100%;max-width:510px;margin:auto;gap:6px}
+#breather:has(#switchBoard) .pauseUI>.between:first-child{display:none}
+#breather #switchBoard{margin:auto;width:min(100%,calc((100dvh - 233px)*.66667))!important;max-width:100%;height:auto!important;aspect-ratio:2/3;max-height:none!important}
+#breather:has(#switchBoard) button{min-height:58px;font-size:18px;touch-action:manipulation}
+#breather #routeHint{font-size:14px;min-height:22px;text-align:center}
+@media(max-height:600px){#breather #switchBoard{min-height:0;width:min(100%,calc((100dvh - 210px)*.66667))!important}#breather:has(#switchBoard) button{min-height:44px}}
+</style></head><body>
 <header><div class="bar"><button class="brand" onclick="go('play')" aria-label="RING-0 home"><svg viewBox="0 0 32 32" fill="#5affc5" aria-hidden="true"><path d="M6 2h4v4H6zm16 0h4v4h-4zM10 6h12v3h5v4h4v11h-4v-6h-2v7h-5v-3h-8v3H7v-7H5v6H1V13h4V9h5zM4 25h5v4H4zm19 0h5v4h-5z"/><path fill="#0a1422" d="M8 12h5v6H8zm11 0h5v6h-5z"/></svg><span>RING<b>-0</b></span></button><nav></nav><div class="row" id="utilities"></div></div></header>
 <div id="waypoint"></div><main id="main"></main><dialog id="modal"></dialog><dialog id="breather" aria-label="Signal break"></dialog>
 <script>
@@ -1104,7 +1123,7 @@ const rank=()=>['Rookie','Packet Scout','Kernel Cadet','BPF Builder','Systems Pi
 let screen='play', list=null, pos=0, id,lev,q,answers,chosen=[],result=null,timer,verdict=false, blitzLive=false;
 
 function toggleAudio(){state.audio=!state.audio;if(!state.audio){quiet();stopFX()}save();head();sound()}
-function leave(){clearInterval(blitzPulse);if(screen==='explain'){let input=$('#ownInput');if(input)input.value='';tutor=null}pendingEditor=null;detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
+function leave(){sense=null;clearInterval(blitzPulse);if(screen==='explain'){let input=$('#ownInput');if(input)input.value='';tutor=null}pendingEditor=null;detachScene?.();shift=null;stopFX();boost=null;quiet();cancelAnimationFrame(raf);redraw=null;clearInterval(timer);timer=null;blitzLive=false;waveRemainder=null;modal.close();paused=false;window.scrollTo(0,0)}
 function go(n){pathHome()}
 function start(n,queue=null){if(!queue)checkAfter=false;
  leave();screen='play';head();list=queue;pos=0;question(n)
@@ -1950,7 +1969,7 @@ function explainIdea(i){
  if(!reviewPacks[i]||!state.quests?.[ideaKey(i)])return;
  leave();trail=null;screen='explain';head();
  let pack=reviewPacks[i];tutor={i,tries:0};
- main.innerHTML=`<section class="journey deck stack"><span class="label">Teach a coworker · Week ${Math.floor(i/5)+1}</span>
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Teach a coworker · Topic ${Math.floor(i/5)+1}</span>
  <h1>${esc(pack.name)}</h1><p>What happens and why does it matter? Use one or two sentences. You can compare it to something on the dock.</p>
  <textarea aria-label="Your explanation" id="ownInput" autocapitalize="sentences" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="600" rows="4" style="font-size:17px;width:100%;resize:vertical"></textarea>
  <p role="status" id="ownAsk"></p>
@@ -2014,7 +2033,7 @@ function teachBlock(q,answer,go,label){
  return `<section class="teachFX"><span class="label">Your turn · explain it</span><strong>${esc(q)}</strong>
  <textarea aria-label="Your explanation" autocomplete="off" spellcheck="false" autocorrect="off" rows="2" maxlength="600" placeholder="Type here or explain aloud. Text disappears when you leave."></textarea>
  <button class="secondary" onclick="revealLesson(this)">Compare my explanation</button>
- <div hidden><div class="stack"><p>${esc(answer)}</p><small>Did you explain the cause and the fix? Revise your words if needed.</small><button class="primary" onclick="${go}">${esc(label)}</button><button class="secondary" onclick="goToBreakFX()">Stop here</button>${Number.isInteger(viewedWeek)&&!$('#yearFX')?`<button class="secondary" onclick="openYear()">Back to week ${num(viewedWeek+1)}</button>`:''}</div></div></section>`
+ <div hidden><div class="stack"><p>${esc(answer)}</p><small>Did you explain the cause and the fix? Revise your words if needed.</small><button class="primary" onclick="${go}">${esc(label)}</button><button class="secondary" onclick="goToBreakFX()">Stop here</button>${Number.isInteger(viewedWeek)&&!$('#yearFX')?`<button class="secondary" onclick="openYear()">Back to topic ${num(viewedWeek+1)}</button>`:''}</div></div></section>`
 }
 function revealLesson(el){
  el.hidden=true;el.style.display='none';el.nextElementSibling.hidden=false;el.nextElementSibling.scrollIntoView({block:'nearest'});sound('win')
@@ -2047,6 +2066,7 @@ function startIncident(job,fresh=false){
  leave();trail={...job,gated:true};screen='fault';head();
  let {index:i,part:t}=job,k=2*i+t,prev=incidentRecord(k),other=incidentRecord(k^1);
  let old=fresh&&prev?prev:[prev,other].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ if(fresh&&dutyNow()?.freshFault)holdDuty(dutyNow(),{freshFault:false});
  let begin=fresh||!prev||prev.phase==='done'||prev.week!==job.w;
  let d=begin?{week:job.w,fault:old?(old.fault+1+Math.floor(Math.random()*3))%4:(i===0&&!t?0:Math.floor(Math.random()*4)),visit:1+Math.max(prev?.visit||0,other?.visit||0,labCount(i)),phase:'forecast',time:prev?.time||0,seen:0,attempts:0,spent:0}: {...prev};
  incidentRun={i,k,t,d,job:trail};
@@ -2111,7 +2131,7 @@ function verifyRepair(n){
  if(incidentValid(d)){playCue('win');return setPhase('cleared')}
  let fixed=d.fix===d.fault,verified=d.verify===d.fault;
  d.result=!fixed?'The symptom remains. '+fieldFaults[i][d.fault][2]:!verified?'The change helped, but the selected measurement does not establish recovery.':'You fixed it. Predict the next failure correctly as well to earn the star.';
- playCue('fail');setPhase(d.attempts>=2||fixed&&verified?'failed':'repair')
+ playCue('fail');incidentSave();if(incidentMiss())return;setPhase(d.attempts>=2||fixed&&verified?'failed':'repair')
 }
 function replaceIncident(){
  if(!incidentAction('failed',0))return;
@@ -3719,6 +3739,7 @@ const reviewPacks=reviewSource.split('\n\n').map(block=>{
   let [name,keys,gloss,...errors]=meta,sources=keys.split(' ').map(k=>reviewLinks[k]);
   return {name,gloss,items:items.map(([prompt,answer,...traps])=>({prompt,answer,traps,errors,sources}))}
  });
+ for(let [i,j,answer,...traps] of [[0,2,"The receiver can get it locally","It waits for Wi-Fi","The router must first find another path"],[0,3,"Does the app use the intended port?","Did a dead card hide all traffic?","Is the gateway working?"],[0,6,"Two programs message each other on one machine","A router forwards traffic over a short cable","A router chooses a nearby destination instead of a distant one"],[1,6,"The address finds the computer. A port helps pick the service.","An IP address picks a particular app on the laptop","The destination is chosen by whichever program has space for the message"],[1,7,"The second reader’s port","The shared host address","Space for a bigger message"],[6,7,"No bytes available yet","The stream ended","Read more bytes"],[20,2,"This hook misses that arrival","Loading once makes it cover every device","The dashboard triggers a check"],[23,2,"The discard verdict","The stale context pointer","The earlier pass verdict"],[24,2,"The program still attached","The newest object on disk","The last program tried in a test harness"],[25,1,"Direct reads must fit the packet in memory","A start fixes the size","The claimed size guarantees the whole packet is present"],[25,6,"A read needs enough accessible memory","A valid start guarantees every byte","The sender’s declared length overrides the receiver’s memory boundary"],[46,7,"Check both ends of the veth","Only the outgoing endpoint","Only the UDP port numbers"],[52,7,"The frame’s TX completion","Just the original enqueue operation","A separate end-user confirmation"],[60,2,"Bytes from the tag","A longer version of the ID","The original ID in every case"],[61,1,"Only the first byte has a proven bound","The first byte is outside by definition","A header type guarantees the others"],[61,6,"How many bytes were checked?","Was the starting pointer unchanged?","Is the sender using the right format?"],[63,7,"Reject before the full read","Run the read","The partial value is accepted as complete"],[64,0,"Both routes","Only on the usual branch","At the common exit afterward"],[64,7,"The bypass around the check","Checked path","Nothing if a later check rejects it"],[65,1,"Both clear the flag","The original flag is copied","The whole byte becomes constant"],[67,0,"The flag could be set or clear","Assume the initial zero","Discard every fact about the byte"],[67,1,"Four is even, five odd","The smaller value takes priority","None of the high bits can be known"],[68,0,"Aligned on four bytes","Its last byte is in bounds","The original base is aligned"],[68,7,"No, the address must be even","Yes, it fits","Yes, if the allocation was even"],[70,1,"The key might have no matching entry","A zero value needs extra storage","Every legal key has a match"],[70,5,"No reading for that device","A zero reading","A match to another device"],[70,6,"NULL means no entry","A zero count","The key must identify a different row"],[71,3,"Whether the key was found","A default on miss","The numeric key is in range"],[72,3,"The shipment lookup","Customer search","The copy retained for the customer"],[72,7,"No, the second key can miss","Yes, same helper","Yes, both pointers are copies"],[75,7,"Reserve space for the event","Guess an address","Submit the registers as an empty record"],[77,7,"Submit the reserved record","Write and leave","Wake the reader without finishing"],[79,7,"None after submitting the record","Discard it later","One final release at exit"],[81,1,"It reports the packets actually handled","The driver must advertise its ceiling","The result describes what remains queued"],[83,6,"Skip completion for a zero budget","Always call it at a full batch","A zero allowance grants permission"],[86,2,"The fraction of traffic it receives","The number of fields in each hash","The number of physical queues"],[86,4,"The bucket’s entry in the table","The input used for hashing","A permanent per-flow reservation"],[87,1,"One connection can flood a queue","Equal counts require equal work","Every packet goes to a different lane"],[87,3,"Packet rates for each transfer","The total connection count","The number of available lanes"],[100,1,"Lookups may see the new table at once","Local edits update it","Readers wait for missing fields"],[103,7,"Free the retired item’s memory","Hide it","Wait without releasing it"],[104,3,"Deferred freeing","A larger table","Permanently lost references"],[104,7,"No, callbacks may still free them","Already freed","Yes, retirement makes loss permanent"],[105,2,"The possible CPU count is unchanged","One slot fewer","It becomes one value"],[106,1,"The slot includes alignment padding","The declaration includes slot rounding","It covers every CPU"],[107,1,"Alignment between copies","No gaps between CPU values","Only the final array is padded"],[107,3,"Round each CPU slot up to eight bytes","Use packed slots","Align the entire array once"],[108,6,"Combine counts from every CPU","Keep the maximum","Use the typical local count"],[109,1,"Overlapping writes","One slot lock","Correct sums guarantee a snapshot"],[109,7,"No, the counters can differ in age","Yes, writes stop","Yes, a sum aligns the samples"],[110,7,"The first reserved position","Second place","A place chosen by event time"],[111,0,"The slot’s busy flag","Payload ready","The discard bit"],[111,1,"Unfinished bytes","A valid payload","Reservation cancels delivery"],[112,6,"Delivery follows reservation order","First commit wins","Late delivery means failed submission"],[113,2,"B with no callback for A","A then B","Neither until A submits"],[113,3,"Skip the discarded event entirely","Emit empty records","Block at every canceled slot"],[113,7,"No, skip the discarded record","Send empty data","No, wait for a later commit"],[114,3,"Count failures to reserve space","Reserve sleep time","Unread events overwritten by reserve"],[115,3,"The order of the two reads","A snapshot changed","The direction of transfer"],[117,5,"The display mixed two updates","A consistent read","The platform number has broken bits"],[120,0,"The types in the build header","Future host types","A universal kernel layout"],[120,4,"The build machine’s types","Target BTF","A permanent shared offset"],[120,5,"Member layouts in the build headers","Router startup order","A common position across all routers"],[121,0,"BTF describing the running kernel","Local headers","The release string"],[121,4,"BTF from the deployed kernel","Source headers","The release family"],[123,6,"The access site and relocation kind","Structure sizes","A packet captured during execution"],[124,1,"The member may be missing","Offsets never move","Absence returns a zero reading"],[124,2,"Use the supported fallback","Read the old offset","A fabricated zero sample"],[124,5,"Mark that field unavailable","Use the old offset","A measured value of zero"],[125,2,"Peak space in the queue","Daily arrivals","The reader’s processing cost per item"],[126,1,"The queues may start partly full","Equal room remains","Tomorrow’s reads decide today’s fit"],[132,7,"In the sorted observations","In arrival order","To the largest value alone"],[133,0,"The interval containing that rank","Its midpoint","The exact upper edge"],[133,3,"The individual delays in that bucket","A finer midpoint","The upper boundary alone"],[134,3,"A bucket above the last threshold","A delay cap","A filter for the slowest records"],[134,7,"Above the last finite cutoff","At the cutoff","Outside the data"],[137,5,"Shift the first inspection by one","Inspect every fifth item","Change the manufacturing process"],[138,0,"Aliasing from the regular interval","A short run","A constant workload"],[140,0,"A cache warm-up effect","A code change","Random scatter alone"],[140,2,"Time fetching the file","Required instructions","Every source of measurement noise"],[140,5,"Warm up both versions equally","Credit the code","Mix first launches into every mean"],[142,0,"Order bias from cache state","A real speedup","Too few repeated pairs alone"],[143,5,"Rotate which timer runs first","Old timer first","Change recipes between timers"],[143,7,"Balance which version starts","Repeat each pair","Change the first version’s input"],[144,7,"The signed gap for that file","Compare other files","The size of the gap alone"],[147,2,"The startup cost per item","Handler speed","The amount of startup saved"],[148,6,"Matching the workload and setup","Better hardware","Removing the normal workload"],[152,2,"The combined traffic average","Each class mean","The fast class’s frequency"],[160,7,"Each handset","Reading","Version"],[161,3,"Which packets share a host","Random order","A guarantee of duplicate values"],[161,5,"Group runs by athlete","One person per run","Equal speeds within each person"],[163,6,"Independent trials with fresh runs","Duplicate logs","A different experiment each time"],[173,2,"The negative tie counts too","Wrong side","It is too close because tied"],[176,7,"A precise result","A large gain","A particular sign"],[180,2,"The other app may get the message","All apps get a copy","The intended app gets a prefix"],[181,0,"The excess bytes are lost","Another read gets them","It becomes an end marker"],[181,3,"The byte limit on each receive","Stream framing","Where the end marker appears"],[181,4,"The UDP suffix is discarded","The suffix waits","The short read signals closure"],[182,1,"The app’s queue can fill","Earlier clipping","The sender waits for every read"],[184,0,"Where message IDs first diverge","Proof at send","The exact cause from one gap"],[185,1,"Four bytes may be ready now","Writes define reads","A short result proves closure"],[185,2,"One read can return REDBLUE","Two reads only","RED with BLUE permanently lost"],[189,5,"Discard the reserved slot","Leave it busy","Publish a placeholder"],[192,3,"The step to the next entry","The field count","The entire buffer necessarily"],[192,5,"Advance by the row stride","Count pixels","Skip the full image length"],[193,2,"Yes, it ends at data_end","Yes, plus one byte","No, it needs a spare byte"],[200,1,"The helper can overwrite R0","Argument one wins","The original choice is preserved automatically"],[200,3,"The action left in R0 at exit","First argument","The action before the call"],[203,0,"The number is not an XDP action","Any set value works","Generic error reporting is sufficient"],[203,3,"How each error becomes a verdict","R0 assignment","Whether the result resembles an error"],[203,5,"The pass action, XDP_PASS","Any number","The unmodified negative error"],[204,0,"Every reachable return","Normal only","Only the last written return"],[205,0,"A null pointer for the missing key","A zero value","A default entry"],[206,2,"That path skips the read","Read first","It still runs after logging"],[208,2,"That the lookup found a value","Unlimited access","Fitting the type guarantees a hit"],[209,6,"Which frame test failed","Total loss","The specific physical defect"],[214,4,"Same even sequence before and after","Valid fields","Time elapsed after a failed read"],[217,3,"Room for a temporary backlog","The writer delay","The long-run service mismatch"],[218,2,"The delay before an event arrives","Loss count","The cost of each handler necessarily"],[220,2,"The counter’s new position","The old address","The original width as an offset"],[222,0,"Padding inside the slot","A new field","A single footer for the array"],[222,1,"Each value starts at an aligned offset","An added field","Only the final allocation is aligned"],[222,3,"The stride between CPU slots","An extra field","Only the final buffer boundary"],[222,7,"Alignment of the next slot","More data","A global footer"],[225,1,"Separate network namespaces","One routing table","Equal interface names imply shared routes"],[226,6,"Whether loopback works locally","The host route","A live physical connection"],[227,2,"The veth link goes down","Local up only","A route keeps it active"],[227,5,"Both veth ends are up","Sender up","Add routes while leaving one side down"],[228,2,"One receive queue can stay busy","Global overload","Automatic spreading of that flow"],[229,2,"Pressure on that receive queue","Total traffic","Nothing after successful routing"],[230,4,"Both descriptors refer to one buffer","Two descriptors","Different ring types imply unique storage"],[230,6,"Whether both point at the same frame","One frame each","Different queues separate the bytes"],[230,7,"No, the kernel must release it","Yes, use a new descriptor","Yes, a different queue permits it"],[232,2,"Frames free for the next receive","Holding time","The need for receive storage"],[236,3,"The order and load both changed","Order repeated","The changed input guarantees fairness"],[240,3,"A metric and scope","Stronger wording","Only its best example"],[241,1,"Group by machine identifier","New treatment","To turn each export into a trial"],[242,2,"A useful gain","A detectable effect","A lower target invented afterward"],[242,4,"A gain that matters in use","Evidence alone","A threshold chosen to fit the data"],[242,7,"A difference worth acting on","All measurement evidence","A convenient new cutoff"],[243,3,"The replay settings","Another result","The program name alone"],[243,7,"How to run the experiment","The conclusion alone","The software label alone"],[249,1,"Harm remains possible","The mean settles it","Uncertainty proves a tie"],[250,7,"A different workload","The same trace again","Rejecting the initial result"],[251,3,"How the two treatments were assigned","The gap size","Whether the tool offers permutation"],[251,5,"Fixed lane use","Similar times","Software can reverse the labels"],[252,0,"Assignment set","All row shuffles","Only the actual schedule"],[255,3,"Benefit after rollout costs","Positive sign","A cutoff chosen after testing"],[256,3,"Check the upper limit","Lower endpoint","Whether the mean clears it"],[257,2,"Hold the build","Deploy anyway","Ignore the rare case"],[259,7,"The calculation and inputs","A final verdict","A software name"]])Object.assign(reviewPacks[i].items[j],{answer,traps});
  const stageLabels=['Recall','Explain','Predict','Diagnose','Tell apart','Apply elsewhere','Teach it back'];
  const retryRows=[
 ["A laptop sends to 127.0.0.1 with its Ethernet card disabled. Its local network is working. What route can still deliver the message?","Loopback","The disabled card","The office router"],
@@ -4567,7 +4588,7 @@ Reproducible report|Which deliverable should include raw paired results, protoco
    let label=ideaBank[k][0]+' — ';
    notes.push(label+lateRows[k-60][1]+'/'+label+lateRows[k-60][2])
   }
-  auditSets.push(['Week '+(week+13)+' notes',...notes])
+  auditSets.push(['Topic '+(week+13)+' notes',...notes])
  }
 
  const returnDays=[1,4,11,27,62,142,322];
@@ -4695,12 +4716,12 @@ Reproducible report|Which deliverable should include raw paired results, protoco
   if(!rec)return pathHome();
   leave();trail=liveCheck=null;screen='warm';head();
   let q=warmTask={i,version:warmVersion(state,i,plan.day),...reviewTask(i,rec,plan.day),audit:evidenceFor(i,rec)};
-  main.innerHTML=`<section class="journey deck stack"><span class="label">Warm-up ${plan.done+1} of ${plan.done+plan.queue.length} · Week ${w+1}</span>
-   <small id="blitzClock"></small><small>${stageLabels[q.stage]||'Fresh example'} · Think it through before you choose.</small>
-   <h1>${esc(q.prompt)}</h1>
+  main.innerHTML=`<section class="journey deck stack"><span class="label">Warm-up ${plan.done+1} of ${plan.done+plan.queue.length} · Topic ${w+1}</span>
+   <small>${stageLabels[q.stage]||'Fresh example'} · Think it through before you choose.</small>
+   ${recallArt(i)}<h1>${esc(q.prompt)}</h1>
    ${q.choices.map((choice,index)=>`<button class="secondary" style="white-space:normal;text-align:left;min-height:48px" onclick="answerWarm(${index})">${esc(choice.label)}</button>`).join('')}
    <button class="wayMore" onclick="answerWarm(-1)">Hint · review again tomorrow</button>
-   <p id="warmClue" aria-live="polite"></p></section>`;runBlitzClock()
+   <p id="warmClue" aria-live="polite"></p></section>`;
  }
  function answerWarm(index){
   let q=warmTask;
@@ -4733,7 +4754,7 @@ Reproducible report|Which deliverable should include raw paired results, protoco
    let i=w*5+j,rec=state.quests?.[ideaKey(i)];
    if(!rec)return '';
    let s=ideaStatus(rec),date=s.due<=plan.day?'Due':s.due===Infinity?'Complete':'Due '+new Date(dayStart(s.due)).toLocaleDateString();
-   return `<li>${esc(reviewPacks[i]?.name||ideaBank[i][0])} · ${s.learned?'Learned':s.weak?'Weak':'Building'} · ${s.n}/7 · ${date}</li>`
+   return `<li>${esc(reviewPacks[i]?.name||ideaBank[i][0])} · ${s.learned?'Learned':s.weak?'Weak':'Building'} · ${s.n}/7 · ${date}${senseRows[i]?'<button class="wayMore" onclick="replaySense('+i+')">Replay scene</button>':''}</li>`
   }).join('')
  }
 
@@ -4943,7 +4964,7 @@ function combineProofs(a,b,c){
   c.quests[k]={...best,solved:!!(x.solved||y.solved),n:Math.max(x.n||0,y.n||0)}
  }
 }
-function pathPosition({w,j,review}){return `Week ${w+1} of 52 · Step ${j+1} of 5${review?(j===0?' · Retry':' · Recall'):''}`}
+function pathPosition({w,j,review}){return `Topic ${w+1} of 52 · Step ${j+1} of 5${review?(j===0?' · Retry':' · Recall'):''}`}
 function head(){
  $('nav').innerHTML=(screen==='home'?'':'<button onclick="pathHome()">Home</button>')+'<button class="focusNav" onclick="focusMode()">'+icon('focus')+'Focus</button>';
  $('#utilities').innerHTML='';
@@ -5169,7 +5190,7 @@ function resumeReason(job,data=state){
  function recallStatus(a,s,time,now,data=state){
   if(a?.review){
    let label=a.j===0||needsRepair(proof(a.w,4,data))?'Retry ready':proof(a.w,4,data).first?'Recall ready':'Fresh check needed';
-   for(let w of weeks)for(let j of slots)if(!yearDone(w,j,data))return label+' · Saved place — Week '+(w+1)+', step '+(j+1);
+   for(let w of weeks)for(let j of slots)if(!yearDone(w,j,data))return label+' · Saved place — Topic '+(w+1)+', step '+(j+1);
    return label+' · All 260 steps solved'
   }
   if(s.weak.length)return 'Practise again · '+pathJob(s.weak[0],4,data).topic;
@@ -5231,21 +5252,38 @@ function memoryLight(q){
  let name=dockStory[Math.floor(q.i/5)]?.[1]||'Test bench';
  return `<div class="recallLight" role="status">✦ ${esc(name)} · +${c.latest} XP${c.latest===90?' · 30+ day recall':''}</div>`
 }
-function blitzSeconds(){
- let d=dutyNow();
- if(!d?.blitzEnd||d.phase!=='work')return 0;
- return Math.max(0,Math.min(60,Math.ceil((d.blitzEnd-Date.now())/1000)))
+
+let fastRound=null;
+function quickPool(){
+ return senseRows.map((_,i)=>i).filter(i=>{let r=state.quests?.[ideaKey(i)];return r&&ideaStatus(r).n>=2})
 }
-function runBlitzClock(){
- clearInterval(blitzPulse);
- let el=$('#blitzClock');if(!el||!blitzSeconds())return;
- let tick=()=>{
-  let time=blitzSeconds();
-  if(!el.isConnected||!time||screen!=='warm')clearInterval(blitzPulse);
-  el.textContent=time?'Packet Blitz · '+time+' s · no speed penalty':'At your own pace'
- };
- tick();blitzPulse=setInterval(tick,500)
+function quickStart(){
+ if(inPause()||dutyNow()?.phase!=='in'||!quickPool().length)return;
+ leave();screen='quick';head();fastRound={until:Date.now()+60000};quickDraw();
+ blitzPulse=setInterval(()=>{if(screen!=='quick'||!fastRound||inPause())return;
+ if(Date.now()>=fastRound.until)return quickEnd();
+ $('#quickTime').textContent=Math.ceil((fastRound.until-Date.now())/1000)+' s'
+ },200)
 }
+function quickEnd(){
+ if(screen!=='quick'||inPause())return;
+ clearInterval(blitzPulse);fastRound=null;clockIn()
+}
+function quickDraw(){
+ let pool=quickPool();if(!pool.length)return quickEnd();
+ let t=fastRound,i=mix(pool).find(j=>j!==t.i)??pool[0];
+ let k=i===2?1:i===9?3:[0,5,11].includes(i)?2:1;let a=senseFrame(i,k),b=senseFrame(i,i===2?2:0);if(i===10){a.note='Address 8 maps to B.';b.note='Address 8 maps to A.'}
+ t.i=i;t.key=Math.random()<.5?0:1;
+ let opts=[a.note,b.note];if(t.key)opts.reverse();
+ main.innerHTML=`<section class="journey deck stack"><div class="between"><strong>Packet Blitz</strong><span id="quickTime">${Math.ceil((t.until-Date.now())/1000)} s</span></div><p>${esc(senseRows[i][0])}</p>${a.svg}<strong>Which fits this picture?</strong>${opts.map((v,j)=>incidentButton('quickPick('+j+')',v)).join('')}<button class="wayMore" onclick="quickEnd()">Skip to shift</button></section>`
+}
+function quickPick(j){
+ if(screen!=='quick'||!fastRound||inPause())return;
+ if(Date.now()>=fastRound.until)return quickEnd();
+ if(j!==fastRound.key){refreshCheckpoint();restartIdea(fastRound.i);save();sound('fail')}else sound('delivered');
+ quickDraw()
+}
+
 const packetWords={delivered:'Delivered in full',truncated:'Cut short',dropped:'No listener'};
 function showPacketShift(d){
  packetPick=null;
@@ -5312,7 +5350,7 @@ function offerExam(){
  let n=examDue();if(n<0)return memoryPage();
  leave();screen='exam';trail=null;head();
  let length=resultFor(n)?.results.length||0;
- main.innerHTML=`<section class="journey deck stack"><span class="label">Memory · Weeks 1–12</span>
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Memory · Topics 1–12</span>
  <h1>${examLabels[n]}</h1>
  <p>Measure what you can already do. There are 20 questions, separate from practice. You can pause after any answer.</p>
  <p>No hints, scores or corrections during the check. You’ll see a total at the end. This never takes away progress.</p>
@@ -5363,6 +5401,43 @@ function memoryPage(){
  <button class="primary" onclick="dockNext()">Next → Your shift</button></section>`
 }
 const dutyKey=(day,n)=>'dock'+day+'_'+n;
+
+function needWalk(lines,dispatch=false){
+ let d=dutyNow();if(!d||inPause()||d.phase!==(dispatch?'sure':'work')||!dispatch&&!trail?.guided)return false;
+ let misses=(d.misses||0)+1;
+ if(misses<2){holdDuty(d,{misses});return false}
+ let next=holdDuty(d,{misses,assisted:true,dispatch,phase:'fixed',walk:0,steps:lines.map(String)});
+ if(next)showWalk(next);return true
+}
+function showWalk(d){
+ let n=d.walk,done=n>=3;
+ dockScene(d,done?'Shift covered':['Find the clue','Follow the cause','Check the fix'][n],done?'<p>Guided practice counts as a shift. No star or mastery credit. Try a fresh example tomorrow.</p><button class="primary" onclick="clockOut()">Clock out</button>':'<span class="label">Walkthrough · '+(n+1)+' of 3</span><p>'+esc(d.steps[n])+'</p><button class="primary" onclick="walkNext('+n+')">Next →</button>')
+}
+function walkNext(n){
+ let d=dutyNow();if(screen!=='duty'||inPause()||!d?.assisted||d.phase!=='fixed'||n!==d.walk||n>=3)return;
+ let next=holdDuty(d,{walk:n+1});if(next)showWalk(next)
+}
+function easyStart(d){
+ let pair=meaningPair(d.id),a=Math.floor(Math.random()*2);
+ dockScene(d,'One small example',`<p>${esc(reviewPacks[d.id].gloss)}</p><p>Which fits?</p>${[a,1-a].map(k=>incidentButton('easyAnswer('+k+')',pair[k])).join('')}`)
+}
+function easyAnswer(k){
+ let d=dutyNow();if(!d?.easy||screen!=='duty'||inPause())return;
+ dockScene(d,k?'Look at the difference':'That fits',`<p>${esc(meaningPair(d.id)[0])}</p><button class="primary" onclick="dutyMove('work',{easy:false})">Next →</button>`)
+}
+function incidentMiss(){
+ let {i,d}=incidentRun,f=fieldFaults[i][d.fault];
+ return needWalk([f[2],f[5]+' · '+f[6],f[7]])
+}
+
+function rigWalk(r){
+ if(rb===2)return needWalk([r.question,r.why,r.choices[0]]);
+ for(let x=0;x<r.opts.length;x++)for(let y=0;y<r.alts.length;y++){
+  let trial=rig(ri,rb,x,y);
+  if(trial.ok)return needWalk([r.goal,r.hint,r.one+' → '+r.opts[x]+' · '+r.two+' → '+r.alts[y]+' · '+trial.trace])
+ }
+ return false
+}
 function dutyNow(data=state,day=localDay()){
  let q=data.quests||{},a=q[dutyKey(day,0)],b=q[dutyKey(day,1)];
  return b||a||null
@@ -5371,7 +5446,7 @@ function dutyRecords(data=state){
  return Object.entries(data.quests||{}).filter(([k,v])=>/^dock[0-9]+_[01]$/.test(k)&&v?.phase==='out').map(([,v])=>v)
 }
 function dockFloor(data=state){
- let fixed=dutyRecords(data).sort((a,b)=>b.time-a.time),weeksFixed=new Set(fixed.map(d=>d.w).filter(w=>w<12));
+ let fixed=dutyRecords(data).filter(d=>!d.assisted).sort((a,b)=>b.time-a.time),weeksFixed=new Set(fixed.map(d=>d.w).filter(w=>w<12));
  return '<div class="dockFloor" aria-label="Dock 7 service record">'+dockStory.map(([line,station],w)=>'<span class="'+(weeksFixed.has(w)?'online':'')+'" title="'+esc(station)+'">'+(weeksFixed.has(w)?'✓':num(w+1))+'</span>').join('')+'</div>'+
  (fixed.length?'<small>Last repair · '+esc(reviewPacks[fixed[0].repair].name)+' · '+fixed.length+' shifts complete</small>':'')
 }
@@ -5389,22 +5464,25 @@ function newDuty(slot=0){
  let id=pending>=0?pending:w<12&&!j?practiceCard(w):w*5+j;
  if(w<12&&j)id=w*5+[[0,1,2,3,4],[0,2,4,3,2]][Number(w===1)][j];
  let old=dutyRecords(),revisit=plan.queue.find(i=>old.some(v=>v.repair===i));
- let d=holdDuty({day,slot,w,j,id,repair:revisit??id,returning:revisit!=null,phase:'in',only:pending>=0||!a,seen:0,round:0});
+ let prev=old.filter(x=>x.assisted&&x.day<day).sort((x,y)=>y.day-x.day)[0];
+ let retry=prev?.dispatch&&prev.day===day-1;
+ let easy=!!prev&&!retry&&prev.id===id&&prev.w===w&&prev.j===j;
+ let d=holdDuty({day,slot,w,j,id,easy,freshFault:easy,repair:retry?prev.repair:revisit??id,returning:retry||revisit!=null,phase:'in',only:!!retry||pending>=0||!a,seen:0,round:0});
  if(d)showClock(d)
 }
 function dockScene(d,title,body){
  leave();trail=null;screen='duty';head();
- main.innerHTML=`<section class="journey deck stack"><span class="label">Dock 7 · Week ${d.w+1} of 52</span><h1>${esc(title)}</h1>${body}</section>`
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Dock 7 · Topic ${d.w+1} of 52</span><h1>${esc(title)}</h1>${body}</section>`
 }
 function showClock(d){
  let story=dockStory[d.w]?.[0]||'Noor needs a stronger test before the next release. Use the evidence to explain what changed.';
  let plan=recallPlan();
- dockScene(d,'Your shift',`<p>${esc(story)}</p>${dockFloor()}<p>About 10 minutes · ${plan.queue.length?plan.queue.length+' due reviews · ':''}one path task · one repair</p><button class="primary" onclick="clockIn()">Clock in</button>`)
+ dockScene(d,'Your shift',`<p>${esc(story)}</p>${dockFloor()}<p>About 10 minutes · ${plan.queue.length?plan.queue.length+' due reviews · ':''}one path task · one repair</p><button class="primary" onclick="clockIn()">Clock in</button>${quickPool().length?'<button class="secondary" onclick="quickStart()">Optional · Packet Blitz · 60 s</button>':''}`)
 }
 function clockIn(){
  let d=dutyNow();if(!d||d.phase!=='in'||inPause())return;
  let known=state.quests?.recall1&&state.quests?.recall2;
- let blitzEnd=recallPlan().queue.length?Date.now()+60000:0;
+ let blitzEnd=0;
  let packet=known&&!d.slot?{parcel:Math.floor(Math.random()*3),seed:Math.floor(Math.random()*12)}:{};
  if(holdDuty(d,{phase:'work',blitzEnd,...packet}))dockNext()
 }
@@ -5420,16 +5498,18 @@ function dockNext(){
  if(!d)return newDuty();
  if(d.phase==='in')return showClock(d);
  if(d.phase==='out')return showClockOut(d);
+ if(d.assisted)return showWalk(d);
  let plan=recallPlan();
  if(plan.queue.length)return openWarm(plan);
  if(teachDue()>=0)return explainIdea(teachDue());
  if(d.phase==='work'){
+  if(d.easy)return easyStart(d);
   if(d.parcel!=null&&!d.predicted)return showPacketShift(d);
   if(!dutySolved(d))return followPath(true);
   let isLab=pathJob(d.w,d.j).kind==='lab'&&!d.only&&!d.returning;
   d=holdDuty(d,{phase:isLab?'fixed':'clues'});if(!d)return
  }
- if(d.phase==='fixed')return offerClockOut(d);
+ if(d.phase==='fixed')return checkMystery(d);
  return renderDispatch(d)
 }
 function dutyMove(phase,changes){
@@ -5455,7 +5535,7 @@ function proveDock(n){
 function rateDock(rating){
  let d=dutyNow();if(!d||!assured[rating]||d.phase!=='sure'||inPause())return;
  let ok=d.pick===d.repair&&d.claim===d.repair;
- if(!ok)restartIdea(d.repair,rating===2);
+ if(!ok){restartIdea(d.repair,rating===2);let x=dockCases[d.repair];if(needWalk([x[1],x[3],x[4]],true))return}
  playCue(ok?'win':'fail');
  dutyMove('sure',ok?{phase:'fixed'}:{phase:'again',round:d.round+1})
 }
@@ -5476,14 +5556,74 @@ function renderDispatch(d){
  }
  dockScene(d,heading,body)
 }
+const investigations=[["0,1,2","Eli blames a loose cable. Labels sent to 127.0.0.1:9000 arrive as just HE.","A broken external cable","2","The wrong receiving port","0","The read box cut off the tail","3","UDP dispatch · 127.0.0.1:9000","eth0 DOWN · lo UP","lo → 127.0.0.1:9000 · HELLO · 5 bytes","dispatch recvfrom(…, 2, …) → HE","No XDP program attached","compare the datagram size with the read limit"],["0,1,4","Maya sees no orders and wants a bigger inbox. The local sender targets 8100.","The local route is down","2","Unread orders filled the inbox","0","The sender aimed at another port","3","Only dispatch listens · UDP 9100 · Recv-Q 0","lo UP · 127.0.0.1","lo → 127.0.0.1:8100 · one datagram","scanner targets 8100 · dispatch bind(127.0.0.1:9100) succeeds","No program on lo","compare a sender’s destination with the actual binding"],["1,3,4","A scanner sends to UDP 9000. Eli thinks orders vanished on the wire.","An unused destination port","0","Nothing reached this host","2","Dispatch stopped draining its inbox","3","UDP 9000 · dispatch · Recv-Q rising","eth0 UP · 10.0.0.7","Inbound at 10.0.0.7:9000 · orders 51 to 56","dispatch blocked on a pipe for this entire burst","No program attached","tell a stalled reader from network loss"],["5,6,9","The chat app shows disconnected. Maya wants to reconnect both ends.","The peer closed cleanly","0","The client read a different socket","3","It treated a temporary wait as EOF","3","TCP ESTAB · local 7000 · chat fd 4","lo UP · local route","Peer sends data later on this same connection","chat owns fd 4 · read(4,…,6) → EAGAIN · UI marks closed","No program attached","distinguish a quiet stream from a clean end"],["7,8,9","A document stops after RED. Eli suspects a reset. One record ends with a bar.","The peer reset the stream","2","The receiver got zero bytes on its first read","3","The app finished after a short read","3","TCP connection established before transfer","Route via eth0","RED followed by BLUE and a bar, then a clean FIN","read(…, 16) → RED · save file · close without another read","No attached filter","trace a partial record across stream reads"],["0,1,45","Two apps use 127.0.0.1. The scanner sends to 9000. Maya blames the port.","The destination number differs","0","No message was sent","2","Their local routes are isolated","1","Dispatch · UDP 9000","Scanner in netns A · dispatch in netns B · separate lo devices","Scanner lo → 127.0.0.1:9000 · dispatch lo silent","sendto returns 5","No XDP filter on either loopback","check network namespaces before comparing local endpoints"],["20,24,49","The parser on an XDP filter counts zero. The scanner sends to UDP 9000 on eth1.","The sender used a different port","0","No traffic reached this host","2","The program watches the wrong interface","4","Dispatch bound to UDP 9000","eth0 and eth1 UP","Frames for dispatch enter eth1","dispatch recvfrom returns HELLO","Only XDP attachment on eth0","match a live attachment to the actual ingress device"],["15,16,19","One worker drops packets. A teammate wants to add more queues.","The device has only one queue","1","The app is asleep","3","A single hot flow fills one receive ring","4","UDP 9000 · Recv-Q 0","Four receive queues configured","One sustained source and destination pair","dispatch keeps reading successfully","Loaded RX telemetry map · queue 0 full, queues 1–3 idle · polls use full budget","connect flow distribution to receive pressure"],["35,37,38","The dashboard loses events. Maya says the tracepoint never fired.","No packets reached the service","2","The observer was never attached","4","The reader stalled and ring reservations failed","3","TCP 443 established","Link UP","New connections visible on eth0","Collector stops consuming for 10 s, then reports 47 failed reservations","Tracepoint link active · event counter rises · shared ring full","separate a missing event from a failed reservation"],["50,51,54","Traffic stops at an active link. Noor suspects the cable.","The link went down","1","No frames reached the driver","2","The app stopped returning free frames","4","AF_XDP socket bound to queue 0","eth0 UP · carrier present","Lab capture at driver input shows new frames","The app is still running","Lab telemetry map · FILL empty · all frames held by reader","track which side owns each shared frame"]];
+
+const probeTools=['ss','ip','tcpdump','strace','bpftool'];
+function pendingMystery(d){
+ let history=dutyRecords(),n=history.length+1;
+ if(!history.length||history.filter(x=>x.proven).length>=Math.floor(n/10))return null;
+ let eligible=investigations.map((r,j)=>j).filter(j=>investigations[j][0].split(',').every(x=>{let rec=state.quests?.[ideaKey(+x)];return rec&&rec.first<d.day}));
+ if(!eligible.length)return null;
+ let recent=history.filter(x=>x.caseId!=null).sort((a,b)=>b.day-a.day);
+ let unseen=eligible.find(j=>!recent.some(x=>x.caseId===j));return unseen??eligible.sort((a,b)=>recent.findIndex(x=>x.caseId===b)-recent.findIndex(x=>x.caseId===a))[0]
+}
+function checkMystery(d){
+ if(d.proven||d.assisted)return offerClockOut(d);
+ if(d.caseId==null){
+ let id=pendingMystery(d);if(id==null)return offerClockOut(d);
+ d=holdDuty(d,{caseId:id,tools:0,ruled:0,order:mix([0,1,2]),cost:0});if(!d)return
+ }
+ showMystery(d)
+}
+function showMystery(d){
+ let r=investigations[d.caseId],picks=d.order.filter(n=>!(d.ruled&(1<<n))),final=d.ruled===3;
+ let body=`<p>${esc(r[1])}</p><small>Simulated tools · ${d.cost} minutes spent</small><div class="senseBtns">`;
+ probeTools.forEach((v,j)=>{if(!(d.tools&1<<j))body+=incidentButton(`probeLook(${j})`,v+' +'+[1,1,2,2,3][j]+' min')});body+='</div>';
+ probeTools.forEach((v,j)=>{if(d.tools&1<<j)body+=`<div class="info"><b>${v}</b> · ${esc(r[8+j])}</div>`});
+ if(d.message)body+='<p role="status">'+esc(d.message)+'</p>';
+ if(d.suspect==null){
+ body+='<strong>'+(final?'Name the cause and back it up':'Which cause can you rule out?')+'</strong>';
+ if(d.tools)for(let n of picks)body+=incidentButton(`probeChoose(${n})`,r[2+2*n])
+ }else{
+ body+='<strong>'+esc(r[2+d.suspect*2])+'</strong><p>Which finding '+(final?'confirms':'rules out')+' this cause?</p>';
+ probeTools.forEach((v,j)=>{if(d.tools&1<<j)body+=incidentButton(`probeProof(${j})`,v)});
+ body+=incidentButton('probeChoose(null)','Back to causes')
+ }
+ dockScene(d,'Investigation · Dock 7',body)
+}
+function liveProbe(){
+ let d=dutyNow();return screen==='duty'&&!inPause()&&d?.phase==='fixed'&&d.caseId!=null&&!d.proven&&!d.assisted?d:null
+}
+function probeLook(j){
+ let d=liveProbe();if(!d||!probeTools[j]||d.tools&1<<j)return;
+ let next=holdDuty(d,{tools:d.tools|1<<j,cost:d.cost+[1,1,2,2,3][j]});if(next)showMystery(next)
+}
+function probeChoose(n){
+ let d=liveProbe();if(!d||!d.tools||n!=null&&(!d.order.includes(n)||(d.ruled&1<<n)))return;
+ let next=holdDuty(d,{suspect:n,message:''});if(next)showMystery(next)
+}
+function probeProof(j){
+ let d=liveProbe();if(!d||d.suspect==null||!(d.tools&1<<j))return;
+ let r=investigations[d.caseId],n=d.suspect,final=d.ruled===3;
+ if(final!==(n===2)||+r[3+2*n]!==j){
+ let wrong=(d.errors||0)+1;
+ let next=holdDuty(d,wrong<2?{errors:wrong,suspect:null,message:'That pairing doesn’t prove it. Compare another reading.'}:{errors:wrong,assisted:true,walk:0,steps:[0,1,2].map(i=>probeTools[r[3+2*i]]+' · '+r[8+Number(r[3+2*i])]+' → '+(i===2?'Cause confirmed. ':'Rule out ')+r[2+2*i])});
+ if(next)return next.assisted?showWalk(next):showMystery(next);return
+ }
+ let next=holdDuty(d,final?{proven:true,suspect:null}:{ruled:d.ruled|1<<n,suspect:null,message:'Ruled out · '+r[2+2*n]});
+ if(next)return final?offerClockOut(next):showMystery(next)
+}
+
 function offerClockOut(d){
+ if(d.proven)return dockScene(d,'Cause confirmed','<p>'+esc(investigations[d.caseId][6])+'</p><p>You can now '+esc(investigations[d.caseId][13])+'.</p><button class="primary" onclick="clockOut()">Clock out</button>');
  dockScene(d,'Repair verified',`<div class="info">${esc(dockCases[d.repair][4])}.</div><p>You can now explain ${esc(reviewPacks[d.repair].name.toLowerCase())} using evidence.</p><button class="primary" onclick="clockOut()">Clock out</button>`)
 }
 function clockOut(){
- let d=dutyNow();if(d?.phase!=='fixed'||screen!=='duty'||inPause())return;
+ let d=dutyNow();if(d?.phase!=='fixed'||!d.assisted&&d.caseId!=null&&!d.proven||d.assisted&&d.walk<3||screen!=='duty'||inPause())return;
  d=holdDuty(d,{phase:'out'});if(d)showClockOut(d)
 }
 function showClockOut(d){
+ if(d.assisted)return dockScene(d,'Shift complete','<p>Guided practice saved. The unsolved task stays on your path. Come back rested.</p><button class="primary" onclick="pathHome()">Back home</button>');
  dockScene(d,'Shift complete',`<p>Today you verified how to ${esc(dockCases[d.repair][3][0].toLowerCase()+dockCases[d.repair][3].slice(1))}.</p>${dockFloor()}<p>Your work is saved. This is a good place to stop.</p><button class="primary" onclick="pathHome()">Back home</button><button class="secondary" onclick="showShiftAwards()">Trophy room · ${earnedBadges()} badges</button>`)
 }
 function dockExplore(w,j){
@@ -5502,6 +5642,12 @@ function dockNextButton(){
  if(!d)return '';
  let title=d.phase==='out'?'Return to shift summary':teachDue()>=0?'Teach a coworker':d.phase==='work'&&dutySolved(d)?'Finish the repair':'Continue shift';
  return '<div class="wayNext"><button class="primary" onclick="dockNext()">Next → '+title+'</button></div>'
+}
+function latestSkill(){
+ let record=dutyRecords().filter(d=>!d.assisted).sort((a,b)=>b.time-a.time)[0];
+ if(!record)return '';
+ let skill=record.proven?investigations[record.caseId][13]:dockCases[record.repair][3];
+ return '<p class="mint">You can now '+esc(skill[0].toLowerCase()+skill.slice(1)).replace(/[.]+$/,'')+'.</p>'
 }
 function drawPathHome(){
  clearTimeout(recallAlarm);
@@ -5522,7 +5668,7 @@ function drawPathHome(){
  }
  if(warm){
   status=job?'Then · '+job.name:'All path steps solved';
-  job={name:'Warm-up · Week '+(1+Math.floor(plan.queue[0]/5))};
+  job={name:'Warm-up · Topic '+(1+Math.floor(plan.queue[0]/5))};
   why=plan.queue.length+' left today. Recall earlier fixes so you can spot the same faults again.'
  }
 
@@ -5536,6 +5682,8 @@ function drawPathHome(){
  else if(duty&&!warm&&teachDue()<0&&(duty.phase!=='work'||dutySolved(duty))){
   job={name:duty.phase==='fixed'?'Clock out':'Investigate the fault'};why='Use the evidence to confirm which change fixed the problem.';status=''
  }
+ if(duty?.caseId!=null&&!duty.proven&&duty.phase==='fixed'){job={name:'Investigate the fault'};why='Rule out two causes with evidence.'}
+ if(duty?.assisted){why=duty.phase==='out'?'Guided practice saved. Try a new version tomorrow.':'Finish the walkthrough to close your shift.';if(duty.phase!=='out')job={name:'Guided practice'}}
  let measurement=examDue();
  if(measurement>=0&&(!job||resultFor(measurement)?.results.length||!duty&&!s.solved&&!Object.keys(state.passed).length)){
   let count=resultFor(measurement)?.results.length||0;
@@ -5544,9 +5692,9 @@ function drawPathHome(){
  }
  let html=`<section class="journey deck"><div class="between"><span class="label">Your path</span><span class="mono">${s.solved} / 260 steps</span></div>
  <div class="wayArt" aria-hidden="true">${slots.map(j=>`<i class="${!a||yearDone(a.w,j)?'won':''} ${a?.j===j?'here':''}">${!a||yearDone(a.w,j)?'✓':j+1}</i>`).join('')}</div>
- <div class="wayBody"><strong class="mint">${a?pathPosition(a):'52 weeks complete'}</strong>
+ <div class="wayBody"><strong class="mint">${a?pathPosition(a):'52 topics complete'}</strong>
  ${job?.kind==='card'&&!a.review?'<span class="cardCount">'+cardProgress(job.w)+'</span>':''}
- <h1>${esc(job?.name||(time?'Rest before recall':'All topics learned'))}</h1>
+ ${latestSkill()}<h1>${esc(job?.name||(time?'Rest before recall':'All path steps solved'))}</h1>
  <p>${job?esc(why):time?'Your next memory check opens '+time+'.':'You solved every step and passed every delayed check.'}</p>
  ${job?`<button class="primary carry" onclick="homeContinue()">${duty?.phase==='out'&&!resultFor(measurement)?.results.length?'Shift summary':'Continue'} ${icon('resume')}</button>`:''}
  <div class="wayInfo"><span>${xp()} XP</span><span>${earnedBadges()} badges</span><span>${weeklyShifts()} shifts this week</span></div>${dockFloor()}<div class="wayInfo"><span>${plan.learned.length} ideas learned</span><span>${plan.weak.length} weak</span><span>${plan.pending.length} awaiting recall</span></div>
@@ -5564,7 +5712,7 @@ function pathExplore(w){
  w=Math.min(w??(a?.w??51),max);
  let details=ideaList(w,recallPlan());
  main.innerHTML=`<section class="journey deck stack"><div class="between"><h1>Explore</h1><button class="secondary" onclick="pathHome()">Back home</button></div>
- <select aria-label="Choose week" onchange="pathExplore(+this.value)">${weeks.slice(0,max+1).map(n=>`<option value="${n}" ${n===w?'selected':''}>Week ${n+1} · ${esc(pathJob(n,4).topic)}</option>`).join('')}</select>
+ <select aria-label="Choose topic" onchange="pathExplore(+this.value)">${weeks.slice(0,max+1).map(n=>`<option value="${n}" ${n===w?'selected':''}>Topic ${n+1} · ${esc(pathJob(n,4).topic)}</option>`).join('')}</select>
  ${slots.map(j=>{let job=pathJob(w,j);if(job.kind==='card')job.name='Cards · '+job.topic;let ok=yearDone(w,j),current=a?.w===w&&a.j===j;return `<button class="wayRow ${current?'mint':''}" ${ok||current?'':'disabled'} onclick="dockExplore(${w},${j})"><b>${j+1}</b><span>${esc(job.name)}${job.kind==='card'&&current&&!ok?'<span class="cardCount">'+cardProgress(w)+'</span>':''}</span><small>${current?'Next':ok?'✓':'Later'}</small></button>`}).join('')}
  ${details?`<h2>Idea reviews</h2><ul>${details}</ul><p>Three correct review days spanning at least 25 days earn Learned. A hint or miss restarts that idea. Reviews continue through day 322.</p>`:""}
  ${dutyNow()?.phase==='out'?(dutyNow().slot===0&&a?'<button class="secondary" onclick="extraDuty()">Optional second shift</button>':'<p>Two shifts complete. Revisit a solved lab here or return tomorrow.</p>'):''}<button class="secondary" onclick="memoryPage()">Memory · checks and results</button><div class="wrap"><button class="secondary" onclick="settings()">Settings</button><button class="secondary" onclick="syncPanel()">Device sync</button>${s.solved>=1?'<button class="secondary" onclick="codex()">Glossary</button>':''}${state.study?.phase===4?'<button onclick="project()">Report</button>':''}</div></section>`
@@ -5597,12 +5745,172 @@ function makeDecision(job,n){
 function decisionVersion(t){
  return JSON.stringify([t.card?[state.passed[t.i],state.dueTime?.[t.i]]:proofVersion(t.job.w,t.job.j),state.quests?.[ideaKey(t.i)]])
 }
+const senseRows=[["Two apps share a laptop. Will dispatch still get the note without a cable?","Laptop","Local path","Dispatch","Pull cable","Send to other laptop","Reconnect","Try local"],["Two apps share a machine. Get the label to the right desk.","Scanner","Port","Desk","Aim at 9001","Aim at 9000"],["One message arrives. How much fits in the reader’s box?","Sender","Read box","Reader","Read once","Read again","Send fresh"],["The scanner says sent. Did dispatch see anything?","Scanner","Link","Dispatch","Break link","Restore link"],["Two orders wait at the desk. Watch what one pickup removes.","Sender","Inbox","Clerk","Read one","Read next","Refill"],["One app has two conversations. Which one will it read?","Desk","Handle","Inbox","Read 4","Read 7"],["The connection stays open. What if no bytes are ready?","Peer","Stream","Reader","Try now","Wait","Send K"],["A file comes in pieces. One pickup might leave more on the way.","Sender","Stream","Reader","Read up to 6","Send rest","Read again"],["Two orders ride one belt. Try cutting across an order.","Sender","Belt","Orders","Cut after 2","Cut after 4","Split at bars"],["The sender finishes with bytes still waiting. Find the actual end.","Sender","Queue","Reader","Read KE","Read RNEL","Read again"],["Your program asks for a byte. Where does that number lead?","Program","Map","Memory","Map to B","Map to A"],["Two apps ask for the same number. Will they see the same byte?","Apps","Maps","Memory","Use private pages","Share page A"],["Find the first letter of the next three-byte record.","Records","Distance","Byte","Move 1 byte","Move 3 bytes"],["Read the final byte without stepping outside the box.","Start","Range","End","Read at 4","Read at 3"],["One read spans two blocks. What if the second is locked?","Reader","Pages","Data","Lock second","Allow both"],["A burst arrives faster than we can drain it. Save the last packet.","Wire","Slots","Driver","Add slots","Shrink ring","3 slots","5 slots","Only three fit. Two miss the full ring.","Five fit this burst. Processing speed hasn’t changed.","slots"],["The driver wakes up to five packets. Change its work allowance.","Wire","Driver","Stack","Raise budget","Lower budget","2 taken","4 taken","Two handled. Three wait for another turn.","Four handled. One still waits.","slots"],["A packet needs a second description. Must we copy its bytes?","Record","Pointer","Bytes","Clone record","One record","A","A + B","One record points at the data.","Two packet records can point at shared data.","fork"],["An Ethernet reader expects an address header. Insert a network tag first.","Frame","Type","Payload","Insert tag","Remove tag","08 00","81 00","08 00 leads directly to IPv4.","81 00 introduces a tag. Look inside for IPv4.","wire"],["Four packets follow one conversation. See where the card sends them.","Wire","Hash","Queues","Mix flows","One flow","AAAA","ABCD","The same hash sends A to one queue.","These four hashes hit different queues here.","bins"],["A guard waits at the network entrance. What wakes it up?","Wire","Driver","Guard","Send packet","Idle link","Idle","Arrival","No packet, no call at this hook.","A packet arrives. The driver calls the attached program.","gate"],["The loader needs instructions it understands. Change what the compiler targets.","C code","Compiler","Loader","Target BPF","Target x86","x86","BPF","Native instructions cannot be loaded as BPF.","The instruction family fits. Safety checks still follow.","gate"],["A program reads beyond a short packet. Make it safe before loading.","Code","Check","Kernel","Add guard","Remove guard","Unsafe","Checked","The verifier rejects the possible overrun.","This minimal example proves the read fits.","gate"],["The program must leave its decision in the right place. Move it.","Program","Register","Exit","Write R0","Write R1","R1","R0","R0 is unset. This path fails verification.","R0 now supplies the program result.","gate"],["The test succeeds but the live counter stays flat. Connect the program.","Loaded","Hook","Packets","Attach","Detach","Test only","Attached","Running a sample leaves the live hook empty.","Now live arrivals can run the program.","gate"],["A parser reaches the end of a packet. Choose a position.","Packet","Last byte","Boundary","Step back","At end","4","3","Offset four is just outside four bytes.","Offset three reaches the final byte.","range"],["Stop a short packet before reading a missing field.","Entry","Guard","Read","Check first","Check later","Late","Early","The read is reachable before the check.","Short input now leaves before the read.","gate"],["A field starts near the edge. Try a narrower read.","Start","Width","Limit","Read two","Read four","4","2","Four bytes cross the limit.","Two bytes fit exactly in this example.","range"],["The packet start moves. Can we trust the old measurements?","Old start","Shift","Read","Reload pointers","Reuse old","Stale","Fresh","Old packet proofs are invalid after this adjustment.","New pointers and a fresh range check protect the read.","gate"],["Two routes lead to a read. Protect the second route too.","Branch","Checks","Read","Guard both","Guard top","One","Both","The lower path can still read out of bounds.","Both paths now prove the read fits.","fork"],["Three arrivals should leave a running total. Choose where to keep it.","Arrivals","Count","Total","Use a map","Local only","1 1 1","1 2 3","A fresh local counter restarts every run.","The same live map retains the count across runs.","trace"],["An order number has no entry. Can the program read a value?","Key","Lookup","Value","Insert key","Remove key","NULL","42","No match. Check for null before using a value.","The lookup returns a pointer to the stored value.","gate"],["Two workers each add one to zero. Keep both changes.","Workers","Writes","Count","Atomic add","Overlap","0 1 1","0 1 2","Both read zero. One write hides the other.","Two indivisible adds leave two.","trace"],["Two processors count independently. Move work between them.","Events","CPU","Slots","Split work","One CPU","AAAA","AABB","All four events update one slot.","Each processor updates its own value.","bins"],["Work has stopped. Collect counts from both processors.","CPU A","CPU B","Total","Combine","Read A","2","5","Reading A misses B’s three events.","Two plus three counts all five distinct events.","sum"],["We want to see file opens. Switch on a named observation point.","Open","Event","Record","Enable probe","Disable probe","Off","On","The event happens without this observer recording it.","The enabled probe records this event.","gate"],["A call starts successfully but may fail later. Choose when to look.","Entry","Work","Return","Watch return","Watch entry","Call","Result","Entry shows the call before its result exists.","A return probe can see the result here.","wire"],["Two processors report events. Let one reader see both.","CPU A","Channel","CPU B","Share ring","Separate rings","A","A + B","Reading A’s private ring misses B.","A shared ring carries events from both.","fork"],["There’s no space for another report. Have the reader make room.","Writer","Space","Reader","Free a slot","Fill ring","3 slots","4 slots","Reservation fails. There’s no writable record.","With room, the next reservation succeeds.","slots"],["Five reports were submitted. Have they all been read?","Sent","Waiting","Read","Drain queue","Pause reader","2 taken","5 taken","Three reports are waiting, not missing.","The reader has now taken all five.","slots"],["A field begins sixteen bits in. Switch from bits to whole bytes.","Layout","Units","Field","Convert","Use raw","16","2","Using sixteen as bytes overshoots this record.","Sixteen bits place the field at byte two.","range"],["A field moved between builds. Follow it by name.","Old build","Loader","New build","Relocate","Old offset","1","2","The old position now picks the wrong field.","The loader adjusts this supported access to field C.","range"],["An object sits on disk. Ask the kernel to load it.","File","Loader","Kernel","Load object","Leave on disk","File","Loaded","A compiled file alone gives no loaded program.","The kernel accepts this example. Attachment is separate.","gate"],["The creator exits. Keep its map available for the next shift.","Creator","Reference","Map","Pin first","Last close","Closed","Pinned","With no remaining reference the map can be freed.","A filesystem pin keeps a reference alive.","gate"],["One program can use a helper. Check another type before relying on it.","Program","Probe","Helper","Supported type","Unsupported","Denied","Allowed","This combination fails the feature check.","This type can call the helper on this kernel.","gate"],["Two apps share a computer but cannot meet on the local route.","App A","Network","App B","Same space","Separate spaces","Separate","Together","Different namespaces have different local paths.","Now both share the same loopback and port space.","gate"],["Two virtual interfaces are paired. Bring the link up.","End A","Link","End B","Link up","Link down","Down","Up","The inactive pair cannot carry this frame.","Sending on one end delivers to its peer.","gate"],["Follow a frame relative to one interface. Reverse its journey.","Wire","Device","Host","Send out","Receive","In","Out","Entering this device is ingress.","Leaving this device is egress.","direction"],["Counting blocked opens doesn’t block them. Change the hook.","Open","Policy","Access","Deny at LSM","Observe only","Observe","Deny","This observer records the request and leaves access alone.","An enforcing security hook denies this request.","deny"],["A counter reads zero. Move it before the drop.","Wire","Drop","App","Count before","Count after","0","1","The later counter never sees the dropped packet.","The earlier counter sees it before it’s dropped.","wire"],["The app gets a small ticket. Follow it to the packet.","Ticket","Address","Frame","Follow ticket","Ticket alone","Address","Bytes","The descriptor identifies where the frame lives.","The app reads bytes in the shared frame.","gate"],["A driver needs a free frame. Give it one and watch the return path.","Free","Kernel","Received","Post to FILL","Leave empty","Empty","Posted","No free frame here for this receive.","FILL supplies the frame. RX returns its descriptor.","gate"],["The app handed off a frame. Find when reuse is safe.","App","TX","Return","See completion","Still sending","Busy","Reusable","The app must wait before reusing this frame.","Completion returns ownership. It doesn’t confirm remote delivery.","gate"],["The driver lacks direct sharing. Try a mode this path supports.","App","Mode","Driver","Allow copy","Require direct","Direct","Copy","Requiring zero-copy fails on this path.","Copy mode works here with an extra data copy.","gate"],["One frame is promised to two jobs. Prevent one overwriting the other.","Receive","Frames","Send","Separate frames","Share frame","A","A + B","Incoming bytes can corrupt outgoing bytes.","Separate frames keep the two owners apart.","fork"],["Someone claims the new route is faster. Supply a fair comparison.","Original","Measure","New","Add baseline","Hide baseline","? 90","80 90","One rate can’t show a gain.","Under matched conditions these rates show a measured increase.","trace"],["The first run starts cold. Separate setup from steady work.","Cold","Repeat","Timed","Warm first","Time first","8 4 4","4 4 4","Setup makes the first timing longer here.","A warm-up keeps setup outside these measurements.","trace"],["Two runs average five. Look for hidden variation.","Trials","Spread","Mean","Variable runs","Steady runs","5 5 5","2 5 8","All three runs match.","The average stays five but the spread grows.","trace"],["A faster run repeats one order. Check the actual labels.","Expected","Received","Match","Fix delivery","Duplicate","AAB","ABC","Three arrived but C is missing and A repeated.","Each expected order arrived once.","trace"],["A sample passes. Can we say the live service works?","Sample","Test","Live","Observe live","Sample only","Sample","Observed","A normal test run only shows this supplied example.","A separate live observation gives evidence about that path.","gate"]];
+
+let sense=null;
+function senseFrame(i,k=0,size=3,bare=false,overview=false){
+ const row=senseRows[i],mint='#51fbd6',red='#ff8378',gold='#ffc65c',ink='#45627f';
+ let cue='delivered',note='',term=reviewPacks[i].name,art='';
+ let rect=(x,y,w,h,c=ink,r=8)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="1.7"/>`;
+ let tx=(x,y,v,c='',hide=false)=>bare&&(hide||/^[A-Za-z]{2,}/.test(v)&&!['HELLO','ABC','RED','TEA'].includes(v))?'':`<text x="${x}" y="${y}" style="fill:${c||'#edf9ff'}">${esc(String(v))}</text>`;
+ let line=(x,y,a,b,c=ink)=>`<path d="M ${x} ${y} L ${a} ${b}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+ let dot=(x,y,c=mint,start=40)=>`<g class="go" style="--from:${start-x}px"><circle cx="${x}" cy="${y}" r="8" fill="${c}"/></g>`;
+ let box=(x,y,v,c=ink,w=80,hide=false)=>rect(x-w/2,y-21,w,42,c)+tx(x,y,v,c,hide);
+ let bytes=(s,x,y,n=99,fall=false)=>[...s].map((v,j)=>`<g style="${j>=n&&fall&&!motionOK()?'display:none':''}" class="${j>=n&&fall?'loss':''}">${box(x+31*j,y,v,j<n?mint:red,27)}</g>`).join('');
+ let stop=()=>{cue='dropped';return ''},wait=()=>{cue='queued';return ''};
+ if(overview){
+ art=line(50,103,290,103,mint)+[52,170,288].map((x,j)=>box(x,103,row[j+1],j===1?gold:mint,92,true)).join('')+dot(275,65);
+ }else switch(i){
+ case 0:{
+ let local=k===0||k===1,cable=k===0||k===3,ok=local||cable;
+ art=rect(12,20,178,148)+rect(238,42,89,112)+box(56,64,'A',mint,52)+box(146,64,'B',local?mint:ink,52)+box(282,85,'C',!local?gold:ink,52)
+ +`<path d="M56 85 V103 Q56 130 101 130 T146 103 V85" stroke="${local?mint:ink}" fill="none" stroke-width="4"/>`
+ +line(190,117,cable?238:206,117,cable?mint:red)+line(224,117,238,117,ink)
+ +tx(101,150,'127.0.0.1',mint,true)+tx(280,139,'LAN',gold,true)
+ +(local?`<circle r="7" fill="${mint}" cx="0" cy="0">${motionOK()?'<animateMotion dur="1s" fill="freeze" path="M56 85 V103 Q56 130 101 130 T146 103 V85"/>':''}</circle>`:'')+dot(local?146:ok?282:205,local?87:117,ok?mint:red,local?146:190);
+ note=local?'B gets it inside this laptop.':ok?'C receives over the cable.':'No other route. C gets nothing.';if(!ok)stop();break}
+ case 1:{
+ let bad=k===1;art=box(53,105,bad?'9001':'9000',gold)+[0,1].map(j=>line(96,105,225,55+95*j,j===+bad?mint:ink)+box(272,55+95*j,9000+j,j?red:mint)+tx(272,86+95*j,j?'Closed':'Open','',true)).join('')+dot(220,bad?149:55,bad?red:mint);
+ note=bad?'No socket waits at 9001.':'The socket at 9000 gets the label.';if(bad)stop();break}
+ case 2:{
+ let n=Math.min(5,size),gone=k===2;
+ art=rect(81,75,n*31+9,54,gold)+tx(166,38,'')+(gone?tx(161,104,'…',gold):bytes('HELLO',100,102,n,k===1))+tx(166,186,gone?'Waiting':k===1?'Read':'Ready',gold,true);
+ if(gone){note='Even with more space, it waits for another message.';wait()}
+ else if(k===1&&n<5){note='Only '+'HELLO'.slice(0,n)+' arrived in the box. The rest is gone.';cue='truncated'}
+ else note=k?'The whole message fits.':'Choose space, then receive once.';break}
+ case 3:{
+ let lost=k===1;art=box(56,100,'✓',mint)+line(99,100,159,100,mint)+line(lost?192:159,100,238,100,lost?ink:mint)+box(283,100,lost?'…':'✓',lost?ink:mint)+dot(lost?156:235,100,lost?red:mint);
+ note=lost?'The send succeeded here. The message was lost on the way.':'This time both ends saw it.';if(lost)stop();break}
+ case 4:
+ art=rect(18,40,132,121)+[0,1].map(j=>box(j<k?266:84,73+56*j,j?'B':'A',j<k?mint:gold)).join('')+line(155,101,216,101)+tx(84,183,'Waiting',gold,true)+tx(266,183,'Read',mint,true);
+ note=['Two messages are waiting.','Only A left. B is still waiting.','A second receive takes B.'][k];break;
+ case 5:case 10:case 11:{
+ let handle=i===5,shared=i===11&&k===2,b=handle?k===2:k===1;
+ art=[0,1].map(j=>{let y=56+94*j,c=i===11||j===+b?mint:ink;return box(57,y,handle?j?7:4:i===11?(j?'P2 · 8':'P1 · 8'):j?'–':'8',c)+line(100,y,236,shared?56:y,c)+box(278,y,j?'B':'A',shared&&j?ink:c)}).join('');
+ if(i===10)art=box(64,102,'8',gold)+[0,1].map(j=>line(105,102,230,55+94*j,j===+b?mint:ink)+box(275,55+94*j,j?'B':'A',j===+b?mint:ink)).join('');
+ art+=dot(230,b?149:56);
+ note=handle?`Handle ${b?7:4} reads socket ${b?'B':'A'} in this process.`:i===10?'Same program address, different physical page.':shared?'Both maps now lead to A.':'Matching numbers, different pages.';break}
+ case 6:
+ art=box(57,103,'✓',mint)+line(102,103,232,103)+box(273,103,k===3?'K':k===1?'EAGAIN':'…',k===3?mint:gold)+(k===3?dot(226,103):'');
+ note=k===3?'K arrives. The waiting read returns.':k===1?'Nonblocking means try later. The connection stays open.':'The blocking read waits on a quiet connection.';if(k!==3)wait();break;
+ case 7:case 9:{
+ let end=i===9,n=end?[0,2,6,6][k]:k?4:0;
+ let sent=end||k>=2?6:4;if(!end&&k===3)n=6;
+ art=tx(170,25,end?'Sender closed':'Sender open',gold,true)+bytes('KERNEL'.slice(n,sent),86,67)+line(35,102,305,102)+bytes('KERNEL'.slice(0,n),86,141)+tx(170,188,k===3&&end?'0':k===1?end?2:4:k===2&&end?4:k===3?2:'',mint);
+ note=(end?['The sender closed. Six bytes still wait.','Two read. Four still wait.','All bytes read. Check once more.','A read asking for more returns zero. That’s EOF.']:['Four ready, more coming.','Four returned. That doesn’t mean finished.','Two more bytes arrived.','The next read returns EL.'])[k];break}
+ case 8:{
+ let n=[0,2,4,4][k];art=bytes('RED|TEA|',60,68)+(k?line(44+31*n,32,44+31*n,103,k===1?red:mint)+bytes('RED|TEA|'.slice(0,n),61,148)+bytes('RED|TEA|'.slice(n),76+n*31,148):'');
+ note=k===1?'The order split. The remaining bytes are still there.':k?'The bar marks where each order ends.':'Two orders, one stream.';break}
+ case 12:case 13:{
+ let last=i===13,n=last?k===1?4:3:k===1?1:k===2?3:0,x=last?111:93;
+ art=bytes(last?'ABCD':'CATDOG',x,97)+[0,1,2,3,4,5].slice(0,last?5:6).map(j=>tx(x+j*31,52,j)).join('')+tx(x+31*n,140,'▲',n===4?red:mint)+line(x+(last?3.5:2.5)*31,65,x+(last?3.5:2.5)*31,127,gold);
+ note=last?n===4?'4 marks the end. Reading here is outside the box.':'3 is the final valid position.':n===3?'Three bytes forward lands on D.':n?'One byte forward is still inside CAT.':'Start at zero.';if(n===4)stop();break}
+ case 14:{
+ let bad=k===1;art=rect(19,32,150,138,mint)+rect(171,32,150,138,bad?red:mint)+bytes(bad?'AB??':'ABCD',123,103,bad?2:4)+tx(244,60,bad?'×':'✓',bad?red:mint)+tx(88,60,'✓',mint);
+ note=bad?'The load faults. It needs permission on both pages.':'The whole load is readable.';if(bad)stop();break}default:
+ {
+ let [,a,b,c,,,left,right,before,after,mode]=row,on=k===1,value=on?right:left,good=on?mint:gold;
+ note=on?after:before;
+ let nodes=(x,y,col=good)=>box(x,y,value,col,96,bare);
+ let pipe=active=>line(67,99,270,99,active?mint:ink)+box(50,99,a,mint,84,true)+box(290,99,c,active?mint:ink,84,true)+nodes(170,99,active?mint:red)+dot(active?238:113,99,active?mint:red);
+ if(mode==='slots'){
+ let n=parseInt(value),taken=i===16||i===39,count=i===38?4:5;
+ art=tx(170,30,value,gold,true)+Array.from({length:count},(_,j)=>{let x=54+j*58,y=taken&&j<n?149:82,col=j<n?mint:taken?gold:red;return rect(x-21,61,42,42,col)+dot(x,y,col,x-34)}).join('')+tx(170,188,taken?c:a,mint,true);
+ if(!taken&&!on)stop();else if(taken)wait()
+ }else if(mode==='trace'){
+ let seq=value.includes(' ')?value.split(' '):[...value];
+ art=seq.map((v,j)=>{let x=170+(j-(seq.length-1)/2)*84,h=isNaN(+v)?44:12+Math.min(95,+v*(i===55?1:10));return rect(x-29,153-h,58,h,good)+tx(x,133-h,v,good)+tx(x,175,i===55?j?c:a:j+1,'',true)}).join('');
+ if(!on&&[32,58].includes(i))cue='truncated'
+ }else if(mode==='fork'){
+ let share=i===37?on:i===54?!on:false;
+ art=box(66,103,share?'A':b,gold,106,true)+[0,1].map(j=>{let y=55+j*95,yes=on||!j||share;return line(120,103,224,y,yes?mint:ink)+box(268,y,i===29?(yes?'✓':'×'):j?'B':'A',yes?mint:red)+dot(215,y,yes?mint:red,120)}).join('')+tx(170,183,value,gold,true);
+ if(i===54&&on)art=box(56,54,'RX',mint)+box(56,146,'TX',gold)+line(97,54,225,54,mint)+line(97,146,225,146,gold)+box(272,54,'A',mint)+box(272,146,'B',gold);if(!on&&i!==17)stop()
+ }else if(mode==='wire'){
+ if(i===18)art=bytes(on?'8100':'0800',123,64)+box(170,151,on?'VLAN':'IPv4',gold,112,true)+dot(170,109);
+ else art=line(56,110,284,110,ink)+box(53,110,a,mint,80,true)+box(284,110,c,ink,88,true)+box(170,110,i===49?'×':b,i===49?red:gold,96,true)+dot((i===49?!on:on)?276:58,57,gold)+nodes(170,170);
+ if(i===49)stop()
+ }else if(mode==='bins'){
+ art=[...value].map((v,j)=>{let x=63+71*j,t=63+(v.charCodeAt(0)-65)*71;return line(x,57,t,144)+box(x,37,v,gold,42)+rect(x-27,132,54,50,ink)+dot(t+(j-[...value].indexOf(v))*10-12,154,mint,x)}).join('')
+ }else if(mode==='sum'){
+ art=box(70,45,2,mint)+box(270,45,3,on?mint:ink)+line(70,70,156,132,mint)+line(270,70,184,132,on?mint:ink)+box(170,158,value,good)+dot(140,119)
+ }else if(mode==='range'){
+ let start=i===27?2:+value,n=i===27?+value:1,bad=start+n>4;
+ art=bytes('ABCD',78,100)+line(188,39,188,156,gold)+rect(63+31*Math.min(6,start),66,31*n,68,bad?red:good,3)+tx(170,175,value,good,true)+dot(78+31*Math.min(6,start),42,bad?red:good);
+ if(bad)stop()
+ }else if(mode==='direction'){
+ art=line(43,100,295,100)+box(170,100,b,gold,100,true)+box(49,100,a,mint,80,true)+box(290,100,c,mint,80,true)+dot(on?45:295,63,mint,on?295:45)+tx(170,152,on?'←':'→',mint)
+ }else{
+ let ok=mode==='deny'?!on:on;
+ art=pipe(ok)+tx(170,43,b,gold,true)+tx(170,157,ok?'✓':'×',ok?mint:red);
+ if(!ok)i===20||i===35||i===52?wait():stop()
+ }
+ }
+
+ }
+ return {note,cue,svg:`<svg class="routeArt ${motionOK()?'':'still'}" viewBox="0 0 340 206" aria-hidden="true"><g class="${motionOK()&&!overview?'zoom':''}">${art}</g></svg>`}
+}
+
+
+function startSense(i){
+ sense={i,k:0,size:3};
+ let row=senseRows[i];
+ main.innerHTML=`<section class="journey deck stack"><span class="label">See the whole route</span><h2>${esc(row[0])}</h2>${senseFrame(i,0,3,false,true).svg}<button class="primary" onclick="zoomSense()">Follow it →</button></section>`;
+ sound('send')
+}
+function zoomSense(){
+ if(screen!=='decision'||!sense||inPause())return;
+ let {i}=sense;
+ main.innerHTML=`<section class="journey deck stack"><span class="label">Change one thing</span><div id="senseArt"></div><p id="senseNote" role="status"></p><div class="senseBtns" id="senseBar"></div><div id="senseNext"></div></section>`;
+ drawSense()
+}
+function drawSense(){
+ let {i,k,size}=sense,row=senseRows[i],frame=senseFrame(i,k,size);
+ $('#senseArt').innerHTML=frame.svg;
+ $('#senseNote').textContent=frame.note;
+ let actions=i===0?[[1],[2],[3],[4]][k]:i===2?[[1],[2],[3]][k]:[4,7,9].includes(i)?[[1],[2],[3],[4]][k]:i===6?k===2?[3]:[1,2]:row.slice(4,i>=15?6:undefined).map((_,j)=>j+1);
+ if(i===4&&k===2)actions=[3];
+ $('#senseBar').innerHTML=(i===2?`<label style="width:100%">Box size · <output id="room">${size}</output><input aria-label="Box size" type="range" min="1" max="5" value="${size}" oninput="resizeSense(this.value)"></label>`:'')+actions.map(j=>`<button class="secondary" onclick="moveSense(${j})">${esc(row[3+j]||'Replay')}</button>`).join('');
+ if(i>=15){let same=$('#senseBar').querySelectorAll?.('button')?.[k===1?0:1];if(same)same.disabled=true}
+ let ready=i===0?k>=2:i===2?k===2:[7,9].includes(i)?k===3:!!k;
+ $('#senseNext').innerHTML=ready?`<button class="primary" style="width:100%" onclick="${sense.replay?'pathExplore('+Math.floor(i/5)+')':'renderDecision()'}">Next · ${esc(reviewPacks[i].name)}</button>`:'';
+ if(k)playCue(frame.cue);else sound('scan')
+}
+function resizeSense(v){
+ if(screen!=='decision'||sense?.i!==2||inPause())return;
+ sense.size=Math.max(1,Math.min(5,+v));$('#room').textContent=sense.size;
+ if(!sense.k)$('#senseArt').innerHTML=senseFrame(2,0,sense.size).svg;
+ else if(sense.k===1){$('#senseArt').innerHTML=senseFrame(2,2,sense.size).svg;$('#senseNote').textContent='That message was consumed. Read again to check.'}
+}
+function moveSense(j){
+ if(screen!=='decision'||!sense||inPause())return;
+ let i=sense.i;
+ sense.k=i===0&&j===4||j>=senseRows[i].length-3||i===2&&j===3||i===4&&j===3?0:j;
+ drawSense()
+}
+
+function replaySense(i){
+ if(screen!=='explore'||!senseRows[i]||!state.quests?.[ideaKey(i)])return;
+ leave();screen='decision';head();startSense(i);sense.replay=true
+}
+function turnArt(i){
+ let q=warmTask;if(screen!=='warm'||!q||q.i!==i||inPause())return;
+ let n=[0,7,9].includes(i)?4:3;
+ q.frame=((q.frame||0)+1)%n;
+ $('#silentArt').innerHTML=senseFrame(i,q.frame,3,true).svg
+}
+
+function recallArt(i){
+ if(!senseRows[i])return '';
+ return '<button style="display:block;width:70%;margin:auto;padding:0" aria-label="Replay the next frame" id="silentArt" onclick="turnArt('+i+')">'+senseFrame(i,0,3,true).svg+'</button>'
+}
+
 function launchDecision(job){
  leave();trail=job;liveCheck=null;screen='decision';head();
  let card=job.kind==='card',i=job.index,n=card?(state.due?.[i]?.attempt||Number(!!state.passed[i]||state.due?.[i]?.step===-1)):(proof(job.w,job.j).n||0);
  let t=decision=makeDecision(job,n);t.version=decisionVersion(t);
  let learn=card&&!n||job.w>=12&&!job.j&&!n;
  if(!learn)return renderDecision();
+ if(card&&senseRows[i])return startSense(i);
  main.innerHTML=`<section class="journey deck stack"><span class="label">Why this matters</span><h1>${esc(t.name)}</h1><p>${esc(card?lessonWhy[i]:job.why)}</p><div class="info">${esc(t.gloss)}</div><button class="primary" onclick="renderDecision()">Next →</button></section>`
 }
 function renderDecision(){
@@ -5660,6 +5968,7 @@ function finishDecision(rating){
  let rec=state.quests?.[ideaKey(i)];
  if(!prior&&rec&&!pass){restartIdea(i,rating===2&&!ok);save()}
  let note=!ok?t.errors[choice.trap-1]:t.gloss;
+ if(!pass&&needWalk([t.prompt,note,t.answer]))return;
  let title=pass?'That fits the evidence':ok?'Now try without help':'Check the assumption';
  leave();screen='outcome';head();
  main.innerHTML=`<section class="journey deck stack"><span class="label">${esc(t.name)}</span><h1>${title}</h1><p>${esc(note)}</p>
@@ -5685,7 +5994,7 @@ function runPath(w,j,guided=false){
  switch(kind){
  case 'card':if(p?.kind==='quiz'&&!p.seq&&p.id===i&&p.orderCount)return restorePlace();return start(i);
  case 'case':return defend(i);
- case 'lab':return guided?startIncident(trail):visitLab(i,b);
+ case 'lab':return guided?startIncident(trail,!!dutyNow()?.freshFault):visitLab(i,b);
  case 'rig':return openRig(i,b);
  case 'study':return (state.study?.phase||0)>w-48?wayResult('Study checkpoint passed',projectsFX[w-36][4]):project();
  case 'check':return openProof()
@@ -5695,7 +6004,7 @@ function wayNext(){
  if(dutyNow())return dockNextButton();
  let a=forwardStep(),plan=recallPlan();
  if(!plan.queue.length&&teachDue()>=0)return '<div class="wayNext"><button class="primary" onclick="followPath(true)">Next → Teach a coworker</button></div>';
- return `<div class="wayNext"><button class="primary" onclick="followPath(true)">Next →</button><small>${plan.queue.length?'Warm-up · Week '+(1+Math.floor(plan.queue[0]/5)):a?a.w<12&&!a.j?'Card · '+esc(reviewPacks[practiceCard(a.w)].name):esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
+ return `<div class="wayNext"><button class="primary" onclick="followPath(true)">Next →</button><small>${plan.queue.length?'Warm-up · Topic '+(1+Math.floor(plan.queue[0]/5)):a?a.w<12&&!a.j?'Card · '+esc(reviewPacks[practiceCard(a.w)].name):esc(pathJob(a.w,a.j).name):'Return home'}</small></div>`
 }
 
 
@@ -7029,7 +7338,7 @@ function writeProof(w,j,value){
  save()
 }
 
-// Recall requires a new decision. The first twelve weeks revisit the incident from the receiver's perspective.
+// Recall requires a new decision. The first twelve topics revisit the incident from the receiver's perspective.
 function transferCheck(w,n){
  const a=3+(n*5+w)%13,b=2+(n*3+w)%7,c=a+b;
  switch(w){
@@ -7824,7 +8133,7 @@ function renderField(initial=false,wonNow=false){
   else if(d.spent>=incidentBudget[i]){
    d.result='Test budget used. '+(r.trace.slice(-2).join(' ')||'The original symptom remains.');
    state.labSteps[k]={taps:labTaps.slice(),time:Math.max(Date.now(),(state.labSteps[k]?.time||0)+1)};
-   return setPhase('failed')
+   if(incidentMiss())return;return setPhase('failed')
   }
  }
  if(wonNow&&r.ok)noteStep('lab',i,t);
@@ -12656,72 +12965,80 @@ function writeIntention(){
 function intentionForm(){
  return `<details class="stack"><summary onclick="editIntention()">My if–then plan · this device only</summary><p>If I notice an automatic reach for my phone, then I’ll pause and choose what to do next.</p><textarea id="devicePlan" aria-label="My local plan" maxlength="180" autocomplete="off" autocorrect="off" spellcheck="false" rows="3" style="width:100%;font-size:17px" placeholder="If … then …"></textarea><button class="secondary" onclick="writeIntention()">Save here</button><button class="secondary" onclick="document.querySelector('#devicePlan').value='';writeIntention()">Remove plan</button><small id="devicePlanStatus" role="status"></small></details>`
 }
-function lanePair(board){
- let roll=n=>Math.floor(Math.random()*n),last=board.target;
- board.x=roll(6);board.y=0;board.gate=roll(6);
- board.target=last==null?roll(6):(last+1+roll(5))%6;
- board.pair=mix([0,1,2,3]).slice(0,2);
- board.goal=roll(2)?board.pair.slice().reverse():board.pair.slice();
- board.gateRow=3+roll(3);board.wide=roll(2)?1:0;
- board.step=470+roll(4)*35;board.fall=Date.now()+board.step;board.ready=false
+
+function lanePair(b){
+ let rand=n=>Math.floor(Math.random()*n);
+ if(!b.grid){
+ b.grid=Array.from({length:12},(_,j)=>Array.from({length:8},()=>j>=10&&rand(3)===0?rand(4):-1));
+ b.step=650;b.note='Route the pair. Fill a row to clear it.';b.flash=[]
+ }
+ b.x=rand(7);b.y=0;b.vertical=false;b.pair=mix([0,1,2,3]).slice(0,2);
+ if(b.grid[0].some(x=>x>=0)||b.grid[1].some(x=>x>=0)){
+ b.grid.splice(6);b.grid.unshift(...Array.from({length:6},()=>Array(8).fill(-1)));
+ b.step=Math.min(760,b.step+80);b.note='Space opened. Keep routing.'
+ }
+ b.fall=Date.now()+b.step
 }
+function positions(b,x=b.x,y=b.y,vertical=b.vertical){
+ return [[x,y],[x+Number(!vertical),y+Number(vertical)]]
+}
+function fitsLane(b,x,y,v=b.vertical){return positions(b,x,y,v).every(([a,c])=>b.grid[c]?.[a]===-1)}
+function shadowY(b){let y=b.y;while(fitsLane(b,b.x,y+1))y++;return y}
+
 function tileShape(kind,x,y,ghost=false){
  let color=['#49e4c1','#ffbc70','#b69aff','#76bdff'][kind];
  let mark=['<circle cx="0" cy="0" r="7"/>','<path d="M0 -9L9 7H-9Z"/>','<path d="M0 -9L9 0L0 9L-9 0Z"/>','<path d="M-8 -2H-2V-8H2V-2H8V2H2V8H-2V2H-8Z"/>'][kind];
  return `<g transform="translate(${x} ${y})"><rect x="-16" y="-16" width="32" height="32" rx="8" fill="${ghost?'#0f2038':color}" stroke="${color}" stroke-width="2" ${ghost?'stroke-dasharray="4 2"':''}/><g fill="${ghost?color:'#0c1931'}">${mark}</g></g>`
 }
+
 function paintRouter(){
  let b=routerBoard;if(!b)return;
- let center=x=>24+x*40,line=y=>21+35*y;
- let svg='<rect width="288" height="390" rx="16" fill="#081526"/>';
- for(let j=0;j<7;j++){
-  let x=center(j),g=j>=Math.max(0,b.gate-b.wide)&&j<=Math.min(6,b.gate+1+b.wide);
-  svg+='<path d="M'+x+' 14V335" stroke="#253851" stroke-width="1" stroke-dasharray="2 7"/>';
-  if(!g&&b.y<=b.gateRow)svg+='<rect x="'+(x-18)+'" y="'+(line(b.gateRow)-7)+'" width="36" height="14" rx="4" fill="#9b5560"/><path d="M'+(x-6)+' '+(line(b.gateRow)+3)+'l6 -6m2 6l6 -6" stroke="#ffc7ac" stroke-width="2"/>';
-  if(j===b.target||j===b.target+1)svg+=tileShape(b.goal[j-b.target],x,365,true);
-  else svg+='<path d="M'+(x-12)+' 365h24" stroke="#31445f" stroke-width="3"/>';
+ let svg='<rect width="320" height="480" fill="#071528" rx="13"/>';
+ for(let j=0;j<12;j++)for(let i=0;i<8;i++){
+ let x=i*40+20,y=j*40+20,c=b.grid[j][i];
+ svg+=c<0?`<rect x="${x-18}" y="${y-18}" width="36" height="36" rx="7" stroke="#203749" fill="${i%2?'#0c1b2d':'#101f32'}"/>`:tileShape(c,x,y)
  }
- let row=line(b.y),stop=b.y<b.gateRow?line(b.gateRow)-17:342;
- if(stop>row+16)svg+='<rect x="'+(center(b.x)-15)+'" y="'+(row+16)+'" width="70" height="'+(stop-row-16)+'" fill="#52b4ff" opacity=".09"/>';
- svg+=b.pair.map((kind,j)=>tileShape(kind,center(b.x+j),row)).join('');
- let board=$('#switchBoard');if(board)board.innerHTML=svg;
- let dir=b.y<b.gateRow?'guide':'match';
- $('#routeHint').textContent=b.note||(dir==='guide'?'Guide both blocks through the gap.':'Match the two symbols below.');
- $('#fastLane').textContent=dir==='guide'?'Pass gate ↓':'Land ↓'
+ for(let ghost of [true,false])positions(b,b.x,ghost?shadowY(b):b.y).forEach(([x,y],n)=>svg+=tileShape(b.pair[n],20+x*40,20+y*40,ghost));
+ if(Date.now()<b.flashEnd)for(let row of b.flash)svg+='<rect x="0" width="320" y="'+40*row+'" height="40" rx="6" fill="'+b.color+'" opacity=".35"/>';
+ $('#switchBoard').innerHTML=svg;$('#routeHint').textContent=b.note;
+ $('#fastLane').textContent='Land ↓'
+}
+function laneFlash(b,rows,color,event){
+ b.flash=rows;b.color=color;b.flashEnd=Date.now()+135;
+ sound(event);paintRouter()
 }
 function advanceLane(fast=false){
- let b=routerBoard;
- if(!b||!inPause())return;
- let waiting=b.y<b.gateRow,goal=waiting?b.gateRow:10;
- b.y=fast?goal:b.y+1;
- b.note='';
- if(waiting&&b.y===b.gateRow){
-  if(Math.abs(b.x-b.gate)>b.wide){
-   b.y=Math.max(0,b.gateRow-2);b.note='Gate closed there. Slide toward the gap.';touchCue('truncated',$('#switchBoard'))
-  }else{
-   b.y++;b.note='Through. Now line up both symbols.';touchCue('queued',$('#switchBoard'))
-  }
- }else if(b.y>=10){
-  let same=b.x===b.target,right=same&&b.pair[0]===b.goal[0];
-  if(right){lanePair(b);b.note='Delivered. Find the next opening.';touchCue('delivered',$('#switchBoard'))}
-  else{b.y=7;b.note=same?'Right lane. Swap the two blocks.':'Move above the matching outlines.';touchCue('truncated',$('#switchBoard'))}
- }
- b.fall=Date.now()+b.step;paintRouter()
+ let b=routerBoard;if(!b||!inPause())return;
+ if(fast)b.y=shadowY(b);
+ if(!fast&&fitsLane(b,b.x,b.y+1)){b.y++;b.fall=Date.now()+b.step;paintRouter();return}
+ let cells=positions(b);cells.forEach(([x,y],j)=>b.grid[y][x]=b.pair[j]);
+ let full=[];b.grid=b.grid.filter((row,j)=>{if(row.includes(-1))return true;full.push(j);return false});
+ while(b.grid.length<12)b.grid.unshift(Array(8).fill(-1));
+ let height=12-b.grid.findIndex(row=>row.some(v=>v>=0));if(height===13)height=0;
+ b.step=Math.max(220,Math.min(760,b.step+(height>=8?26:full.length?-24:fast?-9:-3)));
+ b.note=full.length?'Route cleared. Find the next gap.':height>=8?'More time to line up a row.':'Turn pairs upright to fill narrow gaps.';
+ lanePair(b);laneFlash(b,full.length?full:[...new Set(cells.map(c=>c[1]))],full.length?'#48ffcd':'#ffbd5a',full.length?'delivered':'queued')
 }
 function laneMove(op){
  let b=routerBoard;if(!b||!inPause())return;
  if(Date.now()>=b.until)return finishLane();
  if(op===2)return advanceLane(true);
- if(op===0)b.pair.reverse();
- else if(Math.abs(op)===1)b.x=Math.min(5,Math.max(0,b.x+op));
- b.note='';paintRouter()
+ if(op===0){
+ let x=Math.min(b.x,b.vertical?6:7);
+ if(!fitsLane(b,x,b.y,!b.vertical))return;
+ b.x=x;b.vertical=!b.vertical
+ }else{
+ if(!fitsLane(b,b.x+op,b.y))return;b.x+=op
+ }
+ laneFlash(b,[b.y],'#65beff','tap')
 }
+
 function laneTick(now=Date.now()){
  let b=routerBoard;if(!b||!inPause())return;
  if(now>=b.until)return finishLane();
  let s=Math.ceil((b.until-now)/1000),el=$('#routeClock');
  if(el&&s!==b.remaining){el.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');b.remaining=s}
- if(now>=b.fall)advanceLane(false)
+ if(now>=b.flashEnd){b.flashEnd=undefined;b.flash=[];paintRouter()}if(now>=b.fall)advanceLane(false)
 }
 function finishLane(){
  clearInterval(focusTimer);routerBoard=null;stopFX();
@@ -12746,9 +13063,9 @@ function startLanes(){
  let plan=readIntention();
  breatheView(`<div class="between"><strong>Route the pair</strong><span class="mono mint" id="routeClock">3:00</span></div>
  ${plan?'<details class="savedIntention"><summary>My plan</summary><p>'+esc(plan)+'</p></details>':''}
- <svg id="switchBoard" viewBox="0 0 288 390" role="img" aria-label="Falling packet pair and two matching slots"></svg>
+ <svg id="switchBoard" viewBox="0 0 320 480" role="img" aria-label="Route falling pairs to fill rows"></svg>
  <span id="routeHint"></span>
- <div class="laneControls"><button aria-label="Move left" onclick="laneMove(-1)">←</button><button onclick="laneMove(0)">Swap</button><button aria-label="Move right" onclick="laneMove(1)">→</button></div>
+ <div class="laneControls"><button aria-label="Move left" onclick="laneMove(-1)">←</button><button onclick="laneMove(0)">Turn</button><button aria-label="Move right" onclick="laneMove(1)">→</button></div>
  <div class="laneFoot"><button class="secondary" id="fastLane" onclick="laneMove(2)">Pass gate ↓</button><button class="secondary" onclick="finishLane()">End early</button></div>`);
  let canvas=$('#switchBoard');let start=null;
  canvas?.addEventListener?.('pointerdown',e=>{start=[e.clientX,e.clientY];canvas.setPointerCapture?.(e.pointerId)});
@@ -12961,6 +13278,8 @@ function validSave(s){
    if(!/^snapshot[012]$/.test(k)||!Array.isArray(v?.results)||v.results.length>20||v.results.some(x=>![1,2,3,-1,-2,-3].includes(x))||!Number.isSafeInteger(v.time)||!index(v.start,10000000)||(v.results.length===20?!index(v.end,10000000):v.end!=null))throw Error('Invalid assessment.')
   }
   if(/^dock[0-9]+_[01]$/.test(k)){
+   if(v?.caseId!=null&&(!index(v.caseId,10)||!index(v.tools,32)||!index(v.ruled,4)||!Array.isArray(v.order)||v.order.slice().sort().join()!=='0,1,2'||!index(v.cost,10)))throw Error('Invalid investigation');
+   if(v?.assisted&&(!Array.isArray(v.steps)||v.steps.length!==3||!v.steps.every(s=>typeof s==='string'&&s.length<=4000)||!index(v.walk,4)))throw Error('Invalid guide');
    if(!v||v.parcel!=null&&(!index(v.parcel,3)||!index(v.seed,12))||v.blitzEnd!=null&&!Number.isSafeInteger(v.blitzEnd)||!index(v.day,10000000)||!index(v.slot,2)||k!==dutyKey(v.day,v.slot)||!index(v.w,52)||!index(v.j,5)||!index(v.id,260)||!index(v.repair,260)||!index(v.seen,4)||!Number.isSafeInteger(v.time)||!Number.isSafeInteger(v.round)||v.round<0||!['in','work','clues','prove','sure','again','fixed','out'].includes(v.phase)||['prove','sure','again'].includes(v.phase)&&!index(v.pick,260)||['sure','again'].includes(v.phase)&&!index(v.claim,260))throw Error('Invalid shift state.')
   }
   if(/^outage/.test(k)){
@@ -13320,6 +13639,7 @@ function defend(j,reset=false){
  }
  function retryCase(reason){
   stash('',false,attempt+1);
+  if(needWalk([story,hint+' → '+expected,opts[0]+'. '+why]))return;
   wayResult('Try a new example',reason+' Your next case uses new data.');sound('fail')
  }
  if(!restoring){markPlace({kind:'defense',i:j});save()}
@@ -13943,7 +14263,7 @@ function assessRig(choice){
  if(!right){
   if(trail?.kind==='rig'&&!yearDone(trail.w,trail.j))(state.quests??={})['retry'+receipt(trail.w,trail.j)]=true;
   rWrong=choice;rFeedback=rb===2?(defenseHints[ri]?.[choice-1]||'Review both runs and try again.'):r.tests.filter(t=>!t[1]).map(t=>t[0]).join(' · ');
-  stashRig();drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
+  stashRig();if(trail?.guided&&rigWalk(r))return;drawRig();playCue('fail');$('#rIssue')?.scrollIntoView({block:'nearest'});return
  }
  let fresh=stageOf(ri)===rb,k=Math.floor(ri/4);
  noteStep('rig',ri,rb);stashRig(true);
@@ -14082,6 +14402,7 @@ function studyNext(){
   let result=studyResult(p-1,d);
   if(!result)return notice('Enter eight positive numeric A B pairs in ns. Use spaces, commas or line breaks.');
   if(d.verdict==null)return notice('Choose Yes or No for the current measurements.');
+  if(d.verdict!==Number(result.pass)&&needWalk(['Inspect the upper endpoint of the interval.','It must be strictly below the negative target.',result.pass?'This interval passes.':'This interval misses the target.']))return;
   if(d.verdict!==Number(result.pass))return notice('Compare the upper endpoint with the negative target. An interval that touches the target misses the strict rule.');
   delete d.verdict
  }
