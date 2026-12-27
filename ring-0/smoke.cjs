@@ -4900,4 +4900,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' socket constant corrections distinguish spelling errors from valid alternatives outside the UDP simulation.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0,'lab');let t=activeTerm;
+ shellSubmit('python3');shellSubmit('import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",9000));s.sendto(b"ready",s.getsockname());c=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)');
+ shellSubmit('c.bind(("127.0.0.1",9000));print(c.getsockname())');
+ let repair=t.repair;assert.ok(repair.freePort&&repair.code.includes(', 0)')&&!repair.code.includes('sendto'));
+ assert.ok(t.note.includes('already uses port 9000'));assert.equal(t.python.ports.size,1);
+ shellSubmit('ss -lun');assert.equal(t.repair,repair);assert.ok(shellGuide(t).split('<details')[0].includes('free port'));
+ shellWrite(t.repair.code);shellSubmit();assert.equal(t.python.ports.size,2);assert.equal(t.packets,1);
+ assert.equal(t.python.ports.get(9000).queue.length,1);assert.equal(t.python.names.get('c').port,41000);
+ shellSubmit('c.bind(("127.0.0.1",9000))');assert.ok(!t.repair&&t.note.includes('already bound'));
+ shellSubmit('exit()');let script=t.prompts[0].replace('t.sendto','t.bind(("localhost", 9000))'+String.fromCharCode(10)+'t.sendto');
+ shellSubmit(script);assert.ok(t.repair.code.includes('t.bind(("localhost", 0))')&&t.repair.code.includes('s.bind(("127.0.0.1", 9000))'));
+ shellSubmit(t.repair.code);assert.ok(t.note.includes('entire'));modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Port conflict repairs preserve the first binding, queued data and unsent statements while distinguishing a second bind.')
+ }
+
 `);
