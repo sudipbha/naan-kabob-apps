@@ -7371,4 +7371,24 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' FIFO queue snapshots distinguish older events from new arrivals and stay bounded for large capacities.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),seen=0;
+ for(let part of [0,1]){
+  openTerminal(8,'lab',part);let t=activeTerm;
+  for(let arg of ['0','4','8','count']){
+   shellSubmit('./read-field '+arg);let v=t.layoutView,svg=fieldMap(v);
+   assert.equal(!!svg,!!part);
+   if(!part)continue;
+   assert.ok(svg.includes(arg==='count'?'By name · count → count':arg==='4'?'Fixed offset · count → flags':arg==='8'?'Fixed offset · flags → count':'Fixed offset · id → id'));
+   for(let j=0;j<2;j++)for(let k=0;k<3;k++){
+    let name=v.rows[j].layout[k];inspectField(j,k);
+    assert.ok($('#fieldMap').innerHTML.includes('Follow '+name+' · '+name+' → '+name));seen++
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log(seen+' name-following diagrams distinguish relocation from fixed-offset reads without changing the command.')
+ }
+
 `);

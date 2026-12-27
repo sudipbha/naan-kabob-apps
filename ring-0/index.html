@@ -7848,6 +7848,31 @@ function checkReturn(t,arg){
 
 
 
+
+ function fieldMap(view,name){
+  let rows=view.rows;
+  if(rows.length!==2||view.invalid)return '';
+  let [a,b]=rows;
+  let start=name?a.layout.indexOf(name):a.offset/4,end=name?b.layout.indexOf(name):b.offset/4;
+  let from=a.layout[start],to=b.layout[end],match=from===to;
+  let mode=name?'Follow '+name:view.arg==='count'?'By name':'Fixed offset';
+  let label=`${mode} · ${from} → ${to}`,col=match?mintFX:badFX;
+  let art=labelFX(180,17,label,col,15);
+  let center=i=>90+105*i;
+  let x=center(start),y=center(end);
+  art+=`<path d="M${x} 50 C${x} 68 ${y} 59 ${y} 80" stroke="${col}" stroke-width="2.4" fill="none"/>`+lineFX(y,80,y-6,75,col)+lineFX(y,80,y+6,75,col);
+  for(let [j,r] of rows.entries()){
+   let top=j?83:24;
+   art+=labelFX(17,top+18,r.build,paleFX,16);
+   for(let k=0;k<3;k++){
+    let selected=(j?end:start)===k,c=selected?col:paleFX;
+    let tile=boxFX(center(k)-49,top,98,25,selected?c:'#425575',selected?'#163344':'#101a30')+labelFX(center(k),top+17,`${4*k} ${r.layout[k]}`,c,15);
+    art+=j&&selected?moverFX(tile,(x-y)*.2,-6):tile
+   }
+  }
+  return panelFX(art,`${mode}. A byte ${4*start} reads ${from}. B byte ${4*end} reads ${to}.`,114)
+ }
+
 function inspectField(row,index){
  let rows=activeTerm?.layoutView?.rows;
  if(inPause()||!rows?.[row]?.layout[index])return;
@@ -7858,6 +7883,7 @@ function inspectField(row,index){
  else summary+='<br>Occupies bytes '+offset+'–'+(offset+3)+' (4 bytes).';
  for(let [j,r] of rows.entries())r.layout.forEach((field,k)=>$('#field'+j+'_'+k).setAttribute?.('aria-pressed',String(field===name)));
  let view=$('#fieldMatch');
+ if(other&&!activeTerm.layoutView.invalid)$('#fieldMap').innerHTML=fieldMap(activeTerm.layoutView,name);
  view.innerHTML=summary;
  revealMath(modal,$('#field'+row+'_'+index),view)
 }
@@ -7871,7 +7897,7 @@ function layoutTiles(t){
   });
   return `<span class="guardLabel">Build ${build} · ${offset==null?'byte ranges':'read byte offset '+offset}</span><span class="wireDecode orderRead guardRead fieldGrid">${cells.join('')}</span>`
  }).join('');
- return cards+'<span id="fieldMatch">'+(view.rows.length===2?'Tap a field to follow its name across builds.':'Tap a field to inspect its byte range.')+'</span>'
+ return cards+'<span id="fieldMap">'+fieldMap(view)+'</span><span id="fieldMatch">'+(view.rows.length===2?'Tap a field to follow its name across builds.':'Tap a field to inspect its byte range.')+'</span>'
 }
 
 
