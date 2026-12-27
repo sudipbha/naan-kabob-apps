@@ -9535,7 +9535,7 @@ function terminalRun(t,input,cleaned=false){
  t.previousPages=t.memory;
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
- let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
+ let raw=(t.pending?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
  if(raw==='reset'&&t.pending?.end!==raw){t.seenWorks=0;t.backlogPrior=null;t.previousMetric=null;t.previousBurst=null;t.queueTrial=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.nsEcho=0;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'&&t.pending?.end!==raw){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
@@ -9601,9 +9601,9 @@ function terminalRun(t,input,cleaned=false){
   }
   let s=line.trim(),m;
   if(m=s.match(/^(?:strace -e trace=((?:socketpair|sendto|recvfrom|close|shutdown)(?:,(?:socketpair|sendto|recvfrom|close|shutdown)){0,4}) )?python3(?: -)?\s*<<\s*['"]?(\w+)['"]?$/))t.pending={type:'py',header:s,body:'',trace:m[1]||false,end:m[2]};
-  else if(m=s.match(/^cat > (gate\.c|run\.c) <<'EOF'$/))t.pending={type:'file',file:m[1],body:'',end:'EOF'};
-  else if(s==="sudo unshare --net sh -c '")t.pending={type:'ns',body:'',end:"'"};
-  else if(t.files.has('experiment.sh')&&s==='(')t.pending={type:'experiment',body:'',end:') > experiment.txt'};
+  else if(m=s.match(/^cat > (gate\.c|run\.c) <<'EOF'$/))t.pending={type:'file',header:s,file:m[1],body:'',end:'EOF'};
+  else if(s==="sudo unshare --net sh -c '")t.pending={type:'ns',header:s,body:'',end:"'"};
+  else if(t.files.has('experiment.sh')&&s==='(')t.pending={type:'experiment',header:s,body:'',end:') > experiment.txt'};
   else if(t.python)out.push(socketPython(t,s,false,true));
   else out.push(terminalLine(t,s))
  }
@@ -10089,7 +10089,7 @@ function pythonChoices(...actions){
  }
 
 function shellGuide(t){
- if(t.pending)return '<button onclick="insertBlockEnd()">Insert closing line · '+esc(t.pending.end.slice(0,32))+'</button><button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
+ if(t.pending)return commandChoices('<button onclick="insertBlockEnd()">Insert closing line · '+esc(t.pending.end.slice(0,32))+'</button>','<button onclick="editPendingBlock()">Edit whole block</button><button onclick="shellCancel()">Cancel block · Ctrl+C</button>');
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.freePort?'Request a free port':t.repair.constant||t.repair.method+"()")}</button>`:'';
  if(t.commandFix){
   let label=t.commandFix.includes('<<')?'Fix Python header':'Insert · '+esc(t.commandFix);
@@ -10196,7 +10196,27 @@ function shellGuide(t){
 
 }
 
- function insertBlockEnd(){
+ 
+ function editPendingBlock(){
+  const t=activeTerm,p=t?.pending;
+  if(!p?.header||inPause())return;
+  const box=$('#shellBox'),prefix=p.header+'\n'+p.body;
+  let draft=box.value,complete=draft.split('\n').some(line=>line.trim()===p.end);
+  let code=prefix+draft+(complete?'':(draft&&!draft.endsWith('\n')?'\n':'')+p.end);
+  if(code.length>12000||code.split('\n').length>300){
+   $('#shellNote').textContent='Too large for one editor. Your lines are still here. Continue in parts or cancel the block.';
+   return
+  }
+  let at=draft?prefix.length:Math.max(p.header.length+1,prefix.lastIndexOf('\n',prefix.length-2)+1);
+  t.pending=null;t.inserted=null;t.commandFix='';
+  shellRestore(box,{text:code,start:at,end:at});
+  $('#shellPS').textContent='student@ring0:~/ring0$';
+  $('#shellNote').textContent='All lines are in the editor, including the closing line. Edit any line, then Run once.';
+  refreshCommands(t);
+  box.focus();centerShellSelection(box,at);showShellWork()
+ }
+
+function insertBlockEnd(){
   const t=activeTerm,p=t?.pending;
   if(!p||inPause())return;
   const box=$('#shellBox'),draft=box.value,rows=draft.split('\n');

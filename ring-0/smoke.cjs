@@ -7929,4 +7929,29 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('Separate and appended closing lines preserve socket repairs, respect draft limits and never run automatically.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [0,1,4,9,11]){
+  openTerminal(i,'lab',0,i?0:9000,i?0:4);let t=activeTerm,box=$('#shellBox');
+  let all=(i<2?t.prompts[0]:labs[i][3]).split(nl),start=i===9?1:i===11?all.indexOf('('):0;
+  let block=all.slice(start);shellSubmit(block[0]);let end=block.indexOf(t.pending.end,1);
+  assert.ok(end>2);shellSubmit(block.slice(1,end-1).join(nl));
+  box.value=block[end-1];assert.ok(shellGuide(t).includes('Edit whole block'));
+  editPendingBlock();assert.ok(!t.pending);assert.equal(box.value,block.slice(0,end+1).join(nl));
+  assert.ok(!t.packets&&!t.history.length);
+  shellSubmit();assert.ok(!t.pending);
+  if(i===0)assert.ok(t.datagramMatch);
+  if(i===1)assert.ok(t.streamPrompt.matched);
+  if(i===4)assert.ok(t.files.has('gate.c'));
+  modal.close();closeTerminal()
+ }
+ openTerminal(0);let t=activeTerm,box=$('#shellBox');
+ shellSubmit("python3 - <<'PY'"+nl+"import socket");box.value='x'.repeat(12000);
+ editPendingBlock();assert.ok(t.pending);assert.equal(box.value.length,12000);
+ box.value='s = socket.socket()'+nl+'PY';editPendingBlock();assert.equal(box.value.split(nl).length,4);
+ modal.close();closeTerminal();
+ assert.equal(before,JSON.stringify(capture()));console.log('Reopen a partial Python, C, namespace or benchmark block without running it, duplicating its end or truncating drafts.')
+ }
+
 `);
