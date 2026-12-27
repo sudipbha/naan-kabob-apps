@@ -7858,4 +7858,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   console.log('Scrolled terminal menus bring the editor below the sticky header and keep Run visible.')
  }
 
+
+ {
+ let box={value:Array.from({length:20},(_,i)=>String(i).padStart(18,'x')).join(String.fromCharCode(10)),selectionStart:266,selectionEnd:270,clientHeight:180,clientWidth:280,scrollHeight:440,scrollTop:0};
+ let old=reflowShellSelection(box);assert.ok(box.scrollTop>210);
+ box.scrollTop=42;reflowShellSelection(box,old);assert.equal(box.scrollTop,42);
+ box.clientWidth=170;box.clientHeight=100;box.scrollHeight=880;
+ let dims=reflowShellSelection(box,old);assert.ok(box.scrollTop>560&&box.scrollTop<610);
+ box.selectionEnd=box.selectionStart;box.scrollTop=55;box.clientHeight=200;
+ reflowShellSelection(box,dims);assert.equal(box.scrollTop,55);
+ centerShellSelection(box,0);assert.equal(box.scrollTop,0);
+ centerShellSelection(box,box.value.length);assert.equal(box.scrollTop,680);
+ console.log('Terminal selection follows width and keyboard changes without overriding ordinary scrolling or a collapsed caret.')
+ }
+
 `);

@@ -9611,6 +9611,7 @@ function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
  let target=view||window;
  t.followLog=true;
  log.onscroll=()=>{t.followLog=log.scrollHeight-log.scrollTop-log.clientHeight<=3};
+ let lastEditorSize;
  t.fitShell=fit;
  function fit(){
   if(activeTerm!==t||!host.open||inPause()||view?.scale>1.01)return;
@@ -9618,7 +9619,11 @@ function watchShell(t,host=modal,view=window.visualViewport,log=$('#shellLog')){
   host.dataset.shellFit=b.compact?'short':'full';
   for(let k of ['center','limit','log','editor'])host.style.setProperty('--shell-'+k,b[k]+'px');
   if(t.followLog)log.scrollTop=log.scrollHeight;
-  if(b.compact&&document.activeElement===$('#shellBox'))host.scrollTop=0
+  const box=$('#shellBox');
+  if(box&&document.activeElement===box){
+   lastEditorSize=reflowShellSelection(box,lastEditorSize);
+   if(b.compact)host.scrollTop=0
+  }else lastEditorSize=null
  }
  let queued=0;
  function refresh(){
@@ -9953,6 +9958,21 @@ function portSelection(code,listener){
  return {code,line:1,from,to:from+m[1].length}
 }
 
+
+ function centerShellSelection(box,index){
+  if(!box.clientHeight||box.scrollHeight<=box.clientHeight||!Number.isInteger(index))return;
+  let cols=Math.max(10,Math.floor(box.clientWidth/10)-2);
+  let rows=box.value.split('\n'),prefix=box.value.slice(0,index).split('\n');
+  let span=lines=>lines.reduce((sum,line)=>sum+Math.max(1,Math.ceil(line.length/cols)),0);
+  let ratio=(span(prefix)-.5)/span(rows);
+  box.scrollTop=Math.max(0,Math.min(box.scrollHeight-box.clientHeight,ratio*box.scrollHeight-box.clientHeight*.5))
+ }
+ function reflowShellSelection(box,previous){
+  let dims=box.clientWidth+'x'+box.clientHeight;
+  if(dims!==previous&&box.selectionStart<box.selectionEnd)centerShellSelection(box,box.selectionStart);
+  return dims
+ }
+
 function editSocketLine(){
  let t=activeTerm,r=t?.repair||t?.udpPrompt||t?.streamPrompt||t?.fieldPrompt||(t&&retryDestination(t));
  if(!r?.line||inPause())return;
@@ -9960,15 +9980,8 @@ function editSocketLine(){
  let box=$('#shellBox'),rows=r.code.split('\n');
  let end=rows.slice(0,r.line).join('\n').length;
  box.setSelectionRange?.(r.from??end,r.to??end);
- if(box.clientHeight&&box.scrollHeight>box.clientHeight){
-  let cols=Math.max(10,Math.floor(box.clientWidth/10)-2);
-  let spans=rows.map(line=>Math.max(1,Math.ceil(line.length/cols)));
-  let ratio=spans.slice(0,r.line).reduce((a,b)=>a+b,0)/spans.reduce((a,b)=>a+b,0);
-  box.scrollTop=Math.max(0,ratio*box.scrollHeight-box.clientHeight*.6)
- }
+ centerShellSelection(box,r.from??end)
 }
-
-
 
 function duplexTiles(t){
  if(t.i!==1||t.kind!=='lab'||!t.python)return '';
