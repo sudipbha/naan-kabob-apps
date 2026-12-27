@@ -2709,4 +2709,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Research questions separate setup from the decision and preserve every word across 3744 prompt checks.')
  }
 
+
+ {
+ let leftover=new Set(),losses=new Set(),seen=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(25,n),used=0,drops=0;
+  for(let i=0;i<t.first;i++)used+=t.width;
+  assert.ok(used<=t.capacity);
+  for(let i=0;i<t.drain;i++)used-=t.width;
+  for(let i=0;i<t.arrivals;i++)if(used+t.next<=t.capacity)used+=t.next;else drops++;
+  assert.equal(v,drops);losses.add(v);leftover.add(t.capacity-used);seen.add(q);
+  assert.ok(q!==challengeFor(7,n)[0]&&q!==challengeFor(25,n+1)[0]&&q!==transferCheck(25,n)[0]);
+  assert.ok(readReplay(t).includes('= '+v+' dropped'))
+ }
+ assert.ok(losses.has(0)&&leftover.size>=5&&seen.size>200);
+ console.log('Week 26 mixed record sizes checked against 476 individual arrival and removal simulations.')
+ }
+
 `);

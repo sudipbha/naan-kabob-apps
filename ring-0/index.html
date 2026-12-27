@@ -3367,6 +3367,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='mixedBurst')return mixedBurstReplay(trace);
  if(trace?.kind==='publication')return publicationReplay(trace);
  if(trace?.kind==='scanAudit')return scanReplay(trace);
  if(trace?.kind==='lastSafe')return lastSafeReplay(trace);
@@ -3776,6 +3777,23 @@ function publicationReplay({batch,states}){
  return panelFX(s,`${spoken.join(', ')}. ${result}`,141)
 }
 
+
+function mixedBurst(a,b,n){
+ let first=a+b,width=2+n%3,next=3+(n+1)%4,capacity=first*width+n%width,drain=b;
+ let room=capacity-(first-drain)*width,arrivals=Math.max(1,Math.floor(room/next)+a%8-1);
+ return [`An empty queue holds ${capacity} bytes. It takes ${first} records of ${width} bytes each, then removes ${drain} records. Next, ${arrivals} records of ${next} bytes arrive together. Ignore overhead. How many new records are dropped if only whole records fit?`,Math.max(0,arrivals-Math.floor(room/next)),'Convert the remaining old records to bytes. Divide the free bytes by the new record width and round down. Only arrivals beyond that capacity are lost.',{kind:'mixedBurst',first,width,next,capacity,drain,arrivals}]
+}
+function mixedBurstReplay({first,width,next,capacity,drain,arrivals}){
+ let held=(first-drain)*width,room=capacity-held,fit=Math.min(arrivals,Math.floor(room/next)),left=room-fit*next,unit=314/capacity;
+ let s=labelFX(180,20,`${first-drain} old × ${width} B · ${room} B free`,paleFX,15);
+ s+=boxFX(23,35,314,30,paleFX,'#142239',3)+boxFX(23,35,held*unit,30,iceFX,iceFX+'55',3);
+ for(let i=0;i<fit;i++)s+=moverFX(boxFX(23+(held+i*next)*unit,35,unit*next-2,30,mintFX,mintFX+'77',2),0,-9,i*28);
+ if(left)s+=boxFX(23+unit*(capacity-left),35,left*unit,30,goldFX,goldFX+'66',1);
+ let eq=`${arrivals} − ${fit} = ${arrivals-fit} dropped`;
+ s+=labelFX(180,90,`${fit} new × ${next} B · ${left} B unused`,mintFX,15)+labelFX(180,119,eq,paleFX,16);
+ return panelFX(s,`${held} bytes retained. ${room} available. ${left} unused. ${eq}`,139)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3787,7 +3805,8 @@ function challengeFor(w,n){
  case 5:return receiveCheck(w,n,a,b,false);
  case 6:return [`${b} CPUs each add ${a} to an initially empty per-CPU count. After all writers stop, what total should a snapshot give?`,a*b,'Sum the slots once the writers are idle.',{kind:'cpu',a,b}];
  case 36:return scanAudit(a,b,n);
- case 7:case 25:return queueCheck(a,b,n,false);
+ case 25:return mixedBurst(a,b,n);
+ case 7:return queueCheck(a,b,n,false);
  case 39:return tagAudit(a,b,n);
  case 8:case 24:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
