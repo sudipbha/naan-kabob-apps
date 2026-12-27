@@ -23,6 +23,10 @@ for(let n of Object.keys(clipScenes).map(Number)){
 q=['another example'];assert.equal(clipFor((id=12)),null);clipNow=null;
 for(let k of voiceHas)if(k)assert.ok(fs.existsSync(__dirname+'/voice/'+k+'.mp3'),'missing recording '+k);
 for(let n=0;n<15;n++){id=n;q=levels[Math.floor(n/5)][3+n%5];answers=q[2].split('|');assert.ok(canRead([...cardLines(),...(q[5]==='number'?[]:answers.map(a=>[a])),...verdictLines(true,q[4]),...verdictLines(false,q[3])]),'card has no voice '+n)}
-validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Saves stay valid.');process.exit(0)
+validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Saves stay valid.');
 `;
 eval(top+'\neval(src+checks)');
+
+const {lines,key,known}=require('../tools/ring0/lines.cjs'),lost=lines.filter(t=>!known.has(key(t)));
+if(lost.length){console.error('Not recorded. Run tools/ring0/voice.py: '+lost.slice(0,5).join(' / '));process.exit(1)}
+console.log('Every line in weeks 1 to 12 has a recording.');process.exit(0)
