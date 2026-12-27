@@ -3704,4 +3704,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Both stream challenges label queued reads and the distinct EOF check after custom splits.')
  }
 
+
+ {
+ for(let part of [0,1]){
+  openTerminal(0,'lab',part);
+  let t=activeTerm;
+  shellSubmit('import socket');assert.ok(shellGuide(t).includes('Insert 2/9'));
+  shellSubmit('left,right=socket.socketpair()');
+  assert.ok(!shellGuide(t).includes('Insert 2/9'));assert.ok(shellGuide(t).includes('ss -xan'));
+  shellSubmit('left.sendall(b"ABC")');shellSubmit('left.close()');
+  assert.equal(alternateQueue(t)[1],'right.recv(2)');
+  for(let i=0;i<2;i++)shellSubmit(alternateQueue(t)[1]);
+  assert.equal(alternateQueue(t)[1],'right.recv(1)');
+  shellSubmit(alternateQueue(t)[1]);assert.ok(shellGuide(t).includes('Stream EOF observed'));
+  shellSubmit('exit()');assert.ok(!alternateQueue(t));
+  modal.close();closeTerminal();
+  openTerminal(1,'lab',part);t=activeTerm;
+  for(let x of ['import socket','srv=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)','srv.bind(("127.0.0.1",9000))','tx=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)','tx.sendto(b"ABC",srv.getsockname())'])shellSubmit(x);
+  assert.ok(!shellGuide(t).includes('socketpair()'));
+  assert.equal(alternateQueue(t)[1],'srv.recvfrom(3)');
+  shellSubmit(alternateQueue(t)[1]);assert.equal(t.python.watch.queue.length,0);
+  shellSubmit('reset');assert.ok(!alternateQueue(t));
+  modal.close();closeTerminal()
+ }
+ console.log('Alternate socket practice follows active variable names, queued data, EOF and reset in Labs 01 and 02.')
+ }
+
 `);

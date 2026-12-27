@@ -6696,6 +6696,25 @@ function readPurpose(t,b){
  return ''
 }
 
+
+function alternateQueue(t){
+ if(t.kind!=='lab'||t.i>1||!t.python)return;
+ let py=t.python,entries=Array.from(py.names).filter(([,s])=>!s.closed);
+ let entry=entries.find(([,s])=>s===py.watch);
+ if(!entry&&!entries.some(([,s])=>s.udp===(t.i===0)))entry=entries[0];
+ if(!entry)return;
+ let [name,s]=entry;
+ if(s.udp===(t.i===0))return;
+ if(s.udp){
+  if(s.queue.length)return ['Read one datagram',name+'.recvfrom('+Math.max(1,s.queue[0][0].length)+')'];
+  return ['Inspect UDP','ss -lun']
+ }
+ if(s.buf.length)return ['Read stream bytes',name+'.recv(2)'];
+ if(s.eof)return ['Stream EOF observed',''];
+ if(s.peer.closed||s.peer.shut)return ['Check stream EOF',name+'.recv(1)'];
+ return ['Inspect stream','ss -xan']
+}
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
@@ -6705,6 +6724,12 @@ function shellGuide(t){
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect+=`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`;
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect+=`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`;
  if(resendExample(t))inspect=`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`+inspect;
+ let alternate=alternateQueue(t);
+ if(alternate){
+  let [label,code]=alternate;
+  let offer=code==='ss -lun'&&!t.python.ports.size?`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`:code.startsWith('ss ')?'':code?`<button onclick="shellWrite(alternateQueue(activeTerm)[1])">${label} · ${esc(code)}</button>`:`<button onclick="modal.close()">${label} · Return to challenge</button>`;
+  return fix+offer+inspect+`<button onclick="shellSubmit('exit()')">Exit Python · return to lab commands</button><button onclick="shellSubmit('help')">help</button>`
+ }
  let b=t.python.names.get('b');
  if(t.kind==='lab'&&t.i===1&&!t.part&&t.step===t.steps.length&&b?.peer&&!b.buf&&!b.closed&&!b.eof&&(b.peer.closed||b.peer.shut))inspect=`<button onclick="shellWrite('b.recv(1)')">Check EOF</button>`+inspect;
  let example=duplexExample(t);
