@@ -4186,4 +4186,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' Python guide steps prioritize recovery and return to the challenge with one primary choice.')
  }
 
+
+ {
+ let count=0;
+ for(let lab of [0,1])for(let part of [0,1]){
+  openTerminal(lab,'lab',part);let t=activeTerm;shellSubmit('python3');
+  for(let line of t.steps){
+   let label=pythonPurpose(t,t.python.names.get('b')),menu=shellGuide(t);
+   assert.ok(label&&menu.includes(label)&&menu.includes('<code>'+esc(line)+'</code>'));
+   if(line.includes('bind('))assert.ok(label.includes('local port'));
+   if(line.includes('sendto('))assert.ok(label.includes('datagram'));
+   if(line==='a.close()')assert.ok(label.includes('queued'));
+   shellSubmit(line);count++
+  }
+  modal.close();closeTerminal()
+ }
+ console.log(count+' Python suggestions explain the next operation above the exact editable statement.')
+ }
+
 `);

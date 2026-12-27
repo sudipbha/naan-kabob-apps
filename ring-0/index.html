@@ -481,6 +481,8 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 button.termDoor{color:var(--mint);min-height:44px;font:600 14px var(--mono);padding-inline:4px}
 #rigLive>.between,.labBack{flex-wrap:wrap;gap:4px}
 
+#shellChoices .pyStep{display:block;width:100%;font:600 14px/1.4 system-ui,sans-serif}
+.pyStep code{display:block;font:13px/1.4 var(--mono);color:#e1eeff;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
 #shellChoices>.extraCommands{flex:1 1 128px;min-width:0;padding:0}
 #shellChoices>.extraCommands[open]{flex-basis:100%;padding:0 6px 6px}
 .extraCommands>.shellPicks{margin-top:0}
@@ -7014,6 +7016,15 @@ function alternateQueue(t){
 }
 
 
+
+function pythonPurpose(t,b){
+ if(t.kind!=='lab'||t.i>1)return '';
+ if(!t.step)return 'Load socket tools';
+ if(t.i===0)return ['','Create the UDP receiver','Bind it to a local port','Limit how long a read waits','Create the UDP sender','Send one datagram','Read one message and its sender','Close the receiver','Close the sender'][t.step]||'';
+ if(t.step<4)return ['','Connect two local sockets','Write bytes into the stream','Close the writer, keeping queued bytes'][t.step];
+ return readPurpose(t,b).replace(/ · $/,'')||'Read from the stream'
+}
+
 function pythonChoices(...actions){
  let items=actions.filter(Boolean);
  items.push(`<button onclick="shellSubmit('exit()')">Exit Python</button>`,`<button onclick="shellSubmit('help')">help</button>`);
@@ -7051,7 +7062,7 @@ function shellGuide(t){
  else if(t.kind==='lab'&&t.steps.length&&t.step===t.steps.length&&(t.i===0||t.i===1&&b?.eof))next='<button onclick="modal.close()">Return to challenge</button>';
  let line=shellExample(t),retry=retryDestination(t);
  let repair=fix||(retry?`<button onclick="editSocketLine()">Edit port · ${esc(retry.code)}</button>`:'');
- let insert=!repair&&line?`<button onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${readPurpose(t,b)}${esc(line)}</button>`:'';
+ let insert=!repair&&line?`<button class="pyStep" onclick="shellWrite(shellExample(activeTerm))">Insert ${t.step+1}/${t.steps.length} · ${esc(pythonPurpose(t,b))}<code>${esc(line)}</code></button>`:'';
  return pythonChoices(repair,resend,insert,next,routeButton(t),...inspect)
 
 }
