@@ -1626,7 +1626,7 @@ function labEngine(i,stage,taps,practiceCounter=false){
    if(wrote[cpu])say('This CPU already finished its increment.',true);
    else if(a<2){reg[cpu]=shared;say('CPU '+cpu+' copied '+shared+' into its register.')}
    else if(reg[cpu]===null)say('Read the shared value on CPU '+cpu+' first.',true);
-   else{wrote[cpu]=true;shared=reg[cpu]+1;say(!practiceCounter&&wrote.every(Boolean)&&shared===12?'No loss. Reset and let both CPUs read before either write.':'CPU '+cpu+' stored '+shared+'.',!practiceCounter&&shared===12)}
+   else{wrote[cpu]=true;shared=reg[cpu]+1;say(!practiceCounter&&wrote.every(Boolean)&&shared===12?'No loss. Undo until the count is 10, then let both CPUs read before either write.':'CPU '+cpu+' stored '+shared+'.',!practiceCounter&&shared===12)}
   }
   ok=b?last===2&&slots[0]===2&&slots[1]===3:wrote.every(Boolean)&&shared===11;
   view=b?bargraph(['CPU 0','CPU 1'],slots,Math.max(...slots,3))+lineBox('Target     2 + 3 events'):lineBox('Shared count   '+shared,...reg.map((x,j)=>'CPU '+j+'   '+(x===null?'waiting':'read '+x)+(wrote[j]?' · wrote '+(x+1):'')));
@@ -2623,21 +2623,30 @@ function pageDirection(part,r){
   return `Starting at ${off} split the read ${first} + ${4-first}. Start ${first>2?'later':'earlier'} to put two bytes on each page.`
  }
 
-function counterDirection(part,m){
+
+ function counterNext(part,m){
+  if(counterNeedsUndo(part,m))return 'Undo';
+  if(part)return m.slots[0]<2?'CPU 0 +1':m.slots[1]<3?'CPU 1 +1':'Sum slots';
+  let waiting=m.reg.indexOf(null);
+  return waiting!==-1?'Read '+waiting:'Write '+m.wrote.indexOf(false)
+ }
+ function counterReturn(t){
+  if(currentLab!==6||currentTrial!==t.part||!fieldResult)return t.part?'Count the events':'Reproduce the lost update';
+  return fieldResult.ok?'Continue':counterNext(t.part,fieldResult.model)
+ }
+ function counterDirection(part,m){
+  let action='Tap '+counterNext(part,m);
   if(part){
    let [a,b]=m.slots,counts=`CPU 0 has ${a} of 2. CPU 1 has ${b} of 3. `;
-   if(counterNeedsUndo(part,m))return counts+'Tap Undo until both counts fit their targets.';
-   return counts+(a<2?'Tap CPU 0 +1.':b<3?'Tap CPU 1 +1.':'Tap Sum slots.')
+   return counts+action+(counterNeedsUndo(part,m)?' until both counts fit their targets.':'.')
   }
-  if(counterNeedsUndo(part,m))return 'The shared value changed too early. Tap Undo until it returns to 10.';
+  if(counterNeedsUndo(part,m))return 'The shared value changed too early. '+action+' until it returns to 10.';
   let waiting=m.reg.indexOf(null);
-  if(waiting!==-1)return `CPU ${waiting} still needs the original value. Tap Read ${waiting}.`;
-  return `Both CPUs copied 10. Tap Write ${m.wrote.indexOf(false)} to store a cached increment.`
+  if(waiting!==-1)return `CPU ${waiting} still needs the original value. ${action}.`;
+  return `Both CPUs copied 10. ${action} to store a cached increment.`
  }
 
-
-
- function pairRepair(m,taps){
+function pairRepair(m,taps){
   let bad=m.orders.findIndex((v,j)=>v!==j%2);
   if(bad<0)return null;
   let index=taps.map((a,i)=>a<2?i:-1).filter(i=>i>=0)[bad];
@@ -8120,7 +8129,7 @@ function shellGuide(t){
   let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
-  if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
+  if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
   if(selection?.pageGoal||selection?.frameGoal){
    let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
    let task=selection.frameGoal?'Decode the field':t.part?'Test your frame':'Test your split';

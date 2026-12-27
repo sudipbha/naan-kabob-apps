@@ -6036,4 +6036,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('All 16 Lab 08 return states match their controls and explain the first overflow before the reader runs.')
  }
 
+
+ {
+ let prior=[currentLab,currentTrial,fieldResult,labTaps],saved=JSON.stringify(capture());
+ currentLab=6;
+ for(let p of [0,1]){
+  currentTrial=p;openTerminal(6,'lab',p,[]);let t=activeTerm;
+  shellSubmit(p?'./counter slots 0 0 1 1 1 sum':'./counter shared r1 r0 w1 w0');
+  for(let [taps,label] of p?[[[],'CPU 0 +1'],[[0,0],'CPU 1 +1'],[[0,0,0],'Undo'],[[0,1,1,0,1],'Sum slots'],[[0,1,1,0,1,2],'Continue']]:[[[],'Read 0'],[[0],'Read 1'],[[0,2,1,3],'Undo'],[[1,0],'Write 0'],[[0,1,2],'Write 1'],[[0,1,2,3],'Continue']]){
+   labTaps=taps;fieldResult=labEngine(6,p,taps);
+   assert.ok(shellGuide(t).split('</button>')[0].includes('Back to Lab 07 · '+label));
+   if(!fieldResult.ok)assert.ok(counterDirection(p,fieldResult.model).includes('Tap '+label))
+  }
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult,labTaps]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('Counter terminal return labels match eleven shared and per-CPU lab stages, including Undo after serial execution.')
+ }
+
 `);
