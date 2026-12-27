@@ -7007,4 +7007,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Route map uses large labels for a three-digit neighbor and leaves room for the hop arrow.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0);let t=activeTerm,n=0;
+ for(let i=1;i<255;i++){
+  for(let ip of ['127.0.0.'+i,'127.32.4.'+i,'192.0.2.'+i,'198.51.100.'+i,'203.0.113.'+i]){
+   let local=ip.startsWith('127.')||ip==='192.0.2.10',remote=ip.startsWith('198.')||ip.startsWith('203.');
+   let out=terminalRun(t,'ip route get '+ip);
+   assert.equal(t.routeView.dest,ip);assert.equal(t.routeView.hop,local?'Local':remote?'Gateway':'Direct');
+   assert.equal(t.routeView.src,ip.startsWith('127.')?'127.0.0.1':'192.0.2.10');
+   assert.equal(out.includes('via 192.0.2.1'),remote);n++
+  }
+ }
+ for(let bad of ['127.0.0.256','127.255.255.255','127.1.2.-1','127.0.0.001','203.0.113.300','127.2.3','127.2.3.4x']){
+  assert.ok(terminalRun(t,'ip route get '+bad).includes('Practice routes'));assert.ok(!t.routeView)
+ }
+ assert.equal(t.packets,0);modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(n+' simulated route destinations distinguish loopback aliases, the host, direct neighbors and remote networks.')
+ }
+
 `);
