@@ -5417,4 +5417,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Editable mmap offsets and address replays cover both pages, boundary bytes and invalid input.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]),nl=String.fromCharCode(10);
+ openTerminal(3,'lab');let t=activeTerm,base=t.prompts.find(p=>p.includes('for n in [12')),mac='00112233445566778899aabb';
+ let cmd=(hex,list,order='!')=>base.replace(mac+'0800',hex).replace('12, 13, 14',list).replace('!H',order+'H');
+ shellSubmit(cmd(mac+'86dd','0, 12, 13, 14, 64,'));
+ assert.equal(t.replay.at,2);assert.ok($('#traceValues').innerHTML.includes('missing'));assert.ok($('#traceValues').innerHTML.includes('86'));
+ replayMoment(3);assert.ok($('#traceValues').innerHTML.includes('IPv6'));
+ for(let order of ['!','>','<'])for(let n of [12,13,14,18]){
+  let out=terminalRun(t,cmd((mac+'8100000786dd').slice(0,n*2),'13,14,18',order));
+  let result=n<14?'short':order==='<'?'0x81':'0x8100';
+  assert.equal(out,['13 short','14 '+result,'18 '+result].join(nl));
+  assert.ok(t.replay.reads[2].sourceCall.includes(n+' B available'))
+ }
+ for(let list of ['','00','1,,3','1000','2,'.repeat(13)]){
+  assert.ok(terminalRun(t,cmd(mac,list)).includes('Practice frame'));assert.ok(!t.replay)
+ }
+ assert.ok(terminalRun(t,cmd(mac+'8','14')).includes('complete hex'));
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 04 replays missing Ethernet bytes, source limits, VLAN tags and three byte-order formats.')
+ }
+
 `);

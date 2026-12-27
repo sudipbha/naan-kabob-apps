@@ -5982,6 +5982,23 @@ function statsReplay(t,src){
   return out.join('\n')
  }
 
+
+ function frameSlices(ctx,hex,list,order){
+  let sizes=list.trim().replace(/,$/,'').split(',').map(s=>s.trim());
+  if(hex.length%2||hex.length>128||!hex.length)return 'Practice frame: use 1 to 64 complete hex byte pairs.';
+  if(sizes.length>12||sizes.some(s=>! /^(0|[1-9]\d{0,2})$/.test(s)))return 'Practice frame: choose 1 to 12 slice lengths between 0 and 999.';
+  let reads=[],lines=[];
+  for(let item of sizes){
+   let n=+item,actual=Math.min(n,hex.length/2),view={};
+   let decoded=decodeFrame(view,[null,hex,n,12],order),[first,last]=view.decoded.pair;
+   lines.push(item+' '+(actual<14?'short':decoded));
+   reads.push({sourceCall:`frame[:${n}] · ${actual} B available`,cells:[['Byte 12',first??'missing',!first],['Byte 13',last??'missing',!last],['Result',actual<14?'short':decoded,actual<14]],caption:view.note})
+  }
+  ctx.replay={unit:'Slice',reads,compare:true,count:reads.length-1,start:Math.max(0,reads.findIndex(r=>r.cells[0][1]!=='missing'&&r.cells[1][2]))};
+  ctx.note='Python stops the slice at the end of the frame. Byte numbering starts at 0, so byte 13 needs 14 captured bytes.';
+  return lines.join('\n')
+ }
+
 function pythonFixture(ctx,src,trace){
  if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim());
  if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
@@ -5991,8 +6008,8 @@ function pythonFixture(ctx,src,trace){
  if(/(?:import socket|socketpair\(|socket\.socket\()/.test(src))return socketPython(ctx,src,trace);
  let offsets=src.match(/for i in \[([^\]\n]*)\]:/);
  if(offsets&&clean(src.replace(offsets[0],'for i in [0, n-1, n, n+7]:'))===clean(model(2)))return mappedAddresses(ctx,offsets[1]);
- let hex=src.match(/bytes\.fromhex\(["']([0-9a-f]{28})["']\)/i)?.[1];
- if(hex&&clean(src.replace(hex,'00112233445566778899aabb0800'))===clean(model(3)))return `12 short\n13 short\n14 0x${parseInt(hex.slice(-4),16).toString(16)}`;
+ let frame=src.match(/bytes\.fromhex\((["'])([0-9a-fA-F]*)\1\)/),sizes=src.match(/for n in \[([^\]\n]*)\]:/),fmt=src.match(/unpack_from\((["'])([!<>])H\1/);
+ if(frame&&sizes&&fmt&&clean(src.replace(frame[0],'bytes.fromhex("00112233445566778899aabb0800")').replace(sizes[0],'for n in [12, 13, 14]:').replace(fmt[0],'unpack_from("!H"'))===clean(model(3)))return frameSlices(ctx,frame[2],sizes[1],fmt[2]);
  let cap=src.match(/for cap in \(([\d, ]+)\):/),take=src.match(/take = min\(used, (\d+)\)/);
  if(cap&&take&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)'))===clean(model(7))){
   return compareBursts(ctx,cap[1],take[1])
