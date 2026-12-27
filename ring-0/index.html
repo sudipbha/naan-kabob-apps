@@ -8506,6 +8506,37 @@ function inspectRegister(index){
   return (t.i===4?src.replace('return XDP_DROP','return XDP_PASS'):src).replace('34 >= end','34 > end').replace(/frame\[33\] = (?:[0-9]|[1-9][0-9])\;/,'frame[33] = 7;').replace(/\.repeat = [1-9]\d{0,2}\)/,'.repeat = 1)')
  }
 
+
+ function buildStatus(t,raw){
+  t.buildDiff=null;
+  if(t.kind!=='lab'||![4,5,6].includes(t.i)||t.pending||t.python)return;
+  let last=raw.split('\n').at(-1);
+  if(!/^(?:EOF|cat (?:gate|run)\.c|(?:sudo )?\.\/run|llvm-objdump -d gate\.o|clang -target bpf .*|cc -O2 .*)$/.test(last))return;
+  let gate=t.files.get('gate.c'),runner=t.files.get('run.c');
+  let src=t.i===4?(gate.includes('return XDP_DROP')?'DROP':'PASS'):gate.match(/p \+ (3[34] >=?) end/)?.[1];
+  let obj=t.i===4?(t.action===1?'DROP':'PASS'):t.bound+(t.exact?' >':' >=');
+  let marker=Number(runner.match(/frame\[33\] = (\d+)/)?.[1]),repeat=Number(runner.match(/\.repeat = (\d+)/)?.[1]);
+  if(src&&src!==obj){
+   t.buildDiff=['gate.c',src,'gate.o',obj,'clang'];
+   if(!t.objectStep?.[0].includes('Rebuild gate.o')){
+    t.note='gate.c changed. Rebuild gate.o before testing this edit.';
+    t.objectStep=['Rebuild gate.o','clang -target bpf -O2 -g -c gate.c -o gate.o']
+   }
+  }else if(marker!==t.marker||repeat!==t.repeat){
+   t.buildDiff=['run.c',`${marker} × ${repeat}`,'./run',`${t.marker} × ${t.repeat}`,'cc'];
+   t.note=`run.c sets repeat ${repeat}, marker ${marker}. The compiled runner still uses repeat ${t.repeat}, marker ${t.marker}. Rebuild the runner to apply the edit.`;
+   t.objectStep=['Rebuild runner','cc -O2 -Wall run.c -lbpf -lelf -lz -o run']
+  }else if(last==='cc -O2 -Wall run.c -lbpf -lelf -lz -o run'&&t.i!==6){
+   t.note=`Runner rebuilt. It now uses marker ${marker} and runs each frame ${repeat} time${repeat===1?'':'s'}. `+(t.i===4?'This gate returns a constant action regardless of the marker.':'Check whether the marker changes the action at 34 bytes.');
+   t.objectStep=['Run three sizes','sudo ./run']
+  }
+ }
+ function buildTiles(t){
+  if(!t.buildDiff)return '';
+  let [file,src,binary,obj,compiler]=t.buildDiff;
+  return `<span class="wireDecode"><span>${file}<strong>${esc(src)}</strong></span><span>Rebuild<strong>→ ${compiler} →</strong></span><span>${binary} still uses<strong>${esc(obj)}</strong></span></span>`
+ }
+
 function objectGuide(t,raw){
   if(t.i===6)return harnessGuide(t,raw);
   if(t.kind!=='lab'||![4,5].includes(t.i)||t.pending||t.python)return;
@@ -9737,7 +9768,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.addressCheck=null;t.udpSend=null;t.udpReceived=null;t.singleStream=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
+ t.btfNext=null;t.wroteGate=false;t.objectStep=null;t.buildDiff=null;t.addressCheck=null;t.udpSend=null;t.udpReceived=null;t.singleStream=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;t.missedAddress=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -10324,6 +10355,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
+  if(t.menuButtons&&t.objectStep&&(t.buildDiff||t.objectStep[0]==='Run three sizes'))return commandChoices(objectButton(t),t.menuButtons.join(''));
   if(t.replay?.retryUDP==='empty'&&t.menuButtons)return commandChoices('<button onclick="shellWrite(activeTerm.udpResendScript,true)">Add a second send · try again</button>',t.menuButtons.join(''));
   if(t.replay?.mix&&t.menuButtons)return commandChoices(mixNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.tail&&t.menuButtons)return commandChoices(tailNext(t.replay),t.menuButtons.join(''));
@@ -10653,7 +10685,7 @@ function shellSubmit(command){
  let prompt=t.python&&secondShell(raw)?'[second shell] $':ps.textContent;
  let output=command==='help'&&t.pending&&!closing?'Finish with '+t.pending.end+' or cancel this block.':terminalRun(t,raw,true);
  if(!closing&&raw.trim()==='reset'){t.peekDraft=null;$('#peekRestore').hidden=true;t.edits.clear();t.cursor=0}
- if(!output.startsWith('Practice ')&&!output.includes('unsupported command'))objectGuide(t,raw.trim());
+ if(!output.startsWith('Practice ')&&!output.includes('unsupported command')){objectGuide(t,raw.trim());buildStatus(t,raw.trim())}
  socketGuide(t,raw,output);commandRepair(t,raw,output);udpRetryGuide(t,raw);
  if(t.commandFix)output='Unrecognized command or option. Try '+t.commandFix;
  loadReplay(t);
@@ -10661,7 +10693,7 @@ function shellSubmit(command){
  if(!closing&&(raw.trim()==='clear'||raw.trim()==='reset'))log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+pageMissTiles(t)+memoryTiles(t)+streamVisual(t)+esc(t.note)+readHistory(t);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):buildTiles(t)+duplexTiles(t)+udpVisual(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+pageMissTiles(t)+memoryTiles(t)+streamVisual(t)+esc(t.note)+readHistory(t);
  if(log.dataset){if(!closing&&raw.trim()==='reset')delete log.dataset.ran;else log.dataset.ran=''}
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});

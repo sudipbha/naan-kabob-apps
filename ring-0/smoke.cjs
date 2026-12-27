@@ -8223,4 +8223,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('C build repair preserves supported edits, pending scripts and progress.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),nl=String.fromCharCode(10);
+ for(let i of [4,5,6]){
+  openTerminal(i,'lab',0);let t=activeTerm;
+  let script=labs[i][3].split(nl+'EOF').slice(0,2).join(nl+'EOF')+nl+'EOF';
+  shellSubmit(script.replace('frame[33] = 7;', 'frame[33] = 9;').replace('.repeat = 1)', '.repeat = 12)').replace('return XDP_PASS;',i===4?'return XDP_DROP;':'return XDP_PASS;').replace('34 > end','34 >= end'));
+  assert.equal(t.buildDiff[0],'gate.c');assert.ok(buildTiles(t).includes('gate.o still uses'));
+  shellSubmit(t.objectStep[1]);assert.equal(t.buildDiff[0],'run.c');
+  shellSubmit('sudo ./run');assert.equal(t.marker,7);assert.equal(t.repeat,1);
+  assert.ok(shellGuide(t).split('<details')[0].includes('Rebuild runner')&&buildTiles(t).includes('9 × 12'));
+  shellSubmit(t.objectStep[1]);assert.equal(t.marker,9);assert.equal(t.repeat,12);
+  assert.equal(buildTiles(t),'');assert.equal(t.objectStep[1],'sudo ./run');
+  shellSubmit('sudo ./run');assert.ok($('#shellLog').textContent.includes('35 bytes: action '+(i===4?1:2)));
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('Source and binary differences guide both rebuilds and test the compiled marker without changing saves.')
+ }
+
 `);
