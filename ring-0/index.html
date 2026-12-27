@@ -6051,6 +6051,32 @@ function compareSchedule(t,part,tokens,m,rows){
  }
 }
 
+
+ function counterCoach(t,part,tokens,result){
+  if(t.i!==6||t.kind!=='lab'||t.part!==part)return;
+  if(result.ok){
+   if(t.replay)t.replay.counterGoal=true;
+   t.note=part?'Two events on CPU 0 and three on CPU 1. Summing both slots reports five.':'Both CPUs read 10. Both wrote 11. Two events increased the counter only once.';
+   return
+  }
+  if(!part)return;
+  let [a,b]=result.model.slots;
+  let code='./counter slots '+tokens.join(' '),end=tokens.at(-1)==='sum';
+  if(!end&&tokens.length===80){t.note='At the 80-operation limit. Shorten the sequence before adding sum.';return}
+  let ready=a===2&&b===3;
+  if(ready&&!end){
+   code=code.trimEnd()+' sum';
+   t.fieldPrompt={code,line:1,from:code.length-3,to:code.length,label:'Append sum'};
+   t.note='Both CPU counts match. Run the final sum to read the total.';
+  }else{
+   if(!end)code=code.trimEnd()+' sum';
+   let pos='./counter slots '.length,stop=code.lastIndexOf(' sum');
+   if(stop<pos){code='./counter slots  sum';stop=pos}
+   t.fieldPrompt={code,line:1,from:pos,to:stop,label:'Edit CPU events'};
+   t.note=`CPU 0 has ${a} of 2. CPU 1 has ${b} of 3. Each 0 or 1 adds one event to that CPU. End with sum.`
+  }
+ }
+
 function counterReplay(t,cmd){
  let [,mode,...tokens]=cmd.split(/\s+/),part=Number(mode==='slots'),words=counterWords(part),taps=tokens.map(x=>words.indexOf(x));
  if(!['slots','shared'].includes(mode)||taps.includes(-1)||taps.length>80)return 'usage: ./counter shared r0 r1 w0 w1  OR  ./counter slots 0 1 sum  (up to 80 events)';
@@ -6066,6 +6092,7 @@ function counterReplay(t,cmd){
   t.note=count===2?(lost?'Both writes used the same old value. Compare with r0 w0 r1 w1.':'Now try both reads before the writes. Which value gets reused?'):'Each CPU reads before it writes. Append a read (r0 or r1) or a write (w0 or w1).'
  }
  compareSchedule(t,part,tokens,m,rows);
+ counterCoach(t,part,tokens,result);
  return rows.join('\n')
 }
 
@@ -7314,6 +7341,7 @@ function shellGuide(t){
  if(!t.python){
   let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||gateHandoff(t);
+  if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');
   if(selection?.pageGoal||selection?.frameGoal){
    let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
    let task=selection.frameGoal?'Decode the field':t.part?'Test your frame':'Test your split';

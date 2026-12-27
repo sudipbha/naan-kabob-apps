@@ -4702,4 +4702,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' verifier and boundary checkpoints distinguish a passing terminal model from editing, loading and testing the actual challenge.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture());
+ openTerminal(6,'lab',1,[]);let t=activeTerm;
+ for(let seq of ['0 1 sum','0 0 0 1 1 sum','1 1','sum','0 1 sum 1','0 0 1 1 1']){
+  shellSubmit('./counter slots '+seq);
+  let edit=t.fieldPrompt;assert.ok(edit.code.endsWith(' sum'));
+  let ready=seq==='0 0 1 1 1';assert.equal(edit.label,ready?'Append sum':'Edit CPU events');
+  editSocketLine();let box=$('#shellBox');assert.equal(box.value,edit.code);
+  if(!ready)box.value=edit.code.slice(0,edit.from)+'0 0 1 1 1'+edit.code.slice(edit.to);
+  shellSubmit();assert.ok(shellGuide(t).startsWith('<button onclick="modal.close()">Back to Lab 07'));
+  assert.ok(shellGuide(t).includes('Compare · move one event'))
+ }
+ shellSubmit('./counter shared r0 r1 w0 w1');assert.ok(!$('#shellReturn').hidden);
+ modal.close();closeTerminal();openTerminal(6,'lab',0,[]);shellSubmit('./counter shared r1 r0 w1 w0');
+ assert.ok($('#shellReturn').hidden);modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log('Counter commands distinguish matching totals from matching CPU assignments and preserve the shared-counter comparison.')
+ }
+
 `);
