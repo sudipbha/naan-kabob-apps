@@ -5227,7 +5227,12 @@ function socketPython(ctx,source,trace=false,interactive=false){
    }
    else if(op==='getblocking'&&!args)value=s.timeout===0?'False':'True';
    else if(op==='gettimeout'&&!args)value=s.timeout==null?'None':Number.isInteger(s.timeout)?s.timeout.toFixed(1):String(s.timeout);
-   else if(op==='getsockname'&&s.udp)value=addr(s);
+   else if(op==='getsockname'&&s.udp){
+    value=addr(s);
+    if(interactive)ctx.note=!s.port?'This socket is unbound. Port 0 means no port has been assigned yet.':
+     s.auto?'The first send assigned port '+s.port+'. 0.0.0.0 means any local IPv4 address. The loopback receiver sees 127.0.0.1 as the source.':
+     name+' is bound to loopback at 127.0.0.1, port '+s.port+'. This is the local address of this socket.'
+   }
    else if(op==='bind'&&s.udp&&(m=args.match(/^\(\s*['"](?:127\.0\.0\.1|localhost)['"]\s*,\s*(\d+)\s*\)$/))){
 
     let port=+m[1];
@@ -5242,6 +5247,7 @@ function socketPython(ctx,source,trace=false,interactive=false){
      fail('OSError: [Errno 98] Address already in use')
     }
     assign(s,port);py.watch=s;
+    if(interactive&&!port&&index===statements.length-1)ctx.addressCheck=name+'.getsockname()';
     if(interactive)ctx.note=port?'Listening on loopback port '+s.port+'. Which port will you send to?':`Port 0 requested a free port. Linux assigned ${s.port} in this simulation. Check ${name}.getsockname().`
 
    }
@@ -7017,7 +7023,7 @@ function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
  if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
- t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
+ t.addressCheck=null;t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.missedPort=null;
  // Inspecting counters between a script and its retry should keep the learner's edit target.
  if(t.python||t.pending||input.length>12000||!(secondShell(input)&&/^(?:ip|ss|ping|nstat)\s/.test(input.trim())||input.trim()==='help')){
   t.streamPrompt=null;t.udpPrompt=null
@@ -7494,6 +7500,7 @@ function shellGuide(t){
  if(t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ss -lun')">Second shell · ss -lun</button>`);
  if(Array.from(t.python.names.values()).some(s=>s.peer&&!s.closed))inspect.push(`<button onclick="shellSubmit('ss -xan')">Second shell · ss -xan</button>`);
  if(t.i===0&&t.kind==='lab'&&t.python.ports.size)inspect.push(`<button onclick="shellSubmit('ip -s link show lo')">Second shell · ip -s link show lo</button>`);
+ if(t.addressCheck)return pythonChoices('<button onclick="shellWrite(activeTerm.addressCheck)">Check local address · '+esc(t.addressCheck)+'</button>',...inspect);
  let resend=resendExample(t)?`<button onclick="shellWrite(resendExample(activeTerm))">Insert resend · fit all ${t.python.watch.resend.payload.length} bytes</button>`:'';
  let alternate=alternateQueue(t);
  if(alternate){

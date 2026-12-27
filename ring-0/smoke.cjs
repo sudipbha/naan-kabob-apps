@@ -4918,4 +4918,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Port conflict repairs preserve the first binding, queued data and unsent statements while distinguishing a second bind.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());openTerminal(0,'lab');let t=activeTerm;
+ shellSubmit('python3');shellSubmit('import socket;rx=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);rx.getsockname()');
+ assert.ok(t.note.includes('unbound')&&t.python.ports.size===0);
+ shellSubmit('rx.bind(("localhost",0))');
+ assert.ok(shellGuide(t).split('<details')[0].includes('rx.getsockname()'));
+ shellWrite(t.addressCheck);shellSubmit();assert.ok(t.note.includes('loopback')&&t.note.includes('41000')&&!t.addressCheck);
+ shellSubmit('tx=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);tx.sendto(b"OK",rx.getsockname());tx.getsockname()');
+ assert.ok(t.note.includes('0.0.0.0')&&t.note.includes('127.0.0.1')&&t.note.includes('41001'));
+ assert.equal(t.packets,1);assert.equal(t.python.ports.get(41000).queue.length,1);
+ shellSubmit('rx.recvfrom(2)');assert.ok(t.note.includes('41001'));
+ shellSubmit('another=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);another.bind(("localhost",0));another.close()');
+ assert.ok(!t.addressCheck);
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log('Local address inspection distinguishes unbound, explicit loopback and auto-bound UDP sockets without draining queues.')
+ }
+
 `);
