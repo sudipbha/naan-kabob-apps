@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='collector')return collectorReplay(trace);
  if(trace?.kind==='hotAudit')return hotReplay(trace);
  if(trace?.kind==='stallBudget')return stallReplay(trace);
  if(trace?.kind==='mixAudit')return mixAuditReplay(trace);
@@ -3587,6 +3588,23 @@ function hotReplay({rows,cap,local}){
  return panelFX(s,`Exclude ${local} loopback packets. ${note.join(' ')}`,165)
 }
 
+
+function collectorOffset(a,b,n){
+ let bytes=8*b-(n%8),cpu=a-1,field=4*(1+n%(2*b-3)),old=field===4?0:4;
+ let stride=Math.ceil(bytes/8)*8;
+ return [`A collector reads ${a} per-CPU slots starting at byte 0. Each value is ${bytes} bytes, padded up to a multiple of 8. The four-byte count moved from offset ${old} to ${field} within each value. Where does count start in CPU ${cpu}’s slot? CPUs start at 0.`,cpu*stride+field,'Round each slot up before indexing. Multiply the padded stride by the CPU index, then add the new field offset once. The old layout no longer applies.',{kind:'collector',bytes,cpu,field,old}]
+}
+function collectorReplay({bytes,cpu,field,old}){
+ let stride=Math.ceil(bytes/8)*8,base=cpu*stride,u=304/stride;
+ let s=labelFX(180,21,`CPU ${cpu} · ${bytes} bytes + ${stride-bytes} padding`,paleFX,15);
+ s+=boxFX(28,41,304,32,iceFX,iceFX+'30',3);
+ if(stride>bytes)s+=boxFX(28+u*bytes,41,u*(stride-bytes),32,goldFX,goldFX+'66',2);
+ s+=boxFX(28+old*u,41,4*u,32,badFX,badFX+'44',2)+moverFX(boxFX(28+field*u,41,4*u,32,mintFX,mintFX+'88',2),0,-10);
+ s+=labelFX(98,95,`Old +${old}`,badFX,14)+labelFX(260,95,`Count +${field}`,mintFX,14);
+ let eq=`${cpu} × ${stride} + ${field} = ${base+field}`;
+ return panelFX(s+labelFX(180,126,eq,paleFX,17),`CPU ${cpu} begins at ${base}. Count is now at +${field}. ${eq}.`,145)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3613,7 +3631,8 @@ function challengeFor(w,n){
  case 17:return queueBudget(a,b,n);
  case 19:return [`Each frame occupies ${64+a} bytes plus 20 byte-times of overhead. How many byte-times do ${b} frames occupy?`,(84+a)*b,'Include the overhead for every frame.',{kind:'wire',width:64+a,count:b}];
  case 20:return [`An update publishes at tick ${b}. The last old reader leaves at tick ${c}. In a model requiring only these readers to exit, how many ticks does reclamation wait?`,a,'Subtract publication time from the last exit.',{kind:'grace',start:b,ends:[c],inclusive:false}];
- case 21:case 44:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
+ case 44:return collectorOffset(a,b,n);
+ case 21:return [`Each of ${a} per-CPU values occupies ${8*b-3} bytes before rounding up to a multiple of eight. How many bytes for all slots?`,8*b*a,'Round each slot before multiplying by the number of CPUs.',{kind:'stride',size:8*b-3,slots:a}];
  case 22:case 37:case 43:return [`A ring has ${c} reserved records. The first ${b} are ready, the next is busy and the rest are ready. How many ready records are trapped behind the busy record?`,a-1,'Exclude both the ready prefix and the busy record.',{kind:'busy',total:c,ready:b}];
  case 23:case 42:return [`A holds ${c} and B is empty. Read A, then move enough to B to leave ${a} in A. Read B. By how much does adding those two reads overstate the true total?`,b,'The transfer is included in both reads.',{kind:'snapshot',total:c,moved:b}];
  case 26:{let total=a*20+n%19;return [`Use nearest rank for p95 on ${total} sorted observations. What one-based rank is selected?`,Math.ceil(total*95/100),'Multiply by 0.95 and round up to a whole rank.',{kind:'rank',total,percent:95}]}

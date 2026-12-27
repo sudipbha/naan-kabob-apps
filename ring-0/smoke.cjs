@@ -2570,4 +2570,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 46 derives backlog from NIC counter changes, including misleading lifetime totals and independent guest traffic.')
  }
 
+
+ {
+ let padding=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(44,n),width=t.bytes;while(width%8)width++;
+  let start=0;for(let j=0;j<t.cpu;j++)start+=width;
+  assert.equal(v,start+t.field);assert.ok(v+4<=start+t.bytes&&v!==start+t.old);
+  assert.ok(readReplay(t).includes('= '+v));padding.add(width-t.bytes);
+  assert.ok(q!==challengeFor(44,n+1)[0]&&q!==transferCheck(44,n)[0])
+ }
+ assert.equal(padding.size,8);
+ console.log('Week 45 relocated field checks cover every padding length from zero to seven and all reads stay inside the chosen value.')
+ }
+
 `);
