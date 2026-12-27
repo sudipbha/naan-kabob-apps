@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='signAudit')return signAuditReplay(trace);
  if(['patterns','span','limits'].includes(trace?.kind))return finalReplay(trace);
  if(trace?.kind==='compare')return projectCompare(trace);
  if(['inputs','joint','workers','drain'].includes(trace?.kind))return auditReplay(trace);
@@ -3420,6 +3421,32 @@ function returnAudit(n){
  return [`A test harness accepts return codes 0 through 3. For every possible six-bit input x, a program returns (x AND ${bits(mask)}) OR ${bits(force)}. How many distinct return codes fall outside the allowed range?`,total-valid,'Count each possible output once. A forced bit cannot vary. Only outputs with four leading zeros are accepted.',{kind:'bits',mask,force,mode:'audit'}]
 }
 
+
+function signAudit(n){
+ let a=1+n%4,b=2+(n*3)%5,c=3+Math.floor(n/4)%4,d=1+(n*7)%5;
+ let values=[a,b,c,-d],limit=a+b+c-d;
+ let hits=0;
+ for(let i=0;i<16;i++){
+  let sum=values.reduce((s,v,j)=>s+((i>>j)&1?v:-v),0);
+  if(Math.abs(sum)>=limit)hits++
+ }
+ return [`Four independent pairs have differences ${values.join(', ')} ns. Under the null, either label order within each pair is equally likely. Flip each sign independently. Of the 16 assignments, how many have an absolute sum at least as large as the observed ${limit} ns? Include ties.`,hits,'Each assignment counts once. Compare absolute sums so both directions count. The exact two-sided p-value is this count divided by 16.',{kind:'signAudit',values,limit}]
+}
+function signAuditReplay({values,limit}){
+ let sums=[0];
+ for(let v of values)sums=sums.flatMap(x=>[x+v,x-v]);
+ sums.sort((a,b)=>a-b);
+ let hits=sums.filter(v=>Math.abs(v)>=limit).length;
+ let s=labelFX(180,20,`Count both tails · |sum| ≥ ${limit} ns`,paleFX,15);
+ sums.forEach((v,i)=>{
+  let x=14+(i%8)*42,y=32+Math.floor(i/8)*38,hit=Math.abs(v)>=limit,k=hit?mintFX:paleFX;
+  s+=moverFX(boxFX(x,y,37,33,k,k+(hit?'40':'09'),3)+labelFX(x+18,y+22,v,k,15),0,-6,18*i)
+ });
+ let eq=`p = ${hits}/16 = ${hits/16}`;
+ s+=labelFX(180,126,'Each box is one assignment',paleFX,14)+labelFX(180,150,eq,mintFX,17);
+ return panelFX(s,`Sums in ns: ${sums.join(', ')}. Include both tails and ties at ±${limit}. ${eq}`,166)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3455,7 +3482,8 @@ function challengeFor(w,n){
  case 31:return [`${a*100} requests include ${a*5+b} slow ones. All others are fast. How many slow requests exceed the size of the top 5%?`,b,'Compute five percent of the sample count and subtract that from the slow count.',{kind:'tail',total:100*a,slow:a*5+b}];
  case 32:case 48:return [`You record ${a*b} paired measurements, exactly ${b} per independently randomized host. Treatment is assigned to hosts. How many independent units are there?`,a,'Repeats on the same host are clustered.',{kind:'hosts',hosts:a,reps:b}];
  case 33:case 49:return [`The sample standard deviation of ${e} independent paired differences is ${a*d} ns. What is the estimated standard error of their mean in ns?`,a,'Divide the sample standard deviation by the square root of the pair count.',{kind:'stderr',root:d,sd:a*d}];
- case 34:case 50:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.',{kind:'signs',pairs:d+2}];
+ case 50:return signAudit(n);
+ case 34:return [`With ${d+2} exchangeable pairs and two possible label orders per pair, how many assignments does complete enumeration visit?`,2**(d+2),'Multiply two choices per independent swap.',{kind:'signs',pairs:d+2}];
  case 35:case 51:return [`A release requires the upper uncertainty bound to stay below ${c} ns. The observed upper bound is ${b} ns. How many ns of headroom remain?`,a,'Subtract the upper endpoint from the limit.',{kind:'decision',limit:c,upper:b}]
  }
 }

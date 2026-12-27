@@ -2461,4 +2461,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 41 return audit agrees with exhaustive six-bit results for 120 trials, including forced bits.')
  }
 
+
+ {
+ let variants=new Set(),counts=new Set();
+ for(let i=0;i<160;i++){
+  let [q,v,h,t]=challengeFor(50,i),[a,b,c,d]=t.values,total=a+b+c+d;
+  assert.ok(total>0);assert.equal(total,t.limit);
+  let hits=0,ties=0;
+  for(let x of [-a,a])for(let y of [-b,b])for(let z of [-c,c])for(let w of [-d,d]){
+   let sum=Math.abs(x+y+z+w);if(sum>=total)hits++;if(sum===total)ties++
+  }
+  assert.ok(ties>=2);assert.equal(hits,v);assert.ok(readReplay(t).includes('p = '+hits+'/16'));
+  assert.ok(q!==challengeFor(34,i)[0]&&q!==challengeFor(50,i+1)[0]&&q!==transferCheck(50,i)[0]);
+  counts.add(v);variants.add(q)
+ }
+ assert.ok(counts.size>=5&&variants.size>=60);
+ console.log('Week 51 exact paired tests enumerate both tails and retain ties across 160 trials.')
+ }
+
 `);
