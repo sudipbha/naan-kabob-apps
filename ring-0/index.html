@@ -5990,6 +5990,11 @@ function statsReplay(t,src){
  function listEdit(t,p,out){
   if(t.kind!=='lab'||t.repair||t.fieldPrompt||p.trace)return;
   let code=p.header+'\n'+p.body+p.end;
+  if(t.i===10){
+   if(out.startsWith('Practice range: 1–16 frames'))selectLabValue(t,code,/free = set\(range\((\d+)/,'Edit pool size');
+   else if(out.startsWith('AssertionError: sum'))selectLabValue(t,code,/len\(set\.union\(\*groups\)\) == (\d+)/,'Edit expected pool size');
+   else if(t.replay?.pool||out.startsWith('AssertionError: i in'))selectLabValue(t,code,/move\(src,\s*dst,\s*(\d+)/,'Edit frame ID')
+  }
   if(t.i===7&&t.replay?.unit==='Run'&&t.replay.frames){
    if(out.endsWith('AssertionError'))selectLabValue(t,code,/assert read \+ used \+ lost == (\d+)/,'Edit expected total');
    else selectLabValue(t,code,/for emitted in \(([\d, ]+)/,'Edit arrival bursts')
@@ -6046,6 +6051,30 @@ function mappedAddresses(ctx,list){
   return lines.join('\n')
  }
 
+
+ function framePool(t,size,id,expected){
+  if(size<1||size>16){
+   t.note='Keep this simulated pool between 1 and 16 frames.';
+   return 'Practice range: 1–16 frames.'
+  }
+  if(id>=size){
+   t.note=`Frame ${id} is outside the free pool. Valid IDs are 0 through ${size-1}. No handoff occurred.`;
+   return 'AssertionError: i in src and i not in dst'
+  }
+  if(expected!==size){
+   t.note=`The first move kept all ${size} frames, but the assertion expects ${expected}. Python stopped before printing the groups.`;
+   return 'AssertionError: sum(map(len,groups)) == len(set.union(*groups)) == '+expected
+  }
+  t.replay={unit:'Move',handoffs:[0,1,2,3,4,5],part:0,id,count:6,pool:size,start:4};
+  let bin=[new Set(Array.from({length:size},(_,i)=>i)),...Array.from({length:5},()=>new Set())],out=[];
+  for(let j=0;j<6;j++){
+   bin[j].delete(id);bin[(j+1)%6].add(id);
+   out.push('['+bin.map(a=>a.size?'{'+[...a].sort((a,b)=>a-b).join(', ')+'}':'set()').join(', ')+']')
+  }
+  t.note=`Follow frame ${id}. The six sets are free, fill, RX, app, TX and completion. Their sizes and the number of distinct IDs must both total ${size}.`;
+  return out.join('\n')
+ }
+
 function pythonFixture(ctx,src,trace){
  if(src.trim().startsWith('import statistics'))return statsReplay(ctx,src.trim());
  if(/^cap\s*=/.test(src.trim()))return burstOutput(ctx,src.trim());
@@ -6062,12 +6091,8 @@ function pythonFixture(ctx,src,trace){
  if(cap&&take&&arrivals&&claim&&clean(src.replace(cap[0],'for cap in (4, 16, 64):').replace(take[0],'take = min(used, 4)').replace(arrivals[0],'for emitted in (8, 8, 2, 4, 20):').replace(claim[0],'assert read + used + lost == 42'))===clean(model(7))){
   return compareBursts(ctx,cap[1],take[1],arrivals[1],claim[1])
  }
- if(clean(src)===clean(model(10))){
-  ctx.replay={unit:'Move',handoffs:[0,1,2,3,4,5],part:0,id:0,count:6};
-  let bin=[new Set([0,1,2,3]),...Array.from({length:5},()=>new Set())],out=[];
-  for(let j=0;j<6;j++){bin[j].delete(0);bin[(j+1)%6].add(0);out.push('['+bin.map(a=>a.size?'{'+[...a].join(', ')+'}':'set()').join(', ')+']')}
-  return out.join('\n')
- }
+ let pool=src.match(/free = set\(range\((0|[1-9]\d{0,3})\)\)/),move=src.match(/move\(src,\s*dst,\s*(0|[1-9]\d{0,3})\)/),expect=src.match(/len\(set\.union\(\*groups\)\) == (0|[1-9]\d{0,3})/);
+ if(pool&&move&&expect&&clean(src.replace(pool[0],'free = set(range(4))').replace(move[0],'move(src,dst,0)').replace(expect[0],'len(set.union(*groups)) == 4'))===clean(model(10)))return framePool(ctx,+pool[1],+move[1],+expect[1]);
  return 'Practice Python: use the supplied lab script or a socket example. Other Python is not executed.'
 }
 
@@ -7539,7 +7564,7 @@ function terminalRun(t,input,cleaned=false){
     out.push(pythonFixture(t,p.body,p.trace));
     if(raw.endsWith('\n'+p.end)){
      if(t.i===1)streamEdit(t,p.body,p.end,p.header);
-     else if(t.i===2||t.i===3||t.i===7)listEdit(t,p,out.at(-1));
+     else if(t.i===2||t.i===3||t.i===7||t.i===10)listEdit(t,p,out.at(-1));
      else if(!p.trace)udpEdit(t,p.body,p.end)
     }
    }

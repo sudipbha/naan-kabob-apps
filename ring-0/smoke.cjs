@@ -5702,4 +5702,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Twenty-four numbered frame errors select the first invalid move and stop before later moves without awarding lab credit.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(10,'lab',1);let t=activeTerm;
+ let build=(n,id,e)=>t.sample.replace('range(4)','range('+n+')').replace('move(src,dst,0)','move(src,dst,'+id+')').replace('== 4','== '+e);
+ for(let n of [1,4,16])for(let id of [0,n-1]){
+  let src=build(n,id,n);shellSubmit(src);assert.equal(t.replay.id,id);assert.equal(t.replay.pool,n);
+  assert.equal(t.fieldPrompt.code,src);assert.equal(src.slice(t.fieldPrompt.from,t.fieldPrompt.to),String(id));
+  for(let k=0;k<=6;k++)assert.equal(handoffMoment(t.replay,k).cells[0][1],id);
+  shellSubmit(build(n,n,n));assert.ok(!t.replay&&t.note.includes('outside'));assert.equal(t.fieldPrompt.label,'Edit frame ID');
+  shellSubmit(build(n,id,n+1));assert.ok(!t.replay&&t.note.includes('assertion'));assert.equal(t.fieldPrompt.label,'Edit expected pool size');
+  assert.equal(t.fieldPrompt.code.slice(t.fieldPrompt.from,t.fieldPrompt.to),String(n+1))
+ }
+ shellSubmit(build(17,1,17));assert.ok(!t.replay&&t.fieldPrompt.label==='Edit pool size');
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Python frame pools replay the chosen ID and isolate out-of-range IDs from ownership-count assertions.')
+ }
+
 `);
