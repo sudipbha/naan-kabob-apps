@@ -3960,4 +3960,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' high-byte comparisons leave the original script output intact and disable comparison on short captures.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),count=0;
+ openTerminal(5,'lab',1);let t=activeTerm;
+ for(let bound of [33,34])for(let ge of [true,false])for(let marker of [0,7,8,255]){
+  boundaryTrace(t,bound,ge,marker,true);
+  let html=boundaryTiles(t);
+  assert.equal(html.split('aria-pressed="true"').length,2);
+  for(let j=0;j<3;j++){
+   let n=33+j;
+   inspectGuard(j);let message=$('#guardMath').innerHTML;
+   assert.ok(message.includes('0–'+(n-1)));
+   if(n<bound+Number(ge))assert.ok(message.includes('before reading'));
+   else if(n===33)assert.ok(message.includes('rejects'));
+   else assert.ok(message.includes(marker===7?'→ DROP':'→ PASS'));
+   count++
+  }
+ }
+ modal.close();closeTerminal();assert.equal(before,JSON.stringify(capture()));
+ console.log(count+' guard explanations distinguish rejected reads, early returns and marker verdicts across 33–35 bytes.')
+ }
+
 `);

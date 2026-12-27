@@ -440,7 +440,9 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .orderRead button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--mint);background:#173d40}
 .memBytes button{background:#050b18;padding:4px;min-height:44px;min-width:44px;border-radius:6px;font:13px var(--mono)}
 .memBytes button[aria-pressed=true]{color:#07131c;background:var(--mint)}
-#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+.guardRead{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guardRead button.missing{background:#371d34;color:#ffd4dc}
+#guardMath,#wireMath,#memMath{display:block;margin:4px 0 8px;color:var(--mint);font:13px/1.55 var(--mono);overflow-wrap:anywhere}
 .wireDecode.readSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
 .readSplit strong{white-space:pre-wrap;overflow-wrap:anywhere}
 .readSplit .missing strong{text-decoration:line-through}
@@ -5864,14 +5866,31 @@ function boundaryTrace(t,bound,ge,marker,helper){
   'The 34-byte frame includes byte 33. '+(marker===7?'Marker 7 triggers DROP.':'Marker '+marker+' does not trigger DROP.');
  if(!helper)t.note+=' Simulated gate.o run.'
 }
+
+function guardMath(d,index){
+ let {n,actual}=d.cases[index],stop=d.ge?d.bound>=n:d.bound>n;
+ let reason=stop?'Return PASS before reading byte 33.':actual==='UNSAFE'?'Byte 33 is missing. The verifier rejects the program.':'Read byte 33. Marker '+d.marker+(d.marker===7?' matches 7':' differs from 7')+' → '+actual+'.';
+ return `${d.blocked&&index?'Prediction only · ':''}Valid indexes 0–${n-1}<br>${d.bound} ${d.ge?'≥':'&gt;'} ${n} is ${stop?'true':'false'}. ${reason}`
+}
+function inspectGuard(index){
+ let d=activeTerm?.boundary;
+ if(!d||inPause()||![0,1,2].includes(index))return;
+ for(let j=0;j<3;j++)$('#guardSize'+j).setAttribute?.('aria-pressed',String(j===index));
+ let math=$('#guardMath');
+ math.innerHTML=guardMath(d,index);
+ revealMath(modal,$('#guardSize'+index),math)
+}
 function boundaryTiles(t){
  let d=t.boundary;if(!d)return '';
- let cells=d.cases.map(({n,actual,expected})=>{
+ let pick=d.blocked?0:1;
+ let cells=d.cases.map(({n,actual,expected},j)=>{
   let good=actual===expected;
-  return `<span class="${good?'present':'missing'}">${n} B<strong>${actual}</strong>${good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</span>`
+  return `<button id="guardSize${j}" aria-pressed="${j===pick}" onclick="inspectGuard(${j})" class="${good?'present':'missing'}">${n} B<strong>${actual}</strong>${good?'✓':actual==='UNSAFE'?'No byte':'Need '+expected}</button>`
  }).join('');
- return `<span class="guardLabel">${d.blocked?'Model · blocked':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode">${cells}</span>`
+ return `<span class="guardLabel">${d.blocked?'Model · blocked':d.helper?'Model':'gate.o'} · p + ${d.bound} ${d.ge?'≥':'&gt;'} end · marker ${d.marker}</span><span class="wireDecode orderRead guardRead">${cells}</span><small>Tap a packet length to trace the guard</small><span id="guardMath">${guardMath(d,pick)}</span>`
 }
+
+
 function boundaryCompare(t){
  if(!t.boundary)return '';
  let next=t.boundary.bound===34&&!t.boundary.ge?'34 ge':'34 gt';
