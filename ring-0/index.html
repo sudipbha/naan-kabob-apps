@@ -7849,9 +7849,29 @@ function checkReturn(t,arg){
 
 
 
+
+ function requestMap(view){
+  let start=view.request,rows=view.rows;
+  let body=labelFX(180,17,'Requested bytes · no read performed',paleFX,14);
+  let summary=[];
+  for(let j=0;j<4;j++){
+   let byte=start+j,x=37+80*j;
+   body+=labelFX(x+38,38,byte,paleFX,14);
+   for(let [k,r] of rows.entries()){
+    let y=44+k*31,name=r.layout[Math.floor(byte/4)]||'Outside';
+    let col=name==='Outside'?badFX:name==='count'?mintFX:name==='flags'?goldFX:iceFX;
+    if(!j)body+=labelFX(18,y+18,r.build,paleFX,16);
+    body+=boxFX(x,y,76,25,col)+labelFX(x+38,y+18,name,col,14);
+    summary.push(`${r.build} byte ${byte} ${name}`)
+   }
+  }
+  return panelFX(body,'No read. '+summary.join(', ')+'.',46+31*rows.length)
+ }
+
  function fieldMap(view,name){
   let rows=view.rows;
-  if(rows.length!==2||view.invalid)return '';
+  if(view.invalid)return requestMap(view);
+  if(rows.length!==2)return '';
   let [a,b]=rows;
   let start=name?a.layout.indexOf(name):a.offset/4,end=name?b.layout.indexOf(name):b.offset/4;
   let from=a.layout[start],to=b.layout[end],match=from===to;
@@ -7957,7 +7977,7 @@ function layoutCompare(t){
   let n=Number(arg);
   if([0,4,8].includes(n))return usage;
   let {layouts}=labEngine(8,t.part,[]).model;
-  t.layoutView={rows:layouts.map((layout,i)=>({build:i?'B':'A',layout})),invalid:true};
+  t.layoutView={rows:layouts.map((layout,i)=>({build:i?'B':'A',layout})),invalid:true,request:n};
   let reason=n<0?'The offset starts before the structure.':
    n>=12?'The offset starts beyond the last byte.':
    n>8?'Four bytes would extend past the end.':

@@ -7391,4 +7391,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log(seen+' name-following diagrams distinguish relocation from fixed-offset reads without changing the command.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),n=0;
+ for(let p of [0,1]){
+  openTerminal(8,'lab',p);let t=activeTerm;
+  for(let k of [-999999,-4,-3,-2,-1,1,2,3,5,6,7,9,10,11,12,32,64,999999]){
+   shellSubmit('./read-field '+k);let v=t.layoutView,svg=fieldMap(v);
+   assert.ok(svg.includes('no read performed'));assert.equal(layoutHandoff(t),'');
+   for(let r of v.rows)for(let b=k;b<k+4;b++){
+    let expected=b<0||b>=12?'Outside':b<4?'id':(r.build==='A')===(b<8)?'count':'flags';
+    assert.ok(svg.includes(r.build+' byte '+b+' '+expected));n++
+   }
+  }
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log(n+' invalid byte positions show their actual fields or the structure boundary without simulating a successful read.')
+ }
+
 `);
