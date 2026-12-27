@@ -6803,6 +6803,15 @@ function secondShell(raw){
   return `<span class="wireDecode"><span>Payload<strong>${p.size} B</strong></span><span>+ ICMP${p.v6?'v6':''}<strong>${p.size+8} B</strong></span><span>+ IPv${p.v6?6:4}<strong>${p.total} B</strong></span></span>`
  }
 
+
+ function pingCompare(t){
+  let p=t.pingView;
+  if(!p||t.i!==0||t.kind!=='lab'||t.ns)return '';
+  if(p.paired)return `<button onclick="shellWrite('ip -s link show lo')">Inspect · ip -s link show lo</button>`;
+  let cmd=`ping -${p.v6?4:6} -c ${p.count} -s ${p.size} localhost`;
+  return `<button onclick="shellWrite('${cmd}')">Compare · ${cmd}</button>`
+ }
+
 function localPing(t,cmd){
  let m=pingArgs(cmd);
  if(!m)
@@ -6812,8 +6821,10 @@ return 'Practice ping uses loopback only. Try ping -c 1 127.0.0.1 or ping -6 -c 
  let times=[.036,.024,.030,.026,.034].slice(0,count),avg=times.reduce((a,b)=>a+b,0)/count;
  let dev=Math.sqrt(times.reduce((a,v)=>a+(v-avg)**2,0)/count);
  t.packets+=count*2;t.wire=(t.wire||0)+count*2*total;
- t.pingView={size,total,v6:m.v6};
+ let last=t.lastPing,paired=!!last&&last.v6!==m.v6&&last.size===size&&last.count===count;
+ t.lastPing=t.pingView={size,count,total,v6:m.v6,paired};
  t.note=(!m.count?'Practice stops after one reply. ':'')+`Each request and reply adds 8 ICMP${m.v6?'v6':''} bytes and ${m.v6?'40 IPv6':'20 IPv4'} bytes. ${count*2} packets add ${count*2*total} bytes to RX and TX each. Ping tests ICMP, not a UDP port. `+(t.kind==='lab'&&t.i===0?'Trace this challenge to check the app.':'Compare the RX and TX counts with ip -s link show lo.');
+ if(paired&&t.kind==='lab'&&t.i===0)t.note=`Same payload and count. IPv${m.v6?6:4} uses 20 bytes ${m.v6?'more':'less'} per packet. With replies, that’s ${count*40} bytes ${m.v6?'more':'less'} in each counter for this run. Counters add both runs. Ping cannot confirm UDP delivery.`;
  let lines=[`PING ${m.target} (${ip}) ${size}${m.v6?'':'('+total+')'} bytes of data.`];
  for(let j=0;j<count;j++)lines.push(`${size+8} bytes from ${ip}: icmp_seq=${j+1} ttl=64`+(size>=16?' time='+times[j].toFixed(3)+' ms':''));
  lines.push('',`--- ${m.target} ping statistics ---`,`${count} packets transmitted, ${count} received, 0% packet loss, time ${(count-1)*1000}ms`);
@@ -7183,7 +7194,7 @@ function terminalRun(t,input,cleaned=false){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.seenWorks=0;t.previousMetric=null;t.previousBurst=null;t.previousCounter=null;t.counterSample=null;t.lastPing=null;t.lastTrial=null;t.selectedTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(raw==='clear'){
   t.note=t.python?'Python is still open. Clear removes output only. Your sockets and queued data are unchanged.':t.launchNote??t.baseNote;
   return ''
@@ -7624,7 +7635,7 @@ function shellGuide(t){
  }
  let selection=t.udpPrompt||t.streamPrompt||t.fieldPrompt;
  if(!t.python){
-  let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,studyReturn(t),routeButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=streamHandoff(t)||gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?.ok?'Continue':'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+(currentLab===6&&currentTrial===t.part&&fieldResult?.ok?'Continue':t.part?'Count the events':'Reproduce the lost update');

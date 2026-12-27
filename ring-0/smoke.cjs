@@ -5280,4 +5280,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('45 simulated IPv6 ping variations match RX and TX byte deltas. Mixed families leave counters unchanged.')
  }
 
+
+ {
+ openTerminal(0,'lab');let t=activeTerm,saved=JSON.stringify([state,storage]);
+ for(let v of [4,6])for(let n of [1,3])for(let size of [0,56,1200]){
+  shellSubmit('reset');shellSubmit('ping -'+v+' -c '+n+' -s '+size+' localhost');
+  let alt='ping -'+(10-v)+' -c '+n+' -s '+size+' localhost';
+  assert.ok(shellGuide(t).split('</button>')[0].includes(alt));assert.ok(!t.pingView.paired);
+  shellSubmit(alt);assert.ok(t.note.includes((40*n)+' bytes '+(v===4?'more':'less')));
+  assert.ok(shellGuide(t).split('</button>')[0].includes('ip -s link show lo'));
+  shellSubmit('ip -s link show lo');assert.equal(pingCompare(t),'');
+ }
+ shellSubmit('ping -4 -c 1 localhost');shellSubmit('ping -6 -c 2 localhost');assert.ok(!t.pingView.paired);
+ shellSubmit('ping -4 -c 2 -s 0 localhost');assert.ok(!t.pingView.paired);
+ shellSubmit('reset');shellSubmit('ping -6 -c 2 -s 0 localhost');assert.ok(!t.pingView.paired);
+ modal.close();closeTerminal();assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Twelve matched echo pairs preserve count and payload. Unmatched runs never report a comparison.')
+ }
+
 `);
