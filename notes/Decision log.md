@@ -6,6 +6,19 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: a short code to link the phone
+
+The owner opened the game on his iPhone and saw no progress. Nothing was
+broken: the phone had never been linked. But linking meant getting a secret
+22-character code from the laptop onto the phone, and nobody does that.
+
+- **Now it's 8 characters** you can read off one screen and type on the other.
+  It works once and expires after ten minutes.
+- **The empty game asks.** A device with almost no progress shows "I already
+  play on another device" on Home.
+- **No account or password.** The game still can't know that two devices are
+  yours until you link them once.
+
 ## 2026-12-27 — RING-0: moving pictures and a Refresh button
 
 - **Eight cards now move.** A forklift drives three slots to show why p + 3 is
