@@ -5799,4 +5799,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Returning queue challenges distinguish excess capacity from lost events without grading untested settings.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);
+ for(let p of [0,1]){
+  let r=labEngine(5,p,[2]),art=plotLab(5,p,r,'idle'),line=labResumeLine(5,p,[2]);
+  assert.ok(r.problem&&!r.ok);
+  if(!p){
+   assert.ok(r.model.blocked&&r.view.includes('0 frames tested')&&!r.view.includes('✓'));
+   assert.ok(art.includes('UNSAFE')&&art.includes('Not run')&&!art.includes('>DROP<'));
+   assert.ok(line.includes('Load rejected')&&line.includes('byte 33'))
+  }else{
+   assert.ok(!r.model.blocked&&r.view.includes('✓')&&art.includes('>DROP<'));
+   assert.ok(line.includes('34-byte')&&line.includes('equality'))
+  }
+  let pending=labEngine(5,p,[2,1]),fixed=labEngine(5,p,[2,1,2]);
+  assert.ok(!pending.model.blocked&&!pending.model.tested);assert.ok(labResumeLine(5,p,[2,1]).includes('Run tests'));
+  assert.ok(fixed.ok&&!fixed.model.blocked&&fixed.view.includes('✓'));assert.equal(labResumeLine(5,p,[2,1,2]),'')
+ }
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 06 artwork, Continue and feedback distinguish a blocked load from one incorrect exact-fit decision.')
+ }
+
 `);

@@ -1606,10 +1606,11 @@ function labEngine(i,stage,taps,practiceCounter=false){
    let actual=(eq?bound>=n:bound>n)?'PASS':n<=33?'UNSAFE':p[33]===7?'DROP':'PASS';
    return {n,v,actual,pass:actual===(n>=34&&v===7?'DROP':'PASS')}
   });
+  let blocked=last===2&&out.some(t=>t.actual==='UNSAFE');
   ok=last===2&&out.every(t=>t.pass);
-  view=lineBox('if (p + '+bound+' '+(eq?'>=':'>')+' end) return PASS;','return p[33] == 7 ? DROP : PASS;')+(last===2?lineBox(...out.map(t=>(t.pass?'✓ ':'× ')+t.n+' B   '+(t.n>33?'value '+t.v:'no byte')+'   '+t.actual)):chips(['33 B','34 B','35 B','34 B · 8']));
-  if(last===2)say(ok?'All four fixtures pass.':eq?'The exact-fit frame was passed instead of dropped. Check equality.':'Length 33 would allow a read past the end. Increase the minimum length.',!ok);
-  model={eq,bound,out,tested:last===2};choose([...(b?['Use >=','Use >']:['Length 33','Length 34']),'Run tests'],b?+!eq:bound-33);break
+  view=lineBox('if (p + '+bound+' '+(eq?'>=':'>')+' end) return PASS;','return p[33] == 7 ? DROP : PASS;')+(blocked?lineBox('Load rejected · 0 frames tested','33 B → valid indexes 0–32','Reading byte 33 would be unsafe.'):last===2?lineBox(...out.map(t=>(t.pass?'✓ ':'× ')+t.n+' B   '+(t.n>33?'value '+t.v:'no byte')+'   '+t.actual)):chips(['33 B','34 B','35 B','34 B · 8']));
+  if(last===2)say(ok?'All four fixtures pass.':eq?'The exact-fit frame was passed instead of dropped. Check equality.':'Load rejected. A 33-byte frame ends at index 32. Increase the minimum length before reading byte 33.',!ok);
+  model={eq,bound,out,blocked,tested:last===2&&!blocked};choose([...(b?['Use >=','Use >']:['Length 33','Length 34']),'Run tests'],b?+!eq:bound-33);break
  }
 
 
@@ -2079,7 +2080,7 @@ function plotLab(i,t,r,event){
   at(180,19,'Guard  ·  p + '+m.bound+' '+(m.eq?'≥':'>')+' end',g);
   m.out.forEach((z,j)=>{
    let y=38+28*j,fit=z.n>=34;
-   body+=F(33,y+8,z.n+' B')+B(65,y-5,121+(z.n-33)*18,17,h,'#142d43',3)+B(189,y-5,15,17,fit?g:e,'#182036',2)+F(196,y+8,fit?z.v:'×',fit?g:e,12)+M(F(282,y+8,m.tested?z.actual:'?',m.tested?z.pass?p:e:h),-24,0,65*j)
+   body+=F(33,y+8,z.n+' B')+B(65,y-5,121+(z.n-33)*18,17,h,'#142d43',3)+B(189,y-5,15,17,fit?g:e,'#182036',2)+F(196,y+8,fit?z.v:'×',fit?g:e,12)+M(F(282,y+8,m.blocked?j?'Not run':'UNSAFE':m.tested?z.actual:'?',m.blocked&&!j?e:m.tested?z.pass?p:e:h),-24,0,65*j)
   });break
  }
  case 6:{
@@ -2576,7 +2577,7 @@ function labResumeLine(i,t,taps){
  case 2:return `Your four-byte read starts at ${m.off}. ${r.problem?'Adjust the '+(t?'mapping':'offset')+' and test again.':'Tap Read 4 bytes to test the page boundary.'}`;
  case 3:return r.problem?'Check the field position and byte order before decoding again.':`${t?'Offset '+m.off:m.n+' bytes'} · ${m.little?'little':'big'}-endian. Tap Decode to inspect the field.`;
  case 4:return m.imm!==2?'Set R0 to the PASS action, then load the new instruction.':m.loaded===2?'PASS is loaded. Tap Test run to check the frames.':'The instruction changed. Load it before testing.';
- case 5:return r.problem?'A frame failed. Adjust the guard and run the boundary tests again.':`${last} selected. Run tests to check the exact fit.`;
+ case 5:return m.blocked?'Load rejected. Increase the minimum length to protect byte 33, then tap Run tests.':r.problem?'The 34-byte frame passed when it should drop. Check equality, then tap Run tests.':`${last} selected. Run tests to check the exact fit.`;
  case 6:
   if(t)return `CPU 0 has ${m.slots[0]} of 2 events, CPU 1 has ${m.slots[1]} of 3. ${m.slots[0]>2||m.slots[1]>3?'Undo the extra events.':m.slots[0]===2&&m.slots[1]===3?'Sum the slots now.':'Complete both counts before adding.'}`;
   if(m.shared!==10&&m.reg.some(v=>v!==10))return 'A write came too early. Restart and let both CPUs read before either writes.';
