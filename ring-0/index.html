@@ -5833,7 +5833,7 @@ function labConsole(i,kind='lab',part=0,x=0,y=0){
    note=(actual?'Replay your order. ':'Try two example pairs. ')+'AB runs A first. BA runs B first. This simulated helper accepts up to four pairs.'
   }
  }
- return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],udpStats:{UdpInDatagrams:0,UdpNoPorts:0,UdpOutDatagrams:0},packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
+ return {kind,i,part,x,y,net,action,bound,note,baseNote:note,files,prompts:[...new Set(prompts.filter(Boolean))],sample,history:[],udpSample:null,udpStats:{UdpInDatagrams:0,UdpNoPorts:0,UdpOutDatagrams:0},packets:0,marker:7,repeat:1,guard:i!==4,counter:i===6,exact,python:null,pending:null}
 }
 
 
@@ -6618,16 +6618,33 @@ function routeButton(t){
 }
 
 
- function udpStats(t,cmd){
+ 
+ function udpDelta(t,counts){
+  let old=t.udpSample;
+  t.udpSample={...counts};
+  let {UdpOutDatagrams:sent,UdpNoPorts:miss,UdpInDatagrams:read}=Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,v-(old?.[k]||0)]));
+  t.udpView={sent,miss,read};
+  let start=old?'Since your last full check':'Since terminal reset';
+  let info=miss?'A send reached a closed port. '+(t.python?'Compare the destination with ss -lun.':'Compare the port in sendto with the port in bind.'):read?'Each read counted one datagram, even if the buffer cut it short.':sent?(t.python?'A send succeeded. Check ss -lun for queued messages before reading.':'The script sent data without consuming a datagram. Check its receive call.'):'Send or read a UDP message, then run nstat -az again.';
+  t.note=start+' · '+info+(old?' The terminal lists totals.':'')
+ }
+ function udpDeltaTiles(t){
+  if(!t.udpView)return '';
+  let {sent,miss,read}=t.udpView;
+  return '<span class="netRead wireDecode">'+[['Sent',sent],['No port',miss],['Read',read]].map(([k,v])=>`<span class="${!v?'idle':k==='No port'?'missing':'present'}">${k}<strong>+${v}</strong></span>`).join('')+'</span>'
+ }
+
+function udpStats(t,cmd){
   let [,flags,...keys]=cmd.split(/\s+/),counts=t.udpStats;
   if(!['-az','-za'].includes(flags)||keys.some(k=>!Object.hasOwn(counts,k)))return 'Practice counters: try nstat -az UdpNoPorts or nstat -az for all three UDP counters.';
   let seen=counts.UdpNoPorts;
   t.note='UDP totals since terminal reset. '+(seen?seen+' send'+(seen===1?'':'s')+' reached a closed port. A later success does not erase that count.':'No closed ports hit so far. Out counts sends. In counts datagrams consumed, even with a short read.');
+  if(!keys.length)udpDelta(t,counts);
   return ['#kernel',...Object.entries(counts).filter(([k])=>!keys.length||keys.includes(k)).map(([k,v])=>k.padEnd(22)+String(v).padStart(5)+'   0.0')].join('\n')
  }
 
 function terminalLine(t,line){
- t.pingView=null;t.routeView=null;t.nextRoute='';t.nextTable=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.nextTable=false;
  let cmd=line.trim().replace(/^(\$ |sudo )/,'').replace(/\s*&&\s*$/,'').trim(),m;
  if(!cmd||cmd.startsWith('#'))return '';
  if(cmd==='help')return ['Available here',...t.prompts.map(p=>p.split('\n')[0]),'ip -br addr   ip addr show dev lo   ip -4 addr   ip -6 addr','ip -br link   ip -s link show lo   ip route   ip route show table local   pwd   ls   uname -r','ip route get 127.0.0.1   ping -c 1 127.0.0.1   ss -lun   ss -xan','python3   exit()   clear   reset   help','Insert a sample for a full script. Only the lab subset runs.'].join('\n');
@@ -6786,11 +6803,11 @@ function pastedCommand(t,input){
 function terminalRun(t,input,cleaned=false){
  if(!cleaned)input=pastedCommand(t,input);
  if(input===null)return 'Paste commands without output. Nothing ran.';
- if(!t.python||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
+ if(!t.python||t.udpView||t.pingView||t.repair||t.showNet||t.layoutView||t.replay||t.boundary||t.program||t.memory||t.decoded||t.readSplit)t.note=t.launchNote??t.baseNote;
  t.udpSend=null;t.fieldPrompt=null;t.streamEnd=null;t.streamPrompt=null;t.missedPort=null;t.udpPrompt=null;
  t.readSplit=null;
  t.repair=null;
- t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
+ t.udpView=null;t.pingView=null;t.routeView=null;t.nextRoute='';t.showNet=false;t.pingOK=false;
  t.layoutView=null;
  t.selectedTrial=t.replay?.saved?null:t.replay?.trials?.[t.replay.at]??null;
  t.replay=null;
@@ -7374,7 +7391,7 @@ function shellSubmit(command){
  if(raw.trim()==='clear'||raw.trim()==='reset')log.textContent=output;
  else log.textContent=(log.textContent+'\n'+prompt+' '+raw+(output?'\n'+output:'')).slice(-18000);
  ps.textContent=t.pending?'>':t.python?'>>>':'student@ring0:~/ring0$';
- $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
+ $('#shellNote').innerHTML=t.pending?esc('Continue the block. Finish with '+t.pending.end+' on a line by itself.'):duplexTiles(t)+udpSendTiles(t)+udpDeltaTiles(t)+pingTiles(t)+routeTiles(t)+networkTiles(t)+layoutTiles(t)+boundaryTiles(t)+programTiles(t)+decodeTiles(t)+memoryTiles(t)+splitTiles(t)+queuePanel(t)+esc(t.note);
  t.followLog=true;log.scrollTop=log.scrollHeight;
  if(!command&&!matchMedia('(pointer: coarse)').matches)box.focus({preventScroll:true});
  showShellWork(true)

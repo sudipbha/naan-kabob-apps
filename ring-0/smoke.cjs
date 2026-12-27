@@ -4555,4 +4555,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('UDP statistics separate a closed port from a queued datagram, peek and short read across Python sessions.')
  }
 
+
+ {
+ openTerminal(0,'lab');let t=activeTerm,code=t.prompts[0],run=cmd=>shellSubmit(cmd);
+ let delta=(sent,miss,read)=>{
+  run('nstat -az');assert.equal(t.udpView.sent,sent);assert.equal(t.udpView.miss,miss);assert.equal(t.udpView.read,read);
+  assert.ok($('#shellNote').innerHTML.includes('No port<strong>+'+miss))
+ };
+ let wrong=code.split('sendto');wrong[1]=wrong[1].replace('9000','8000');
+ delta(0,0,0);run(wrong.join('sendto'));delta(1,1,0);run(code);run('nstat -az UdpNoPorts');
+ assert.equal(udpDeltaTiles(t),'');delta(1,0,1);assert.equal(t.udpStats.UdpNoPorts,1);delta(0,0,0);
+ run('reset');delta(0,0,0);assert.ok(t.note.includes('Since terminal reset'));modal.close();closeTerminal();
+ console.log('Lab 01 wrong-port trace, correction and reset show UDP differences without filtered reads moving the baseline.')
+ }
+
 `);
