@@ -3567,4 +3567,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Terminal Back passively restores a newer lab read or solve without consuming a tap, changing the draft early or writing a save.')
  }
 
+
+ {
+ let tested=0;
+ for(let w=12;w<52;w++)for(let j=1;j<=3;j++){
+  let job=pathJob(w,j);
+  if(job.kind!=='rig'||job.part>1)continue;
+  let i=job.index,b=job.part,k='draft'+receipt(w,j),draft='draft'+b;
+  trail=job;
+  let first=strategies[i].split(' ')[0].split('').map(Number);
+  state.research=b?{[i]:{level:1,time:80,v0:first}}:{};state.quests={};save();
+  openRig(i,b);openTerminal(i,'rig',b,rx,ry);shellWrite('./experiment 1 1');
+  let other=JSON.parse(storage[key]);
+  if(w>=36)other.quests[k]={time:Date.now()+100,values:[1,1]};
+  else other.research[i]={level:0,...other.research[i],time:Date.now()+100,[draft]:[1,1]};
+  if((w+b)%2){Object.assign(state,reconcile(capture(),other));storeState()}
+  else{storage[key]=JSON.stringify(other);receiveDeviceEvent({key,newValue:storage[key]})}
+  assert.equal($('#shellBox').value,'./experiment 1 1');
+  assert.equal(rx,0);assert.equal(ry,0);
+  let disk=storage[key];modal.close();modal.onclose();
+  assert.equal(rx,1);assert.equal(ry,1);assert.equal(storage[key],disk);
+  assert.ok(main.innerHTML.includes('Newer settings restored'));tested++
+ }
+ assert.equal(tested,80);pathHome();
+ console.log('All 80 guided experiment controls refresh on terminal return without rewriting a newer checkpoint.')
+ }
+
 `);

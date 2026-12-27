@@ -4712,7 +4712,13 @@ let visibleLabStamp='';
 function labStamp(checkpoint){return checkpoint?(checkpoint.time||0)+'/'+checkpoint.taps.join():''}
 
 function resumeTerminalLab(t){
- if(t?.kind!=='lab'||screen!=='labs'||currentLab!==t.i||currentTrial!==t.part||!main.querySelector('#labActive')||inPause()||modal.open)return;
+ if(!t||screen!=='labs'||inPause()||modal.open)return;
+ if(t.kind==='rig'&&t.i===ri&&t.part===rb&&rb<2&&trail?.kind==='rig'&&main.querySelector('#rigLive')){
+  readHomeCheckpoint();
+  restoreRigControls();
+  return
+ }
+ if(t.kind!=='lab'||currentLab!==t.i||currentTrial!==t.part||!main.querySelector('#labActive'))return;
  readHomeCheckpoint();
  let prior=restoring;
  try{
@@ -7773,6 +7779,9 @@ function openRig(i,view){
 function newerRig(){
  if(trail?.kind!=='rig'||rb>=2)return false;
  try{if(localStorage.getItem(key)!==lastLocal)storeState()}catch{}
+ return restoreRigControls()
+}
+function restoreRigControls(){
  let [a,b]=experimentDraft(trail)||[0,0];
  if(a===rx&&b===ry)return false;
  rx=a;ry=b;rFeedback='Newer settings restored. Check both controls before you continue.';rWrong=-1;drawRig();return true
