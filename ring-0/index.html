@@ -5278,7 +5278,7 @@ function captureRead(reads,s,n,peek,chunk,remainder,sourceCall){
 
  let key=peek?'Kept':udp?'Lost':'Left';
  let cells=[['Asked',n+' B'],[peek?'Peek':eof?'EOF':'Read · '+size+' B',size?preview(chunk):"b''"],[key+' · '+remainder.length+' B',remainder?preview(remainder):'—',udp&&!peek&&!!remainder]];
- reads.push({cells,caption,sourceCall,kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':chunk==='KE'||chunk==='RNEL'?chunk:null),fd:s.fd});
+ reads.push({cells,caption,sourceCall,kernelQueue:!udp&&!peek&&(s.peer.closed||s.peer.shut)&&chunk.length+remainder.length===6&&chunk+remainder==='KERNEL',simpleStream:!udp&&!peek&&n>0,streamPart:!udp&&!peek&&(eof?'EOF':['KE','RNEL','KER','NEL'].includes(chunk)?chunk:null),fd:s.fd});
 }
 
 function socketPython(ctx,source,trace=false,interactive=false){
@@ -7570,6 +7570,11 @@ function terminalLine(t,line){
 
  function streamHandoff(t){
   if(!t.streamPrompt?.matched||t.python||t.pending)return '';
+  if(!t.part){
+   let r=currentLab===1&&currentTrial===0&&fieldResult;
+   if(!r)return 'Return to challenge';
+   return 'Back to Lab 02 · '+(r.ok?'Continue':r.problem?'Retry the missed read':r.model.read.length?'recv(3) for NEL':'recv(3) for KER')
+  }
   return streamReturnLabel()
  }
  function streamReturnLabel(){
@@ -7633,8 +7638,19 @@ function streamEdit(t,body,end,header){
  let range=streamReadRange(rows[at],name),from=[header,...rows.slice(0,at)].join('\n').length+1+range.start;
  t.streamPrompt={code,line:at+2,from,to:from+range.length,label};
  let reads=t.replay?.reads;
+
+ if(!t.part&&reads?.[0]?.kernelQueue&&reads[1]?.fd===reads[0].fd&&reads[0].streamPart==='KER'&&reads[1].streamPart==='NEL'){
+  let drained=reads.length===2&&t.streamEnd.drained;
+  let checked=reads.length===3&&t.streamEnd.eof&&reads[2].fd===reads[0].fd;
+  if(drained||checked){
+   t.streamPrompt.matched=true;
+   t.note='KER + NEL accounts for all six bytes in Challenge 1. '+(checked?'The extra read also confirmed EOF.':'The extra EOF check is optional here. Challenge 2 needs it.');
+   reads[1].caption='All six bytes arrived in two reads. The queue is empty. An extra read can confirm EOF.'
+  }
+ }
+
  if(t.part===1&&t.streamEnd.eof&&reads?.length===3&&reads.every((r,i)=>r.fd===reads[0].fd&&r.streamPart===['KE','RNEL','EOF'][i]))t.streamPrompt.matched=true;
- if(!retry&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
+ if(!retry&&!t.streamPrompt.matched&&t.streamEnd.drained)t.note+=' Insert the extra read, then run the script from the start.'
 }
 
 function udpEdit(t,body,end){

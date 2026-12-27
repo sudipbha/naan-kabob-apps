@@ -6110,4 +6110,27 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Terminal fallback has a hidden-state CSS rule that overrides button display styles.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult];
+ currentLab=1;currentTrial=0;
+ openTerminal(1,'lab',0);let t=activeTerm,cmd=t.prompts[0],nl=String.fromCharCode(10);
+ for(let [seq,label] of [[[],'recv(3)'],[[2],'recv(3)'],[[0],'Retry'],[[2,2],'Continue']]){
+  fieldResult=labEngine(1,0,seq);
+  for(let header of [cmd,cmd.slice(cmd.indexOf('python3'))]){
+   shellSubmit(header);
+   assert.ok(shellGuide(t).split('<details')[0].includes(label)&&$('#shellReturn').hidden);
+   assert.ok(t.note.includes('optional')&&shellGuide(t).includes('Insert EOF check'));
+   shellSubmit(t.streamPrompt.code);assert.ok(t.note.includes('confirmed EOF')&&streamHandoff(t).includes(label));
+   shellSubmit('ss -xan');assert.ok(streamHandoff(t).includes(label))
+  }
+ }
+ for(let wrong of [cmd.replace('KERNEL','KERNEX'),cmd.replace('recv(3)','recv(4)'),cmd.replace('recv(3)','recv(3, socket.MSG_PEEK)'),cmd.replace(nl+'PY',nl+'print(b.recv(0))'+nl+'PY')]){
+  shellSubmit(wrong);assert.ok(!streamHandoff(t))
+ }
+ modal.close();closeTerminal();[currentLab,currentTrial,fieldResult]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log('KER and NEL finish the first stream rehearsal, with optional EOF and stage-specific return labels.')
+ }
+
 `);
