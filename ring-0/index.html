@@ -397,6 +397,11 @@ header .bar nav{order:0;width:auto;gap:6px;margin:0}header .bar nav button{min-h
 .out .cardCount{margin-top:7px}
 .wayInfo{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 15px;font-size:14px;color:#d1dcf2}
 .journey small,.wayNext small{font-size:14px;color:#adc0de;line-height:1.4}
+.journey .proofFacts{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.journey #proofQuestion{font-size:clamp(20px,4.3vw,26px);line-height:1.25;overflow-wrap:anywhere}
+.proofEntry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));align-items:stretch;gap:8px}
+.proofEntry button.primary{margin:0;padding:10px 8px;min-height:50px}
+#wayHint:empty{margin:0;min-height:0}
 .journey select,.journey input{font-size:16px;max-width:100%;min-width:0;width:100%;min-height:50px;padding:12px;background:#10162a;border:1px solid #445476;color:white;border-radius:10px}
 .wayRow{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:50px;border-bottom:1px solid #32425f;padding:10px 0}
 .wayRow:disabled{opacity:.6}
@@ -3936,6 +3941,13 @@ function staleProof(){
  return true
 }
 
+
+function proofPrompt(prompt){
+ let split=prompt.lastIndexOf('. ',prompt.indexOf('?'));
+ if(split<0||prompt.length<95)return `<h1 id="proofQuestion">${esc(prompt)}</h1>`;
+ return `<p class="proofFacts">${esc(prompt.slice(0,split+1))}</p> <h1 id="proofQuestion">${esc(prompt.slice(split+2))}</h1>`
+}
+
 function openProof(now=Date.now()){
  refreshCheckpoint();
  let {w,j}=trail,p=proof(w,j),n=p.n||0;
@@ -3946,9 +3958,9 @@ function openProof(now=Date.now()){
  let delayed=!!(j===4&&p.first&&!p.learned&&now-p.first>=delayPath);
  let [prompt,answer,hint,trace]=delayed?transferCheck(w,n):proofTask(w,j,n);
  liveCheck={w,j,n,prompt,answer,hint,delayed,trace,version:proofVersion(w,j)};
- main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span><h1>${esc(prompt)}</h1>
- <form class="stack" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
- <input aria-label="Your answer" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
+ main.innerHTML=`<section class="journey deck stack"><span class="label">${j===0?'Prediction':delayed?'From memory':'New example'} · ${esc(trail.topic)}</span>${proofPrompt(prompt)}
+ <form class="stack proofEntry" onsubmit="event.preventDefault();judgeProof(this.elements[0].valueAsNumber)">
+ <input aria-label="Your answer" aria-describedby="proofQuestion" type="number" inputmode="${answer<0?'text':'numeric'}" step="1" required placeholder="Enter a number">
  <button class="primary">Check answer</button></form>
  <button class="secondary" onclick="hintProof(this)">Hint${j===4?' · practice only':''}</button><p id="wayHint" role="status"></p>
  <small>${j===0?esc(trail.why):'A hint helps you practise. To learn this topic, solve a fresh example without help and pass a different one at least 72 hours later.'}</small></section>`

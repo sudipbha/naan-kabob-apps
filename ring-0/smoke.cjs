@@ -2691,4 +2691,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 38 publication checks exclude discard bytes and stop on the first busy record in 476 ordered traces.')
  }
 
+
+ {
+ let separated=0;
+ for(let w=0;w<52;w++)for(let n=0;n<24;n++)for(let task of [proofTask(w,0,n),challengeFor(w,n),transferCheck(w,n)]){
+  let q=task[0],html=proofPrompt(q);
+  assert.equal(html.replace(/<[^>]+>/g,''),esc(q));
+  assert.ok(html.includes('id="proofQuestion"')&&!html.includes('role="img"'));
+  if(html.includes('proofFacts'))separated++;
+  if(w>=36&&q===challengeFor(w,n)[0])assert.ok(html.includes('proofFacts'))
+ }
+ assert.ok(separated>1000);
+ state.quests={};save();trail=pathJob(45,4);openProof();
+ assert.ok(main.innerHTML.includes('aria-describedby="proofQuestion"')&&main.innerHTML.includes('proofEntry'));
+ let q=liveCheck.prompt;judgeProof(-1);assert.ok(main.innerHTML.includes('Next →'));
+ openProof();assert.ok(q!==liveCheck.prompt);
+ console.log('Research questions separate setup from the decision and preserve every word across 3744 prompt checks.')
+ }
+
 `);
