@@ -5537,4 +5537,23 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Lab 07 batch replay reconciles PASS, DROP and total calls across 12 harness configurations and fresh runs.')
  }
 
+
+ {
+ let saved=JSON.stringify([state,storage]);openTerminal(6,'lab');let t=activeTerm;
+ shellSubmit(t.sample.replace('frame[33] = 7','frame[33] = 8').replace('34 > end','34 >= end'));
+ let p=t.fieldPrompt;assert.equal(p.code.slice(p.from,p.to),'1');assert.ok(p.code.includes('frame[33] = 8'));
+ editSocketLine();let box=$('#shellBox');box.value=p.code.slice(0,p.from)+'17'+p.code.slice(p.to);shellSubmit();
+ assert.equal(t.repeat,17);assert.equal(t.marker,8);assert.ok(!t.exact);assert.equal(t.replay.reads[2].cells[0][1],51);
+ let cmd=t.fieldPrompt.code.split('EOF'+String.fromCharCode(10)+'cc -O2')[0]+'EOF';
+ shellSubmit(cmd.replace('.repeat = 17','.repeat = 4'));assert.equal(t.objectStep[0],'Rebuild runner');
+ shellSubmit('sudo ./run');assert.equal(t.repeat,17);assert.ok(t.note.includes('still uses repeat 17'));
+ shellSubmit(t.objectStep[1]);assert.equal(t.repeat,4);assert.equal(t.objectStep[0],'Run three sizes');
+ shellSubmit(t.objectStep[1]);assert.equal(t.replay.reads[2].cells[2][1],12);
+ shellSubmit(t.sample.split('cat > run.c')[0].trim());assert.equal(t.objectStep[0],'Rebuild gate.o');
+ shellSubmit(t.objectStep[1]);assert.ok(t.exact);assert.equal(t.objectStep[0],'Run three sizes');
+ shellSubmit('reset');assert.ok(!t.fieldPrompt&&!t.objectStep);modal.close();closeTerminal();
+ assert.equal(JSON.stringify([state,storage]),saved);
+ console.log('Lab 07 repeat editing preserves marker and guard, distinguishes stale runner and stale gate, and restores fresh totals.')
+ }
+
 `);

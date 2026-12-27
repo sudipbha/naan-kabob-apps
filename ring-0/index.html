@@ -6504,7 +6504,32 @@ function inspectRegister(index){
   }
  }
 
+
+ function harnessGuide(t,raw){
+  if(t.kind!=='lab'||t.i!==6||t.pending||t.python)return;
+  let cc='cc -O2 -Wall run.c -lbpf -lelf -lz -o run';
+  let last=raw.split('\n').at(-1).trim();
+  if(!['EOF','cat run.c','cat gate.c','sudo ./run','./run',cc].includes(last)&&!last.startsWith('clang -target bpf '))return;
+  let src=t.files.get('run.c'),gate=t.files.get('gate.c');
+  let repeat=Number(src.match(/\.repeat = (\d+)/)?.[1]),marker=Number(src.match(/frame\[33\] = (\d+)/)?.[1]);
+  if(gate.includes('>= end')===t.exact){
+   t.note='The compiled guard differs from gate.c. Rebuild gate.o to use the edited packet check.';
+   t.objectStep=['Rebuild gate.o','clang -target bpf -O2 -g -c gate.c -o gate.o']
+  }else if(repeat!==t.repeat||marker!==t.marker){
+   t.note=`run.c sets repeat ${repeat}, marker ${marker}. The compiled runner still uses repeat ${t.repeat}, marker ${t.marker}. Rebuild the runner to apply the edit.`;
+   t.objectStep=['Rebuild runner',cc]
+  }else if(t.replay?.unit==='Batch'||last==='cat run.c'){
+   let code="cat > run.c <<'EOF'\n"+src.trim()+"\nEOF\n"+cc+" &&\nsudo ./run";
+   selectLabValue(t,code,/\.repeat = (\d+)/,'Edit repeat count · 1–999');
+   if(last==='cat run.c')t.note='The runner tests three sizes. Predict the call count before changing .repeat.'
+  }else{
+   t.note=`Ready to test three sizes with ${repeat} runs each. How many calls will the map record?`;
+   t.objectStep=['Run three sizes','sudo ./run']
+  }
+ }
+
 function objectGuide(t,raw){
+  if(t.i===6)return harnessGuide(t,raw);
   if(t.kind!=='lab'||![4,5].includes(t.i)||t.pending||t.python)return;
   let source=t.files.get('gate.c').includes('return XDP_DROP')?1:2;
   let action=v=>v===1?'DROP':'PASS';
