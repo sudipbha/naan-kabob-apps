@@ -6841,14 +6841,23 @@ function interfaceReport(t,cmd){
  let kind=words.shift(),link=kind==='link'||kind==='l';
  if(!link&&!['a','addr','address'].includes(kind))return;
  if(['list','show','sh','ls'].includes(words[0]))words.shift();
- if(words[0]==='dev'){
-  words.shift();
-  if(!words.length)return 'Device name required. Try ip addr show dev lo.'
+ let only,active=false,scope;
+ while(words.length){
+  let token=words.shift();
+  if(token==='up'){active=true;continue}
+  if(token==='scope'&&!link){
+   scope=words.shift();
+   if(!['host','global','link'].includes(scope))return 'Try scope host, scope link or scope global.';
+   continue
+  }
+  if(token==='dev'){
+   token=words.shift();
+   if(!token)return 'Device name required. Try ip addr show dev lo.'
+  }
+  if(only||['set','add','del','delete','flush','help'].includes(token)||!/^[\w.-]+$/.test(token))return;
+  only=token
  }
- let only=words.shift(),active=only==='up';
- if(active)only=null;
- if(words.length||['set','add','del','delete','flush','help'].includes(only))return;
- if(only&&!/^[\w.-]+$/.test(only))return;
+
  let devices=t.ns?['lo']:['lo','eth0'];
  if(only&&!devices.includes(only)){
   t.note='Use ip -br link to see the interfaces in this network namespace.';
@@ -6864,6 +6873,7 @@ function interfaceReport(t,cmd){
   let mac=local?'00:00:00:00:00:00':'02:00:00:00:00:10';
   let v4=local?'127.0.0.1/8':'192.0.2.10/24',v6=local?'::1/128':'';
   let addresses=down?[]:[family===6?'':v4,family===4?'':v6].filter(Boolean);
+  if(scope&&(scope!==(local?'host':'global')||!addresses.length))continue;
   if(!link&&family&&!addresses.length)continue;
   if(brief){
    out.push((name.padEnd(10)+status.padEnd(10)+(link?mac+' <'+flags+'>':addresses.join(' '))).trimEnd());
@@ -6881,6 +6891,7 @@ function interfaceReport(t,cmd){
    for(let side of ['RX','TX'])out.push(side+': '+'bytes'.padStart(bw-4)+' '+'pkts'.padStart(pw)+' err drop',String(bytes).padStart(bw)+' '+String(packets).padStart(pw)+'   0    0')
   }
  }
+ if(scope)t.note=!out.length?'No matching addresses here. Try ip -br addr to remove the filters.':scope==='host'?'Scope host means the address is local to this machine. Compare with ip -br addr scope global.':'Scope global can reach beyond this host. It does not guarantee internet access. Compare with ip -br addr scope host.';
  return out.join('\n')
 }
 
@@ -6979,7 +6990,7 @@ function terminalLine(t,line){
   if(cmd==='ip -br addr'&&!t.ns)t.nextRoute='127.0.0.1';
   let result=interfaceReport(t,cmd);
   if(result!==undefined)return result;
-  return 'Practice ip: try ip -br addr, ip addr show dev lo, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
+  return 'Practice ip: try ip -br addr, ip addr show dev lo, ip addr scope host, ip -4 addr, ip -6 addr, ip -s link show lo or ip route.'
  }
  if(inspectSockets(cmd))return socketListing(t,cmd);
  if(cmd==='python'||cmd==='python3'){t.python=freshSockets();return 'Python 3.12.3 (simulated socket subset)\nType exit() to return to the shell.'}

@@ -5196,4 +5196,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Four receive and loader sequence puzzles reveal each confirmed stage without exposing future choices.')
  }
 
+
+ {
+ openTerminal(0,'lab');let t=activeTerm,save=JSON.stringify(state);
+ shellSubmit('clear');shellSubmit('ip -br addr show scope host');let out=$('#shellLog').textContent;
+ assert.ok(out.includes('127.0.0.1/8')&&out.includes('::1/128')&&!out.includes('192.0.2.10'));
+ assert.ok(t.note.includes('host'));
+ let net=interfaceReport(t,'ip -4 addr show scope global up dev eth0');
+ assert.ok(net.includes('192.0.2.10/24')&&!net.includes('127.0.0.1'));
+ for(let q of ['ip -6 addr scope global','ip addr show dev lo scope global','ip a scope link']){
+  assert.equal(interfaceReport(t,q),'');assert.ok(t.note.includes('No matching'))
+ }
+ assert.ok(interfaceReport(t,'ip a scope garbage').includes('Try scope'));
+ t.ns='blue';assert.equal(interfaceReport(t,'ip a up dev lo scope host'),'');
+ t.up=true;assert.ok(interfaceReport(t,'ip -br -6 a scope host').includes('::1/128'));
+ assert.equal(JSON.stringify(state),save);modal.close();activeTerm=null;
+ console.log('Address scope, device and family filters passed.')
+ }
+
 `);
