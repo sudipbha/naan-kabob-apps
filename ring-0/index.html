@@ -4039,8 +4039,56 @@ function hintProof(button){
  button.disabled=true;$('#wayHint').textContent=hint
 }
 
+
+function executionFeedback(t,v){
+ let {a,b}=t;
+ switch(t.kind){
+ case 'runs':{
+  let {dropped,passed,groups,early}=t;
+  if(early&&v===early+passed+dropped)return 'That includes frames from before attachment. Count only frames that reached the attached program.';
+  if(groups>1&&v===passed+dropped)return 'That counts one batch. The same work repeats in every batch.';
+  if(v===passed*groups)return 'That counts PASS frames. A DROP verdict also requires the program to run.';
+  if(v===dropped*groups)return 'That counts DROP frames. The program also ran to issue each PASS.'
+  break
+ }
+ case 'range':{
+  let end=a+b;
+  if(end===t.available){
+   if(v===end-1)return `${v} is the last byte in the packet. The entire ${b}-byte field must fit from its starting offset.`;
+   if(v===a-1)return 'An exact fit is safe. The exclusive end may equal the packet length.';
+   if(v===a+1)return 'That start would put the final byte one position beyond the packet.'
+  }else{
+   if(v===end)return `${end} is the total length needed. Subtract the bytes already available.`;
+   if(v===end-t.available-1)return 'The last index and the required length differ by one. Count byte zero too.';
+   if(v===b)return 'That is the whole field width. Some bytes are already present.'
+  }
+  break
+ }
+ case 'cpu':
+  if(t.last==null){
+   if(v===a)return 'That is one CPU’s contribution. Every CPU has a separate slot.';
+   if(v===b)return 'That is the number of slots. Each slot contains multiple increments.'
+  }else{
+   if(v===a+t.last)return 'That is the final stored counter. Compare it with the total if both increments had survived.';
+   if(v===t.last)return 'That increment survived because its writer went last. Look for the update that was overwritten.';
+   if(v===0)return 'Both writers started with the same old value. The last write did not include the other increment.'
+  }
+  break;
+ case 'queue':{
+  let free=t.cap-t.held+t.drained;
+  if(v===free)return `${free} slots were available. Count the arrivals that could not use a slot.`;
+  if(t.drained&&v===t.burst+t.held-t.cap)return 'That ignores the slots released by the consumer before the burst.';
+  if(v===t.burst)return 'That counts the entire burst. Only the arrivals beyond the available space overflow.';
+  if(t.held>t.drained&&v===t.burst-t.cap)return 'That assumes an empty queue. Some slots were still occupied before the burst.'
+ }
+ }
+ return ''
+}
+
 function proofFeedback(trace,value,answer){
  if(!trace||value===answer)return '';
+ let explanation=executionFeedback(trace,value);
+ if(explanation)return explanation;
  if(Array.isArray(trace)){
   let [kind,read,left,next]=trace;
   if(kind===0){

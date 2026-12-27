@@ -2779,4 +2779,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Specific feedback appears after grading on 952 networking and memory examples and never grants credit for a miss.')
  }
 
+
+ {
+ let tested=0;
+ for(let n=0;n<119;n++)for(let w=4;w<=7;w++)for(let f of [challengeFor,transferCheck]){
+  let [,answer,,t]=f(w,n);
+  let wrong=w===4?t.groups>1?t.passed+t.dropped:t.early+t.passed+t.dropped:w===5?t.available===t.a+t.b?t.a+1:t.a+t.b:w===6?t.last==null?t.a:t.a+t.last:t.burst;
+  assert.equal(proofFeedback(t,answer,answer),'');
+  if(wrong!==answer){assert.ok(proofFeedback(t,wrong,answer).length>20);tested++}
+  assert.equal(proofFeedback(t,123456,answer),'')
+ }
+ assert.ok(tested>900);
+ state.quests={};save();trail=pathJob(5,4);openProof();
+ assert.ok(!main.innerHTML.includes('one position beyond'));judgeProof(liveCheck.answer+1);
+ assert.ok(main.innerHTML.includes('one position beyond')&&!proof(5).learned);
+ console.log('Execution feedback checks batch counts, exact boundaries, lost CPU increments and queue capacity after grading.')
+ }
+
 `);
