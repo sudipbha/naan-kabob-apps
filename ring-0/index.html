@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='stallBudget')return stallReplay(trace);
  if(trace?.kind==='mixAudit')return mixAuditReplay(trace);
  if(trace?.kind==='planBalance')return balanceReplay(trace);
  if(trace?.kind==='influence')return influenceReplay(trace);
@@ -3540,6 +3541,24 @@ function mixAuditReplay({small,large,x,y,b}){
  return panelFX(s,`Mean A ${first} ns. Mean B ${second} ns. ${raw}. ${fair}.`,180)
 }
 
+
+function stallBudget(a,b,n){
+ let rate=b+1,keep=2+n%5,extra=(a+n)%rate,free=rate*a+keep+extra;
+ return [`An AF_XDP packet worker stalls. A separate refill thread has ${free} free frames and posts ${rate} to FILL per poll. No frames return. Keep at least ${keep} frames free after each poll. How many full polls can you support?`,a,'Set the reserve aside first. Divide the remaining frames by the refill size and round down. A partial batch cannot support a full poll.',{kind:'stallBudget',rate,keep,free}]
+}
+function stallReplay({rate,keep,free}){
+ let count=Math.floor((free-keep)/rate),left=free-count*rate;
+ let s=labelFX(180,20,`${free} free · reserve ${keep} · refill ${rate}`,paleFX,15);
+ let u=316/count;
+ for(let i=0;i<count;i++){
+  let x=22+i*u;
+  s+=moverFX(boxFX(x,36,u-3,32,iceFX,iceFX+'33',3)+labelFX(x+(u-3)/2,57,rate,iceFX,13),0,-9,i*24)
+ }
+ let eq=`${count} polls use ${count*rate} · ${left} left`,gap=`Next refill short by ${keep+rate-left}`;
+ s+=labelFX(180,92,eq,mintFX,15)+labelFX(180,116,`${left} − ${keep} reserved = ${left-keep} usable`,paleFX,15)+labelFX(180,143,gap,goldFX,16);
+ return panelFX(s,`${free} free. ${eq}. ${keep} must remain free. ${gap}.`,161)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3553,7 +3572,8 @@ function challengeFor(w,n){
  case 7:case 25:case 36:return queueCheck(a,b,n,false);
  case 8:case 24:case 39:return [`A packed record starts with ${a} bytes of metadata and ${b} bytes of flags. What is the offset of the next field?`,c,'Add the widths before the field. No padding here.',{kind:'layout',a,b}];
  case 9:return namespaceCheck(a,b,n,false);
- case 10:case 18:case 46:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
+ case 46:return stallBudget(a,b,n);
+ case 10:case 18:return [`A pool of ${2*c} frames has ${a} held by RX and ${c} held by the app, with no overlap. How many are free?`,b,'Subtract each owner’s frames exactly once.',{kind:'pool',a,b}];
  case 11:return [`On the same workload A takes ${c} ns and B takes ${b} ns. How many ns does B save?`,a,'Compute baseline time minus candidate time.',{kind:'timing',a,b}];
  case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
  case 40:return returnAudit(n);

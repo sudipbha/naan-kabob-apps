@@ -2536,4 +2536,19 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 48 compares mismatched packet workloads against all five common mixes for 238 benchmark scenarios.')
  }
 
+
+ {
+ let exact=false,partial=false,variants=new Set();
+ for(let n=0;n<238;n++){
+  let [q,v,h,t]=challengeFor(46,n),free=t.free,count=0;
+  while(free-t.rate>=t.keep){free-=t.rate;count++}
+  assert.equal(v,count);assert.ok(free>=t.keep&&free<t.keep+t.rate);
+  if(free===t.keep)exact=true;else partial=true;
+  assert.ok(readReplay(t).includes('Next refill short by '+(t.keep+t.rate-free)));
+  assert.ok(q!==challengeFor(46,n+1)[0]&&q!==transferCheck(46,n)[0]);variants.add(q)
+ }
+ assert.ok(exact&&partial&&variants.size>=119);
+ console.log('Week 47 refill budgets agree with poll-by-poll depletion and protect the reserved frames on exact and partial final batches.')
+ }
+
 `);
