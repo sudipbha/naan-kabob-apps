@@ -5738,6 +5738,16 @@ function localPing(t,cmd){
  return lines.join('\n')
 }
 
+function loopbackChange(t){
+ let packets=t.packets,bytes=t.wire||0,old=t.counterSample;
+ t.counterSample={packets,bytes};
+ let count=packets-(old?.packets||0),size=bytes-(old?.bytes||0);
+ let since=old?'the last lo check':'session start';
+ if(!count)return 'No new loopback traffic since '+since+'. Send a packet, then check again. Reading queued data adds no traffic.';
+ let detail=count===1?' In this UDP simulation that includes '+(size-28)+' payload bytes and 28 bytes of IPv4 and UDP headers.':' Both counters see the same local traffic.';
+ return 'Since '+since+', RX and TX each show +'+count+' packet'+(count===1?'':'s')+' and +'+size+' bytes.'+detail
+}
+
 function interfaceReport(t,cmd){
  let words=cmd.split(/\s+/);
  if(words.shift()!=='ip')return;
@@ -5786,6 +5796,7 @@ function interfaceReport(t,cmd){
    out.push('    '+(addr===v6?'inet6 ':'inet ')+addr+(local?' scope host'+(addr===v4?' lo':''):' brd 192.0.2.255 scope global eth0'),'       valid_lft forever preferred_lft forever')
   }
   if(stats){
+   if(local&&!t.ns&&t.kind==='lab'&&t.i===0)t.note=loopbackChange(t);
    let bytes=local?(t.ns?0:5120+(t.wire||0)):0,packets=local&&!t.ns?64+t.packets:0;
    for(let side of ['RX','TX'])out.push('    '+side+': bytes  packets errors dropped','        '+bytes+'   '+packets+'      0      0')
   }
@@ -5898,7 +5909,7 @@ function terminalRun(t,input){
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=input.trim().replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
- if(raw==='reset'){t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
+ if(raw==='reset'){t.counterSample=null;t.lastTrial=null;let prompts=t.prompts;Object.assign(t,labConsole(t.i,t.kind,t.part,t.x,t.y),{prompts});t.ns=false;t.up=false;t.wire=0;t.note=t.launchNote??t.baseNote;return 'Practice session reset.'}
  if(!raw||raw==='clear')return '';
  if(t.python&&secondShell(raw))return terminalLine(t,raw);
  if(t.python&&raw==='help')return 'Use import socket, socket.socketpair(), bind, sendto, sendall, recv, recvfrom, close or exit(). Try setblocking(False) or settimeout(1) before a read. Check with getblocking() or gettimeout(). Try b"\\x08\\x00" for two binary bytes. Inspect with b.recv(2).hex() or s.recvfrom(2)[0].hex(). Use len() to count bytes. Use ip -br addr for addresses, ip -s link show lo for loopback counters, ss -lun for UDP or ss -xan for local streams in a simulated second shell.';

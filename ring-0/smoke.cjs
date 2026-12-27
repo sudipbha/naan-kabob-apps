@@ -2996,4 +2996,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Live ip inspection preserves Python sockets, pending datagram, input and guide position.')
  }
 
+
+ {
+ openTerminal(0,"lab",0);let t=activeTerm,run=cmd=>terminalRun(t,cmd),read=()=>run('ip -s link show lo');
+ read();assert.ok(t.note.includes('session start'));
+ run('ping -c 2 -s 32 localhost');read();assert.ok(t.note.includes('+4 packets')&&t.note.includes('+240 bytes'));
+ run('ip -s link show eth0');run(labConsole(0).prompts[1]);read();assert.ok(t.note.includes('+1 packet ')&&t.note.includes('+33 bytes')&&t.note.includes('5 payload'));
+ read();assert.ok(t.note.includes('No new'));
+ run('reset');read();assert.ok(t.note.includes('session start'));
+ run('python3');for(let line of t.steps.slice(0,6))run(line);
+ read();assert.ok(t.note.includes('4 payload')&&t.note.includes('+32 bytes'));
+ run('s.recv(2)');read();assert.ok(t.note.includes('No new'));
+ modal.close();closeTerminal();console.log('Loopback counter deltas distinguish header bytes, multiple pings, reads, resets and unrelated interfaces.')
+ }
+
 `);
