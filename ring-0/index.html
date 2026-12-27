@@ -306,6 +306,7 @@ body:has(#breather[open]){overflow:hidden}
 .moving .transitFX{animation:transferFX .46s cubic-bezier(.22,.61,.36,1) both}@keyframes transferFX{from{transform:translate(var(--sx),var(--sy));opacity:.25}to{transform:translate(0,0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.moving *{animation:none!important}}
 #rigLive .rBench{gap:9px}#rigLive .rGoal{margin:0;font-size:15px}#rigLive .sceneBrief{margin:0;font-size:15px}
+.trialReminder{padding:8px 0 0;color:var(--mint);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #rigLive .scopeFX{max-height:167px}#rigLive .rControl button,#labActive button,.teachFX button{min-height:44px;touch-action:manipulation}
 @media(min-width:900px){#labActive.labShell,#rigLive.labShell{max-width:1070px;width:100%}#labActive .sceneDeck{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:center;gap:13px 24px}#labActive .sceneDeck>*{grid-column:2}#labActive .sceneDeck>:first-child{grid-column:1/-1}#labActive #sceneBoard{grid-column:1;grid-row:2/8;align-self:start;position:sticky;top:calc(var(--topbar) + 18px)}#labActive .sceneDeck .lessonFX{grid-column:1/-1}}
 
@@ -4798,7 +4799,12 @@ function resumeTerminalLab(t){
  if(t.kind==='study')return restoreStudyView();
  if(t.kind==='rig'&&t.i===ri&&t.part===rb&&rb<2&&trail?.kind==='rig'&&main.querySelector('#rigLive')){
   readHomeCheckpoint();
-  restoreRigControls();
+  if(restoreRigControls())return;
+  let chosen=t.replay?.trials?.[t.replay.at];
+  if(chosen?.r.ok&&t.x===rx&&t.y===ry){
+   rigTarget={job:trail,i:ri,part:rb,a:chosen.a,b:chosen.b};
+   drawRig()
+  }else if(rigTarget){rigTarget=null;drawRig()}
   return
  }
  if(t.kind!=='lab'||currentLab!==t.i||currentTrial!==t.part||!main.querySelector('#labActive'))return;
@@ -8237,8 +8243,17 @@ function league(){
  <div class="rTracks">${fields.map(([name,what,,color,prize],k)=>`<section class="rTrack" style="--rc:${color}"><div class="row">${emblem(k,earnedField(k))}<div><span class="label">${num(k+1)} · ${earnedField(k)}/12</span><h2>${name}</h2></div></div><p>${what}</p>${[0,1,2,3].map(j=>{let i=4*k+j;return `<button class="rLink" onclick="openRig(${i})"><span>${rig(i).name}</span><span aria-label="${stageOf(i)} of 3">${'◆'.repeat(stageOf(i))+'◇'.repeat(3-stageOf(i))}</span></button>`}).join('')}<div class="rLoot">${earnedField(k)===12?`<button onclick="equip(${8+k});this.textContent='Equipped'">✦ Equip ${prize}</button>`:`${prize} skin · ${12-earnedField(k)} left`}</div></section>`).join('')}</div>
  <div class="info stack"><h3>Finish with a replication</h3><p>Design a paired experiment, test a second workload and report limitations. These models run on your device using synthetic inputs. They never attach to your kernel.</p><button class="primary" onclick="project()">Open thesis studio</button></div></section>`
 }
-let ri=0,rb=0,rx=0,ry=0,rFeedback='',rWrong=-1,rOrder=[];
+let rigTarget=null,ri=0,rb=0,rx=0,ry=0,rFeedback='',rWrong=-1,rOrder=[];
+
+function trialReminder(r){
+ if(!rigTarget||rigTarget.job!==trail||rigTarget.i!==ri||rigTarget.part!==rb)return '';
+ let {a,b}=rigTarget;
+ let tip=a!==rx?'Set '+r.one+' to '+r.opts[a]+'.':b!==ry?'Set '+r.two+' to '+r.alts[b]+'.':'Settings match. Tap Test settings to check your work.';
+ return `<div class="trialReminder" role="status">Passing terminal trial · ${esc(tip)}</div>`
+}
+
 function openRig(i,view){
+ rigTarget=null;
  leave();screen='labs';head();ri=i;
  let d=state.research[i]||{},st=stageOf(i);
  rb=view??(restoring&&state.resume?.kind==='rig'?state.resume.view:Math.min(st,3));
@@ -8259,7 +8274,7 @@ function newerRig(){
 function restoreRigControls(){
  let [a,b]=experimentDraft(trail)||[0,0];
  if(a===rx&&b===ry)return false;
- rx=a;ry=b;rFeedback='Newer settings restored. Check both controls before you continue.';rWrong=-1;drawRig();return true
+ rigTarget=null;rx=a;ry=b;rFeedback='Newer settings restored. Check both controls before you continue.';rWrong=-1;drawRig();return true
 }
 function stashRig(win=false){
  if(rb<2&&trail?.kind==='rig'&&trail.w>=36){
@@ -8279,6 +8294,7 @@ function rigChoice(g,v){
 }
 function assessRig(choice){
  if(newerRig())return;
+ rigTarget=null;
  let r=rig(ri,rb===1?1:0,rx,ry),right=rb<2?r.ok:choice===0;
  if(rb>2)return;
  recordPlay('checks');
@@ -8313,7 +8329,7 @@ function drawRig(focus){
  const measure=z=>`<div class="rNumbers">${z.readings.map(([name,v])=>`<div><strong>${fmtR(v)}</strong><small>${name}</small></div>`).join('')}</div>`;
  if(active){
 
-  body=`<p class="sceneBrief">${rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div></div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
+  body=`<p class="sceneBrief">${rigBrief[i][0]}</p><p class="rGoal">${r.goal}</p><div id="sceneBoard">${plotRig(i,r,rx,ry)}</div><div class="rInstrument" aria-live="polite">${measure(r)}<div class="rBars" style="--cols:${r.tests.length}" aria-label="Constraints met ${r.tests.filter(q=>q[1]).length} of ${r.tests.length}">${r.tests.map(q=>`<div class="${q[1]?'lit':''}"></div>`).join('')}</div><div class="rTrace">${esc(r.trace)}</div>${trialReminder(r)}</div>${group(0,r.one,r.opts)}${group(1,r.two,r.alts)}<div class="wordFX">${rigBrief[i][1]}</div>`;
   if(feedback&&!feedback.startsWith('+')&&feedback!=='Replay complete'){advice=`<div id="rIssue" class="rError" role="status"><b>Check these constraints</b><br>${esc(feedback)}</div>`;feedback=''}
   body+=advice+`<div class="rButtons"><button class="primary" onclick="assessRig()">Test settings</button><button class="secondary" onclick="rigGuide()">Guide</button></div>`
  }else{

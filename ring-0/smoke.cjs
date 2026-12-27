@@ -4346,4 +4346,33 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' mixed comparisons offer both controlled reruns, each restoring exactly one prior setting.')
  }
 
+
+ {
+ let count=0;
+ for(let w=12;w<52;w++)for(let j=1;j<=3;j++){
+  let job=pathJob(w,j);if(job.kind!=='rig'||job.part>1)continue;
+  let i=job.index,p=job.part;
+  trail=job;state.research=p?{[i]:{level:1,time:80,v0:[0,0]}}:{};state.quests={};save();
+  openRig(i,p);
+  let r=rig(i,p,0,0),good;
+  for(let a=0;a<r.opts.length;a++)for(let b=0;b<r.alts.length;b++)if(rig(i,p,a,b).ok)good=[a,b];
+  let disk=storage[key];
+  openTerminal(i,'rig',p,rx,ry);shellSubmit('./experiment '+good.join(' '));modal.close();modal.onclose();
+  assert.equal(storage[key],disk);assert.equal(rx,0);assert.equal(ry,0);
+  assert.ok(main.innerHTML.includes('Passing terminal trial'));
+  rigChoice(0,good[0]);rigChoice(1,good[1]);
+  assert.ok(main.innerHTML.includes('Settings match. Tap Test settings'));
+  assert.equal(stageOf(i),p);assert.ok(!yearDone(w,j));
+  if(w===12&&j===1){
+   assessRig();assert.ok(yearDone(w,j));assert.ok(!rigTarget)
+  }else{
+   openTerminal(i,'rig',p,rx,ry);shellSubmit('reset');modal.close();modal.onclose();
+   assert.ok(!main.innerHTML.includes('Passing terminal trial'))
+  }
+  count++
+ }
+ assert.equal(count,80);pathHome();
+ console.log(count+' guided experiments return to the unchanged controls and require a real lab submission after terminal practice.')
+ }
+
 `);
