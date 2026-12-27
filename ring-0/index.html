@@ -2379,6 +2379,50 @@ const rigBrief=[
   return `<button onclick="replayMoment(${run.at+1});showShellWork(true)">${run.at?'Double hosts instead':'Double repeats on each host'}</button>`
  }
 
+
+ function pairedSample(part){
+  return part?[-6,-5,-5,-4,-3,-3,-2,-1]:[1,2,2,3,7]
+ }
+ function intervalPicture(d,half){
+  let scale=148/(Math.abs(d.mean)+Math.max(d.half,half)),px=v=>180+scale*v;
+  let body=lineFX(180,7,180,80,paleFX,'stroke-dasharray="3 4"');
+  for(let [y,h,name,c] of [[27,half,'Trial',goldFX],[64,d.half,'95% t',mintFX]]){
+   body+=labelFX(16,y-8,name,c,12,'start')+lineFX(px(d.mean-h),y,px(d.mean+h),y,c);
+   for(let x of [px(d.mean-h),px(d.mean+h)])body+=lineFX(x,y-5,x,y+5,c);
+   body+=boxFX(px(d.mean)-3,y-3,6,6,c,c,2)
+  }
+  return panelFX(body+labelFX(180,93,'0 ns · no mean difference',paleFX,12),`Trial ${rndR(d.mean-half)} to ${rndR(d.mean+half)}. Reference ${rndR(d.lo)} to ${rndR(d.hi)} ns.`,100)
+ }
+ function intervalRun(t,arg){
+  let m=arg.match(/^(1\.96|2\.365|2\.776)\s+(one|sqrt|n)$/);
+  if(!m){
+   t.note='Choose a multiplier, then divide the sample SD by one, the square root of n, or n.';
+   return 'usage: ./experiment --interval 1.96|2.365|2.776 one|sqrt|n'
+  }
+  let data=pairedSample(t.part),n=data.length,d=statsOf(data),crit=+m[1],div=m[2],ref=t.part?2.365:2.776;
+  let lines=['B-A (ns): '+data.join(' '),'model     lower    mean     upper'],reads=[];
+  for(let [label,c,method] of [['Trial',crit,div],['Use √n',crit,'sqrt'],['95% t',ref,'sqrt']]){
+   let den={one:1,sqrt:Math.sqrt(n),n}[method],half=c*d.sd/den,lo=d.mean-half,hi=d.mean+half;
+   let caption=method==='one'?'The sample SD measures spread among differences. Divide by √n for uncertainty in their mean.':
+     method==='n'?'Dividing by n makes the range too narrow. Use one difference per independent pair and divide by √n.':
+     c!==ref?`The standard error is correct. For ${n} pairs use ${n-1} degrees of freedom and multiplier ${ref}.`:
+     `The reference interval ${lo<=0&&hi>=0?'includes':'excludes'} zero. It assumes independent pairs and approximately normal differences.`;
+   lines.push(label.padEnd(10)+String(rndR(lo)).padEnd(9)+String(rndR(d.mean)).padEnd(9)+rndR(hi));
+   reads.push({cells:[['Low',rndR(lo)],['Mean',rndR(d.mean)],['High',rndR(hi)]],caption,
+    sourceCall:`${label} · ±${c} × ${rndR(d.sd)} / ${method==='sqrt'?'√'+n:den} ns`,bar:intervalPicture(d,half)})
+  }
+  t.replay={unit:'Model',start:0,count:2,compare:true,reads,interval:{crit,div,ref}};
+  t.note=`${n} paired differences in ns. Gold uses the displayed formula. Green uses the reference 95% t interval. Compare both with zero.`;
+  return lines.join('\n')+'\nOnly the reference formula targets 95% coverage here.'
+ }
+ function intervalNext(run){
+  let {crit,div,ref}=run.interval;
+  if(run.at===0&&div!=='sqrt')return '<button onclick="replayMoment(1);showShellWork(true)">Correct the standard error</button>';
+  if(run.at<2&&crit!==ref)return '<button onclick="replayMoment(2);showShellWork(true)">Use the paired t multiplier</button>';
+  if(crit!==ref||div!=='sqrt')return `<button onclick="shellWrite('./experiment --interval ${ref} sqrt')">Run the reference formula</button>`;
+  return '<button onclick="modal.close()">Return to experiment · apply the formula</button>'
+ }
+
  function batchRun(t,arg){
   let m=arg.match(/^(\d{1,3})\s+(\d{1,3})(?:\s+(\d{1,2}))?$/);
   if(!m||+m[1]<1||+m[1]>128){
@@ -7891,7 +7935,7 @@ function replayMoment(value){
  $('#tracePosition').textContent=label;
  $('#traceValues').innerHTML=(sourceCall?'<code class="traceCall">'+esc(sourceCall)+'</code>':'')+'<span class="wireDecode">'+cells.map(([key,v,miss,change],index)=>`<span class="${miss?'missing':'present'}">${esc(String(key))}<strong>${esc(String(v))}</strong>${run.saved&&run.trials&&at?'<small class="firstReading">First '+esc(readingText(key,run.trials[0].r.readings[index][1]))+'</small>':change?'<small class="trialChange">'+esc(change)+'</small>':''}</span>`).join('')+'</span>'+bar+esc(caption);
  $('#traceEarlier').disabled=!at;$('#traceLater').disabled=at===run.count;
- if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
+ if(run.handoffs||run.trials||run.swaps||run.mix||run.tail||run.hosts||run.interval||run.batchCost||run.reserve||run.hist||run.grace||run.wireRun||run.checkedSnapshot||run.snapshot||run.layoutSlots||run.reclaim||run.backlog||run.poll||run.ring||run.sampling||run.upper!=null)refreshCommands(t)
 }
 function loadReplay(t){
  let wrap=$('#shellReplay'),run=t.replay;
@@ -9131,6 +9175,7 @@ function terminalLine(t,line){
  if(t.kind==='rig'&&t.i===18&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--mix(?:\s+(.+))?$/)))return mixRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===19&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--tail(?:\s+(.+))?$/)))return tailRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===20&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--hosts(?:\s+(.+))?$/)))return hostsRun(t,m[1]||'');
+ if(t.kind==='rig'&&t.i===21&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--interval(?:\s+(.+))?$/)))return intervalRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===17&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--batch(?:\s+(.+))?$/)))return batchRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===16&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--order(?:\s+(.+))?$/)))return orderRun(t,m[1]||'');
  if(t.kind==='rig'&&t.i===1&&t.part<2&&(m=cmd.match(/^\.\/experiment\s+--bits(?:\s+(.+))?$/)))return bitsRun(t,m[1]||'');
@@ -9602,6 +9647,7 @@ function openTerminal(i,kind='lab',part=0,x=0,y=0){
  if(kind==='rig'&&i===18&&part<2&&(x!==3||y!==0))t.prompts.push('./experiment --mix 90 10');
  if(kind==='rig'&&i===19&&part<2)t.prompts.push('./experiment --tail '+[50,95,99][y]+' '+(x?(part?50:20):5));
  if(kind==='rig'&&i===20&&part<2)t.prompts.push('./experiment --hosts '+(part?'8 50':'4 100'));
+ if(kind==='rig'&&i===21&&part<2)t.prompts.push('./experiment --interval '+[1.96,2.365,2.776][x]+' '+['one','sqrt','n'][y]);
  if(kind==='rig'&&i===17&&part<2)t.prompts.push('./experiment --batch '+[8,16,32,64][x]+' '+[0,120,240][y]);
  if(kind==='rig'&&i===16&&part<2){let {drift}=orderDesign(part);t.prompts.push('./experiment --order '+[0,2,3,4][x]+' '+drift+' '+drift)}
  if(kind==='rig'&&i===1&&part<2)t.prompts.push('./experiment --bits '+bin4([15,7,3,1][x])+' '+bin4([0,4,8,12][y]));
@@ -9938,6 +9984,7 @@ function shellGuide(t){
   if(t.replay?.mix&&t.menuButtons)return commandChoices(mixNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.tail&&t.menuButtons)return commandChoices(tailNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.hosts&&t.menuButtons)return commandChoices(hostsNext(t.replay),t.menuButtons.join(''));
+  if(t.replay?.interval&&t.menuButtons)return commandChoices(intervalNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.batchCost&&t.menuButtons)return commandChoices(batchNext(t.replay),t.menuButtons.join(''));
   if(t.replay?.orderPlan&&t.menuButtons)return commandChoices(orderNext(t.replay.orderPlan),t.menuButtons.join(''));
   if(t.replay?.bits&&t.menuButtons)return commandChoices(bitsNext(t.replay.bits),t.menuButtons.join(''));
@@ -10127,6 +10174,7 @@ function shellKey(e){
    mix:['Compare traffic','Enter the small-frame percentages for A and B. Try 90 10 for a reversal.'],
    tail:['Follow late probes','Set the percentile and observation window in ms. Compare completed results, pending probes and full follow-up.'],
    hosts:['Compare hosts','Set independent hosts and repeats per host. Compare two ways to double the data.'],
+   interval:['Compare intervals','Choose a multiplier and divisor. Compare the resulting range with a paired 95% t interval.'],
    batch:['Compare batches','Set batch size and baseline subtraction. A third number adds work per item for batches over 32.'],
    order:['Trace order bias','Compare running means. Set the AB count, then the second-position penalties for B and A in ns.'],
    bits:['Trace bits','Scan all sixteen inputs. Try 0101 0000 to see gaps between the smallest and largest output.'],
@@ -11255,7 +11303,7 @@ function rigC(i,pick,x,y){
   return labR('False replication',`Randomization occurs by host. ${hosts} independent hosts produce ${per} repeated measurements each. Estimate the SE of the overall mean using the host means and their sample SD of ${pick(6,8)} ns.`,'Independent units',[1,4,8,400],'Aggregate by',['Packet','Host','All pooled'],[['Raw points',hosts*per],['Units',units],['SE ns',se]],[['Correct n',units===hosts],['Host-level analysis',y===1]],`Standard error = ${pick(6,8)} / √${units}`,'Measurements on one host share configuration and disturbances. Summarize one value per independent host, then divide the host-level SD by √n.','Would 10× more packets on each host give 10× more independent hosts?','No. They can refine each host estimate','Yes. Every timestamp creates a new host','Yes, if measurements are precise','Treating nested measurements as independent is pseudoreplication. For a treatment contrast also account for allocation and any blocking.',11)
  }
  if(i===21){
-  let data=pick([1,2,2,3,7],[-6,-5,-5,-4,-3,-3,-2,-1]),crit=[1.96,2.365,2.776][x],d=statsOf(data),div=[1,Math.sqrt(data.length),data.length][y],w=crit*d.sd/div;
+  let data=pairedSample(pick(0,1)),crit=[1.96,2.365,2.776][x],d=statsOf(data),div=[1,Math.sqrt(data.length),data.length][y],w=crit*d.sd/div;
   return labR('Paired uncertainty',`Build a two-sided 95% t interval for the mean of ${data.length} paired differences. Critical values for df 4 and 7 are 2.776 and 2.365.`,'Critical value',[1.96,2.365,2.776],'Divide SD by',['1','√n','n'],[['Lower',d.mean-w],['Mean',d.mean],['Upper',d.mean+w]],[['Correct df',crit===pick(2.776,2.365)],['Standard error',y===1]],`B − A · ${data.join(', ')} ns · sample SD ${rndR(d.sd)}`,'Use mean ± critical × sample SD / √n. Each independent pair contributes one difference. Degrees of freedom equal n minus one.','Which assumption matters for a small-sample paired t interval?','Independent pairs with approximately normal differences','Exactly equal candidate and baseline measurements','Every packet is independent within a run','A confidence level describes the long-run coverage of the procedure under assumptions. Skew, dependence and selection can undermine it.',12)
  }
  if(i===22){

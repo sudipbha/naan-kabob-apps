@@ -7783,4 +7783,22 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  assert.equal(before,JSON.stringify(capture()));console.log('70 host designs hold host spread fixed and compare equal-budget repeats against independent machines.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let p of [0,1])for(let x=0;x<3;x++)for(let y=0;y<3;y++){
+  openTerminal(21,'rig',p,x,y);let t=activeTerm;
+  shellSubmit(t.prompts.at(-1));let r=rig(21,p,x,y),run=t.replay;
+  for(let j=0;j<3;j++)assert.equal(run.reads[0].cells[j][1],rndR(r.readings[j][1]));
+  let ref=run.reads[2].cells;
+  assert.equal(ref[0][1],p?-5.034:.089);
+  assert.equal(ref[2][1],p?-2.216:5.911);
+  replayMoment(2);assert.ok($('#traceValues').innerHTML.includes('0 ns · no mean difference'));
+  assert.equal(shellGuide(t).includes('Return to experiment'),r.ok);
+  for(let arg of ['','0 n','2.776 raw','1.96 sqrt 2'])assert.ok(terminalRun(t,'./experiment --interval '+arg).includes('usage'));
+  assert.ok(!t.lastTrial);modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log('18 paired interval formulas match lab controls and converge on reference endpoints after correcting SE and df.')
+ }
+
 `);
