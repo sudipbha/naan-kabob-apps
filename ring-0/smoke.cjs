@@ -2626,4 +2626,18 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Week 40 audits six captured lengths per tagged frame scenario, separating exact fits and previously rejected captures.')
  }
 
+
+ {
+ let widths=new Set(),answers=new Set();
+ for(let n=0;n<476;n++){
+  let [q,v,h,t]=challengeFor(41,n),fits=0;
+  for(let [off,size] of t.rows)if(off!==null&&Array.from({length:t.width},(_,i)=>off+i).every(i=>i<size))fits++;
+  assert.equal(v,fits);let view=readReplay(t);
+  assert.ok(view.includes('No offset: Skip')&&view.includes('Short')&&view.includes('Fits'));
+  assert.ok(q!==challengeFor(41,n+1)[0]&&q!==transferCheck(41,n)[0]);widths.add(t.width);answers.add(v)
+ }
+ assert.equal(widths.size,3);assert.ok(answers.size>=3);
+ console.log('Week 42 requires both lookup and full-field checks on six rows per trial at three different read widths.')
+ }
+
 `);

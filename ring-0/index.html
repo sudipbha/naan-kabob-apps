@@ -3362,6 +3362,7 @@ function finalReplay(t){
 }
 
 function readReplay(trace){
+ if(trace?.kind==='lookupAudit')return lookupReplay(trace);
  if(trace?.kind==='tagAudit')return tagReplay(trace);
  if(trace?.kind==='separateLoss')return counterAuditReplay(trace);
  if(trace?.kind==='stalledRing')return stalledRingReplay(trace);
@@ -3674,6 +3675,30 @@ function tagReplay({tags,lengths}){
  return panelFX(s+labelFX(180,188,eq,paleFX,15),`Captured lengths ${lengths.join(', ')}. Old minimum 14, required ${end}. ${eq}.`,204)
 }
 
+
+function lookupAudit(a,b,n){
+ let width=1<<(n%3),o=a+b;
+ let rows=[[null,o+width],[a,a+width-1],[b,b+width],[o,o+width+(n%5)-2],[a+1,a+1+b],[o+1,n%4?o+width+2:o]];
+ rows=rows.map((_,i)=>rows[(i+n)%rows.length]);
+ let fits=rows.filter(([off,end])=>off!==null&&off+width<=end);
+ let data=rows.map(([off,end])=>`(${off??'miss'}, ${end})`).join(', ');
+ return [`A map lookup supplies a packet offset or misses. Each pair is (offset, packet length) in bytes. ${data}. How many trials have both a hit and room for a ${width}-byte read at that offset?`,fits.length,'Skip a missing lookup. For each hit, add the full read width to the offset and compare with the packet length. Allow equality.',{kind:'lookupAudit',width,rows}]
+}
+function lookupReplay({width,rows}){
+ let s=labelFX(52,19,'Offset',paleFX,14)+labelFX(180,19,'End check',paleFX,14)+labelFX(302,19,'Read',paleFX,14);
+ let passed=0,desc=[];
+ rows.forEach(([off,end],i)=>{
+  let y=28+25*i,hit=off!==null,fit=hit&&off+width<=end,k=fit?mintFX:hit?badFX:goldFX;
+  if(fit)passed++;
+  let check=hit?`${off} + ${width} ${fit?'≤':'>'} ${end}`:'No offset';
+  let status=fit?'Fits':hit?'Short':'Skip';
+  desc.push(`${check}: ${status}`);
+  s+=labelFX(52,y+15,off??'Miss',k,14)+labelFX(180,y+15,check,paleFX,14)+moverFX(boxFX(265,y,74,20,k,k+'20',3)+labelFX(302,y+15,status,k,13),0,-4,i*30)
+ });
+ let result=`${passed} of ${rows.length} pass both checks`;
+ return panelFX(s+labelFX(180,195,result,mintFX,16),desc.join('. ')+'. '+result,210)
+}
+
 function challengeFor(w,n){
  let a=3+(n*7+w*3)%17,b=2+(n*3+w)%7,c=a+b,d=2+n%4,e=d*d;
  switch(w){
@@ -3694,7 +3719,8 @@ function challengeFor(w,n){
  case 12:case 38:return [`The last of ${a} packed records starts after a ${b}-byte prefix and all earlier records. Each record is ${d} bytes. What is the minimum total byte length for a full read?`,b+a*d,'Include the prefix and every complete record.',{kind:'packed',count:a,width:d,prefix:b}];
  case 40:return returnAudit(n);
  case 13:return [`A bit mask preserves ${d} independent bits and clears all others. How many different outputs are possible?`,2**d,'Each retained bit doubles the possible outputs, including zero.',{kind:'bits',mask:2**d-1,force:0,mode:'count'}];
- case 14:case 41:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.',{kind:'lookup',issued:a,failed:b}];
+ case 41:return lookupAudit(a,b,n);
+ case 14:return [`Of ${c} lookup results, ${b} are null. All non-null slots are wide enough. How many may be read after a null check?`,a,'Only the non-null branch has a usable pointer.',{kind:'lookup',issued:a,failed:b}];
  case 15:return [`Reserve ${2*c} events. Submit ${c} and discard ${b}. How many reservations still need a decision?`,a,'Both submission and discard end a reservation.',{kind:'reserve',issued:2*c,submitted:c,discarded:b}];
  case 16:return pollQuestion(a,b,n);
  case 45:return hotQueueAudit(a,b,n);
