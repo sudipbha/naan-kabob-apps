@@ -5135,6 +5135,28 @@ function socketPython(ctx,source,trace=false,interactive=false){
    let ctor=l.match(/^(\w+(?:\s*,\s*\w+)?\s*=\s*socket\.)(\w+)(\s*\(.*\))$/);
    if(ctor){
     let [,prefix,typed,args]=ctor,expected=prefix.includes(',')?'socketpair':'socket';
+    
+    if(typed==='socket'&&expected==='socket'){
+     let fields=args.match(/^(\s*\(\s*(?:socket\.)?)(\w+)(\s*,\s*(?:socket\.)?)(\w+)(\s*\))$/);
+     if(fields){
+      let [,before,family,comma,kind,after]=fields;
+      let target=family!=='AF_INET'?'AF_INET':'SOCK_DGRAM';
+      let actual=family!=='AF_INET'?family:kind;
+      let valid=target==='AF_INET'?['AF_INET6','AF_UNIX','AF_PACKET'].includes(actual):['SOCK_STREAM','SOCK_RAW','SOCK_SEQPACKET'].includes(actual);
+      if(actual!==target&&(valid||nearCommand(actual.toUpperCase(),target))){
+       let fixed=prefix+typed+before+(target==='AF_INET'?target:family)+comma+(target==='SOCK_DGRAM'?target:kind)+after;
+       offerFix(index,'socket',fixed);
+       let reason=target==='AF_INET'?'AF_INET selects IPv4 for 127.0.0.1.':'SOCK_DGRAM keeps each UDP message separate.';
+       if(actual==='SOCK_STREAM')reason='SOCK_STREAM requests a byte stream. '+reason;
+       if(actual==='AF_INET6')reason='AF_INET6 selects IPv6. '+reason;
+       ctx.note=reason+' '+ctx.note.replace('Did you mean socket()?','Try '+target+'.');
+       if(ctx.repair)ctx.repair.constant=target;
+       if(valid)fail('[simulation] '+actual+' is a valid constant outside this IPv4 UDP example.');
+       fail((target==='AF_INET'?before:comma).endsWith('socket.')?"AttributeError: module 'socket' has no attribute '"+actual+"'":"NameError: name '"+actual+"' is not defined")
+      }
+     }
+    }
+
     if(typed!==expected&&nearCommand(typed.toLowerCase(),expected)){
      offerFix(index,expected,prefix+expected+args);
      fail("AttributeError: module 'socket' has no attribute '"+typed+"'")
@@ -7433,7 +7455,7 @@ function pythonChoices(...actions){
 
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
- let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.method)}()</button>`:'';
+ let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.constant||t.repair.method+"()")}</button>`:'';
  if(t.commandFix){
   let action='<button onclick="shellWrite(activeTerm.commandFix)" class="commandRepairButton">Insert · '+esc(t.commandFix)+'</button>';
   return t.python?pythonChoices(action):commandChoices(action,t.menuButtons?.join('')||'')

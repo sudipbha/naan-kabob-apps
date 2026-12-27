@@ -4883,4 +4883,21 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(count+' socket constructor spelling repairs retain trace mode and skip previously executed interactive sends.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),n=0;openTerminal(0,'lab');let t=activeTerm;
+ for(let [name,typo,valid] of [['AF_INET','AF_INTE',false],['AF_INET','af_inet',false],['AF_INET','AF_INET6',true],['AF_INET','AF_UNIX',true],['SOCK_DGRAM','SOCK_STREAM',true],['SOCK_DGRAM','SOCK_DGARM',false],['SOCK_DGRAM','sock_dgram',false]]){
+  let code=t.prompts[0].replace(name,typo),packets=t.packets;
+  shellSubmit(code);assert.equal(t.packets,packets);assert.equal(t.repair.constant,name);
+  assert.ok(shellGuide(t).includes('Insert fix · '+name));
+  assert.ok($('#shellLog').textContent.split(String.fromCharCode(10)).at(-1).includes(valid?'valid constant':'AttributeError'));
+  assert.ok(t.note.includes(name==='AF_INET'?'IPv4':'UDP'));
+  shellSubmit(t.repair.code);assert.equal(t.packets,packets+1);n++
+ }
+ shellSubmit('python3');shellSubmit('s=socket.socket(socket.AF_INET,socket.SOCK_STREAM)');
+ assert.ok(t.repair&&!t.python.names.has('s'));shellSubmit(t.repair.code);assert.ok(t.python.names.get('s').udp);
+ modal.close();closeTerminal();assert.equal(JSON.stringify(capture()),saved);
+ console.log(n+' socket constant corrections distinguish spelling errors from valid alternatives outside the UDP simulation.')
+ }
+
 `);
