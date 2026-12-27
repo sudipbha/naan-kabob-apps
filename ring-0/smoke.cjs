@@ -7177,4 +7177,25 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log(n+' page crossings show signed physical address changes while neighboring virtual bytes stay one apart.')
  }
 
+
+ {
+ let before=JSON.stringify(capture()),checks=0;
+ for(let p of [0,1]){
+  openTerminal(2,'lab',p);let t=activeTerm;
+  for(let width=2;width<=8;width++)for(let frame of [5,6,8,3]){
+   let code=pageExample(4095,frame,width).replace('frames = [5, ','frames=[ 5 , ');
+   shellSubmit(code);
+   assert.ok(shellGuide(t).includes('Compare frame'));assert.ok(visibleCommands(t).includes('Compare frames'));
+   let next=frame===6?8:6;tryFrame(next);
+   assert.ok($('#shellBox').value.includes(code.replace('5 , '+frame,'5 , '+next)));
+   shellSubmit();assert.ok(frameDifference(t).includes('from physical '+frame*4096+' to '+next*4096));
+   assert.equal(t.memory[0].bytes[0],4095);assert.equal(t.memory[1].bytes.length,width-1);
+   shellSubmit(pageExample(4094,frame,4));assert.equal(frameDifference(t),'');checks++
+  }
+  shellSubmit('clear');assert.equal(comparePage(t),'');shellSubmit(pageExample(4094,6,4));assert.equal(frameDifference(t),'');
+  modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));console.log(checks+' single-frame edits preserve the virtual range and suppress stale comparisons after reset or changed inputs.')
+ }
+
 `);

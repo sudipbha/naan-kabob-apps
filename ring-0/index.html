@@ -6336,7 +6336,25 @@ function inspectByte(v){
  revealMath(modal,$('#memByte'+v),$('#memMath'))
 }
 
- function pageCrossing(groups){
+ 
+ function comparePage(t){
+  if(t.kind!=='lab'||t.i!==2||t.memory?.length!==2||!t.fieldPrompt?.code)return '';
+  let frame=t.memory[1].frame===6?8:6;
+  return `<button onclick="tryFrame(${frame})">Compare frame ${frame} · same bytes</button>`
+ }
+ function tryFrame(frame){
+  let t=activeTerm;
+  if(!t||inPause()||!comparePage(t)||![6,8].includes(frame))return;
+  shellWrite(t.fieldPrompt.code.replace(/(frames\s*=\s*\[\s*5\s*,\s*)\d+/,(_,before)=>before+frame),true)
+ }
+ function frameDifference(t){
+  let a=t.previousPages,b=t.memory;
+  if(a?.length!==2||b?.length!==2||a[1].frame===b[1].frame)return '';
+  if(a.some((group,i)=>group.bytes.length!==b[i].bytes.length))return '';
+  return `<small>Same virtual bytes · 4096 moved from physical ${a[1].first} to ${b[1].first}. Page 0 stayed put.</small>`
+ }
+
+function pageCrossing(groups){
   if(groups.length!==2)return '';
   let [a,b]=groups,v=a.bytes.at(-1),w=b.bytes[0],last=a.first+a.bytes.length-1,first=b.first;
   let delta=first-last,step=(delta>0?'+':'')+delta;
@@ -6361,7 +6379,7 @@ function memoryTiles(t){
   let end=g.first+g.bytes.length-1;
   let keys=g.bytes.map(v=>`<button id="memByte${v}" aria-label="Translate virtual byte ${v}" aria-pressed="${v===byte}" onclick="inspectByte(${v})">${v}</button>`).join('');
   return `<span><strong>Page ${g.page} → Frame ${g.frame}</strong><span class="memBytes">${keys}</span>Physical ${g.first}${end===g.first?'':'–'+end}</span>`
- }).join('')+'</span>'+pageCrossing(t.memory)+'<small>Tap a byte to see its address · offset stays the same</small><span id="memMath">'+addressMath(chosen,byte)+'</span>'
+ }).join('')+'</span>'+pageCrossing(t.memory)+frameDifference(t)+'<small>Tap a byte to see its address · offset stays the same</small><span id="memMath">'+addressMath(chosen,byte)+'</span>'
 }
 
 
@@ -8600,6 +8618,7 @@ function terminalRun(t,input,cleaned=false){
  t.boundary=null;
  t.program=null;
  t.decoded=null;
+ t.previousPages=t.memory;
  t.memory=null;
  if(input.length>12000||input.split('\n').length>300)return 'Practice limit: split this script into smaller blocks.';
  let raw=(t.pending?.type==='file'?input.trimEnd():input.trim()).replaceAll('\r','').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ');
@@ -9144,7 +9163,7 @@ function shellGuide(t){
   }
   if(t.replay?.upper!=null&&t.menuButtons)return commandChoices(upperNext(t),t.menuButtons.join(''));
   if(t.replay?.swaps&&t.menuButtons)return commandChoices(signBranch(t.replay),t.menuButtons.join(''));
-  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
+  let suggested=[fix,btfButton(t),objectButton(t),studyReturn(t),t.routeView?.dest!=='127.0.0.1'?aliasOffer(t):'',t.fib?.prefix==='default'?'<button onclick="shellInsert(0)">Trace this challenge</button>':'',routeButton(t),t.routeView?.dest==='127.0.0.1'?aliasOffer(t):'',fibButton(t),selection?`<button onclick="editSocketLine()">${selection.label}</button>`:'',pingCompare(t),...experimentCompare(t),comparePage(t),layoutCompare(t),boundaryCompare(t),programCompare(t),counterCompare(t)].filter(Boolean);
   let back=datagramReturn(t)||streamHandoff(t)||!t.objectStep&&gateHandoff(t)||layoutHandoff(t)||frameHandoff(t)||timingHandoff(t);
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
@@ -9298,6 +9317,7 @@ function shellKey(e){
  }
  function visibleCommands(t){
   let menu=shellGuide(t),tip=experimentTip(t);
+  if(!t.python&&comparePage(t))return menu.replace('More commands</summary>','More commands · Compare frames</summary>');
   if(!tip||t.python||t.replay&&!t.replay.trials)return menu;
   return menu.replace('More commands</summary>','More commands · '+tip.title+'</summary>')
  }
