@@ -3310,4 +3310,26 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Copied shell and Python prompts work, quoted prompt text survives and mixed Python output stays editable.')
  }
 
+
+ {
+ let before=JSON.stringify(capture());
+ for(let part of [0,1]){
+  openTerminal(0,'lab',part,part?9000:8000,part?3:4);let t=activeTerm;
+  shellSubmit(t.prompts[0]);assert.ok(t.udpPrompt);
+  shellSubmit('pwd');assert.ok(!t.udpPrompt);assert.equal(t.note,t.launchNote);
+  shellSubmit(t.prompts[0]);shellSubmit('clear');assert.equal(t.note,t.launchNote);
+  shellSubmit('python3');shellSubmit(t.steps.slice(0,6).join(';').replace('8000','9000'));
+  let py=t.python,step=t.step,box=$('#shellBox');box.value='s.recv(2)';
+  shellSubmit('clear');assert.equal(t.python,py);assert.equal(t.step,step);
+  assert.equal(py.names.get('s').queue.length,1);assert.equal(box.value,'s.recv(2)');
+  assert.ok(t.note.includes('still open'));assert.equal($('#shellLog').textContent,'');
+  shellSubmit();assert.equal(py.names.get('s').queue.length,0);
+  shellSubmit('exit()');shellSubmit("python3 - <<'PY'");shellSubmit('import socket');
+  let pending=t.pending.body;shellSubmit('clear');assert.equal(t.pending.body,pending);
+  shellCancel();modal.close();closeTerminal()
+ }
+ assert.equal(before,JSON.stringify(capture()));
+ console.log('Clear removes stale feedback and leaves Python state, draft, queue and open block intact.')
+ }
+
 `);
