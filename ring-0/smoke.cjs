@@ -6055,4 +6055,30 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
  console.log('Counter terminal return labels match eleven shared and per-CPU lab stages, including Undo after serial execution.')
  }
 
+
+ {
+ let saved=JSON.stringify(capture()),prior=[currentLab,currentTrial,fieldResult,labTaps],count=0;
+ for(let i of [2,3])for(let p of [0,1]){
+  currentLab=i;currentTrial=p;openTerminal(i,'lab',p);let t=activeTerm;
+  let code=i===2?t.prompts[0].replace('start = 4092','start = 4094').replace('[5, 8]','[5, 3]'):
+   t.prompts[0].replace('[:13]','[:14]').replace('<H','!H').replace('offset = 12','offset = '+(p?16:12));
+  shellSubmit(code);
+  for(let n=0;n<(i===2?4:5);n++)for(let k=0;k<(i===2?4:5);k++){
+   labTaps=[n];if(!labEngine(i,p,labTaps).ok)labTaps.push(k);
+   for(let j=0;j<5;j++){
+    fieldResult=labEngine(i,p,labTaps);
+    let label=shellGuide(t).split('</button>')[0].split(' · ').at(-1);
+    if(fieldResult.ok){assert.equal(label,'Continue');break}
+    let index=fieldResult.actions.findIndex(a=>a[0]===label);
+    assert.ok(index>=0);labTaps.push(index)
+   }
+   assert.ok(fieldResult.ok);count++
+  }
+  modal.close();closeTerminal()
+ }
+ ;[currentLab,currentTrial,fieldResult,labTaps]=prior;
+ assert.equal(JSON.stringify(capture()),saved);
+ console.log(count+' memory and Ethernet return sequences reach a verified read or decode via real control labels.')
+ }
+
 `);

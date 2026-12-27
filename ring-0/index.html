@@ -8117,6 +8117,20 @@ function pythonChoices(...actions){
  return commandChoices(items.shift(),items.join(''))
 }
 
+
+ function traceReturn(t){
+  let r=currentLab===t.i&&currentTrial===t.part&&fieldResult;
+  if(!r)return 'Return to challenge';
+  if(r.ok)return 'Continue';
+  let m=r.model;
+  if(t.i===2){
+   let match=t.part?m.frame===3:m.off===4094;
+   return r.actions[match?3:1][0]
+  }
+  let field=m.value===null||t.part&&m.off===12;
+  return r.actions[field?1:m.little?2:4][0]
+ }
+
 function shellGuide(t){
  if(t.pending)return '<button onclick="shellCancel()">Cancel block · Ctrl+C</button>';
  let fix=t.repair?.line?`<button onclick="editSocketLine()">Edit line ${t.repair.line}</button>`:t.repair?`<button onclick="shellWrite(activeTerm.repair.code)">Insert fix · ${esc(t.repair.freePort?'Request a free port':t.repair.constant||t.repair.method+"()")}</button>`:'';
@@ -8131,9 +8145,7 @@ function shellGuide(t){
   if(selection?.burstGoal)back='Back to Lab 08 · '+(currentLab===7&&currentTrial===t.part&&fieldResult?burstNext(fieldResult):'Test the minimum');
   if(t.replay?.counterGoal)back='Back to Lab 07 · '+counterReturn(t);
   if(selection?.pageGoal||selection?.frameGoal){
-   let done=currentLab===t.i&&currentTrial===t.part&&fieldResult?.ok;
-   let task=selection.frameGoal?'Decode the field':t.part?'Test your frame':'Test your split';
-   back='Back to Lab '+num(t.i+1)+' · '+(done?'Continue':task)
+   back='Back to Lab '+num(t.i+1)+' · '+traceReturn(t);
   }
   if(back&&t.menuButtons)return commandChoices('<button onclick="modal.close()">'+back+'</button>',suggested.join('')+t.menuButtons.join(''));
   if(suggested.length>1&&t.menuButtons&&!t.showNet)return commandChoices(suggested[0],suggested.slice(1).join('')+t.menuButtons.join(''));
