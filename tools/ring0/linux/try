@@ -1,0 +1,14 @@
+#!/bin/sh
+cat <<'T'
+Easy ones made for you:
+ doors     open ports
+ visitors  two visit door 9000
+ racks sh  a program's real racks
+ packets & watch door 9000
+The real tools:
+ ps        programs running
+ free -m   how full the RAM is
+ ss -ltnp  open ports
+ tcpdump   packets
+ python    a small Python
+T

@@ -1,0 +1,11 @@
+#!/bin/sh
+# doors: which ports are open, in plain words. The real tool is: ss -ltnp ; ss -tn
+{ ss -Hltnp; ss -Htn; } | awk '
+function port(a){sub(/.*:/,"",a);return a}
+$1=="LISTEN"{p=port($4);who="?";if(split($0,q,"\"")>1)who=q[2];if(!(p in open)){order[++n]=p}open[p]=who}
+$1=="ESTAB"{l=port($4);r=port($5);talk[l]=talk[l] r " "}
+END{
+ if(!n){print "No doors are open. Nobody is listening.";exit}
+ for(i=1;i<=n;i++){p=order[i];print "Door " p " is open. Program: " open[p]
+  k=split(talk[p],v," ");for(j=1;j<=k;j++)print "  socket " j ": visitor from port " v[j]}
+}'
