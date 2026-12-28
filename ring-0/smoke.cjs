@@ -319,7 +319,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   let again=reconcile({},validSave(capture()));
   assert.equal(drillCard(n,again)[1],secondLook[n][0]);
   pathHome();followPath();assert.equal(id,n);assert.ok(q[1]!==basePrompt);
-  assert.ok(!main.innerHTML.includes('undefined'));assert.ok(main.innerHTML.includes(esc(q[1])));
+  assert.ok(!main.innerHTML.includes('undefined'));assert.ok(main.innerHTML.includes(esc(askText())));
   if(q[5]==='number')assert.ok(Number.isInteger(Number(answers[0])));
   else assert.ok(answers.length>=2);
   let badAgain=node();badAgain.valueAsNumber=-1;answer(1,badAgain);assert.equal(result,false);

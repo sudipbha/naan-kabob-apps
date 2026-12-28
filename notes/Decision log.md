@@ -6,6 +6,18 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-27 — RING-0: week 5 in warehouse words
+
+The owner says warehouse examples make the ideas easy to get. Weeks 1 to 4 had
+them, and week 5, the first real eBPF week, didn't.
+
+- **One picture runs through the whole week:** a guard at the gate with an
+  instruction card. The hook is where the card hangs, the verifier is the safety
+  inspector, and R0 is the answer tray.
+- **Everything in week 5 is rewritten:** the five cards, both lab challenges, the
+  case and the memory check. The new lines are recorded in the same voice.
+- **The answers didn't change.** The technical version is still one tap away on the cards.
+
 ## 2026-12-27 — RING-0: it reads the question to you
 
 The owner wants to listen instead of read, and he doesn't like phone voices.

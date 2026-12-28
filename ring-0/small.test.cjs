@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const top=fs.readFileSync(__dirname+'/smoke.cjs','utf8').split('\neval(src+`')[0].replace("process.argv[2]||'index.html'",'__dirname+"/index.html"');
 const checks=String.raw`
-assert.equal(pictureThis.length,20);assert.equal(plainAsk.length,20);
+assert.equal(pictureThis.length,25);assert.equal(plainAsk.length,25);
 for(let [i,[a,b]] of pictureThis.entries()){for(let t of [a,b,plainAsk[i]])assert.ok(t.split(' ').length<=32,'too long '+i)}
 let wipe=()=>{for(let k of Object.keys(state))if(!['skin','skins','audio','motion','bonus','pins'].includes(k))delete state[k];Object.assign(state,{id:0,passed:{},due:{},labs:{},notes:{},labSteps:{},labStars:{},labMemo:{},defended:{},defenseDraft:{},quests:{},research:{},study:{},activity:{},sessionLog:{},pins:[]})};
 let right=()=>{let el=()=>Object.assign(node(),{querySelector:()=>node(),valueAsNumber:Number(answers[0])});if(q[5]==='order')answers.forEach((v,i)=>answer(i,el()));else answer(0,el())};
@@ -22,7 +22,7 @@ for(let n of Object.keys(clipScenes).map(Number)){
 }
 q=['another example'];assert.equal(clipFor((id=12)),null);clipNow=null;
 for(let k of voiceHas)if(k)assert.ok(fs.existsSync(__dirname+'/voice/'+k+'.mp3'),'missing recording '+k);
-for(let n=0;n<15;n++){id=n;q=levels[Math.floor(n/5)][3+n%5];answers=q[2].split('|');assert.ok(canRead([...cardLines(),...(q[5]==='number'?[]:answers.map(a=>[a])),...verdictLines(true,q[4]),...verdictLines(false,q[3])]),'card has no voice '+n)}
+for(let n=0;n<25;n++){id=n;q=levels[Math.floor(n/5)][3+n%5];answers=q[2].split('|');assert.ok(canRead([...cardLines(),...(q[5]==='number'?[]:answers.map(a=>[a])),...verdictLines(true,q[4]),...verdictLines(false,q[3])]),'card has no voice '+n)}
 validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Saves stay valid.');
 `;
 eval(top+'\neval(src+checks)');
