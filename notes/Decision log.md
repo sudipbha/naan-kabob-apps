@@ -6,6 +6,14 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-28 — RING-0: a better picture for Lab 04, and Play it again
+
+- **The owner caught a wrong picture.** Part 2 said an extra sticker pushed the
+  code along. He pointed out that a sticker covers things, it doesn't push them.
+  Now the printer adds an extra line and everything after it moves down, which
+  is what really happens in a packet.
+- **Finished labs have a "Play it again" button.** He couldn't find a way back.
+
 ## 2026-12-28 — RING-0: Lab 04 in warehouse words
 
 The owner asked how the sorter could know a cut-off label was IPv4. It couldn't,
