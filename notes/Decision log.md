@@ -6,6 +6,18 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-28 — RING-0: Lab 04 in warehouse words
+
+The owner asked how the sorter could know a cut-off label was IPv4. It couldn't,
+and the lab never said so. It also showed two green buttons that looked like
+the answers but were really the broken settings.
+
+- **Both parts are rewritten** around a half-scanned label and an extra sticker.
+- **The starting settings are now amber and marked "now",** with a few words
+  under each button saying what it does.
+- **It now answers his question:** half a code isn't enough, because 08 00 and
+  08 06 mean different things.
+
 ## 2026-12-28 — RING-0: a real Linux inside the game
 
 The owner asked for a place to try things for himself. The labs only had a
