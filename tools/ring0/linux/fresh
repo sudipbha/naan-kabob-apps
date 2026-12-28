@@ -1,0 +1,2 @@
+#!/bin/sh
+killall nc tcpdump sleep awk 2>/dev/null; true

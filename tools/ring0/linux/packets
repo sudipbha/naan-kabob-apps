@@ -1,0 +1,9 @@
+#!/bin/sh
+# packets: every packet at door 9000, in plain words. The real tool is: tcpdump -ni lo port 9000
+ss -Hltn | grep -q ':9000 ' || (nc -lk -p 9000 -e cat >/dev/null 2>&1 &)
+(sleep 1; echo "Watching door 9000.") &
+exec tcpdump -lnni lo port 9000 2>/dev/null | awk '
+{d=$5;sub(/:$/,"",d);way=(d ~ /\.9000$/)?"you -> door ":"door -> you ";len=$NF
+ if($0 ~ /UDP/){print way "UDP, " len " bytes, no knock"}
+ else{f=$7;if(f=="[S],")t="knock knock (SYN)";else if(f=="[S.],")t="come in (SYN, ACK)";else if(f ~ /F/)t="I am done sending (FIN)";else if(f ~ /R/)t="go away (RST)";else if(len>0)t=len " bytes of data";else t="got it (ACK)";print way t}
+ fflush()}'

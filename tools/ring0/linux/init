@@ -1,0 +1,11 @@
+#!/bin/busybox sh
+/bin/busybox --install -s
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin HOME=/root TERM=xterm
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; mkdir -p /dev/pts /tmp /root; mount -t devpts devpts /dev/pts; mount -t tmpfs tmp /tmp
+for m in /modules/*.ko; do insmod $m 2>/dev/null; done
+echo 0 > /proc/sys/kernel/randomize_va_space
+hostname dock7; ip link set lo up; dmesg -n 1
+cd /root; export PS1='dock7 # '
+stty -F /dev/ttyS0 cols 44 rows 20 2>/dev/null
+echo READY-DOCK7
+while :; do setsid cttyhack sh -c 'exec sh'; done

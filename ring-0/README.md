@@ -35,7 +35,7 @@ The sender reports five bytes. The receiver returns `b'HEL'` and the sender's ad
 - Use `exit()` to leave Python. In the shell, try `help`, `clear` or `reset`.
 - Return to the lab to solve the challenge. Terminal practice awards no stars. Closing the terminal discards its command history.
 
-The terminal simulates the lab commands and a subset of Python sockets. It cannot run arbitrary programs, inspect your device or load BPF programs. All terminal addresses and measurements are simulated. A VM is optional for separate real-world work.
+For a real one, use **Real Linux** on Home. The terminal simulates the lab commands and a subset of Python sockets. It cannot run arbitrary programs, inspect your device or load BPF programs. All terminal addresses and measurements are simulated. A VM is optional for separate real-world work.
 
 ## Phone and device sync
 

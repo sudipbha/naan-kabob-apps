@@ -1,0 +1,4 @@
+#!/bin/sh
+# visitors: two programs connect to door 9000 at once and stay for 20 seconds.
+for n in 1 2; do (sleep 20 | nc 127.0.0.1 9000 >/dev/null 2>&1 &); done
+sleep 1; doors

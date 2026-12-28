@@ -1,0 +1,52 @@
+#!/usr/bin/micropython
+# racks NAME or PID: shows which real rack (frame) each page of a running program sits in.
+import sys, os, struct
+def pids(a):
+    if a.isdigit(): return [a]
+    out = []
+    for p in os.listdir('/proc'):
+        if p.isdigit():
+            try:
+                if open('/proc/' + p + '/comm').read().strip() == a: out.append(p)
+            except OSError: pass
+    return sorted(out, key=int)
+def pages(p):
+    out = {}
+    pm = open('/proc/' + p + '/pagemap', 'rb')
+    for line in open('/proc/' + p + '/maps'):
+        f = line.split()
+        lo, hi = [int(x, 16) // 4096 for x in f[0].split('-')]
+        if lo >= 0xc0000: continue
+        kind = 'code' if 'x' in f[1] else 'own data' if 'w' in f[1] else 'fixed data'
+        name = f[5] if len(f) > 5 else ''
+        if name.startswith('[v'): continue
+        pm.seek(lo * 8)
+        for n in range(lo, min(hi, lo + 400)):
+            b = pm.read(8)
+            if len(b) < 8: break
+            v = struct.unpack('<Q', b)[0]
+            if v >> 63: out[n] = (v & ((1 << 55) - 1), kind)
+    return out
+arg = sys.argv[1:] or [str(os.getppid()) if hasattr(os, 'getppid') else '1']
+who = []
+for a in arg: who += pids(a)
+if not who: print('No program called', arg[0], 'is running.'); sys.exit(1)
+if len(who) == 1:
+    t = pages(who[0]); ks = sorted(t)
+    # neighbours on paper: pick the six in a row whose frames jump around the most
+    best = []; most = -1
+    for i in range(len(ks)):
+        w = [ks[i]]
+        while len(w) < 6 and w[-1] + 1 in t: w.append(w[-1] + 1)
+        jumps = sum(1 for n in w[1:] if t[n][0] != t[n - 1][0] + 1)
+        if jumps > most: most = jumps; best = w
+    print('Here are', len(best), 'of its', len(ks), 'pages:')
+    print('page (paper)   frame (real rack)')
+    for n in best: print('%-14d %d' % (n, t[n][0]))
+else:
+    a, b = who[:2]; x, y = pages(a), pages(b); both = [n for n in sorted(x) if n in y]
+    print('page    prog 1 prog 2')
+    for kind in ('own data', 'code'):
+        want = [n for n in both if x[n][1] == kind and (x[n][0] == y[n][0]) == (kind == 'code')][:3]
+        for n in want:
+            print('%-7d %-6d %-6d %s' % (n, x[n][0], y[n][0], 'shared' if kind == 'code' else 'different'))

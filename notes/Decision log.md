@@ -6,6 +6,21 @@ is the *why*, in plain language.)
 
 ---
 
+## 2026-12-28 — RING-0: a real Linux inside the game
+
+The owner asked for a place to try things for himself. The labs only had a
+pretend terminal that knows a few commands.
+
+- **It's a real Linux,** a small separate computer running inside the page.
+  Nothing done there can hurt the laptop or phone.
+- **Three short experiments first,** on ideas he already knows: doors and
+  sockets, pages and frames, and TCP against UDP. Then a free mode.
+- **We built it ourselves from official Alpine Linux packages** instead of using
+  someone's ready-made copy, so we know what's inside.
+- **Not yet:** running his own eBPF programs. That needs more tools added.
+- **A lesson:** it worked in Chrome but never started in Safari's engine, which
+  iPhones use. Testing there first caught it.
+
 ## 2026-12-27 — RING-0: week 5 in warehouse words
 
 The owner says warehouse examples make the ideas easy to get. Weeks 1 to 4 had
