@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T12:25:57.137Z",
+  "generatedAt": "2026-12-29T12:24:14.889Z",
   "sourceCount": 5,
   "items": [
     {
@@ -18,7 +18,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and inference signals from a curated high-signal source.",
-      "score": 59,
+      "score": 57,
       "imageUrl": null
     },
     {
@@ -35,7 +35,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and architecture signals from a curated high-signal source.",
-      "score": 51,
+      "score": 50,
       "imageUrl": null
     },
     {
@@ -52,7 +52,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with safety and security signals from a curated high-signal source.",
-      "score": 50,
+      "score": 49,
       "imageUrl": null
     },
     {
@@ -69,7 +69,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with evaluation and agents signals from a curated high-signal source.",
-      "score": 48,
+      "score": 47,
       "imageUrl": "https://i.ytimg.com/vi/RCHv_id4yJU/maxresdefault.jpg"
     },
     {
@@ -86,7 +86,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with training and safety signals from a curated high-signal source.",
-      "score": 48,
+      "score": 47,
       "imageUrl": null
     },
     {
@@ -103,7 +103,7 @@
       ],
       "technicalLevel": "intermediate",
       "whySelected": "Recent technical AI coverage with architecture and reasoning signals from a curated high-signal source.",
-      "score": 42,
+      "score": 41,
       "imageUrl": null
     },
     {
