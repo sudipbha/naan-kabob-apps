@@ -1040,17 +1040,60 @@ function stopFX(){
  fxNodes=[];if(fxBus)fxBus.gain.value=state.audio?fxVolume()/100:0
 }
 function pingTone(from,to,at,len,power,shape='sine',bus=fxBus){
- if(!ctx||!bus||fxNodes.length>=45)return;
+ if(!ctx||!bus||fxNodes.length>=60)return;
  let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+at;
  o.type=shape;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(power,t+Math.min(.018,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);
  o.connect(g);g.connect(bus);o.onended=()=>{fxNodes=fxNodes.filter(q=>q!==o);o.disconnect();g.disconnect()};
  fxNodes.push(o);o.start(t);o.stop(t+len+.02)
 }
+// PARTY SOUNDS START
+// The big moments: a right answer, a miss, a won lab, a finished round. Arcade style, made here note by note:
+// a drum, a clap, a bright synth, a whoosh and sparkles. All original. Each right answer picks another tune, so it stays fresh.
+let partyBus=null,partyCtx=null,partyHiss=null,lastTune=-1;
+function partyKit(at,up){
+ if(partyCtx!==ctx){partyCtx=ctx;let squash=ctx.createDynamicsCompressor();squash.threshold.value=-14;squash.ratio.value=5;squash.attack.value=.003;squash.release.value=.12;partyBus=ctx.createGain();partyBus.gain.value=1.25;partyBus.connect(squash);squash.connect(fxBus);
+  partyHiss=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);let d=partyHiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const T=ctx.currentTime+at,hz=n=>523.25*2**((n+up)/12);
+ const run=(node,ends,t,len,p,attack=.004)=>{let g=ctx.createGain();g.gain.setValueAtTime(.0001,T+t);g.gain.exponentialRampToValueAtTime(p,T+t+attack);g.gain.exponentialRampToValueAtTime(p*.07,T+t+len*.94);g.gain.linearRampToValueAtTime(0,T+t+len);ends.connect(g);g.connect(partyBus);node.onended=()=>{fxNodes=fxNodes.filter(q=>q!==node);g.disconnect()};fxNodes.push(node);node.start(T+t);node.stop(T+t+len+.03)};
+ const osc=(shape,from,to,t,len)=>{let o=ctx.createOscillator();o.type=shape;o.frequency.setValueAtTime(from,T+t);if(to!==from)o.frequency.exponentialRampToValueAtTime(to,T+t+len);return o};
+ const k={
+  kick:(t,p=.5)=>{let o=osc('sine',165,46,t,.13);run(o,o,t,.2,p)},
+  hiss:(t,len,p,from,to,wide=1)=>{let s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=partyHiss;s.loop=true;f.type='bandpass';f.Q.value=wide;f.frequency.setValueAtTime(from,T+t);f.frequency.exponentialRampToValueAtTime(to,T+t+len);s.connect(f);run(s,f,t,len,p,Math.min(.06,len*.3))},
+  clap:(t,p=.34)=>{k.hiss(t,.05,p*.7,1700,1500,.9);k.hiss(t+.022,.16,p,1900,1300,.8)},
+  // One bright synth note: two saws a hair apart, opening and closing like a mouth.
+  synth:(n,t,len,p=.1)=>{let f=ctx.createBiquadFilter(),a=osc('sawtooth',hz(n)*.997,hz(n)*.997,t,len),b=osc('square',hz(n)*1.004,hz(n)*1.004,t,len);f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(6200,T+t);f.frequency.exponentialRampToValueAtTime(1300,T+t+len);a.connect(f);run(a,f,t,len,p);let q=ctx.createGain();q.gain.value=.4;b.connect(q);q.connect(f);b.onended=()=>fxNodes=fxNodes.filter(x=>x!==b);fxNodes.push(b);b.start(T+t);b.stop(T+t+len)},
+  chord:(ns,t,len,p=.075)=>ns.forEach(n=>k.synth(n,t,len,p)),
+  ping:(n,t,len=.3,p=.1)=>{let o=osc('sine',hz(n),hz(n),t,len);run(o,o,t,len,p)},
+  sparkle:(t,n,step=.045)=>{let notes=[24,28,31,33,36];for(let i=0;i<n;i++)k.ping(notes[Math.floor(Math.random()*5)],t+i*step,.16,.05)},
+  // A rubber-band boing.
+  boing:(t,from,to,len,p)=>{let o=osc('triangle',from,to,t,len),w=ctx.createOscillator(),d=ctx.createGain();w.frequency.setValueAtTime(19,T+t);w.frequency.exponentialRampToValueAtTime(8,T+t+len);d.gain.setValueAtTime(from*.28,T+t);d.gain.exponentialRampToValueAtTime(2,T+t+len);w.connect(d);d.connect(o.frequency);w.start(T+t);w.stop(T+t+len);run(o,o,t,len,p,.008)}
+ };
+ return k
+}
+const partyTunes=[[0,4,7,12],[0,7,4,12],[7,4,7,12],[0,2,4,12],[4,7,9,12]];
+const partyShow={
+ tap:k=>{k.ping(-5,0,.03,.12);k.ping(3,.018,.07,.17)},
+ // Up is how far the streak has climbed: 4 is three in a row, 7 is five or more.
+ right:(k,up)=>{let pick;do pick=Math.floor(Math.random()*partyTunes.length);while(pick===lastTune);lastTune=pick;
+  k.hiss(0,.2,.11,500,5200);k.kick(0);partyTunes[pick].forEach((n,i)=>k.synth(n,i*.065,.15,.13));
+  k.kick(.26,.6);k.clap(.26);k.chord([0,4,7,12],.26,.42);k.ping(24,.26,.5,.09);
+  if(up>=4){k.synth(16,.42,.12,.12);k.synth(19,.5,.3,.13);k.kick(.5,.45)}
+  if(up>=7){k.synth(24,.58,.45,.12);k.clap(.58,.3);k.hiss(.58,.8,.07,7000,5000,.6)}
+  k.sparkle(up>=7?.64:.36,up>=4?9:6)},
+ miss:k=>{k.boing(0,300,118,.55,.4);k.kick(.02,.3);k.synth(-17,.34,.2,.1)},
+ win:k=>{k.hiss(0,.24,.12,400,5600);k.kick(0);k.chord([0,4,7],0,.16,.09);k.kick(.17);k.chord([2,7,11],.17,.16,.09);k.kick(.34,.6);k.clap(.34);k.chord([0,7,12,16],.34,.6,.085);k.sparkle(.42,8)},
+ bonus:k=>{[0,7,12,19].forEach((n,i)=>k.synth(n,i*.055,.16,.2));k.kick(.22,.4);k.ping(24,.22,.5,.18);k.sparkle(.24,6)},
+ // A drum roll, three climbing chords, a cymbal.
+ finish:k=>{for(let i=0;i<6;i++)k.hiss(i*.05,.06,.1+i*.035,1500,1300,.8);k.kick(.32,.6);k.chord([5,9,12],.32,.2,.085);k.kick(.54,.6);k.chord([7,11,14],.54,.2,.085);k.kick(.76,.75);k.clap(.76,.4);k.chord([0,7,12,16],.76,1.1,.085);k.hiss(.76,1.3,.11,8200,5200,.5);k.sparkle(.9,10,.06)}
+};
+function party(name,at,up){partyShow[name](partyKit(at,up),up)}
+// PARTY SOUNDS END
 function sound(name='tap',delay=0,up=0){
  if(!state.audio||document.hidden||!wakeAudio())return;
  try{
  fxBus.gain.value=fxVolume()/100;
+ if(partyShow[name])return party(name,delay,up);
  // One struck bell or wooden bar: the note, its octave, a quick bright edge and a tiny knock.
  const bell=(f,t,l,p,soft)=>[[f,f,t,l,p],[f*2,f*2,t,l*.55,p*(soft?.12:.34)],...(soft?[]:[[f*4,f*4,t,l*.22,p*.13]]),[f*.5,f*.25,t,.045,p*.5,'triangle']];
  const shapes={
@@ -1062,16 +1105,10 @@ function sound(name='tap',delay=0,up=0){
  truncated:[[1450,220,0,.14,.065,'triangle'],[820,92,.125,.2,.075,'square'],[330,88,.26,.17,.08]],
  scan:[[405,490,0,.15,.084],[615,707,.13,.24,.051]],
  rest:[[345,346,0,.92,.064],[518,519,.18,1.2,.051]],
- tap:[[760,520,0,.05,.11,'triangle'],[1520,1180,0,.03,.03]],fail:[...bell(311,0,.2,.15,1),...bell(247,.12,.3,.14,1)],
- // Right: three bright bells going up. Miss: two soft wooden notes going down. Finish: a small fanfare.
- right:[...bell(659,0,.2,.2),...bell(988,.075,.24,.21),...bell(1319,.155,.62,.24)],
- miss:[...bell(330,0,.22,.14,1),...bell(262,.14,.34,.13,1)],
- win:[...bell(784,0,.2,.16),...bell(1175,.09,.44,.18)],
- finish:[...bell(659,0,.2,.16),...bell(784,.12,.2,.16),...bell(988,.24,.22,.17),...bell(1319,.4,1,.19),...bell(1661,.4,1,.1),...bell(1976,.52,1.05,.1)],
- bonus:[...bell(880,0,.16,.14),...bell(1175,.08,.18,.14),...bell(1568,.16,.46,.15)]
+ tap:[[760,520,0,.05,.11,'triangle'],[1520,1180,0,.03,.03]],fail:[...bell(311,0,.2,.15,1),...bell(247,.12,.3,.14,1)]
  };
  for(let [a,b,t,l,p,h] of shapes[name]||shapes.tap){let shift=2**(up/12);pingTone(a*shift,b*shift,delay+t,l,p,h)}
- if(!state.ambience||name==='tap'||name==='bonus'||name==='right'||name==='miss'||name==='win'||name==='finish'||name==='fail')return;
+ if(!state.ambience||name==='tap'||name==='fail')return;
  let low=/fail|dropped|truncated/.test(name),hz=low?106:name==='rest'?175:name==='travel'?151:133;
  if(ctx.currentTime+delay>lastAir||low||name==='rest'){
  lastAir=ctx.currentTime+delay+.32;
@@ -1101,7 +1138,7 @@ function playCue(event,win=false){
 // READ ALOUD START
 // A recorded voice reads the question, so there is no phone voice. One small file per line, in voice/.
 // tools/ring0/voice.py records them and fills in this list.
-const voiceHas=new Set('105vlu 106tbqd 109l0o 10aqf3s 10goecn 10gqnkt 10iil3g 10jg260 10llgtn 10lyce4 10pntzw 10q0eq 10r3q9q 10rblx2 10u01up 10vg84m 10wl3yz 10yhjn3 10zeb6s 110mavl 110q28p 1126qfa 114fn39 116m6iw 117avao 119eb3a 11au15d 11bkheu 11st4es 11w3d3u 1223rp5 12agme3 12cc8lp 12f4m15 12h4k7 12hoqaf 12is6ob 12pt3h7 12sew1g 12v7eyt 12y8o9k 1305jmp 136a8en 139i1qs 13beh4f 13c8lk2 13ctzx 13eccc3 13l8oqc 13m59ye 13pznwy 13x8wyq 13yskk5 13yy42c 13zo8k9 141971s 147bg2d 1480ceo 149snc9 14an0vm 14bvy5m 14epw8u 14hsv29 14ib45o 14mv0sr 14r89b 14tcwi7 15eyyij 15f85wt 15o4vfc 15p7wq8 15s74jr 15squ2f 15yfppz 15yv89a 161grxf 163uvls 16468bk 165grbt 1699siu 16e0nu1 16jxsc3 16ltqxr 16nx9rf 16ooxnm 16oy1zz 16rjtu5 16u1fq9 16vdbim 16viast 16w4cf6 16wy4w0 172vbe5 177bnyr 17841wm 17cmbrr 17cus7w 17djgu3 17hfbc3 17jnxzy 17mhocx 17np8v1 17otcsz 17p8ibf 17uc5pp 17vnno9 180u0bg 183gi8y 183osr4 184w5v2 1875lm8 188dx4j 18c0roy 18cie0s 18d4dz7 18jbw6j 18lwgsm 18ma785 18zm6a 190otfy 191d5pi 191nn8v 1943t1s 1974xtn 19gq3z0 19jn5gx 19kcstt 19nj4w7 19vixc4 19vudqd 1a1lyqc 1a32qtl 1a3l1n0 1a5spbi 1a7ea6q 1a7l6t1 1ahe36b 1amyhad 1amzep7 1atr9bv 1avfxhe 1awgqxw 1awtdaq 1awzbnp 1b20017 1b41op0 1ba8roc 1bc2295 1biwc1t 1bkn35 1bl70a4 1bo28d6 1bpsc0f 1bwavav 1bwo7rm 1bx8r5s 1c2fmfn 1c9yb1j 1cc64y5 1ccsre8 1cghogx 1ch4uhu 1ci9qui 1cmfpmw 1cqal8q 1croqia 1csmn4e 1cv1msu 1cwp3b4 1cyh6qk 1d0anal 1d2gut7 1d3w1s3 1d7170s 1d8tcxf 1dbo4sy 1dc5ued 1delaxt 1dexze3 1dfpcps 1dhwvdu 1di3x5i 1dny5gp 1dp2yio 1dsfgj8 1du7e2o 1dujl9o 1dunvz4 1dyb140 1dz5j76 1e2npk 1e2sxay 1e3ca6s 1e5akdj 1e7jxhq 1e8jzb8 1ejt7m4 1en6f3p 1enli6x 1eu06ky 1f8rtp0 1fcfswm 1fg10yt 1fg686m 1fgpm33 1fhh6n3 1fjk7cq 1fjlpj3 1fn0yt5 1fzpppw 1g357s2 1g5y8y3 1g7kwh9 1gay55y 1gc37ot 1gd8y5o 1gfmd8g 1gkkvfl 1gotgab 1gq9qc9 1gvov59 1gwrhs3 1h3ag0d 1h5r3k0 1h816ll 1h9nic1 1hc1bpr 1hcb617 1hdkyfx 1hecgfj 1hlxqk4 1hourhb 1hpajqs 1hvc549 1i78aph 1i88vv2 1i9md3q 1ibosrb 1ic4zqc 1icao6r 1ihjs6s 1ii72u3 1irik8s 1itg2b9 1iv2on 1ixb6a2 1ixxtn6 1izzg64 1j27463 1j356k5 1j3octl 1j79fp1 1j7ra7v 1jabkn2 1jb1xra 1jbzxb1 1jejr8m 1jiyole 1jkn6fk 1jouv0f 1jqjnws 1jsu60v 1jsvjk3 1jt7h6u 1jwdtee 1jx5e64 1k3qmsr 1k617ui 1k8478v 1k9xa3i 1kf0640 1kj7unh 1kll9tl 1kqzfa1 1kr8rvm 1krvlzq 1kso7ig 1kvkyq7 1ky9bo5 1l0rg9 1lcyopv 1lfo7fm 1ljgus5 1ll90fg 1lmf565 1lmx0ku 1lq53z5 1lqdazo 1lw0tos 1lxjb02 1lyr9qg 1lzyj9e 1m16r1k 1m55x8 1max2h6 1mdegcm 1mdx4gq 1mdxssd 1mfj3xf 1mfr7wf 1mhu4ww 1mi5pcr 1ml0e7x 1mnkfng 1mrpjk8 1mt7b2o 1mx0fps 1mzah5x 1n12v16 1n1ji9x 1n2mq4g 1n3qok 1n45yjb 1n6vjh4 1nawjnq 1ncrrw2 1ncz53s 1ndphtm 1nf2efg 1ni14tp 1nldxwc 1ns5yvk 1ntyrmu 1o2aw1x 1o40kvd 1o4b8v3 1o4zhsr 1o5eiux 1o6fzrs 1ob3bu1 1odapld 1ofb741 1okqakk 1omic42 1on3gtg 1onr847 1ooe3yt 1ose1sm 1ov5juy 1ozg2hb 1p5rg8d 1p7bhg 1p8ubj1 1payqb2 1peg78n 1pegwhs 1pevpll 1pnqcaw 1pnql10 1ppbo69 1ppqnpr 1ps4g1e 1psklkh 1pstx6x 1pv0t3m 1pw1xyp 1pxarj4 1pytfcq 1pzxggt 1q6s3b9 1q6vko8 1q7gieg 1q7vbhm 1qhanzk 1qhyj73 1qlqtr4 1qmco01 1qnaixu 1qq5t9l 1qqofls 1qvonkq 1qy4y5 1r29i72 1r2e7dr 1r35jy7 1r4hv2d 1r658xc 1rd9yjb 1rde4le 1rim29r 1rtyqjt 1rxo50w 1s11dx0 1s303vn 1s8k6cx 1sba7at 1sbyavy 1seuf7w 1sfl6qk 1sfxu5k 1shj19w 1six7zz 1sk78gd 1stlt5n 1sujm1z 1sv3wow 1svy5ph 1sw7dpk 1sy3fw4 1sz7o1t 1t12snm 1t25na2 1t3g5sh 1t5lfmw 1t9tik7 1tch22b 1tcqx9y 1td87a3 1tgr2zh 1tyqlm8 1u1twof 1uatkhl 1uc7cil 1uekr3b 1uk6en7 1und97f 1unvpmc 1ur5fws 1utmd27 1uvpwyp 1v06n70 1v4r9uj 1v5v088 1vay1x8 1vd3q6z 1vebm94 1vgixe3 1vjgi3e 1vjgxyu 1vnxdck 1vqbntv 1vqfa44 1vvf9x7 1vw5uz5 1vw9gfv 1vwli23 1vx765d 1w1infx 1w56zg8 1w607k2 1wbhiws 1wemlz 1wmrg0g 1wods3v 1wv92bj 1ww39k7 1wz0m56 1x1fqrr 1x5e12v 1x9bm7b 1xb2ado 1xb8y11 1xcw7er 1xgua9o 1xhglz5 1xmyv1d 1xuv58y 1xys9yp 1y0fney 1y0lj00 1y1fe4s 1y87ntu 1yaj8g0 1ye36wv 1yi3fac 1yicwu1 1yimh2d 1yjns2h 1yjywja 1yo8ltd 1yomjyl 1yp6cla 1yrqpbu 1ys0cor 1yttu5 1yyuxz9 1yzv9kg 20z5rp 21w2m8 282r28 29167p 2dntyw 2h475u 2h8ns6 2m1dbh 2olgpf 2p48wv 2py6eu 2qt9ts 2tm9ge 2u0o3l 2wtj0r 2xotxy 3289q6 33m9m4 34m3s8 38v2qd 39zig5 3aoeo4 3aw9cd 3b2p6f 3eduuk 3kxvw3 3m0rj3 3nsbs4 3ojqoy 3oo8w1 3t4ny0 3t7dve 3tmn85 4095u 43whgb 44yrhl 47chfi 47g3gr 4a99jo 4alsjo 4csyyj 4f3xds 4hprs0 4obawv 4r7wp0 4svxqs 4zga27 4ztdli 51d1iq 55i1po 5898qx 5adr1f 5byc3n 5ezdng 5flzb4 5gevnt 5hfkj0 5itpya 5izawj 5ltdce 5o9q4y 5pjdx1 5prei2 5sy5a7 5uhe3k 61j8jx 62ro2j 6458y3 684adx 69mgf0 6advns 6h3rwq 6jqwyb 6pl6nw 6vg9tm 6wwk23 71jlx2 75il1d 76t093 76w5r2 793ayh 7dulov 7gvrg1 7h3ftb 7ix8t8 7pp1dy 7t7r1f 7uguzg 7un5ue 7wmfap 7wpnk0 7y8ujv 83g0d1 83of34 8489lk 858i4h 85hy6v 87cpej 87fbpt 8ixfxr 8ncxxj 8neb6a 8qqi6e 8ruyvv 8xvy2n 8z1pu9 8zg6bi 92rhue 98okof 9h62bl 9j76l6 9khkqd 9l58r7 9ow7ic 9w3hs2 a1mhku a33vts aiy66y ajcprj aldp14 aqyjit asfm8y atxwtu aw3511 awdvl4 ayd300 b1p8fg b1p8o0 b21hxe b2pck0 b472vg b4nlv b8pab4 b9h0yo bja7cp bkgevr bmnvjm bnyw1i bpos5r bqklg1 brf79l bv6exs bx6pju bxjssa bzzmdt c1e4yv c23xzt c4xgzk c6iatp c6p7a8 c9l9hp c9vsx1 cadknl cgtioz ckkvwj cqc504 cqsmzh cs4urs cux689 cwkkfo cximfn d0nlhd d33195 d40r1d d70jpa d7vlmw dbgtqw de51ub di0vtl djonz1 dkiuv6 dl1bwh do43vx dotbsk dotuq4 dr4xt2 duuo9q dvxgc6 dwxi7d dz12b1 dzdlmy dzutlr e1exlm e47uh2 e6wkpa e9wf1p eah5ed ekqz9d epw9f3 erdb8q esn0ur exmzr5 f14zki f1o46p f5tq80 f6ltjs f962dg fatgxp fhc6yk fitnih fot2iz fqxhye fr977g frijca futrg2 fwjkqo fwwjmx g07hxz g58vfh g91805 gdw4qe gl1uv0 gnjakg gorp9l gpeofc gq7v1v gr5wl4 gt6409 gtt35k gwqtrk gxo9gl gycnaf h09z6y h1twgm h80mxr hdd9sk hdzvpj hi26zl hk6m5j hnd19d hot0c6 hr4rgz htz4ht i20kbk i5j8wz idiq8p ie7amw iiuupu ijjjy2 ijoce1 ikxoyc ilmj2n is4dmy iu0us1 iv67p4 ixjyvr iyisbn j01ij0 j3c8ld j80t96 jf5f32 jhb6id jhwtw9 jj5b0y jjn5ne jn3360 jnhv4v jnk8hx jo6bas jpzm2r jqw0rg jridjv jtnowd jy6p4h jyu5h k03w4a k0hovj k1du5q k50ns8 k74g9g k7f7uq kbm5t9 ke0swp ke18xs ker8p9 kiaksj kjvehx kpgxmi kw1y17 kwlnz l37vpy l3am8p l41y7t l4xx48 l83tfa l9z1f7 la3mf1 ld913q lfuz1u livqmz llp5c5 ln95i3 lslf9f lswmmo luzjr8 lx3weh lxq1t6 ly2evr lz8zq m2z2qq mamh1p map8dq mbfgv1 mc2vxn md596c mex1rl mf6yt6 mfh6bv mhhmcy mj6a4l mnnlwg moqt6e mpus8v mq8ocr msqv8u muke0r muns6g mx4abm myuxh8 n0jel5 n1iv9l n2jiej n33sbw n3x7q6 n6kjui n9wiia nbc299 neaxpo ng4h57 nh3e81 nkx316 no7q8s no9zha nsgs32 nujkde nvierm nyepso nzu5hj o2dxtu o3px75 o5vcip o84641 o91uiu o9243t ob1u2k od5536 oklw00 ol874g ozphcw ozy6kq p1kb66 p2wx37 p6y3ad p79lsa p8u6ky pdi8ok pfdabi pfrm3n pnwk1l pospab ppmev0 ppw4h psnjdl pss0ox pxalbu pyt0ad pzgat6 q1n8zd q1ue0n q3f50i q5sp5t q7r0js qa2hkt qe6yfw qfohi qiuq5z qljtq3 qqg1z6 qvgczm qvtch9 qyzya5 r1ys58 r99w9a re1i7d reynxl ri0bnl rmcw9p rnnma1 ro8qc8 rppskn rvaele rvoa45 rzp7m3 rzubt9 s0bxql s1vuja s440rl s4j0wf scs8yl sdj6q7 se8olm seei0f sg6rl6 shk5 si8zj0 sifmhs sigroz sl0fd3 snbe1n soov6 sqneqs sqorml sulr57 sv9vnh t061i t1lhkg t1zqs7 t2692d t2uu1p t3120f t5vg6w t7e20l t80w4q t84lse t8jw68 tbq91k tcqdrz tdd8ru tdy600 thni5y thq6ob titnqo tjl9oc tluxmy tpisbi tqzp5i tswslm tycrxt u1inly u30wji u63z2o u6x7c2 u7n9r8 ub3ra2 ucpxty udlq4x udy522 untmwg uvtvmj v08ma6 v0dd22 v2gjq9 v3gv6b v6djc3 v7la79 vaygi6 vcc5zw vddekv vdh4xg vdlkw0 vjah46 vk9t3y vkqkg8 vle21 vshz9z vtu0r7 vva1bj vvnehe vw0iru vx0yk9 w3eiom w55n4b w69ogf w71ggc w8n1r1 w9ubsl wanrbr whklco wlmlq2 wpdx3r wufgor wxjl30 wxrjqi wyeotc wyw4am x42wa6 x4givx x4lj4r x9ccmb xbfomj xl2zgq xqhovz xzozos y1izj6 y1teg5 ydpu7i yejb8q yg12vi yi6zt yo5whq ypad0a yt0zw7 ywmxq2 z8l62u z9oz5x zcj97a zgs83o zjyrpx zkfi4m zkktoi zkv9gh zl25o7 zmo1mu zni9u4 zqrhj7 ztm3c1 zvsg1h zyd23d'.split(' '));
+const voiceHas=new Set('105vlu 106tbqd 109l0o 10aqf3s 10goecn 10gqnkt 10iil3g 10jg260 10llgtn 10lyce4 10pntzw 10pojnd 10q0eq 10r3q9q 10rblx2 10u01up 10vg84m 10wl3yz 10yhjn3 10zeb6s 110mavl 110q28p 1126qfa 114fn39 116m6iw 117avao 119eb3a 11au15d 11bkheu 11dd9m0 11st4es 11w3d3u 1223rp5 12agme3 12cc8lp 12f4m15 12h4k7 12hoqaf 12is6ob 12pt3h7 12sew1g 12v7eyt 12y8o9k 1305jmp 136a8en 139i1qs 13beh4f 13c8lk2 13ctzx 13eccc3 13l8oqc 13m59ye 13pznwy 13x8wyq 13yskk5 13yy42c 13zo8k9 141971s 147bg2d 1480ceo 149snc9 14an0vm 14bvy5m 14epw8u 14h2p69 14hsv29 14ib45o 14mv0sr 14r89b 14tcwi7 15eyyij 15f85wt 15o4vfc 15p7wq8 15s74jr 15squ2f 15yfppz 15yv89a 161grxf 163uvls 16468bk 165grbt 1699siu 16e0nu1 16jxsc3 16ltqxr 16nx9rf 16ooxnm 16oy1zz 16rjtu5 16u1fq9 16vdbim 16viast 16w4cf6 16wy4w0 172vbe5 177bnyr 17841wm 17cmbrr 17cus7w 17djgu3 17hfbc3 17jnxzy 17mhocx 17np8v1 17otcsz 17p8ibf 17uc5pp 17vnno9 180u0bg 183gi8y 183osr4 184w5v2 1875lm8 188dx4j 18c0roy 18cie0s 18d4dz7 18jbw6j 18lwgsm 18ma785 18zm6a 190otfy 191d5pi 191nn8v 1943t1s 1974xtn 19gq3z0 19jn5gx 19kcstt 19nj4w7 19vixc4 19vudqd 1a1lyqc 1a32qtl 1a3l1n0 1a5spbi 1a7ea6q 1a7l6t1 1ahe36b 1amyhad 1amzep7 1atr9bv 1avfxhe 1awgqxw 1awtdaq 1awzbnp 1b20017 1b41op0 1ba8roc 1bc2295 1biwc1t 1bkn35 1bl70a4 1bo28d6 1bpsc0f 1bwavav 1bwo7rm 1bx8r5s 1c2fmfn 1c7afu0 1c9yb1j 1cc64y5 1ccsre8 1cghogx 1ch4uhu 1ci9qui 1cmfpmw 1cqal8q 1croqia 1csmn4e 1cv1msu 1cwp3b4 1cyh6qk 1d0anal 1d2gut7 1d3w1s3 1d7170s 1d8tcxf 1dbo4sy 1dc5ued 1delaxt 1dexze3 1dfpcps 1dhwvdu 1di3x5i 1dny5gp 1dp2yio 1dsfgj8 1du7e2o 1dujl9o 1dunvz4 1dyb140 1dz5j76 1e2npk 1e2sxay 1e3ca6s 1e5akdj 1e7jxhq 1e8jzb8 1ejt7m4 1en6f3p 1enli6x 1eu06ky 1f8rtp0 1f8wxyn 1fcfswm 1fg10yt 1fg686m 1fgpm33 1fhh6n3 1fjk7cq 1fjlpj3 1fn0yt5 1fzpppw 1g357s2 1g5y8y3 1g7kwh9 1gay55y 1gc37ot 1gd8y5o 1gfmd8g 1gkkvfl 1gotgab 1gq9qc9 1gvov59 1gwrhs3 1h3ag0d 1h5r3k0 1h816ll 1h9nic1 1hc1bpr 1hcb617 1hdkyfx 1hecgfj 1hlxqk4 1hnsfqv 1hourhb 1hpajqs 1hvc549 1i78aph 1i88vv2 1i9md3q 1ibosrb 1ic4zqc 1icao6r 1ihjs6s 1ii72u3 1irik8s 1itg2b9 1iv2on 1ixb6a2 1ixxtn6 1izzg64 1j27463 1j356k5 1j3octl 1j79fp1 1j7ra7v 1jabkn2 1jb1xra 1jbzxb1 1jejr8m 1jiyole 1jkn6fk 1jouv0f 1jqjnws 1jsu60v 1jsvjk3 1jt7h6u 1jwdtee 1jx5e64 1k3qmsr 1k617ui 1k8478v 1k9xa3i 1kf0640 1kj7unh 1kll9tl 1kqzfa1 1kr8rvm 1krvlzq 1kso7ig 1kvkyq7 1ky9bo5 1l0rg9 1lcyopv 1ledihn 1lfo7fm 1ljgus5 1ll90fg 1lmf565 1lmx0ku 1lq53z5 1lqdazo 1lw0tos 1lxjb02 1lyr9qg 1lzyj9e 1m16r1k 1m55x8 1max2h6 1mdegcm 1mdx4gq 1mdxssd 1mfj3xf 1mfr7wf 1mhu4ww 1mi5pcr 1ml0e7x 1mnkfng 1mrpjk8 1mt7b2o 1mx0fps 1mzah5x 1n12v16 1n1ji9x 1n2mq4g 1n3qok 1n45yjb 1n6vjh4 1nawjnq 1ncrrw2 1ncz53s 1ndphtm 1nf2efg 1ni14tp 1nldxwc 1ns5yvk 1ntyrmu 1o2aw1x 1o40kvd 1o4b8v3 1o4zhsr 1o5eiux 1o6fzrs 1ob3bu1 1odapld 1oe0e8q 1ofb741 1okqakk 1omic42 1on3gtg 1onr847 1ooe3yt 1ose1sm 1ov5juy 1ozg2hb 1p5rg8d 1p7bhg 1p8ubj1 1payqb2 1peg78n 1pegwhs 1pevpll 1pnqcaw 1pnql10 1ppbo69 1ppqnpr 1ps4g1e 1psklkh 1pstx6x 1pv0t3m 1pw1xyp 1pxarj4 1pytfcq 1pzxggt 1q0l1tk 1q6s3b9 1q6vko8 1q7gieg 1q7vbhm 1q86ah 1qhanzk 1qhyj73 1qlqtr4 1qmco01 1qnaixu 1qq5t9l 1qqofls 1qvonkq 1qy4y5 1r29i72 1r2e7dr 1r35jy7 1r4hv2d 1r658xc 1rd9yjb 1rde4le 1rim29r 1rngnu8 1rtyqjt 1rxo50w 1s11dx0 1s303vn 1s8k6cx 1sba7at 1sbyavy 1seuf7w 1sfl6qk 1sfxu5k 1shj19w 1six7zz 1sk78gd 1stlt5n 1sujm1z 1sv3wow 1svy5ph 1sw7dpk 1sy3fw4 1sz7o1t 1t12snm 1t25na2 1t3g5sh 1t5lfmw 1t9tik7 1t9yyw2 1tch22b 1tcqx9y 1td87a3 1tgr2zh 1ttd24o 1tyqlm8 1u1twof 1uatkhl 1uc7cil 1uekr3b 1uk6en7 1und97f 1unvpmc 1ur5fws 1utmd27 1uvpwyp 1v06n70 1v4r9uj 1v5v088 1vay1x8 1vd3q6z 1vebm94 1vgixe3 1vjgi3e 1vjgxyu 1vnxdck 1vqbntv 1vqfa44 1vvf9x7 1vw5uz5 1vw9gfv 1vwli23 1vx765d 1w1infx 1w56zg8 1w607k2 1wbhiws 1wemlz 1wmrg0g 1wods3v 1wv92bj 1ww39k7 1wz0m56 1x1fqrr 1x5e12v 1x9bm7b 1xb2ado 1xb8y11 1xcw7er 1xgua9o 1xhglz5 1xmyv1d 1xuv58y 1xys9yp 1y0fney 1y0lj00 1y1fe4s 1y87ntu 1yaj8g0 1ye36wv 1yi3fac 1yicwu1 1yimh2d 1yjns2h 1yjywja 1yo8ltd 1yomjyl 1yp6cla 1yrqpbu 1ys0cor 1yttu5 1yyuxz9 1yz4l3 1yzv9kg 20z5rp 21w2m8 282r28 29167p 2dntyw 2h475u 2h8ns6 2m1dbh 2ol5kx 2olgpf 2p48wv 2py6eu 2qt9ts 2tm9ge 2u0o3l 2wtj0r 2xotxy 3289q6 33m9m4 34m3s8 38v2qd 39zig5 3aoeo4 3aw9cd 3b2p6f 3eduuk 3kxvw3 3m0rj3 3nsbs4 3ojqoy 3oo8w1 3t4ny0 3t7dve 3tmn85 4095u 43whgb 44yrhl 47chfi 47g3gr 4a99jo 4alsjo 4csyyj 4dcekq 4f3xds 4hprs0 4obawv 4r7wp0 4svxqs 4zga27 4ztdli 51d1iq 55i1po 5898qx 5adr1f 5byc3n 5ezdng 5flzb4 5gevnt 5hfkj0 5itpya 5izawj 5ltdce 5o9q4y 5pjdx1 5prei2 5sy5a7 5uhe3k 61j8jx 62ro2j 6458y3 684adx 69mgf0 6advns 6h3rwq 6jqwyb 6pl6nw 6vg9tm 6wwk23 71jlx2 75il1d 76t093 76w5r2 793ayh 7dulov 7gvrg1 7h3ftb 7ix8t8 7pp1dy 7t7r1f 7uguzg 7un5ue 7wmfap 7wpnk0 7y8ujv 83g0d1 83of34 8489lk 858i4h 85hy6v 87cpej 87fbpt 8ixfxr 8ncxxj 8neb6a 8qqi6e 8ruyvv 8xvy2n 8z1pu9 8zg6bi 92rhue 98okof 9h62bl 9j76l6 9khkqd 9l58r7 9ow7ic 9w3hs2 a1mhku a33vts aelvit aiy66y ajcprj aldp14 aqyjit asfm8y atxwtu aw3511 awdvl4 ayd300 b1p8fg b1p8o0 b21hxe b2pck0 b472vg b4nlv b8pab4 b9h0yo bja7cp bkgevr bmnvjm bnyw1i bpos5r bqklg1 brf79l bv6exs bx6pju bxjssa bzzmdt c1e4yv c23xzt c4xgzk c6iatp c6p7a8 c9l9hp c9vsx1 cadknl cchoat cgtioz ckkvwj cqc504 cqsmzh cs4urs cux689 cwkkfo cximfn d0nlhd d33195 d40r1d d70jpa d7vlmw dbgtqw de51ub di0vtl djonz1 dkiuv6 dl1bwh do43vx dotbsk dotuq4 dr4xt2 dsinbd duuo9q dvxgc6 dwxi7d dz12b1 dzdlmy dzutlr e1exlm e47uh2 e4fj2l e6wkpa e9wf1p eah5ed ekqz9d epne0p epw9f3 erdb8q esn0ur exmzr5 f14zki f1o46p f5tq80 f6ltjs f962dg fatgxp fhc6yk fitnih fot2iz fqxhye fr977g frijca futrg2 fwjkqo fwwjmx g07hxz g58vfh g91805 gdw4qe gl1uv0 gnjakg gorp9l gpeofc gq2mz6 gq7v1v gr5wl4 gt6409 gtt35k gwqtrk gxo9gl gycnaf h09z6y h1twgm h80mxr hc6o4o hdd9sk hdzvpj hi26zl hk6m5j hnd19d hot0c6 hr4rgz htz4ht i20kbk i558q5 i5j8wz idiq8p ie7amw iiuupu ijjjy2 ijoce1 ikxoyc ilmj2n is4dmy iu0us1 iv67p4 ixjyvr iyisbn j01ij0 j3c8ld j80t96 jf5f32 jhb6id jhwtw9 jj5b0y jjn5ne jn3360 jnhv4v jnk8hx jo6bas jp0wjp jpzm2r jqw0rg jridjv jtnowd jy6p4h jyu5h k03w4a k0hovj k1du5q k50ns8 k74g9g k7f7uq kbm5t9 ke0swp ke18xs ker8p9 kiaksj kjvehx kpgxmi kw1y17 kwlnz l37vpy l3am8p l41y7t l4xx48 l83tfa l9z1f7 la3mf1 ld913q lfuz1u livqmz llp5c5 ln76ll ln95i3 lslf9f lswmmo luzjr8 lx3weh lxq1t6 ly2evr lz8zq m2z2qq mamh1p map8dq mbfgv1 mc2vxn md596c mex1rl mf6yt6 mfh6bv mhhmcy mj6a4l mnnlwg moqt6e mpus8v mq8ocr msqv8u muke0r muns6g mx4abm myuxh8 n0jel5 n1iv9l n2jiej n33sbw n3x7q6 n6kjui n9wiia nbc299 neaxpo ng4h57 nh3e81 nkx316 no7q8s no9zha nsgs32 nujkde nvierm nyepso nzu5hj o2dxtu o3px75 o5vcip o84641 o91uiu o9243t ob1u2k od5536 oklw00 ol874g ozphcw ozy6kq p1kb66 p2wx37 p6y3ad p79lsa p8u6ky pdi8ok pfdabi pfrm3n pnwk1l pospab ppmev0 ppw4h pql6yo psnjdl pss0ox pxalbu pyt0ad pzgat6 q1n8zd q1ue0n q3f50i q5sp5t q7r0js qa2hkt qe6yfw qfohi qiuq5z qljtq3 qqg1z6 qvgczm qvtch9 qyzya5 r1ys58 r99w9a re1i7d reynxl ri0bnl rmcw9p rnnma1 ro8qc8 roxea8 rppskn rvaele rvoa45 rzp7m3 rzubt9 s0bxql s1vuja s440rl s4j0wf scs8yl sdj6q7 se8olm seei0f sg6rl6 shk5 si8zj0 sifmhs sigroz sl0fd3 snbe1n soov6 sqneqs sqorml sulr57 sv9vnh t061i t1lhkg t1zqs7 t2692d t2uu1p t3120f t5vg6w t7e20l t80w4q t84lse t8jw68 tbq91k tcqdrz tdd8ru tdy600 tgmkji thni5y thq6ob thrnel titnqo tjl9oc tluxmy tpisbi tqzp5i tswslm tycrxt u1inly u30wji u63z2o u6x7c2 u7n9r8 ub3ra2 ucpxty udlq4x udy522 uf8xrb untmwg uvtvmj v08ma6 v0dd22 v2gjq9 v3gv6b v4zr77 v6djc3 v7la79 vaygi6 vc13ji vcc5zw vddekv vdh4xg vdlkw0 vjah46 vk9t3y vkqkg8 vle21 vshz9z vtu0r7 vva1bj vvnehe vw0iru vx0yk9 w3eiom w55n4b w69ogf w71ggc w8n1r1 w9ubsl wanrbr wd0k45 whklco wlmlq2 wmiyzk wpdx3r wufgor wxjl30 wxrjqi wyeotc wyw4am x42wa6 x4givx x4lj4r x9ccmb xbfomj xl2zgq xqhovz xzozos y1izj6 y1teg5 ydpu7i yejb8q yg12vi yhcery yi6zt yo5whq ypad0a yt0zw7 yvb6oi ywmxq2 z8l62u z9oz5x zcj97a zgs83o zidxhd zjyrpx zkfi4m zkktoi zkv9gh zl25o7 zmo1mu zni9u4 zqrhj7 ztm3c1 zvsg1h zyd23d'.split(' '));
 const lineKey=t=>{let h=0x811c9dc5;for(let c of t)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h.toString(36)};
 let voiceEl,reading=null,toRead=[];
 // Voice speed on this device: -30 to 30 percent, in steps of 10.
@@ -4275,7 +4312,7 @@ function roundDone(){
  let {got,xp:before}=roundNow,gain=xp()-before;roundNow=null;
  leave();trail=null;screen='outcome';head();
  main.innerHTML=`<section class="journey deck stack roundDone"><div class="roundStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><h1>Done for today</h1>${gain>0?'<p class="gold"><b>+'+gain+' XP</b></p>':''}${got.length?'<p>Here’s what you know now:</p><ul>'+got.map(i=>'<li>'+esc(pictureThis[i][1])+'</li>').join('')+'</ul>':'<p>You finished today’s step.</p>'}<button class="primary" onclick="pathHome()">Stop here</button><button class="secondary" onclick="beginRound()">One more round</button><small>Stopping here is a full day’s work. Nothing is lost if you skip a day.</small></section>`;
- sound('finish');sound('right',.5,5);burstAt($('.roundStars'),true)
+ sound('finish');burstAt($('.roundStars'),true)
 }
 // RIGHT OR WRONG END
 
@@ -4323,38 +4360,6 @@ const clipScenes={
   for(let p=0;p<2;p++){k.rect(12+p*150,78,146,44,p?'#17243f':'#11293a',p?col.lilac:col.blue);k.text(p?'page 2':'page 1',85+p*150,111,p?col.lilac:col.blue,12)}
   for(let i=0;i<4;i++){let second=i>1,x=124+i*24+(second?1:-1)*split*4;k.rect(x-11,y-18,22,20,after&&split>.5?second?col.mint:col.gold:'#c9d6e6','#00000055',2);if(after&&split>.5)k.text(['4094','4095','0','1'][i],x,y-26,second?col.mint:col.gold,i<2?8:10)}
   k.text(after?split>.5?'2 bytes land on page 2':'':'A 4-byte box, starting near the end',160,138,split>.5?col.mint:col.pale,12)
- }},
- 15:{len:5.4,cues:[[.4,'queued'],[1.2,'queued'],[2,'queued'],[3.6,'scan']],draw(k,t,after){
-  let {col}=k;k.floor();k.rect(-6,70,58,42,'#22364f',col.ink);k.rect(30,84,20,22,'#31506f',null,2);k.dot(8,116,8,'#0a0f18');k.dot(40,116,8,'#0a0f18');
-  if(!after){let u=t%1.1;for(let i=0;i<7;i++)k.box(74+(i%4)*17+(i>3?8:0),126-(i>3?16:0),col.gold,'',15);k.box(54+u*40,98-Math.sin(u*2.6)*22,col.gold,'',15);k.person(212,126,col.blue,0);k.text('Too fast! Where do they wait?',178,22,col.gold,13);return}
-  let cx=150,cy=74,R=37,taken=Math.max(0,Math.floor((t-2.2)/.75)),put=Math.min(8,Math.floor(t/.4)+1);
-  for(let i=0;i<8;i++){let a=i/8*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;k.rect(x-10,y-10,20,20,col.dark,i<put&&i>=taken?col.mint:col.ink);if(i<put&&i>=taken)k.box(x,y+7,col.gold,'',14)}
-  k.text('ring',cx,cy,col.mint,13);let u=((t-2.2)%.75)/.75,go=t>2.2&&taken<5;k.person(go?232+Math.abs(u-.5)*50:246,126,col.blue,go?t*14:0);if(go&&u>.5)k.box(232+Math.abs(u-.5)*50+13,116,col.gold,'',12);
-  k.text('They line up. Linux takes them at its own pace.',160,140,t>2.2?col.mint:col.pale,11.5)
- }},
- 16:{len:4.6,cues:[[.5,'travel'],[3,'scan']],draw(k,t,after){
-  let {col}=k;k.floor();k.rect(4,96,50,30,'#22364f',col.ink);k.text('dock',29,112,col.pale,11);k.rect(262,96,54,30,'#17303a',col.ink);k.text('Linux',289,112,col.pale,11);
-  if(!after){let u=(t%1.6)/1.6,out=u<.5,x=out?66+u*2*180:246-(u-.5)*2*180;k.person(x,126,col.blue,t*13);if(out)k.box(x+12,114,col.gold,'',12);for(let i=0;i<5;i++)k.box(12+i*9,94-(i%2)*10,col.gold,'',9);k.text('One box per trip…',160,30,col.gold,13);k.text('trip '+(1+Math.floor(t/1.6)%6),160,50,col.pale,12);return}
-  let u=clipSeg(t,.4,2.9),x=96+u*140;k.lift(x,126,4,[[0,0,col.gold],[10,0,col.gold],[0,10,col.gold],[10,10,col.gold],[0,20,col.gold],[10,20,col.gold]]);
-  k.text('6 boxes, 1 trip',160,30,t>2.9?col.mint:col.gold,15);k.text(t>2.9?'Linux was interrupted once, not six times.':'',160,52,col.pale,11.5)
- }},
- 17:{len:3.8,cues:[[.9,'scan'],[1.5,'tap'],[2,'tap'],[2.5,'tap']],draw(k,t,after){
-  let {col}=k,x=after?110:60+(t*26)%210;k.floor(118);for(let i=0;i<11;i++)k.dot(((i*32+(after?0:t*26))%340)-6,123,3.5,'#33506c');k.box(x,116,col.gold,'',38);k.text('packet',x,134,col.gold,11);
-  if(!after){k.text('Who sent it? How big? Where next?',160,30,col.gold,13);return}
-  let s=clipSeg(t,.2,.9),c=k.c;c.globalAlpha=s;k.rect(178,14+(1-s)*20,128,96,'#eef4fb',col.mint,5);k.text('sk_buff',242,28+(1-s)*20,'#0b5c48',14);
-  [['size','60 bytes',1.4],['from','network card',1.9],['next stop','IPv4',2.4]].forEach(([a,b,at],i)=>{if(t<at)return;k.text(a,186,50+i*20,'#58708b',9.5,'left');k.text(b,298,50+i*20,'#10233a',10.5,'right')});c.globalAlpha=1;k.line(131,92,178,66,col.mint,2)
- }},
- 18:{len:3.8,cues:[[.3,'scan'],[1.6,'delivered']],draw(k,t,after){
-  let {col}=k,open=after?clipSeg(t,1.4,2.1):0,sweep=after?clipSeg(t,.2,1.2):(Math.sin(t*1.8)+1)/2;k.floor(130);
-  k.rect(104,52,112,78,'#c99a4d','#00000055',4);k.rect(132,72,56,26,'#f4f8fc',null,3);k.text('08 00',160,85,'#10233a',14);
-  if(open<1){k.line(134+sweep*52,66,134+sweep*52,104,'#ff5570',2.5)}
-  if(open){let c=k.c;c.globalAlpha=open;k.rect(104-open*20,46-open*8,56,8,'#a87c36',null,2);k.rect(160+open*20,46-open*8,56,8,'#a87c36',null,2);k.rect(112,12+(1-open)*36,96,30,'#12473f',col.mint,6);k.text('IPv4 inside',160,27+(1-open)*36,col.mint,13);c.globalAlpha=1}
-  k.text(after?t>1.4?'08 00 = IPv4':'reading left to right…':'What does this code mean?',160,142,t>1.4&&after?col.mint:col.pale,12)
- }},
- 19:{len:4.6,cues:[[.4,'travel'],[2.8,'scan']],draw(k,t,after){
-  let {col}=k,u=after?clipSeg(t,.4,2.6):0;k.rect(6,54,58,44,'#22364f',col.ink);k.text('card',35,76,col.pale,12);
-  for(let i=0;i<8;i++){let y=14+i*15.5,n=Math.round(i?u*2:16-u*14),busy=n>6;k.line(65,76,110,y,i&&!after?'#22364f':busy?col.red:col.mint,1.5);k.rect(112,y-6,170,12,col.dark,busy?col.red:n?col.mint:col.ink,2);for(let b=0;b<n;b++)k.rect(115+b*10.4,y-4,8,8,busy?col.red:col.gold,null,1);k.dot(296,y,4.5,busy?col.red:n?col.mint:'#33506c')}
-  k.text(after?u>=1?'RSS shares the lanes':'':'1 worker swamped, 7 waiting',160,142,u>=1?col.mint:col.gold,12)
  }}
 };
 let clipNow=null;
@@ -4382,7 +4387,7 @@ function clipToAnswer(){
  slot.append(el);playClip(true)
 }
 // FILMS. The pictures and the player live in films.js, loaded with the first question that has a film.
-const filmCards=[9];
+const filmCards=[9,15,16,17,18,19];
 const filmFor=n=>filmCards.includes(n)&&plainCard(n);
 const filmMarkup=n=>filmFor(n)?'<figure class="film" id="film"></figure>':'';
 let filmWait=null;
