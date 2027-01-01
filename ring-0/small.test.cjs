@@ -53,5 +53,6 @@ eval(top+'\neval(src+checks)');
 
 const {lines,key,known}=require('../tools/ring0/lines.cjs'),lost=lines.filter(t=>!known.has(key(t)));
 if(lost.length){console.error('Not recorded. Run tools/ring0/voice.py: '+lost.slice(0,5).join(' / '));process.exit(1)}
+{let t=require('fs').readFileSync(__dirname+'/films.js','utf8');for(let n of require('fs').readFileSync(__dirname+'/index.html','utf8').match(/const filmCards=\[([^\]]*)\]/)[1].split(','))if(!t.includes('\n '+n.trim()+':{title:')){console.error('No film for card '+n);process.exit(1)}}
 for(let f of ['lab.js','libv86.js','v86.wasm','seabios.bin','vgabios.bin','vmlinuz','initrd.xz','xterm.js','xterm.css','SOURCES.txt'])if(!require('fs').existsSync(__dirname+'/linux/'+f)){console.error('Real Linux is missing '+f);process.exit(1)}
 console.log('Every line in weeks 1 to 12 and Real Linux has a recording.');process.exit(0)

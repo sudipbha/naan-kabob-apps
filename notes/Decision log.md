@@ -6,6 +6,19 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: the first film
+
+The owner wants to see what's happening, not just read about it: where, what,
+when, how and why. The city picture on the cards was nice but had nothing to do
+with the question.
+
+- **One question first:** *The stream went silent* (a program gets zero bytes).
+  If he likes it, more questions get films in the same style.
+- **Two parts.** Before the answer, a curtain hides the other computer, so the film
+  sets up the question without giving it away. After it, the curtain opens.
+- **A cartoon drawn by the game, not a video file.** It loads fast, stays sharp,
+  and every part can be paused or stepped through.
+
 ## 2027-01-01 — RING-0: brighter, bell-like sounds
 
 The owner remembers how Duolingo's little sounds kept him going and wanted that

@@ -25,11 +25,13 @@ const list=String.raw`
   for(let a=0;a<3;a++){let [,story,prompt,,,ask,opts]=caseEvidence(w,a);add(story,prompt,ask,...opts)}
  }
  for(let x of linuxSteps)for(let [say,,,after] of x.steps)add(say,after);
+ add(...filmSay);
  return [...out]
 };
 globalThis.voiceKey=lineKey;globalThis.voiceKnown=voiceHas;
 `;
 // The Real Linux steps are read from its own file.
+const filmSay=[...fs.readFileSync(dir+'films.js','utf8').matchAll(/\{say:'([^']*)'/g)].map(m=>m[1]);
 const linux=fs.readFileSync(dir+'linux/lab.js','utf8').match(/const linuxSteps=\[[\s\S]*?\n\];/)[0]+'\n';
 eval(top+'\neval(src+linux+list)');
 module.exports={lines:voiceLines(),key:voiceKey,known:voiceKnown};
