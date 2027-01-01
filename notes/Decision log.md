@@ -6,6 +6,20 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: livelier sounds, and films for week 4
+
+The owner said the sounds were boring and asked for fun and exciting ones.
+He also wants a film on every question.
+
+- **Arcade-style sounds.** A right answer now gets a drum, a quick tune and
+  sparkles, and it changes every time. It grows with a streak. A wrong answer
+  goes *boing*, so a miss feels light.
+- **Five new films for week 4:** the receive ring, picking up in groups, the
+  packet's sheet, the 0800 code, and the eight processors. They replace that
+  week's small moving pictures.
+- **Week 3 comes next.** He was in week 3, not week 4, so that week should have
+  been made first.
+
 ## 2027-01-01 — RING-0: laptop and iPhone feel like one device
 
 The owner plays on the laptop, then picks up the phone. Progress already
