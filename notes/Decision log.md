@@ -6,6 +6,17 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: films for weeks 3 and 5
+
+Every question in weeks 3, 4 and 5 now has its own film, 16 films in all.
+
+- **Week 3:** the list that finds the real memory, two programs with the same
+  address, how far an arrow moves, counting from zero, and a read that lands
+  on two pages.
+- **Week 5:** what wakes a program, what Clang builds, the verifier, where the
+  answer goes, and the five steps to a first run.
+- The older small moving pictures are gone. The films took their place.
+
 ## 2027-01-01 — RING-0: livelier sounds, and films for week 4
 
 The owner said the sounds were boring and asked for fun and exciting ones.
