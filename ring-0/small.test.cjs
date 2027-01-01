@@ -48,7 +48,7 @@ wipe();for(let i=0;i<5;i++)state.passed[i]=true;state.due={4:{step:0,at:Date.now
 beginRound();assert.equal(id,4);assert.equal(trail.back,4);right();advance();assert.equal(trail.kind,'lab');assert.equal(trail.back,undefined);
 pathHome();
 // A refresh comes back to the same question, answered or not.
-week2();beginRound();{let n=id,a=JSON.parse(JSON.stringify(spotNow()));pathHome();assert.equal(spotNow(),null);backToSpot(a);assert.equal(id,n);assert.equal(verdict,false);right();let d=JSON.stringify(state.due),b=JSON.parse(JSON.stringify(spotNow()));assert.ok(b.done);pathHome();backToSpot(b);assert.equal(id,n);assert.equal(verdict,true);assert.equal(JSON.stringify(state.due),d)}
+week2();beginRound();{let n=id,saw=()=>checkSpot(JSON.parse(JSON.stringify({last:1,dev:'x',on:'phone',at:spotNow()}))).at,a=saw();pathHome();assert.equal(spotNow(),null);assert.equal(checkSpot({last:1,dev:'x',at:{id:99}}),null);backToSpot(a);assert.equal(id,n);assert.equal(verdict,false);right();let d=JSON.stringify(state.due),b=saw();assert.ok(b.done);pathHome();backToSpot(b);assert.equal(id,n);assert.equal(verdict,true);assert.equal(JSON.stringify(state.due),d)}
 pathHome();
 validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Earlier cards come back. Saves stay valid.');
 `;

@@ -1142,7 +1142,7 @@ function showReading(where){
 }
 function readEvery(){state.narrate=!state.narrate;save();if(state.narrate)readNow();else{quiet();showReading()}}
 // Tapping the button once also turns it on for the next questions.
-function readNow(tapped){if(tapped&&!state.narrate){state.narrate=true;save()}readLines(toRead)}
+function readNow(tapped){if(landing)return;if(tapped&&!state.narrate){state.narrate=true;save()}readLines(toRead)}
 function readLines(list){
  quiet();if(!canRead(list)||typeof Audio==='undefined')return;
  if(window.filmsLoaded)filmHold();
@@ -1370,6 +1370,7 @@ function question(n){
  shownCard=cardVersion();
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
  let order=id===0&&q[5]==='nic cpu app'?[1,0,2]:mix(indices);if(q[5]==='order'&&order.every((v,i)=>i===v))order.push(order.shift());
+ if(spotOrder?.length===answers.length)order=spotOrder;shownOrder=order;
  let k=list?pos:n%5,count=list?list.length:5,cat=q[5]==='number'?'Number puzzle':q[5]==='code'?'Code check':q[5]==='order'?'Sequence puzzle':'Quick pick';
  let field=q[5]==='number'?`<form class="row" style="flex-wrap:wrap" onsubmit="event.preventDefault();answer(0,this.elements[0])"><input style="flex:1;min-width:120px" type="number" step="1" required inputmode="numeric" value="${esc(state.inputDraft?.[id]||'')}" oninput="typeCard(this)" aria-label="Your answer" placeholder="Your answer"><button class="primary">Check</button></form>`:
  `<div class="grid ${q[5]==='order'?'routing':''}" id="choices">${order.map((a,i)=>`<button class="choice" data-a="${a}" onclick="answer(${a},this)">${id===0&&q[5]==='nic cpu app'?'<span style="--accent:'+['#5affc5','#b295ff','#6bbcff'][a]+'">'+icon(q[5].split(' ')[a])+'</span>':''}<span>${esc(answers[a])}</span><kbd>${i+1}</kbd></button>`).join('')}</div>`;
@@ -1421,47 +1422,105 @@ function answer(a,el){
  if(ok&&!checkAfter)logWin('cards');state.chain=ok?(state.chain||0)+1:0;state.bestChain=Math.max(state.chain,state.bestChain||0);
  if(!checkAfter){if(list&&ok&&pos+1<list.length)recordQuestion(list[pos+1],0,pos+1);else if(!list&&ok&&id%5!==4)recordQuestion(id+1);else if(!ok)recordQuestion(id);else if(list)recordQuestion(state.id,0,0),state.resume.seq=null}
  save();$('#actions').remove();
- if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
- $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}${ok&&trail?.back===id?'<span class="cardCount">'+backNote(id)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
- verdictSaved={a,html:$('#feedback').innerHTML};
+ if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';
+ verdictSaved={a,reward,fresh,n:chosen.length};$('#feedback').innerHTML=verdictMarkup(ok,verdictSaved);
  clipToAnswer();filmToAnswer();
  if(state.narrate)readLines(verdictLines(ok,ok?q[4]:q[3]));
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
 // KEEP YOUR SPOT START
-// A refresh comes back to the same question or step, answered or not. The spot lives in this tab only and is used once.
-let verdictSaved=null,spotCard=null;
-const spotKey=()=>'ring0.spot.'+key,spotHours=6;
+// One spot for every linked device. Opening the game, or coming back to it, lands on the question or step
+// that was on the screen last, on whichever device that was. It travels inside sessionLog, where the newest entry wins.
+let verdictSaved=null,spotCard=null,spotOrder=null,shownOrder=[],landing=false,opening=false,stay=false,hereSeen='null',hereDone=0;
+const thisDevice=(()=>{
+ let fresh=Math.random().toString(36).slice(2,12).padEnd(10,'0');
+ try{let k='ring0.device.'+key,v=localStorage.getItem(k);if(/^[a-z0-9]{10}$/.test(v||''))return v;localStorage.setItem(k,fresh)}catch{}
+ return fresh
+})();
+const deviceKind=()=>{let n=typeof navigator==='undefined'?{}:navigator,a=n.userAgent||'';return /iPhone|Android.*Mobile/.test(a)?'phone':/iPad|Android/.test(a)||/Macintosh/.test(a)&&n.maxTouchPoints>1?'tablet':'computer'};
+const dayToday=()=>{let d=new Date();return [d.getFullYear(),num(d.getMonth()+1),num(d.getDate())].join('-')};
+function verdictMarkup(ok,{reward,fresh,n}){
+ let msg=ok?q[4]:q[3]+(q[5]==='order'?' You placed '+n+' step(s) correctly.':'');
+ return `<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}${ok&&trail?.back===id?'<span class="cardCount">'+backNote(id)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`
+}
+// What is on the screen now. Null for Home and everything that isn't a question or an open step.
 function spotNow(){
- if(checkAfter||restoring)return null;
- let base={time:Date.now(),trail,round:roundNow};
- if(screen==='play'&&$('#feedback')&&($('#actions')||$('#next')))return {...base,id,first:q===levels[lev][3+id%5],list,quick:!!list?.quick,pos,steps:verdict?0:chosen.length,ok:result,done:verdict?verdictSaved:null};
- return trail&&trail.kind!=='card'&&screen!=='home'&&!yearDone(trail.w,trail.j)?{...base,step:true}:null
+ if(checkAfter)return null;
+ let round=roundNow?{...roundNow,day:dayToday()}:null;
+ if(screen==='play'&&$('#feedback')&&($('#actions')||$('#next'))){
+  let way=trail?.kind==='card'?{w:trail.w,j:trail.j,review:!!trail.review,back:trail.back??null,slip:!!trail.slip}:null;
+  return {id,first:q===levels[lev][3+id%5],list:list?list.slice():null,quick:!!list?.quick,pos,steps:verdict?0:chosen.length,ok:!!result,done:verdict?verdictSaved:null,order:shownOrder,way,round}
+ }
+ if(!trail||trail.kind==='card'||screen==='home'||yearDone(trail.w,trail.j))return null;
+ return {step:[trail.w,trail.j],n:Math.max(state.cursorTime||0,...Object.values(state.labSteps||{}).map(x=>x?.time||0)),round}
 }
-function keepSpot(){
- try{let s=spotNow();s?sessionStorage.setItem(spotKey(),JSON.stringify(s)):sessionStorage.removeItem(spotKey())}catch{}
+// Another device wrote this, so nothing in it is used before it is checked.
+function checkSpot(h){
+ const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<n,bad=()=>{throw 0};
+ try{
+  if(!Number.isSafeInteger(h?.last)||typeof h.dev!=='string')return null;
+  let out={last:h.last,dev:h.dev,on:['phone','tablet'].includes(h.on)?h.on:'computer',at:null},s=h.at,a=null;
+  if(s==null)return out;
+  let R=s.round,round=null;
+  if(R){
+   if(![R.from,R.steps,R.xp].every(Number.isFinite)||!Array.isArray(R.got)||!R.got.every(x=>int(x,60)))bad();
+   round={from:R.day===dayToday()?R.from:todayPoints(),steps:R.steps,xp:R.xp,got:R.got.slice(),...(R.check?{check:true}:{})}
+  }
+  if(s.step){if(!int(s.step[0],52)||!int(s.step[1],5))bad();return {...out,at:{step:s.step,round}}}
+  if(!int(s.id,60)||s.list&&(!Array.isArray(s.list)||!s.list.length||!s.list.every(x=>int(x,60))||!int(s.pos,s.list.length)))bad();
+  let order=Array.isArray(s.order)&&s.order.length<9&&[...s.order].sort((x,y)=>x-y).every((x,i)=>x===i)?s.order.slice():null;
+  a={id:s.id,first:!!s.first,list:s.list?s.list.slice():null,pos:s.list?s.pos:0,steps:int(s.steps,9)?s.steps:0,ok:!!s.ok,order,round,way:null,done:null};
+  if(a.list)a.list.quick=!!s.quick;
+  let w=s.way;
+  if(w){if(!int(w.w,12)||!int(w.j,5))bad();a.way={...pathJob(w.w,0),index:a.id,review:!!w.review,...(w.back===a.id?{back:a.id}:{}),...(w.slip?{slip:true}:{})}}
+  if(s.done)a.done={a:int(s.done.a,9)?s.done.a:0,reward:esc(String(s.done.reward||'').slice(0,90)),fresh:!!s.done.fresh,n:int(s.done.n,9)?s.done.n:0};
+  return {...out,at:a}
+ }catch{return null}
 }
-function takeSpot(){
- try{let s=JSON.parse(sessionStorage.getItem(spotKey()));sessionStorage.removeItem(spotKey());return s&&Date.now()-s.time<spotHours*36e5?s:null}catch{return null}
+function noteHere(){
+ if(opening||landing||restoring||!syncReady||inPause())return;
+ let at=spotNow(),sig=JSON.stringify(at);
+ if(sig===hereSeen)return;
+ hereSeen=sig;let log=state.sessionLog??={};
+ hereDone=Math.max(Date.now(),(log.here?.last||0)+1,hereDone+1);
+ log.here={last:hereDone,dev:thisDevice,on:deviceKind(),at};save()
+}
+// First is true when the game has just opened. After that only another device can move this screen.
+function followHere(first=false){
+ let h=checkSpot(state.sessionLog?.here);
+ if(stay||!h||h.last<=hereDone||modal.open||inPause()||!first&&h.dev===thisDevice)return;
+ hereDone=h.last;
+ if(h.at||spotNow())backToSpot(h.at);
+ if(h.at&&h.dev!==thisDevice&&spotNow())$('#waypoint').innerHTML='<span role="status">✓ Picked up from your '+h.on+'</span><button onclick="pathExplore()">Explore</button>';
+ hereSeen=JSON.stringify(spotNow())
+}
+function openSpot(){
+ if(!room||typeof navigator!=='undefined'&&navigator.onLine===false)return followHere(true);
+ // Ask the other devices first, so the screen doesn't show an old question and then jump.
+ opening=true;$('#waypoint').innerHTML='<span role="status">Finding where you left off…</span>';
+ let end=jump=>{if(!opening)return;opening=false;document.removeEventListener('click',tap,true);if(screen==='home')head();jump?followHere(true):stay=true},tap=e=>{if(e.target.closest?.('button,a'))end(false)};
+ document.addEventListener('click',tap,true);setTimeout(()=>end(true),4000);syncNow().finally(()=>{
+  end(true);
+  // A button pressed while looking: the player chose where to go, so the older spot is let go.
+  if(stay){stay=false;hereDone=Math.max(hereDone,state.sessionLog?.here?.last||0)}
+ })
 }
 function backToSpot(s){
- if(!s)return;
- if(s.step){runPath(s.trail.w,s.trail.j);if(screen!=='home')roundNow=s.round;return}
- if(!Number.isInteger(s.id)||s.id<0||s.id>=60)return;
- roundNow=s.round;trail=s.trail;
- if(s.list)s.list.quick=s.quick;
- spotCard=n=>s.first?levels[Math.floor(n/5)][3+n%5]:drillCard(n,{due:{[n]:{alternate:true}}});
- restoring=true;
+ if(!s)return pathHome();
+ landing=true;
  try{
-  leave();screen='play';head();list=s.list;pos=s.pos;question(s.id);
+  if(s.step){runPath(...s.step);if(screen!=='home')roundNow=s.round;return}
+  roundNow=s.round;trail=s.way;liveCheck=null;checkAfter=false;
+  spotCard=n=>s.first?levels[Math.floor(n/5)][3+n%5]:drillCard(n,{due:{[n]:{alternate:true}}});spotOrder=s.order;
+  restoring=true;leave();screen='play';head();list=s.list;pos=s.pos;question(s.id);
   for(let z=0;z<s.steps;z++){let el=main.querySelector('[data-a="'+z+'"]');if(el)answer(z,el)}
   if(s.done){
    quiet();verdict=true;result=s.ok;verdictSaved=s.done;
    main.querySelector('[data-a="'+s.done.a+'"]')?.classList.add(s.ok?'good':'bad');
    main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
-   $('#actions')?.remove();$('#feedback').innerHTML=s.done.html;clipToAnswer();filmToAnswer()
+   $('#actions')?.remove();$('#feedback').innerHTML=verdictMarkup(s.ok,s.done);clipToAnswer();filmToAnswer()
   }
- }finally{restoring=false;spotCard=null}
+ }finally{restoring=landing=false;spotCard=spotOrder=null}
 }
 // KEEP YOUR SPOT END
 function advance(){if(!verdict)return;if(trail?.kind==='card')return result?nextStep():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
@@ -11647,13 +11706,16 @@ async function syncNow(force=false){
  try{
   let c=await credentials(room),from=await cloudRead(c);if(room!==savedToken)return;
   if(!from)throw Error('Save unavailable. Check your pairing code.');
+  noteHere();dirty=false;
   let local=capture(),merged=reconcile(local,from.data),changed=JSON.stringify(local)!==JSON.stringify(merged);
   if(JSON.stringify(from.data)!==JSON.stringify(merged))await cloudWrite(c,merged,from.stamp);
   if(room!==savedToken)return;
+  noteHere();
   if(!dirty&&!inPause()){
-   Object.assign(state,merged);storeState();
+   Object.assign(state,merged);storeState();hereSeen=JSON.stringify(spotNow());
    if(force&&!inPause()){modal.close();pathHome()}else if(changed)refreshPath();
    if($('#xp'))$('#xp').textContent=xp()+' XP';
+   if(!opening)followHere();
    if(screen==='shift'&&shift?.phase==='predict'&&!shift.log.length&&shiftSaved(shift.i)&&shiftCount()<3)beginShift();
   }
   if(!dirty)syncLabel('Synced · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))
@@ -11713,7 +11775,7 @@ async function pair(link){
   if(!confirmed)throw Error('Could not read the new save.');
   if(link){merged=reconcile(capture(),confirmed.data);await cloudWrite(c,merged,confirmed.stamp)}
   localStorage.setItem(roomKey,token);room=token;Object.assign(state,merged);storeState();
-  given.done?.();syncLabel('Connected · save verified');if(link){modal.close();pathHome()}else syncPanel()
+  given.done?.();syncLabel('Connected · save verified');if(link){modal.close();pathHome();followHere()}else syncPanel()
  }catch(e){syncLabel(e.name==='AbortError'||e instanceof TypeError?'Connection unavailable. Your local save is safe.':e.message,true)}
  finally{processing=false}
 }
@@ -11775,17 +11837,18 @@ function importCheckpoint(){
  }
 }
 function initResume(){
- importCheckpoint();syncReady=true;let spot=takeSpot();pathHome();
+ importCheckpoint();syncReady=true;pathHome();
  if(typeof location==='undefined')return;
  let mode=new URLSearchParams(location.search).get('mode');
- if(!mode)backToSpot(spot);
- window.addEventListener('pagehide',keepSpot);
+ window.addEventListener('pagehide',noteHere);
+ setInterval(()=>{if(!document.hidden)noteHere()},700);
+ if(!mode)openSpot();
  if(mode==='reset')focusMode();
  if(mode==='sync')syncPanel();
  if(room)syncNow();
  window.addEventListener('online',()=>syncNow());
  window.addEventListener('focus',()=>{refreshPath();if(room&&!modal.open)syncNow()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();keepSpot();if(dirty)syncNow()}else if(!modal.open)syncNow()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();noteHere();if(dirty)syncNow()}else if(!modal.open)syncNow()});
  setInterval(()=>{if(room&&!document.hidden&&!modal.open&&!processing)syncNow()},30000)
 }
 
@@ -11904,7 +11967,7 @@ function recordPlay(kind){
 }
 function tally(count,label){return Number(count||0)+' '+(Number(count)===1?label.slice(0,-1):label)}
 function sessionHistory(){
- const rows=Object.values(state.sessionLog||{}).filter(x=>Number.isFinite(x?.last)).sort((a,b)=>b.last-a.last);
+ const rows=Object.entries(state.sessionLog||{}).filter(([k,x])=>k!=='here'&&Number.isFinite(x?.last)).map(x=>x[1]).sort((a,b)=>b.last-a.last);
  if(!rows.length)return '';
  return '<div class="info"><strong>Recent sessions · '+rows.length+' total</strong>'+rows.slice(0,5).map(r=>'<div class="sub note">'+esc(new Date(r.last).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+[['cards','answers'],['steps','lab moves'],['checks','checks'],['runs','blitz runs']].filter(([k])=>r[k]).map(([k,v])=>tally(r[k],v)).join(' · ')+'</div>').join('')+'</div>'
 }
