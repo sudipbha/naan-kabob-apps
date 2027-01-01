@@ -23,7 +23,31 @@ for(let n of Object.keys(clipScenes).map(Number)){
 q=['another example'];assert.equal(clipFor((id=12)),null);clipNow=null;
 for(let k of voiceHas)if(k)assert.ok(fs.existsSync(__dirname+'/voice/'+k+'.mp3'),'missing recording '+k);
 for(let n=0;n<25;n++){id=n;q=levels[Math.floor(n/5)][3+n%5];answers=q[2].split('|');assert.ok(canRead([...cardLines(),...(q[5]==='number'?[]:answers.map(a=>[a])),...verdictLines(true,q[4]),...verdictLines(false,q[3])]),'card has no voice '+n)}
-validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Saves stay valid.');
+// Cards come back. The most overdue one opens the round and counts as one of its three right answers.
+let day=86400000,fb=()=>$('#feedback').innerHTML;
+let week2=()=>{wipe();for(let i=0;i<5;i++)state.passed[i]=true;for(let k=0;k<4;k++)state.labStars[k]=1;state.defended={0:1,1:1};state.quests.proof4={solved:true,first:Date.now(),time:Date.now(),n:1,sample:0}};
+week2();save();assert.equal(comeback(),null);pathHome();assert.ok(!main.innerHTML.includes('one card from earlier'));
+state.due={2:{step:0,at:Date.now()-5*day},3:{step:1,at:Date.now()-day},4:{step:0,at:Date.now()+day}};save();
+assert.equal(comeback(),2);pathHome();assert.ok(main.innerHTML.includes('First, one card from earlier.'));
+beginRound();assert.equal(screen,'play');assert.equal(id,2);assert.equal(trail.back,2);
+assert.ok(main.innerHTML.includes('From earlier. See if it stuck.'));assert.notEqual(q,levels[0][5]);assert.ok($('#waypoint').innerHTML.includes('From earlier · Week 1'));
+assert.ok(canRead([...cardLines(),...answers.map(a=>[a])]),'a card from earlier has no voice');
+right();assert.ok(fb().includes('✓ Right')&&fb().includes('It stuck. This one comes back in 3 days.')&&!fb().includes('XP'));assert.equal(state.due[2].step,1);
+advance();assert.equal(screen,'play');assert.equal(id,5);assert.equal(trail.back,undefined);assert.ok(!main.innerHTML.includes('From earlier'));
+right();advance();assert.equal(id,6);right();advance();assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Done for today')&&main.innerHTML.includes('+50 XP'));
+// The second time back it is the original wording. A miss shows the answer, then a fresh example, and the card starts over tomorrow.
+beginRound();assert.equal(id,3);assert.equal(q,levels[0][6]);wrong();assert.ok(fb().includes('Not quite')&&fb().includes('Answer: <b>Socket'));assert.equal(state.due[3].step,-1);
+advance();assert.equal(id,3);assert.notEqual(q,levels[0][6]);right();assert.equal(state.due[3].step,0);assert.ok(fb().includes('This one comes back in 1 day.')&&!fb().includes('It stuck'));
+advance();assert.equal(id,7);assert.equal(comeback(),null);
+// The third time back is the last. After that the card is done.
+week2();state.due={1:{step:2,at:Date.now()-day}};save();beginRound();assert.equal(id,1);assert.notEqual(q,levels[0][4]);right();assert.equal(state.due[1],undefined);assert.ok(fb().includes('This card is done.'));
+// A retry or a memory check already waiting goes first, with no extra card in front of it.
+week2();state.due={0:{step:0,at:Date.now()-day},1:{step:-1,at:Date.now()-day,alternate:true}};save();assert.equal(comeback(),null);beginRound();assert.equal(id,1);assert.equal(trail.back,undefined);
+// Before a lab it is one quick card, then the lab.
+wipe();for(let i=0;i<5;i++)state.passed[i]=true;state.due={4:{step:0,at:Date.now()-day}};save();
+beginRound();assert.equal(id,4);assert.equal(trail.back,4);right();advance();assert.equal(trail.kind,'lab');assert.equal(trail.back,undefined);
+pathHome();
+validSave(capture());console.log('A miss shows the answer and a plain reason. Three right answers end the round. Earlier cards come back. Saves stay valid.');
 `;
 eval(top+'\neval(src+checks)');
 

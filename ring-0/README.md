@@ -15,6 +15,17 @@ The 52 weeks contain 260 steps. Later activities appear as you reach them.
 
 Previous solves count toward completion. Old manual calendar ticks give no credit. To earn **learned**, solve a fresh example without hints and solve a different one from memory at least 72 hours later. A mistake brings the idea back for practice. Explaining an answer in your own words is for self-assessment. The app does not grade prose.
 
+## Cards come back
+
+A card you answered right opens a later round: a day later, then three days after that, then a week after that. After the third return the card is done. Home says *First, one card from earlier* when one is due, and the card is marked *From earlier*.
+
+- One per round, the most overdue first. It counts as one of the round's three right answers and gives no XP.
+- The first and third return use the card's second example. The second return uses the original wording.
+- A miss shows the answer and a fresh example, and the card starts again from one day.
+- A retry or a memory check that is already waiting goes first, with no card in front of it.
+- Before a lab, a case or a first memory check it is one extra quick card. Set `comebackEvery` to `false` in `index.html` to open card rounds only.
+- It reads the due dates the game already saved, so older saves need no change.
+
 ## Try the terminal in Lab 01
 
 Open **Terminal** in the lab. Run `ip -br addr` and find `127.0.0.1` on `lo`, the interface that keeps traffic on this computer. Run `python3`, then type these lines one at a time or paste the whole block and tap **Run**.
