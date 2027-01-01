@@ -6,6 +6,16 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: brighter, bell-like sounds
+
+The owner remembers how Duolingo's little sounds kept him going and wanted that
+feeling here. Those recordings belong to Duolingo, so we wrote our own.
+
+- **Right answer:** three bright bells going up, a bit higher with each one in a row.
+- **Miss:** two soft wooden notes going down, never harsh.
+- **Lab win and finished round:** a short chime, and a small fanfare.
+- **To judge by:** does he enjoy it more, and remember more? Not just minutes in the app.
+
 ## 2027-01-01 — RING-0: the voice waits for you to think
 
 The voice read the warehouse line, the question and the choices as one long
