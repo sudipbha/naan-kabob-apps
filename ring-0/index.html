@@ -1051,6 +1051,8 @@ function sound(name='tap',delay=0,up=0){
  if(!state.audio||document.hidden||!wakeAudio())return;
  try{
  fxBus.gain.value=fxVolume()/100;
+ // One struck bell or wooden bar: the note, its octave, a quick bright edge and a tiny knock.
+ const bell=(f,t,l,p,soft)=>[[f,f,t,l,p],[f*2,f*2,t,l*.55,p*(soft?.12:.34)],...(soft?[]:[[f*4,f*4,t,l*.22,p*.13]]),[f*.5,f*.25,t,.045,p*.5,'triangle']];
  const shapes={
  send:[[105,440,0,.22,.19,'triangle'],[940,610,.04,.1,.06]],
  travel:[[240,820,0,.69,.064],[910,320,.11,.53,.034]],
@@ -1060,14 +1062,16 @@ function sound(name='tap',delay=0,up=0){
  truncated:[[1450,220,0,.14,.065,'triangle'],[820,92,.125,.2,.075,'square'],[330,88,.26,.17,.08]],
  scan:[[405,490,0,.15,.084],[615,707,.13,.24,.051]],
  rest:[[345,346,0,.92,.064],[518,519,.18,1.2,.051]],
- tap:[[605,320,0,.084,.12,'triangle']],fail:[[238,85,0,.26,.135,'triangle']],
- right:[[110,62,0,.16,.3,'triangle'],[523,523,0,.3,.2],[659,659,.08,.3,.2],[784,784,.16,.34,.2],[1047,1047,.25,.62,.24],[2093,2093,.25,.5,.05]],miss:[[262,220,0,.3,.1],[196,175,.13,.36,.09]],
- win:[[480,480,0,.2,.1],[720,720,.1,.28,.095]],
- finish:[[293,293,0,.34,.099],[440,440,.09,.37,.099],[587,587,.17,.46,.095],[880,880,.29,.55,.082]],
- bonus:[[330,330,0,.2,.085],[494,494,.11,.3,.08],[660,660,.22,.3,.085],[988,988,.34,.52,.075]]
+ tap:[[760,520,0,.05,.11,'triangle'],[1520,1180,0,.03,.03]],fail:[...bell(311,0,.2,.15,1),...bell(247,.12,.3,.14,1)],
+ // Right: three bright bells going up. Miss: two soft wooden notes going down. Finish: a small fanfare.
+ right:[...bell(659,0,.2,.2),...bell(988,.075,.24,.21),...bell(1319,.155,.62,.24)],
+ miss:[...bell(330,0,.22,.14,1),...bell(262,.14,.34,.13,1)],
+ win:[...bell(784,0,.2,.16),...bell(1175,.09,.44,.18)],
+ finish:[...bell(659,0,.2,.16),...bell(784,.12,.2,.16),...bell(988,.24,.22,.17),...bell(1319,.4,1,.19),...bell(1661,.4,1,.1),...bell(1976,.52,1.05,.1)],
+ bonus:[...bell(880,0,.16,.14),...bell(1175,.08,.18,.14),...bell(1568,.16,.46,.15)]
  };
  for(let [a,b,t,l,p,h] of shapes[name]||shapes.tap){let shift=2**(up/12);pingTone(a*shift,b*shift,delay+t,l,p,h)}
- if(!state.ambience||name==='tap'||name==='bonus'||name==='right'||name==='miss')return;
+ if(!state.ambience||name==='tap'||name==='bonus'||name==='right'||name==='miss'||name==='win'||name==='finish'||name==='fail')return;
  let low=/fail|dropped|truncated/.test(name),hz=low?106:name==='rest'?175:name==='travel'?151:133;
  if(ctx.currentTime+delay>lastAir||low||name==='rest'){
  lastAir=ctx.currentTime+delay+.32;
@@ -1218,7 +1222,7 @@ function countUp(from,to){
  el.animate?.([{transform:'scale(1)'},{transform:'scale(1.45)',offset:.5},{transform:'scale(1)'}],{duration:700})
 }
 function feelRight(target,streak=1,gain=0){
- sound('right',0,[0,2,4,7,9,12][Math.max(0,Math.min(5,streak-1))]);burstAt(target);
+ sound('right',0,[0,2,4,5,7,7][Math.max(0,Math.min(5,streak-1))]);burstAt(target);
  if(gain)countUp(xp()-gain,xp());
  if(state.haptics&&typeof navigator!=='undefined')try{navigator.vibrate?.([18,30,28])}catch{}
 }
