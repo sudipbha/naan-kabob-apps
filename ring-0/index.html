@@ -1365,7 +1365,7 @@ function typeCard(field){
 
 function question(n){
  if(trail?.kind==='card')refreshCheckpoint();
- leave();id=n;lev=Math.floor(n/5);q=trail?.kind==='card'?(trail.back===n?backExample(n):drillCard(n)):levels[lev][3+n%5];chosen=[];verdict=false;result=null;
+ leave();id=n;lev=Math.floor(n/5);q=spotCard?spotCard(n):trail?.kind==='card'?(trail.back===n?backExample(n):drillCard(n)):levels[lev][3+n%5];chosen=[];verdict=false;result=null;verdictSaved=null;
  if(!restoring&&!checkAfter){if(!list)state.id=n;recordQuestion(n);save()}
  shownCard=cardVersion();
  answers=q[2].split('|');let indices=answers.map((_,i)=>i);
@@ -1423,10 +1423,47 @@ function answer(a,el){
  save();$('#actions').remove();
  if(ok&&state.chain>=2)reward+=' · '+state.chain+' in a row';let msg=ok?q[4]:q[3]+(order?' You placed '+chosen.length+' step(s) correctly.':'');
  $('#feedback').innerHTML=`<div class="out info ${ok?'good':'bad'}"><div>${cardVerdict(ok,reward,msg)}${ok&&trail?.kind==='card'&&fresh?'<span class="cardCount">'+cardProgress(lev)+'</span>':''}${ok&&trail?.back===id?'<span class="cardCount">'+backNote(id)+'</span>':''}</div><button id="next" class="primary" onclick="advance()">${ok?'Next →':trail?.kind==='card'?'Next example →':'Retry'}</button></div>${ok?'':`<div id="traceTutor"><button class="secondary traceOpen" onclick="traceCard(${id})">Walk me through it · 3 steps</button></div>`}`;
+ verdictSaved={a,html:$('#feedback').innerHTML};
  clipToAnswer();filmToAnswer();
  if(state.narrate)readLines(verdictLines(ok,ok?q[4]:q[3]));
  $('#next').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest',behavior:motionOK()?'smooth':'instant'})
 }
+// KEEP YOUR SPOT START
+// A refresh comes back to the same question or step, answered or not. The spot lives in this tab only and is used once.
+let verdictSaved=null,spotCard=null;
+const spotKey=()=>'ring0.spot.'+key,spotHours=6;
+function spotNow(){
+ if(checkAfter||restoring)return null;
+ let base={time:Date.now(),trail,round:roundNow};
+ if(screen==='play'&&$('#feedback')&&($('#actions')||$('#next')))return {...base,id,first:q===levels[lev][3+id%5],list,quick:!!list?.quick,pos,steps:verdict?0:chosen.length,ok:result,done:verdict?verdictSaved:null};
+ return trail&&trail.kind!=='card'&&screen!=='home'&&!yearDone(trail.w,trail.j)?{...base,step:true}:null
+}
+function keepSpot(){
+ try{let s=spotNow();s?sessionStorage.setItem(spotKey(),JSON.stringify(s)):sessionStorage.removeItem(spotKey())}catch{}
+}
+function takeSpot(){
+ try{let s=JSON.parse(sessionStorage.getItem(spotKey()));sessionStorage.removeItem(spotKey());return s&&Date.now()-s.time<spotHours*36e5?s:null}catch{return null}
+}
+function backToSpot(s){
+ if(!s)return;
+ if(s.step){runPath(s.trail.w,s.trail.j);if(screen!=='home')roundNow=s.round;return}
+ if(!Number.isInteger(s.id)||s.id<0||s.id>=60)return;
+ roundNow=s.round;trail=s.trail;
+ if(s.list)s.list.quick=s.quick;
+ spotCard=n=>s.first?levels[Math.floor(n/5)][3+n%5]:drillCard(n,{due:{[n]:{alternate:true}}});
+ restoring=true;
+ try{
+  leave();screen='play';head();list=s.list;pos=s.pos;question(s.id);
+  for(let z=0;z<s.steps;z++){let el=main.querySelector('[data-a="'+z+'"]');if(el)answer(z,el)}
+  if(s.done){
+   quiet();verdict=true;result=s.ok;verdictSaved=s.done;
+   main.querySelector('[data-a="'+s.done.a+'"]')?.classList.add(s.ok?'good':'bad');
+   main.querySelectorAll('.choice, form button,form input').forEach(b=>b.disabled=true);
+   $('#actions')?.remove();$('#feedback').innerHTML=s.done.html;clipToAnswer();filmToAnswer()
+  }
+ }finally{restoring=false;spotCard=null}
+}
+// KEEP YOUR SPOT END
 function advance(){if(!verdict)return;if(trail?.kind==='card')return result?nextStep():question(id);if(!result)return question(id);if(list){if(++pos<list.length)return question(list[pos])}else if(id%5<4)return question(id+1);finish()}
 function finish(){
  
@@ -4289,9 +4326,13 @@ function clipToAnswer(){
 const filmCards=[9];
 const filmFor=n=>filmCards.includes(n)&&plainCard(n);
 const filmMarkup=n=>filmFor(n)?'<figure class="film" id="film"></figure>':'';
+let filmWait=null;
 function filmLoad(then){
  if(window.filmsLoaded)return then();
- let s=document.createElement('script');s.src='films.js';s.onload=()=>{window.filmsLoaded=true;then()};s.onerror=()=>{s.remove();let el=$('#film');if(el)el.innerHTML='<p class="filmSay">The film needs the internet the first time. Try again in a moment.</p>'};document.head?.append?.(s)
+ // One load at a time. A second loading of the file would fail, so later callers wait for the first.
+ if(filmWait)return void filmWait.push(then);
+ filmWait=[then];
+ let s=document.createElement('script');s.src='films.js';s.onload=()=>{let w=filmWait;filmWait=null;window.filmsLoaded=true;w.forEach(f=>f())};s.onerror=()=>{filmWait=null;s.remove();let el=$('#film');if(el)el.innerHTML='<p class="filmSay">The film needs the internet the first time. Try again in a moment.</p>'};document.head?.append?.(s)
 }
 function filmReady(after=false){
  if(!filmFor(id)||!$('#film'))return;
@@ -11734,15 +11775,17 @@ function importCheckpoint(){
  }
 }
 function initResume(){
- importCheckpoint();syncReady=true;pathHome();
+ importCheckpoint();syncReady=true;let spot=takeSpot();pathHome();
  if(typeof location==='undefined')return;
  let mode=new URLSearchParams(location.search).get('mode');
+ if(!mode)backToSpot(spot);
+ window.addEventListener('pagehide',keepSpot);
  if(mode==='reset')focusMode();
  if(mode==='sync')syncPanel();
  if(room)syncNow();
  window.addEventListener('online',()=>syncNow());
  window.addEventListener('focus',()=>{refreshPath();if(room&&!modal.open)syncNow()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();if(dirty)syncNow()}else if(!modal.open)syncNow()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){quiet();keepSpot();if(dirty)syncNow()}else if(!modal.open)syncNow()});
  setInterval(()=>{if(room&&!document.hidden&&!modal.open&&!processing)syncNow()},30000)
 }
 

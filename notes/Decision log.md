@@ -6,6 +6,18 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: a refresh keeps the question
+
+The owner refreshed the page and the question he was on went away. Refreshing
+always opened Home, and a question already answered counted as done, so
+Continue moved on to a different one.
+
+- **Now a refresh comes back to the same question,** with the answer and the
+  second part of the film still there if he had answered. Labs, cases and
+  memory checks reopen too.
+- **Also fixed:** the film file could load twice when a question was answered
+  before it had finished loading.
+
 ## 2027-01-01 — RING-0: the first film
 
 The owner wants to see what's happening, not just read about it: where, what,
