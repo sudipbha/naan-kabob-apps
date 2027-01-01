@@ -1235,7 +1235,7 @@ function burstAt(target,big=false){
  let colors=['#5affc5','#ffd66c','#b49bff','#6bbcff','#ff9db0'],life=big?1900:1250,start=performance.now();
  let bits=Array.from({length:big?130:80},(_,i)=>{let a=Math.random()*Math.PI*2,v=(big?300:230)+Math.random()*(big?430:330);return {vx:Math.cos(a)*v,vy:Math.sin(a)*v-190,s:5+Math.random()*8,spin:Math.random()*12-6,color:colors[i%5],round:i%3===0}});
  let draw=now=>{
-  let t=now-start;if(t>=life||!c.isConnected){c.remove();if(burstLayer===c)burstLayer=null;return}
+  let t=Math.max(0,now-start);if(t>=life||!c.isConnected){c.remove();if(burstLayer===c)burstLayer=null;return}
   let s=t/1000,fade=Math.min(1,(life-t)/420);pen.clearRect(0,0,W,H);
   if(t<520){let u=t/520;pen.globalAlpha=(1-u)*.9;pen.lineWidth=9*(1-u)+1;pen.strokeStyle='#5affc5';pen.beginPath();pen.arc(x,y,20+u*(big?260:190),0,7);pen.stroke()}
   if(t<150){pen.globalAlpha=.2*(1-t/150);pen.fillStyle='#5affc5';pen.fillRect(0,0,W,H)}

@@ -16,6 +16,7 @@ Every question in weeks 3, 4 and 5 now has its own film, 16 films in all.
 - **Week 5:** what wakes a program, what Clang builds, the verifier, where the
   answer goes, and the five steps to a first run.
 - The older small moving pictures are gone. The films took their place.
+- **Also fixed:** the confetti sometimes didn't show after a right answer.
 
 ## 2027-01-01 — RING-0: livelier sounds, and films for week 4
 
