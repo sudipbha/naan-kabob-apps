@@ -15,12 +15,8 @@ assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Done for today
 pathHome();assert.ok(main.innerHTML.includes('Done for today. Anything more'));
 beginRound();right();advance();right();advance();assert.equal(screen,'outcome');assert.ok(main.innerHTML.includes('Done for today'));
 beginRound();if(liveCheck){judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('✓ Right'));nextStep();assert.ok(main.innerHTML.includes('Done for today'))}
-for(let n of Object.keys(clipScenes).map(Number)){
- id=n;q=levels[Math.floor(n/5)][3+n%5];assert.ok(clipFor(n)&&clipMarkup(n).includes('canvas'));
- assert.ok(clipScenes[n].cues.every(([at])=>at<=clipScenes[n].len));
- for(let after of [false,true])for(let t=0;t<=clipScenes[n].len;t+=.2){clipNow={el:node(),scene:clipScenes[n],after,cues:[]};clipFrame(t)}
-}
-q=['another example'];assert.equal(clipFor((id=12)),null);clipNow=null;
+for(let n of filmCards){id=n;q=levels[Math.floor(n/5)][3+n%5];assert.ok(filmFor(n)&&filmMarkup(n).includes('figure'))}
+q=['another example'];assert.ok(!filmFor(id=12));
 for(let k of voiceHas)if(k)assert.ok(fs.existsSync(__dirname+'/voice/'+k+'.mp3'),'missing recording '+k);
 for(let n=0;n<25;n++){id=n;q=levels[Math.floor(n/5)][3+n%5];answers=q[2].split('|');assert.ok(canRead([...cardLines(),...(q[5]==='number'?[]:answers.map(a=>[a])),...verdictLines(true,q[4]),...verdictLines(false,q[3])]),'card has no voice '+n)}
 // Cards come back. The most overdue one opens the round and counts as one of its three right answers.
