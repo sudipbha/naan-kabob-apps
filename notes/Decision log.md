@@ -6,6 +6,18 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: laptop and iPhone feel like one device
+
+The owner plays on the laptop, then picks up the phone. Progress already
+travelled, but the phone opened on Home and he had to find his place again.
+
+- **The game now opens on the exact question** he had on the other device,
+  answered or not. Put the phone down and the laptop moves on too.
+- **The newest place wins,** and a device that's just sitting there never
+  overrules the one being used.
+- **It stays quiet when it arrives,** so a laptop in the next room doesn't
+  start talking while he plays on the phone.
+
 ## 2027-01-01 — RING-0: a refresh keeps the question
 
 The owner refreshed the page and the question he was on went away. Refreshing
