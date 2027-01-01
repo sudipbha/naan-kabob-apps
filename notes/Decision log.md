@@ -16,6 +16,7 @@ with the question.
   If he likes it, more questions get films in the same style.
 - **Two parts.** Before the answer, a curtain hides the other computer, so the film
   sets up the question without giving it away. After it, the curtain opens.
+- **Films can be watched again from Explore,** without redoing the question.
 - **A cartoon drawn by the game, not a video file.** It loads fast, stays sharp,
   and every part can be paused or stepped through.
 

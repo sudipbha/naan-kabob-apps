@@ -4049,6 +4049,7 @@ function pathExplore(w){
  main.innerHTML=`<section class="journey deck stack"><div class="between"><h1>Explore</h1><button class="secondary" onclick="pathHome()">Back home</button></div>
  <select aria-label="Choose week" onchange="pathExplore(+this.value)">${weeks.slice(0,max+1).map(n=>`<option value="${n}" ${n===w?'selected':''}>Week ${n+1} · ${esc(pathJob(n,4).topic)}</option>`).join('')}</select>
  ${slots.map(j=>{let job=pathJob(w,j),ok=yearDone(w,j),current=a?.w===w&&a.j===j;return `<button class="wayRow ${current?'mint':''}" ${ok||current?'':'disabled'} onclick="runPath(${w},${j})"><b>${j+1}</b><span>${esc(job.name)}${job.kind==='card'&&current&&!ok?'<span class="cardCount">'+cardProgress(w)+'</span>':''}</span><small>${current?'Next':ok?'✓':'Later'}</small></button>`}).join('')}
+ ${filmList()}
  <p>Learned · ${names(s.learned)}</p><p>Weak · ${names(s.weak)}</p><p>Awaiting recall · ${names(s.pending)}</p>
  <div class="wrap"><button class="secondary" onclick="settings()">Settings</button><button class="secondary" onclick="syncPanel()">Device sync</button>${s.solved>=1?'<button class="secondary" onclick="codex()">Glossary</button>':''}${state.study?.phase===4?'<button onclick="project()">Report</button>':''}</div></section>`
 }
@@ -4288,10 +4289,21 @@ function clipToAnswer(){
 const filmCards=[9];
 const filmFor=n=>filmCards.includes(n)&&plainCard(n);
 const filmMarkup=n=>filmFor(n)?'<figure class="film" id="film"></figure>':'';
+function filmLoad(then){
+ if(window.filmsLoaded)return then();
+ let s=document.createElement('script');s.src='films.js';s.onload=()=>{window.filmsLoaded=true;then()};s.onerror=()=>{s.remove();let el=$('#film');if(el)el.innerHTML='<p class="filmSay">The film needs the internet the first time. Try again in a moment.</p>'};document.head?.append?.(s)
+}
 function filmReady(after=false){
  if(!filmFor(id)||!$('#film'))return;
- if(window.filmsLoaded)return filmOpen(id,after);
- let n=id,s=document.createElement('script');s.src='films.js';s.onload=()=>{window.filmsLoaded=true;if(id===n&&$('#film'))filmOpen(n,!!$('#filmSlot #film'))};s.onerror=()=>{s.remove();$('#film')?.remove()};document.head?.append?.(s)
+ let n=id;filmLoad(()=>{if(id===n&&$('#film'))filmOpen(n,after||!!$('#filmSlot #film'))})
+}
+// Explore lists the films for questions already answered, so they can be watched again on their own.
+const filmList=()=>filmCards.filter(n=>state.passed[n]).map(n=>`<button class="linuxPick" onclick="filmRoom(${n})"><b>🎬</b><span>${esc(cardTitle(n))}</span><small>Film · Week ${Math.floor(n/5)+1}</small></button>`).join('');
+const cardTitle=n=>levels[Math.floor(n/5)][3+n%5][0];
+function filmRoom(n,after=false){
+ leave();trail=liveCheck=null;screen='films';head();
+ main.innerHTML=`<section class="journey deck stack linuxLab"><div class="between"><h1>${esc(cardTitle(n))}</h1><button class="secondary" onclick="pathExplore()">‹ Explore</button></div><p>${esc(plainAsk[n])}</p><figure class="film" id="film"></figure><div class="wrap"><button class="secondary" aria-pressed="${!after}" onclick="filmRoom(${n})">1 · What happens</button><button class="secondary" aria-pressed="${after}" onclick="filmRoom(${n},true)">2 · Why</button></div></section>`;
+ filmLoad(()=>{if(screen==='films'&&$('#film'))filmOpen(n,after)})
 }
 function filmToAnswer(){let el=$('#film'),slot=$('#filmSlot');if(!filmFor(id)||!el||!slot?.append)return;slot.append(el);filmReady(true)}
 // CLIPS END
