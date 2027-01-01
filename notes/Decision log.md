@@ -6,6 +6,19 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: the voice waits for you to think
+
+The voice read the warehouse line, the question and the choices as one long
+sentence. The owner couldn't take it in or think about the question.
+
+- **It now pauses:** 4 seconds after the warehouse line, 4 after the question,
+  and 2 after each choice.
+- **A Pause button,** so he can stop on a hard part, digest it and resume.
+  Resume backs up one second. It replaces Stop.
+- **Voice speed in small steps:** 10, 20 or 30% slower or faster. He didn't want
+  big jumps like 1.5x. The pitch stays natural and the thinking time stays the same.
+- **"Go on ▸" skips a pause** when he's ready sooner. Answering early still works.
+
 ## 2027-01-01 — RING-0: cards you got right come back
 
 The owner shared a set of slides about learning faster and asked for the ideas to go
