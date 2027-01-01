@@ -6,6 +6,24 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: cards you got right come back
+
+The owner shared a set of slides about learning faster and asked for the ideas to go
+into the game without changing the game. Most of them were already there: answer
+instead of read, short rounds, pictures, stop when done.
+
+- **The one gap:** a card answered right never showed up again. The game had been
+  saving the day each card should return. Nothing used it.
+- **Now one earlier card opens each round.** It returns after a day, then three days,
+  then a week, and then it's done. It's marked "From earlier".
+- **Rounds with cards are the same length.** The earlier card is one of the three right
+  answers. Before a lab, a case or a memory check it is one extra quick card.
+- **Nothing else moved.** Same questions, same sounds, same look, same saved progress.
+- **Why this one first:** recalling something again days later, mixed in with new
+  material, has the strongest evidence of anything in the slides.
+- **Waiting for the owner:** two more small ideas. Think of the answer before the
+  choices show, and say what you learned before the summary shows. He plays this first.
+
 ## 2026-12-28 — RING-0: a better picture for Lab 04, and Play it again
 
 - **The owner caught a wrong picture.** Part 2 said an extra sticker pushed the
