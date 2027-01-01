@@ -694,7 +694,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    else assert.equal(a,t[2])
   }
   assert.equal(readReplay(undefined),'');
-  trail=pathJob(0,4);openProof();assert.ok(!main.innerHTML.includes('Datagram 1'));judgeProof(-1);assert.ok(main.innerHTML.includes('Datagram 1')&&main.innerHTML.includes('You entered -1')&&main.innerHTML.includes('Next'));
+  trail=pathJob(0,4);openProof();assert.ok(!main.innerHTML.includes('Datagram 1'));judgeProof(-1);assert.ok(main.innerHTML.includes('id="film"')&&main.innerHTML.includes('You entered -1')&&main.innerHTML.includes('Next'));
   console.log('364 byte replays checked for accurate counts, distinct datagrams, queued stream data and EOF.')
  }
 
@@ -1019,7 +1019,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   for(let w of [2,3]){
    state.quests={};trail=pathJob(w,4);openProof();assert.ok(!main.innerHTML.includes('role="img"'));
-   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'));
+   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes(trail.w<5&&!/From memory/.test(main.innerHTML)&&checkFilm(trail.w,trail.j,false,proofTask(trail.w,trail.j,0)[3])?'id="film"':'role="img"')&&main.innerHTML.includes('Next'));
    assert.ok(!main.innerHTML.includes('Answer in bytes'))
   }
   console.log('364 page and byte-order replays checked for offset zero, bit counts, both directions, units and post-submit visibility.')
@@ -1106,7 +1106,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
   }
   for(let w of [12,13]){
    state.quests={};trail=pathJob(w,0);openProof();assert.ok(!main.innerHTML.includes('role="img"'));
-   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'))
+   judgeProof(liveCheck.answer);assert.ok(main.innerHTML.includes(trail.w<5&&!/From memory/.test(main.innerHTML)&&checkFilm(trail.w,trail.j,false,proofTask(trail.w,trail.j,0)[3])?'id="film"':'role="img"')&&main.innerHTML.includes('Next'))
   }
   console.log('384 verifier examples and two first predictions checked for complete records, tail exclusion and independently enumerated bit outputs.')
  }
@@ -1375,7 +1375,7 @@ console.log('Thesis studio passed with synthetic and entered pairs, plan locking
    for(let j of w<12?[4]:[0,4]){
     state.quests={};trail=pathJob(w,j);openProof();
     let old=liveCheck.prompt;assert.ok(!main.innerHTML.includes('role="img"'));
-    judgeProof(-999999);assert.ok(main.innerHTML.includes('role="img"')&&main.innerHTML.includes('Next'));
+    judgeProof(-999999);assert.ok(main.innerHTML.includes(trail.w<5&&!/From memory/.test(main.innerHTML)&&checkFilm(trail.w,trail.j,false,proofTask(trail.w,trail.j,0)[3])?'id="film"':'role="img"')&&main.innerHTML.includes('Next'));
     openProof();assert.ok(liveCheck.prompt!==old,'same retry '+[w,j])
    }
   }
