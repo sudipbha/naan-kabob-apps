@@ -6,6 +6,16 @@ is the *why*, in plain language.)
 
 ---
 
+## 2027-01-01 — RING-0: films for the memory checks
+
+The owner reached the memory check at the end of week 3 and asked where its
+film was. Those had been left out.
+
+- **Weeks 1 to 5 now have one,** before and after the answer. The numbers in
+  the film are the numbers in the question, so it always matches.
+- The check that returns three days later stays without a film on purpose. It's
+  there to see what stuck.
+
 ## 2027-01-01 — RING-0: films for weeks 3 and 5
 
 Every question in weeks 3, 4 and 5 now has its own film, 16 films in all.
